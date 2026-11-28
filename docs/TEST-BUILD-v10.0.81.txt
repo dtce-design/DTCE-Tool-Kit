@@ -1,0 +1,16 @@
+DTCE Tool Kit v10.0.81 (28 November 2026) - test build; not uploaded to the Microsoft Store (needs a new explicit request).
+
+PATCH - Roof live load: tributary area per member as NSCP 2015 Table 205-3 (owner: "sure ka sa computation ng tributary area? as per
+description ni nscp 2015?"; "kung ano yung nasa code sa pagcompute ng tributary area yun ang gamitin at gawin"):
+- Table 205-3 takes Lr from the "tributary loaded area for any structural member". Before, one Lr per panel came from the panel area,
+  which under-loaded the slab and the edge beams (their own areas are smaller).
+- Now each member has its own tributary area: the slab = the panel (length x width); a beam = the roof area from the panels on both of
+  its sides split at 45 degrees (a side of length a of an a x b panel: a²/4 when a <= b, (b/2)(a - b/2) when a > b; an L-shaped panel by
+  side length); an edge beam has one side only; openings and covered panels add nothing.
+- The panel's FLOOR LOAD acts on the slab and every beam around it, so it takes the Lr of the smallest of those areas. Girders and
+  columns with larger areas are not reduced (on the safe side; stated in the report).
+- Example: 6 x 8 m panels - edge beam on a 6 m side 6²/4 = 9 m2 -> Lr 1.00 kPa (was 0.75 from the 48 m2 panel); 12 x 12 m panel -
+  edge beams 36 m2 -> 0.75 kPa.
+- Report section 2 lists for every panel: slab A, the smallest beam A and which beam, the governing A and Lr.
+Tests: RoofLiveLoadsTests 32, StaadCombinationsTests 39, WindCasesTabTests 43.
+Includes everything of v10.0.80.
