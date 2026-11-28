@@ -18,7 +18,11 @@ static class RoofLiveLoads {
  static string AreaBand(double a){return a<=20?"0 to 20 m²":a<=60?"21 to 60 m²":"over 60 m²";}
  /* what was loaded, for the plan figures: panels {level, x1, x2, z1, z2, Lr} and truss top chords {level, x1, z1, x2, z2, Lr} */
  internal static List<double[]> LastPanels=new List<double[]>(),LastChords=new List<double[]>();
- internal static string Text(StaadModel m,out string note,out List<Region> regions){note="";regions=new List<Region>();LastPanels=new List<double[]>();LastChords=new List<double[]>();if(m==null||m.Joints.Count==0)return "";
+ /* every slab roof panel with its tributary area, for the report (owner, 28 November 2026: "pano nagcome up sa tributary area"), and the
+    openings left out {level, x1, x2, z1, z2} */
+ internal sealed class PanelCalc {public double Y,X1,X2,Z1,Z2,Area,Lr;public int Cells;public bool Closed;}
+ internal static List<PanelCalc> LastCalcs=new List<PanelCalc>();internal static List<double[]> LastOpenings=new List<double[]>();internal static List<string> LastOpeningBy=new List<string>();
+ internal static string Text(StaadModel m,out string note,out List<Region> regions){note="";regions=new List<Region>();LastPanels=new List<double[]>();LastChords=new List<double[]>();LastCalcs=new List<PanelCalc>();LastOpenings=new List<double[]>();LastOpeningBy=new List<string>();if(m==null||m.Joints.Count==0)return "";
   double k=m.ToMetre;/* the ground (tie / grade beams, slab on grade) is never a roof */double baseY=WindEdgeLoads.GroundLevel(m),topY=m.Joints.Values.Max(j=>m.H(j))*k;string n0;
   var main=WindEdgeLoads.Plans(m,baseY,topY,out n0).Where(p=>p.Y>baseY+1e-3).OrderBy(p=>p.Y).ToList();double topMain=main.Count>0?main[main.Count-1].Y:baseY;
   /* trussed roofs at every level of the model: over the top floor, a lower wing, a canopy or a setback; their ceilings take no roof load */
@@ -40,7 +44,8 @@ static class RoofLiveLoads {
    var panels=WindEdgeLoads.Panels(p);var val=new double?[panels.Count];
    for(int q=0;q<panels.Count;q++){double roofA=0;foreach(var c in panels[q].Cells){int i=c[0],j=c[1];double cx=(p.Xs[i]+p.Xs[i+1])/2,cz=(p.Zs[j]+p.Zs[j+1])/2;if(higher.Any(h=>WindEdgeLoads.InsideAt(h,cx,cz)))continue;
      if(covers.Any(cv=>Math.Abs(p.Y-cv[0])<1e-3&&cx>cv[1]-1e-6&&cx<cv[2]+1e-6&&cz>cv[3]-1e-6&&cz<cv[4]+1e-6))continue;roofA+=(p.Xs[i+1]-p.Xs[i])*(p.Zs[j+1]-p.Zs[j]);}
-    if(roofA<=0.5*panels[q].Area)continue;double area=panels[q].Area;val[q]=Lr(1,area);if(panels[q].Closed)cells++;
+    if(roofA<=0.5*panels[q].Area)continue;if(panels[q].Opening){LastOpenings.Add(new[]{p.Y,panels[q].X1,panels[q].X2,panels[q].Z1,panels[q].Z2});LastOpeningBy.Add(panels[q].OpeningBy);continue;}double area=panels[q].Area;val[q]=Lr(1,area);if(panels[q].Closed)cells++;
+    LastCalcs.Add(new PanelCalc{Y=p.Y,X1=panels[q].X1,X2=panels[q].X2,Z1=panels[q].Z1,Z2=panels[q].Z2,Area=area,Lr=val[q].Value,Cells=panels[q].Cells.Count,Closed=panels[q].Closed});
     var reg=regions.FirstOrDefault(x=>x.Kind=="Slab"&&Math.Abs(x.Slope-p.Y)<1e-6&&Math.Abs(x.Lr-val[q].Value)<1e-9);
     if(reg==null)regions.Add(new Region{Kind="Slab",Where="level "+F(p.Y)+" m",Slope=p.Y,Area=area,Row=1,Lr=val[q].Value,Basis="panels of "+AreaBand(area)});else reg.Area=Math.Max(reg.Area,area);}
    int open,clash;var boxes=WindEdgeLoads.PanelBoxes(p,panels,val,out open,out clash);
@@ -51,7 +56,7 @@ static class RoofLiveLoads {
   b.Append(skipped);if(floor.Length>0)b.Append("\n* slab roofs: Lr by the panel area (tributary area of its beams)\nFLOOR LOAD").Append(floor);
   if(member.Length>0)b.Append("\n* trusses: w = Lr x truss spacing, projected on the horizontal (PY)\nMEMBER LOAD").Append(member);
   note=(cells>0?cells+" slab roof panels":"")+(cells>0&&chords.Count>0?", ":"")+(chords.Count>0?chords.Count+" truss top chords in "+chords.Select(c=>c.Plane).Distinct().Count()+" trusses":"")+
-   "; Lr "+string.Join(", ",regions.Select(r=>r.Lr).Distinct().OrderByDescending(x=>x).Select(F))+" kPa. Roof decks used as an occupancy take Table 205-1, 18 (as the area served) in a live load case instead.";
+   (LastOpenings.Count>0?", "+LastOpenings.Count+" opening(s) left out":"")+"; Lr "+string.Join(", ",regions.Select(r=>r.Lr).Distinct().OrderByDescending(x=>x).Select(F))+" kPa. Roof decks used as an occupancy take Table 205-1, 18 (as the area served) in a live load case instead.";
   return b.ToString();}
 }
 }

@@ -16,7 +16,8 @@ namespace BeamScheduleFormatter {
    horizontal resultant sqrt(Fy^2 + Fz^2) of the member end force; the story shear is the sum over the columns and braces of the story. */
 sealed class StaadJoint {public int No;public double X,Y,Z;}
 sealed class StaadMember {public int No,A,B;}
-sealed class StaadModel {public Dictionary<int,StaadJoint> Joints=new Dictionary<int,StaadJoint>();public Dictionary<int,StaadMember> Members=new Dictionary<int,StaadMember>();public double ToMetre=1;public bool ZUp;/* the input has plate / shell elements (walls carry storey shear the member forces do not show) */public bool Plates;/* FLOOR DIAPHRAGM heights and BASE in metres (owner: "may defined diaphragm naman ako") */public List<double> Diaphragms=new List<double>();public double DiaphragmBase=double.NaN;public List<string> Notes=new List<string>();
+sealed class StaadModel {public Dictionary<int,StaadJoint> Joints=new Dictionary<int,StaadJoint>();public Dictionary<int,StaadMember> Members=new Dictionary<int,StaadMember>();public double ToMetre=1;public bool ZUp;/* the input has plate / shell elements (walls carry storey shear the member forces do not show) */public bool Plates;/* FLOOR DIAPHRAGM heights and BASE in metres (owner: "may defined diaphragm naman ako") */public List<double> Diaphragms=new List<double>();public double DiaphragmBase=double.NaN;public List<string> Notes=new List<string>();/* roof / floor openings (owner, 28 November 2026: "pano if may opening pa ako?"): members of a STAAD member group whose name has OPEN
+    (START GROUP DEFINITION / MEMBER / _OPENING 101 TO 104) frame an opening; points {level, x, z} in metres mark the panel under them as one */public HashSet<int> OpeningMembers=new HashSet<int>();public List<double[]> OpeningPoints=new List<double[]>();
  /* plan coordinates and the height, whatever axis is up */
  public double H(StaadJoint j){return ZUp?j.Z:j.Y;}public double P1(StaadJoint j){return j.X;}public double P2(StaadJoint j){return ZUp?j.Y:j.Z;}}
 sealed class RhoStory {public double Bottom,Top,Shear,Element,Ratio;public string Element0="";public bool Counted;}
@@ -38,10 +39,16 @@ static class RedundancyFactor {
   if(m.Joints.Count==0||m.Members.Count==0)throw new Exception("Paste the STAAD Nodes table (Node, X, Y, Z) and the Beams table (Beam, Node A, Node B).");return m;}
  static IEnumerable<string[]> Rows(string text){foreach(var line in (text??"").Split('\n'))yield return line.Trim().Split(new[]{' ','\t',';',','},StringSplitOptions.RemoveEmptyEntries);}
  static bool D(string s,out double v){return double.TryParse(s,System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out v);}
- internal static StaadModel ReadModel(string text){var m=new StaadModel();string block="";double unit=1;
+ /* a STAAD list: 1 2 5 TO 9 12 TO 20 BY 2 (continuation "-") */
+ internal static List<int> MemberList(string text){var list=new List<int>();var t=(text??"").Replace("-"," ").Split(new[]{' ','\t',','},StringSplitOptions.RemoveEmptyEntries);
+  for(int i=0;i<t.Length;i++){int a;if(!int.TryParse(t[i],out a))continue;int b,by=1;if(i+2<t.Length&&t[i+1].ToUpperInvariant()=="TO"&&int.TryParse(t[i+2],out b)){i+=2;if(i+2<t.Length&&t[i+1].ToUpperInvariant()=="BY"&&int.TryParse(t[i+2],out by))i+=2;for(int k=a;k<=b;k+=Math.Max(1,by))list.Add(k);}else list.Add(a);}return list;}
+ internal static StaadModel ReadModel(string text){var m=new StaadModel();string block="";string grp="";bool openGroup=false;double unit=1;
   foreach(var raw in (text??"").Replace("\r","").Split('\n')){/* the .ANL echoes the input with line numbers ("  12. JOINT COORDINATES") */string line=Regex.Replace(raw.Trim(),@"^\d+\.\s+","");if(line==""||line.StartsWith("*"))continue;string u=line.ToUpperInvariant();
    if(u.StartsWith("UNIT")){if(Regex.IsMatch(u,@"\bMMS?\b"))unit=0.001;else if(Regex.IsMatch(u,@"\bCMS?\b"))unit=0.01;else if(Regex.IsMatch(u,@"\b(METER|METRES?|METERS?|M)\b"))unit=1;else if(Regex.IsMatch(u,@"\b(FEET|FT)\b"))unit=0.3048;else if(Regex.IsMatch(u,@"\b(INCH|INCHES|IN)\b"))unit=0.0254;continue;}
    if(u.StartsWith("SET Z UP")){m.ZUp=true;continue;}
+   if(u.StartsWith("START GROUP")){block="G";grp="";continue;}if(u.StartsWith("END GROUP")){block="";continue;}
+   if(block=="G"){if(Regex.IsMatch(u,@"^[A-Z]")){grp=u.StartsWith("MEMBER")?"M":"";openGroup=false;continue;}
+    if(grp=="M"){var gm=Regex.Match(u,@"^(_\S+)\s*(.*)$");string list=u;if(gm.Success){openGroup=gm.Groups[1].Value.Contains("OPEN");list=gm.Groups[2].Value;}if(openGroup)foreach(var no in MemberList(list))m.OpeningMembers.Add(no);if(!u.TrimEnd().EndsWith("-"))openGroup=false;}continue;}
    if(u.StartsWith("JOINT COORD")){block="J";m.ToMetre=unit;line=Regex.Replace(line,@"^JOINT\s+COORD\w*(\s+CYL\w*)?","",RegexOptions.IgnoreCase).Trim();if(line=="")continue;}
    else if(u.StartsWith("ELEMENT INCI")){m.Plates=true;block="";continue;}
    else if(u.StartsWith("FLOOR DIAPH")){block="D";continue;}

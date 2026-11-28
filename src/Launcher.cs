@@ -190,6 +190,15 @@ class WorkspaceWindow:Form {
   bar.AutoSize=false;bar.WrapContents=false;bar.Padding=new Padding(0);bar.Dock=DockStyle.Fill;
   header.Controls.Add(bar);header.Controls.SetChildIndex(bar,0);
  }
+ /* Ctrl+S that no hosted sheet took (the focus on a page moved out of its sheet - Primary loads, Roof live load - or on the tabs):
+    the sheet of that page, else the open sheet, saves (owner, 28 November 2026: "bat kapag nag ctrl s ako walang nagsasave") */
+ protected override bool ProcessCmdKey(ref Message msg,Keys keyData){if(keyData==(Keys.Control|Keys.S)){var sheet=FocusedSheet();if(sheet!=null){sheet.SaveShortcut();return true;}}return base.ProcessCmdKey(ref msg,keyData);}
+ DesignSheetForm FocusedSheet(){Control c=ActiveControl;while(c is ContainerControl&&((ContainerControl)c).ActiveControl!=null&&!(c is DesignSheetForm))c=((ContainerControl)c).ActiveControl;
+  for(var p=c;p!=null;p=p.Parent){var d=p as DesignSheetForm;if(d!=null&&!d.IsDisposed)return d;var page=p as TabPage;if(page!=null&&page.Tag is DesignSheetForm&&!((Form)page.Tag).IsDisposed)return (DesignSheetForm)page.Tag;}
+  /* nothing focused: the sheet on the selected tabs */
+  foreach(var f in Children()){var d=f as DesignSheetForm;if(d!=null&&!d.IsDisposed&&d.Visible&&Shown(d))return d;}
+  var lc=Children().OfType<DesignSheetForm>().FirstOrDefault(d=>!d.IsDisposed);return lc;}
+ static bool Shown(Control c){for(var p=c;p!=null;p=p.Parent){if(!p.Visible)return false;var page=p as TabPage;if(page!=null){var tc=page.Parent as TabControl;if(tc!=null&&tc.SelectedTab!=page)return false;}}return true;}
  static FlowLayoutPanel Find(Control root){foreach(Control c in root.Controls){if(c.Name=="PowCommandBar"&&c is FlowLayoutPanel)return (FlowLayoutPanel)c;var f=Find(c);if(f!=null)return f;}return null;}
  /* keeps the shared tab groups alive when the window closes */
  internal void Release(){if(bar!=null&&barHome!=null&&!barHome.IsDisposed&&bar.Parent==header){header.Controls.Remove(bar);bar.Dock=DockStyle.Top;bar.AutoSize=true;bar.WrapContents=true;bar.Padding=new Padding(8,5,8,3);barHome.Controls.Add(bar);barHome.Controls.SetChildIndex(bar,barIndex);title.Dock=DockStyle.Fill;}bar=null;foreach(var tabs in content.Controls.OfType<TabControl>().ToList())content.Controls.Remove(tabs);}

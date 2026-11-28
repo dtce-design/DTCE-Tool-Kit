@@ -94,5 +94,17 @@ static class RoofLiveLoadsTests {
    if(Environment.GetEnvironmentVariable("RL_SHOT")!=null){((PictureBox)plans.Controls[0]).Image.Save(Environment.GetEnvironmentVariable("RL_SHOT")+"/roofplan0.png");
     var doc=(CalculationDocument)typeof(LoadCombinationsForm).GetMethod("BuildDocument",bf).Invoke(lc,null);for(int k=0;k<doc.Sheets.Count;k++)using(var bmp=new System.Drawing.Bitmap(1190,1684)){using(var g=System.Drawing.Graphics.FromImage(bmp)){g.Clear(System.Drawing.Color.White);g.ScaleTransform(2,2);doc.Draw(g,k);}bmp.Save(Environment.GetEnvironmentVariable("RL_SHOT")+"/lcpage"+k+".png");}}
    foreach(Form f in Application.OpenForms.Cast<Form>().ToList()){try{f.Hide();f.Dispose();}catch(Exception){}}}
+  /* openings (owner, 28 November 2026: "pano if may opening pa ako?"): a panel framed by an OPEN member group, or picked on the plan */
+  {Check(RedundancyFactor.MemberList("1 2 5 TO 9 12 TO 20 BY 4").SequenceEqual(new[]{1,2,5,6,7,8,9,12,16,20}),"STAAD member list with TO / BY");
+   Func<double,double,double,double,int> M=(x1,z1,x2,z2)=>{for(int i=0;i<mem.Count;i++){var a0=model.Joints[mem[i][0]];var b0=model.Joints[mem[i][1]];if(a0.Y==8&&b0.Y==8&&((a0.X==x1&&a0.Z==z1&&b0.X==x2&&b0.Z==z2)||(a0.X==x2&&a0.Z==z2&&b0.X==x1&&b0.Z==z1)))return i+1;}return -1;};
+   var ring=new[]{M(12,8,18,8),M(18,8,18,16),M(12,16,18,16),M(12,8,12,16)};Check(ring.All(r=>r>0),"the four beams around the panel X 12-18, Z 8-16");
+   string grp=b.ToString().Replace("SUPPORTS\n","START GROUP DEFINITION\nMEMBER\n_OPENING "+ring[0]+" "+ring[1]+" -\n"+ring[2]+" "+ring[3]+"\n_OTHER 1 2\nEND GROUP DEFINITION\nSUPPORTS\n");
+   var gm=RedundancyFactor.ReadModel(grp);Check(gm.OpeningMembers.Count==4&&gm.Joints.Count==model.Joints.Count,"the OPEN group is read (continued line), other groups ignored");
+   int before=RoofLiveLoads.LastCalcs.Count;string n2;List<RoofLiveLoads.Region> r2;RoofLiveLoads.Text(model,out n2,out r2);int full=RoofLiveLoads.LastCalcs.Count;
+   string tg=RoofLiveLoads.Text(gm,out n2,out r2);Check(RoofLiveLoads.LastOpenings.Count==1&&RoofLiveLoads.LastCalcs.Count==full-1,"the framed panel is an opening ("+n2+")");
+   Check(!RoofLiveLoads.LastPanels.Any(p=>p[0]==8&&15>p[1]&&15<p[2]&&12>p[3]&&12<p[4]),"no FLOOR LOAD range over the opening");
+   model.OpeningPoints.Add(new[]{8.0,27,20});RoofLiveLoads.Text(model,out n2,out r2);Check(RoofLiveLoads.LastOpenings.Count==1&&RoofLiveLoads.LastOpenings[0][1]==24&&RoofLiveLoads.LastOpenings[0][2]==30&&RoofLiveLoads.LastOpeningBy[0].Contains("picked"),"a panel picked on the plan is an opening");
+   Check(RoofLiveLoads.LastCalcs.All(c=>c.Area>0)&&RoofLiveLoads.LastCalcs.Any(c=>Math.Abs(c.Area-48)<1e-6&&c.Lr==0.75),"panel calculations for the report: A = 6 x 8 = 48 m2, Lr 0.75");
+   model.OpeningPoints.Clear();}
   Console.WriteLine("RoofLiveLoadsTests passed: "+checks+" checks");Environment.Exit(0);}
 }

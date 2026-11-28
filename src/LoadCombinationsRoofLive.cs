@@ -24,12 +24,26 @@ partial class LoadCombinationsForm {
   roofLiveStatus.Text="NSCP 2015 Section 205.4, Table 205-3 (Method 1): Lr vertical on the horizontal projection, by roof slope and tributary area; the roofs are found on every level of the model. "+roofLiveNote;
   foreach(var r in RoofLiveRegions)roofLiveGrid.Rows.Add(r.Kind=="Truss"?"Trussed roof":"Slab roof",r.Where,r.Basis,r.Row,StaadCombinations.F(r.Lr));
   foreach(var y in RoofLevels()){var lv=y;float w=1000,h=RoofPlanHeight(lv,w);var bmp=new Bitmap((int)w+20,(int)h+20);using(var g=Graphics.FromImage(bmp)){g.Clear(Color.White);g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;DrawRoofPlan(g,new RectangleF(10,10,w,h),lv,12);}
-   roofLivePlans.Controls.Add(new PictureBox{Image=bmp,SizeMode=PictureBoxSizeMode.AutoSize,Margin=new Padding(0,0,0,12),BorderStyle=BorderStyle.FixedSingle});}}
- internal static List<double> RoofLevels(){return RoofLiveLoads.LastPanels.Select(p=>p[0]).Concat(RoofLiveLoads.LastChords.Select(c=>c[0])).Distinct().OrderBy(v=>v).ToList();}
+   var pic=new PictureBox{Image=bmp,SizeMode=PictureBoxSizeMode.AutoSize,Margin=new Padding(0,0,0,12),BorderStyle=BorderStyle.FixedSingle,Cursor=Cursors.Hand};
+   /* click a panel to make it an opening (no roof live load, no wind roof load); click an opening to load it again (owner, 28 November 2026) */
+   pic.MouseClick+=(s,e)=>{var pt=PlanPoint(new RectangleF(10,10,w,h),e.Location);ToggleOpening(lv,pt.X,pt.Y);};new ToolTip().SetToolTip(pic,"Click a panel to mark it as an opening (no roof live load); click an opening to load it again.");roofLivePlans.Controls.Add(pic);}}
+ /* the plan point (x, z in m) under a pixel of the plan drawn in rc */
+ internal static PointF PlanPoint(RectangleF rc,Point px){var e=Extent();float plotW=rc.Width-40;float s=Math.Min(plotW/e.Width,rc.Width*0.5f/e.Height);float x0=rc.X+(rc.Width-e.Width*s)/2,y0=rc.Y+64;return new PointF(e.Left+(px.X-x0)/s,e.Top+(px.Y-y0)/s);}
+ static readonly System.Globalization.CultureInfo Inv=System.Globalization.CultureInfo.InvariantCulture;
+ internal static List<double[]> ParseOpenings(string text){var list=new List<double[]>();foreach(var line in (text??"").Split(new[]{'\r','\n',';'},StringSplitOptions.RemoveEmptyEntries)){var t=line.Trim().Split(new[]{' ','\t',','},StringSplitOptions.RemoveEmptyEntries);double a,b,c;if(t.Length>=3&&double.TryParse(t[0],System.Globalization.NumberStyles.Float,Inv,out a)&&double.TryParse(t[1],System.Globalization.NumberStyles.Float,Inv,out b)&&double.TryParse(t[2],System.Globalization.NumberStyles.Float,Inv,out c))list.Add(new[]{a,b,c});}return list;}
+ void ToggleOpening(double y,double x,double z){var pts=ParseOpenings(Value("RoofOpenings"));
+  int hit=RoofLiveLoads.LastOpenings.FindIndex(o=>Math.Abs(o[0]-y)<1e-6&&x>=o[1]-1e-6&&x<=o[2]+1e-6&&z>=o[3]-1e-6&&z<=o[4]+1e-6);
+  if(hit>=0){var o=RoofLiveLoads.LastOpenings[hit];int before=pts.Count;pts.RemoveAll(p=>Math.Abs(p[0]-y)<0.011&&p[1]>=o[1]-1e-6&&p[1]<=o[2]+1e-6&&p[2]>=o[3]-1e-6&&p[2]<=o[4]+1e-6);
+   if(pts.Count==before){MessageBox.Show(this,"This opening comes from the STAAD member group (a group name with OPEN). Remove its members from the group in STAAD to load it again.","Roof live load");return;}}
+  else{if(!RoofLiveLoads.LastPanels.Any(p=>Math.Abs(p[0]-y)<1e-6&&x>=p[1]-1e-6&&x<=p[2]+1e-6&&z>=p[3]-1e-6&&z<=p[4]+1e-6))return;pts.Add(new[]{y,x,z});}
+  Inputs["RoofOpenings"].Text=string.Join("\r\n",pts.Select(p=>string.Join(" ",p.Select(v=>Math.Round(v,3).ToString(Inv)))));}
+ /* the picked openings go with the model wherever it is used */
+ internal StaadModel WithOpenings(StaadModel m){if(m!=null){m.OpeningPoints=ParseOpenings(Value("RoofOpenings"));}return m;}
+ internal static List<double> RoofLevels(){return RoofLiveLoads.LastPanels.Select(p=>p[0]).Concat(RoofLiveLoads.LastChords.Select(c=>c[0])).Concat(RoofLiveLoads.LastOpenings.Select(o=>o[0])).Distinct().OrderBy(v=>v).ToList();}
  static readonly double[] LrValues={1.0,0.75,0.70,0.60};
  static Color LrColor(double lr){return Math.Abs(lr-1.0)<1e-9?Color.FromArgb(196,74,52):Math.Abs(lr-0.75)<1e-9?Color.FromArgb(222,148,58):Math.Abs(lr-0.70)<1e-9?Color.FromArgb(206,176,70):Color.FromArgb(78,140,170);}
  /* the whole model's plan extent (all roofs), so every level is drawn at the same scale and position */
- static RectangleF Extent(){var xs=RoofLiveLoads.LastPanels.SelectMany(p=>new[]{p[1],p[2]}).Concat(RoofLiveLoads.LastChords.SelectMany(c=>new[]{c[1],c[3]})).ToList();var zs=RoofLiveLoads.LastPanels.SelectMany(p=>new[]{p[3],p[4]}).Concat(RoofLiveLoads.LastChords.SelectMany(c=>new[]{c[2],c[4]})).ToList();
+ static RectangleF Extent(){var xs=RoofLiveLoads.LastPanels.Concat(RoofLiveLoads.LastOpenings).SelectMany(p=>new[]{p[1],p[2]}).Concat(RoofLiveLoads.LastChords.SelectMany(c=>new[]{c[1],c[3]})).ToList();var zs=RoofLiveLoads.LastPanels.Concat(RoofLiveLoads.LastOpenings).SelectMany(p=>new[]{p[3],p[4]}).Concat(RoofLiveLoads.LastChords.SelectMany(c=>new[]{c[2],c[4]})).ToList();
   if(xs.Count==0)return new RectangleF(0,0,1,1);return RectangleF.FromLTRB((float)xs.Min(),(float)zs.Min(),(float)Math.Max(xs.Max(),xs.Min()+0.1),(float)Math.Max(zs.Max(),zs.Min()+0.1));}
  internal static float RoofPlanHeight(double y,float width){var e=Extent();float plotW=width-40;float s=Math.Min(plotW/e.Width,width*0.5f/e.Height);return 64+e.Height*s+40;}
  internal static void DrawRoofPlan(Graphics g,RectangleF rc,double y,float fs){var e=Extent();float plotW=rc.Width-40;float s=Math.Min(plotW/e.Width,rc.Width*0.5f/e.Height);float x0=rc.X+(rc.Width-e.Width*s)/2,y0=rc.Y+64;
@@ -45,6 +59,12 @@ partial class LoadCombinationsForm {
    using(var lf=new Font("Segoe UI",fs*0.95f,FontStyle.Bold,GraphicsUnit.Pixel))using(var ink=new SolidBrush(PowTheme.Ink)){string t=StaadCombinations.F(p[5])+" kPa";var sz=g.MeasureString(t,lf);if(sz.Width<b.X-a.X-4&&sz.Height<b.Y-a.Y-4)g.DrawString(t,lf,ink,(a.X+b.X-sz.Width)/2,(a.Y+b.Y-sz.Height)/2);}}
   /* covered by a higher roof: say where its load is */
   using(var cf=new Font("Segoe UI",fs*0.85f,FontStyle.Italic,GraphicsUnit.Pixel))using(var mut=new SolidBrush(Color.FromArgb(120,126,124)))foreach(var p in RoofLiveLoads.LastPanels.Where(q=>q[0]>y+1e-6)){var a=P(p[1],p[3]);var b=P(p[2],p[4]);string t="roof at "+StaadCombinations.F(p[0])+" m";var sz=g.MeasureString(t,cf);if(!panels.Any(q=>q[1]<p[2]-1e-6&&q[2]>p[1]+1e-6&&q[3]<p[4]-1e-6&&q[4]>p[3]+1e-6)&&sz.Width<b.X-a.X-4)g.DrawString(t,cf,mut,(a.X+b.X-sz.Width)/2,(a.Y+b.Y-sz.Height)/2);}
+  /* panel numbers of the report table, and the openings (hatched, no load) */
+  using(var nf=new Font("Segoe UI",fs*0.75f,GraphicsUnit.Pixel))using(var mut=new SolidBrush(Color.FromArgb(70,76,74)))for(int k=0;k<RoofLiveLoads.LastCalcs.Count;k++){var c=RoofLiveLoads.LastCalcs[k];if(Math.Abs(c.Y-y)>1e-6)continue;var a=P(c.X1,c.Z1);var b=P(c.X2,c.Z2);if(b.X-a.X<fs*2||b.Y-a.Y<fs*1.2f)continue;g.DrawString("P"+(k+1),nf,mut,a.X+2,a.Y+1);}
+  for(int k=0;k<RoofLiveLoads.LastOpenings.Count;k++){var o=RoofLiveLoads.LastOpenings[k];if(Math.Abs(o[0]-y)>1e-6)continue;var a=P(o[1],o[3]);var b=P(o[2],o[4]);
+   using(var hb=new System.Drawing.Drawing2D.HatchBrush(System.Drawing.Drawing2D.HatchStyle.BackwardDiagonal,Color.FromArgb(150,156,154),Color.White))g.FillRectangle(hb,a.X,a.Y,b.X-a.X,b.Y-a.Y);
+   using(var pen=new Pen(Color.FromArgb(90,96,94),1.5f){DashStyle=System.Drawing.Drawing2D.DashStyle.Dash})g.DrawRectangle(pen,a.X,a.Y,b.X-a.X,b.Y-a.Y);
+   using(var lf=new Font("Segoe UI",fs*0.9f,FontStyle.Bold,GraphicsUnit.Pixel))using(var ink=new SolidBrush(PowTheme.Ink)){var sz=g.MeasureString("OPENING",lf);if(sz.Width<b.X-a.X-2){using(var wb=new SolidBrush(Color.White))g.FillRectangle(wb,(a.X+b.X-sz.Width)/2,(a.Y+b.Y-sz.Height)/2,sz.Width,sz.Height);g.DrawString("OPENING",lf,ink,(a.X+b.X-sz.Width)/2,(a.Y+b.Y-sz.Height)/2);}}}
   foreach(var c in chords){using(var pen=new Pen(LrColor(c[5]),Math.Max(3,fs*0.35f)))g.DrawLine(pen,P(c[1],c[2]),P(c[3],c[4]));}
   using(var f=new Font("Segoe UI",fs*0.9f,GraphicsUnit.Pixel))using(var ink=new SolidBrush(Color.FromArgb(90,96,94))){var b0=P(e.Left,e.Bottom);g.DrawString("X →   Z ↓   (top view of the STAAD model, m)",f,ink,b0.X,b0.Y+6);}}
 }
