@@ -1,0 +1,12 @@
+DTCE Tool Kit v10.0.77 (28 November 2026) - test build; not uploaded to the Microsoft Store (needs a new explicit request).
+
+PATCH - Project Information: editing a saved project no longer adds a new one (owner: "bakit kapag may clinick akong saved project info
+tapos may inedit lang gumagawa ulit ng bago?"):
+- Cause: the saved list is keyed by Project Title + Project Location, so a changed title or location was saved as another project (the old
+  entry stayed, and the files saved for the project stayed under the old one).
+- The project clicked in the saved list (or the current project when the window opens) is remembered. When its title or location was
+  changed, Save asks: Yes = update that saved project (the old entry is replaced and its saved workspace files move with it,
+  ProjectFiles.Rename); No = save as a new project and keep the old one; Cancel = nothing saved.
+- Other edits (office, address, date, FY, ABC) already update the same entry.
+Tests: ProjectLibraryTests 20, OpenSavedProjectTests 5, rename / merge / replace checks (added to ProjectFilesTests; run on Windows CI).
+Includes everything of v10.0.76.
