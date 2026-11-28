@@ -29,6 +29,11 @@ class ProjectFilesTests {
    var modules=(System.Collections.IDictionary)typeof(LauncherForm).GetField("designModules",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(launcher);
    var opened=modules["Load Combinations (NSCP 2015)"] as DesignSheetForm;Check(opened!=null&&!opened.IsDisposed&&opened.Visible,"the Design Loads sheet opened with the project's file");
    Check((string)typeof(DesignSheetForm).GetField("designLoadsPath",BindingFlags.Static|BindingFlags.NonPublic).GetValue(null)==System.IO.Path.GetFullPath(wind),"Ctrl+S saves back to the project's file");
+   /* owner (28 November 2026): editing the title of a saved project keeps its files with it, not a new project */
+   var a2=new ProjectInformation{Name=a.Name+" (Phase 2)",Location=a.Location};ProjectFiles.Rename(a,a2);
+   Check(ProjectFiles.Of(a).Count==0&&ProjectFiles.Of(a2).Count==2,"renamed project keeps its saved files");
+   ProjectFiles.Remember("pow",boq);ProjectFiles.Rename(a2,b);Check(ProjectFiles.Of(b).Count==2&&ProjectFiles.Of(a2).Count==0,"files merge into an existing project");
+   ProjectLibrary.Remove(a2);var n0=ProjectLibrary.List().Count;ProjectLibrary.Remove(b);ProjectInfoStore.Save(b.Name+" X",b.Location,b.Office,b.OfficeAddress,b.DatePrepared,b.FiscalYear,b.Abc);Check(ProjectLibrary.List().Count==n0,"an updated project replaces its list entry");
   }finally{try{System.IO.Directory.Delete(dir,true);}catch(Exception){}ProjectInfoStore.ClearProject();}
   Console.WriteLine("ProjectFilesTests passed: "+checks+" checks");foreach(Form f in Application.OpenForms.Cast<Form>().ToList())try{f.Close();f.Dispose();}catch(Exception){}Application.DoEvents();Environment.Exit(0);}
 }

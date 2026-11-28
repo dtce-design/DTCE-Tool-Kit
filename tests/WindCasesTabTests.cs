@@ -18,6 +18,11 @@ static class WindCasesTabTests {
   typeof(WindDesignForm).GetMethod("UpdateWindCases",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(form,new object[]{types});
   var panel=(FlowLayoutPanel)typeof(WindDesignForm).GetField("windCasePanel",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(form);
   Check(panel.Controls.Count==24,"one figure per wind load case on the tab: Case 1 x 4, Case 2 x 8, Case 3 x 4, Case 4 x 8 ("+panel.Controls.Count+")");
+  /* owner (28 November 2026, "bat naginsert na ako ng .std file pero walang nagpapakita sa wind load load cases"): the Wind sheet calculated
+     before the model was opened in Load Combinations draws the cases when its tab is shown again, without another Calculate */
+  {var bf=BindingFlags.Instance|BindingFlags.NonPublic;var keep=DesignLoadsLink.Get("wind-model");DesignLoadsLink.Set("wind-model",new Dictionary<string,string>{{"nodes",""},{"beams",""}});
+   typeof(WindDesignForm).GetMethod("UpdateWindCases",bf).Invoke(form,new object[]{types});Check(panel.Controls.Count==0,"no model: no figures");
+   DesignLoadsLink.Set("wind-model",keep);typeof(WindDesignForm).GetMethod("RefreshWindCases",bf).Invoke(form,null);Check(panel.Controls.Count==24,"model opened later: the cases show on the tab ("+panel.Controls.Count+")");}
   /* each figure is its own case, read from its STAAD text (v10.0.39, owner: "isa isahin mo based din kung ilan wind load cases") */
   {var figs=(List<WindLoadCaseFigure>)typeof(WindDesignForm).GetField("loadFigs",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(form);
    Check(figs.Select(f=>f.Key).Distinct().Count()==24&&figs[0].Key=="+X"&&figs[0].Title=="LOAD 13 WL+X CASE 1","case keys in load case order, linked titles");

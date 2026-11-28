@@ -27,7 +27,7 @@ sealed class WindEdgeFace {public double Level,Bottom,TopBand,A1,A2,At;public st
 /* one recessed wall of a wind case: its WIND LOAD line (with the range), the role it has for the case (WW / LW / SW) and its levels */
 sealed class WindRecessLine {public WindEdgeFace Face;public string Role="",Text="",Comment="";public double Y1,Y2;public List<double> Levels=new List<double>();}
 /* the plan of one level for the wind cases and the figures: grid lines, the cells inside the floor, the beams and the outline faces */
-sealed class WindPlanLevel {public double Y;public int Index;public List<double> Xs,Zs;public bool[,] Inside;public List<WindEdgeFace> Faces=new List<WindEdgeFace>();public List<double[]> Beams=new List<double[]>();
+sealed class WindPlanLevel {public double Y;public int Index;public List<double> Xs,Zs;public bool[,] Inside;public List<WindEdgeFace> Faces=new List<WindEdgeFace>();public List<double[]> Beams=new List<double[]>();public List<int> BeamNos=new List<int>();public StaadModel Model;
  /* levels with the same outline (faces, recesses) share one figure, whatever their inner beams */
  internal string Signature{get{var b=new StringBuilder();foreach(var f in Faces.OrderBy(f=>f.Key))b.Append(f.Key).Append(f.Shielded?"s":"o").Append(f.Covered?"":"u").Append(';');return b.ToString();}}}
 /* the wind load cases of the STAAD input (owner, 26 November 2026: "automatic na ganito WIND LOAD X 1 TYPE 1 YR 0 12.6 ..."; "automatic load
@@ -110,7 +110,7 @@ static class WindEdgeLoads {
    int nx=xs.Count-1,nz=zs.Count-1;bool leak;var inside=Inside(segs,xs,zs,out leak);
    if(leak)notes.Add("level "+F(y)+" m: the edge beams leave a gap, the outline is taken from the beams in four directions");
    if(segs.Any(s=>s.Skewed))notes.Add("level "+F(y)+" m has skewed beams: recessed walls along them are not generated, check them in STAAD");
-   var plan=new WindPlanLevel{Y=y,Index=li,Xs=xs,Zs=zs,Inside=inside};foreach(var sg in segs)plan.Beams.Add(new[]{sg.X1,sg.Z1,sg.X2,sg.Z2});
+   var plan=new WindPlanLevel{Y=y,Index=li,Xs=xs,Zs=zs,Inside=inside,Model=m};foreach(var sg in segs){plan.Beams.Add(new[]{sg.X1,sg.Z1,sg.X2,sg.Z2});plan.BeamNos.Add(sg.No);}
    Func<int,int,bool> In=(i,j)=>i>=0&&j>=0&&i<nx&&j<nz&&inside[i,j];var faces=new List<WindEdgeFace>();
    for(int i=0;i<nx;i++)for(int j=0;j<nz;j++){if(!inside[i,j])continue;
     foreach(var d in new[]{new[]{-1,0},new[]{1,0},new[]{0,-1},new[]{0,1}}){if(In(i+d[0],j+d[1]))continue;
@@ -134,7 +134,7 @@ static class WindEdgeLoads {
     level are joined into the real panels between the beams (across cell sides with no beam along them); a panel whose outline has a gap
     (an open edge, a void, a stair opening) cannot take a FLOOR LOAD and is left out. Each range holds whole panels of one value and never
     another closed panel, so STAAD loads exactly the panels meant. */
- internal sealed class SlabPanel {public List<int[]> Cells=new List<int[]>();public double X1=double.MaxValue,X2=double.MinValue,Z1=double.MaxValue,Z2=double.MinValue,Area;public bool Closed=true;}
+ internal sealed class SlabPanel {public List<int[]> Cells=new List<int[]>();public double X1=double.MaxValue,X2=double.MinValue,Z1=double.MaxValue,Z2=double.MinValue,Area;public bool Closed=true;/* an opening: no roof / floor load (owner, 28 November 2026) */public bool Opening;public string OpeningBy="";}
  internal static List<SlabPanel> Panels(WindPlanLevel p){var list=new List<SlabPanel>();int nx=p.Xs.Count-1,nz=p.Zs.Count-1;if(nx<1||nz<1)return list;
   var segs=p.Beams.Select(b=>new Seg{X1=b[0],Z1=b[1],X2=b[2],Z2=b[3],Y=p.Y}).ToList();var id=new int[nx,nz];for(int i=0;i<nx;i++)for(int j=0;j<nz;j++)id[i,j]=-1;
   for(int i0=0;i0<nx;i0++)for(int j0=0;j0<nz;j0++){if(!p.Inside[i0,j0]||id[i0,j0]>=0)continue;var pn=new SlabPanel();var q=new Queue<int[]>();q.Enqueue(new[]{i0,j0});id[i0,j0]=list.Count;
@@ -142,7 +142,17 @@ static class WindEdgeLoads {
     foreach(var d in new[]{new[]{-1,0},new[]{1,0},new[]{0,-1},new[]{0,1}}){int ii=i+d[0],jj=j+d[1];bool beam=d[0]!=0?Covers(segs,true,p.Xs[Math.Max(i,ii)],p.Zs[j],p.Zs[j+1]):Covers(segs,false,p.Zs[Math.Max(j,jj)],p.Xs[i],p.Xs[i+1]);
      bool nIn=ii>=0&&jj>=0&&ii<nx&&jj<nz&&p.Inside[ii,jj];if(!nIn){if(!beam)pn.Closed=false;continue;}if(beam||id[ii,jj]>=0)continue;id[ii,jj]=list.Count;q.Enqueue(new[]{ii,jj});}}
    list.Add(pn);}
-  return list;}
+  MarkOpenings(p,list,segs,id);return list;}
+ /* openings: a panel framed all round by the members of an OPEN group of the STAAD input, or marked by a point picked on the roof plan */
+ static void MarkOpenings(WindPlanLevel p,List<SlabPanel> list,List<Seg> segs,int[,] id){var m=p.Model;if(m==null)return;
+  foreach(var pt in m.OpeningPoints){if(Math.Abs(pt[0]-p.Y)>0.011)continue;int i=p.Xs.FindLastIndex(x=>x<=pt[1]),j=p.Zs.FindLastIndex(z=>z<=pt[2]);if(i<0||j<0||i>=p.Xs.Count-1||j>=p.Zs.Count-1||id[i,j]<0)continue;var pn=list[id[i,j]];pn.Opening=true;pn.OpeningBy="picked on the roof plan";}
+  if(m.OpeningMembers.Count==0||p.BeamNos.Count!=p.Beams.Count)return;
+  var grp=new List<Seg>();for(int k=0;k<p.Beams.Count;k++)if(m.OpeningMembers.Contains(p.BeamNos[k])){var b=p.Beams[k];grp.Add(new Seg{No=p.BeamNos[k],X1=b[0],Z1=b[1],X2=b[2],Z2=b[3],Y=p.Y});}if(grp.Count<3)return;
+  int nx=p.Xs.Count-1,nz=p.Zs.Count-1;
+  for(int q=0;q<list.Count;q++){var pn=list[q];if(!pn.Closed||pn.Opening)continue;bool all=true;
+   foreach(var c in pn.Cells){int i=c[0],j=c[1];foreach(var d in new[]{new[]{-1,0},new[]{1,0},new[]{0,-1},new[]{0,1}}){int ii=i+d[0],jj=j+d[1];if(ii>=0&&jj>=0&&ii<nx&&jj<nz&&id[ii,jj]==q)continue;
+     bool cov=d[0]!=0?Covers(grp,true,p.Xs[Math.Max(i,ii)],p.Zs[j],p.Zs[j+1]):Covers(grp,false,p.Zs[Math.Max(j,jj)],p.Xs[i],p.Xs[i+1]);if(!cov){all=false;break;}}if(!all)break;}
+   if(all){pn.Opening=true;pn.OpeningBy="STAAD member group (OPEN)";}}}
  /* the FLOOR LOAD ranges {x1, x2, z1, z2, value} for the panels with a value (null = not loaded): whole closed panels of equal value merged
     while the range holds no other closed panel; open = loaded panels left out for a gap in their beams, clash = left out because their
     range would hold another closed panel */
@@ -290,7 +300,7 @@ static class WindEdgeLoads {
    /* one value per slab panel (the panel between its beams; a panel over two zones takes the worse cell), ranges of whole closed panels */
    var panels=Panels(p);var pv=new double?[panels.Count];
    for(int q=0;q<panels.Count;q++){double roofA=0;double? worst=null;foreach(var c in panels[q].Cells){var v=val[c[0],c[1]];if(v==null)continue;roofA+=(p.Xs[c[0]+1]-p.Xs[c[0]])*(p.Zs[c[1]+1]-p.Zs[c[1]]);if(worst==null||Math.Abs(v.Value)>Math.Abs(worst.Value))worst=v;}
-    if(roofA>0.5*panels[q].Area)pv[q]=worst;}
+    if(roofA>0.5*panels[q].Area&&!panels[q].Opening)pv[q]=worst;}
    int open,clash;var boxes=PanelBoxes(p,panels,pv,out open,out clash);floor.Append(FloorLines(p.Y,boxes));skipped.Append(SkipNote(p.Y,open,clash));}
   if(floor.Length==0&&truss=="")return "";
   b.Append("* roof (Figure 207B.4-1, net of internal pressure ").Append(upliftCase?"+GCpi, uplift":"-GCpi, downward").Append("); overhangs 207B.4.4");

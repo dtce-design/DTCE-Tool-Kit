@@ -1,0 +1,11 @@
+DTCE Tool Kit v10.0.79 (28 November 2026) - test build; not uploaded to the Microsoft Store (needs a new explicit request).
+
+PATCH - Wind Load sheet, "Wind load cases" tab (owner: "bat naginsert na ako ng .std file pero walang nagpapakita sa wind load load cases"):
+- Cause: the tab was drawn only when the Wind Load sheet was calculated. A .std opened on the Primary loads tab after that Calculate never
+  reached the tab until Calculate was pressed again.
+- The tab now redraws by itself when it is shown (and when the window is activated): the model opened on the Primary loads tab appears
+  without another Calculate.
+- The note says what is still missing: the .std / Nodes and Beams tables on the Primary loads tab, or Calculate with building pressures on
+  (the faces of the building come from the Building pressures tab).
+Tests: WindCasesTabTests 43 (model opened after Calculate shows the 24 cases), ProjectFilesTests 9.
+Includes everything of v10.0.78.

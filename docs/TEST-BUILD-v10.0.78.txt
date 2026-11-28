@@ -1,0 +1,9 @@
+DTCE Tool Kit v10.0.78 (28 November 2026) - test build; not uploaded to the Microsoft Store (needs a new explicit request).
+
+PATCH - Earthquake Load & RSA Curve Builder, STAAD input tab (owner's screenshot: the Dynamic and ELF boxes stayed narrow on the left, the
+"Copy dynamic input" button was cut off and the rest of the page was empty):
+- The two boxes now share the whole width of the pane, half each, and take the height of the window; they follow the window when it is
+  resized.
+- The title and copy buttons above each box wrap to a second line instead of being cut when the window is narrow.
+Smoke (mono, 1600 x 950): both boxes side by side over the full width, all three buttons whole.
+Includes everything of v10.0.77.

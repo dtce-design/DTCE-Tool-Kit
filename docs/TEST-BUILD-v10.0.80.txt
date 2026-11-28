@@ -1,0 +1,23 @@
+DTCE Tool Kit v10.0.80 (28 November 2026) - test build; not uploaded to the Microsoft Store (needs a new explicit request).
+
+PATCH - Roof live load (LLR), Ctrl+S and the Wind height:
+1. Roof openings (owner: "pano if may opening pa ako?"; chose both ways):
+   - A panel framed all round by the members of a STAAD member group whose name contains OPEN (START GROUP DEFINITION / MEMBER /
+     _OPENING 101 TO 104) is an opening, read from the .std.
+   - Roof live load > Roof plans: click a panel to mark it as an opening, click it again to load it again (kept in the sheet).
+   - Openings carry no roof live load (LLR) and no wind roof load; they are hatched "OPENING" on the plans; FLOOR LOAD ranges never span them.
+2. Roof live load report (owner: "calculation report ng Roof Live load? and pano nagcome up sa tributary area"): section 2 lists every slab
+   roof panel (P1, P2 ... as numbered on the plans) with its location, A = length x width (or the grid cells of an L-shaped panel), the Table
+   205-3 column and Lr; section 3 the openings; then the STAAD LLR input.
+3. Ctrl+S (owner: "walang nagsasave or di ko man lang nakikita"; "isasave niya lahat including lahat ng tabs workspaces"):
+   - Ctrl+S also works on the pages moved out of Load Combinations (Primary loads, Roof live load) and on the tabs of the Design Sheets
+     window; with the Project Information filled in it saves every open workspace into the project file, as before.
+   - A notice appears at the bottom of the window after every Ctrl+S: saved (with the file and time) in teal, or not saved / cancelled in red.
+4. Wind (owner: "connected na dapat ito"): with building pressures on, "Height above local ground z" follows the mean roof height h of the
+   Building pressures tab (eave for roofs of 10 degrees or less, else the mean of eave and apex) and is locked.
+   Assessment radius / fetch: NSCP 2015 207A.7.3 uses the greater of a fixed distance and 20 h (Exposure B: 457 m up to h = 9.1 m, then
+   the greater of 792 m and 20 h; Exposure D: the greater of 1,524 m and 20 h), so they grow only when 20 h exceeds those distances
+   (h above about 40 m for B and 76 m for D); the loaded radius is at least 3,200 m. A 12.6 m building keeps the same circles.
+Tests: RoofLiveLoadsTests 30, WindCasesTabTests 43, WindAuditTests 79, StaadCombinationsTests 39, RedundancyFactorTests 24,
+StructuralIrregularityTests 15; smoke: opening click on / off and the LLR report, Ctrl+S notice, z linked to the building height.
+Includes everything of v10.0.79.

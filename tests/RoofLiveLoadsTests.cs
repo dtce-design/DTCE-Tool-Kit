@@ -20,10 +20,11 @@ static class RoofLiveLoadsTests {
   b.Append("MEMBER INCIDENCES\n");for(int i=0;i<mem.Count;i++)b.Append((i+1)+" "+mem[i][0]+" "+mem[i][1]+";\n");b.Append("SUPPORTS\n");
   var model=RedundancyFactor.ReadModel(b.ToString());string note;List<RoofLiveLoads.Region> regs;string text=RoofLiveLoads.Text(model,out note,out regs);
   Check(text.Contains("FLOOR LOAD")&&!text.Contains("MEMBER LOAD"),"slab roofs: FLOOR LOAD only ("+note+")");
-  Check(text.Contains("YRANGE 7.95 8.05 FLOAD -0.75")&&!text.Contains("YRANGE 3.95 4.05"),"main roof at 8 m: 48 m2 panels, Lr = 0.75 kPa; the floor at 4 m is not a roof");
-  Check(text.Contains("YRANGE 10.95 11.05 FLOAD -0.75"),"stair roof at 11 m loaded too (48 m2 panel)");
-  Check(!text.Contains("XRANGE -0.01 6.01 ZRANGE -0.01 8.01 GY")||text.Contains("YRANGE 10.95 11.05 FLOAD -0.75 XRANGE -0.01 6.01 ZRANGE -0.01 8.01"),"the panel under the stair roof is covered at 8 m");
-  Check(regs.All(r=>r.Kind=="Slab"&&r.Row==1)&&regs.Any(r=>Math.Abs(r.Lr-0.75)<1e-9),"regions: slab roofs, row 1");
+  Check(text.Contains("YRANGE 7.95 8.05 FLOAD -1 ")&&!text.Contains("YRANGE 3.95 4.05"),"main roof at 8 m: 6 x 8 m panels, an edge beam on a 6 m side carries 6²/4 = 9 m2: Lr = 1.0 kPa (member tributary area); the floor at 4 m is not a roof");
+  Check(text.Contains("YRANGE 10.95 11.05 FLOAD -1 "),"stair roof at 11 m loaded too (edge beams only: 9 m2)");
+  Check(!text.Contains("XRANGE -0.01 6.01 ZRANGE -0.01 8.01 GY")||text.Contains("YRANGE 10.95 11.05 FLOAD -1 XRANGE -0.01 6.01 ZRANGE -0.01 8.01"),"the panel under the stair roof is covered at 8 m");
+  Check(regs.All(r=>r.Kind=="Slab"&&r.Row==1)&&regs.Any(r=>Math.Abs(r.Lr-1.0)<1e-9),"regions: slab roofs, row 1");
+  {var pc=RoofLiveLoads.LastCalcs.First(c=>c.Y==8&&c.X1==12&&c.Z1==8);Check(Math.Abs(pc.Area-48)<1e-6&&Math.Abs(pc.BeamArea-18)<1e-6&&pc.BeamSide.StartsWith("Z = ")&&pc.Lr==1.0,"interior 6 x 8 m panel: slab 48 m2; beam on a 6 m side 9 + 9 = 18 m2 (8 m sides 15 + 15 = 30): Lr = 1.0 ("+pc.BeamArea+" at "+pc.BeamSide+")");}
   /* two rooftop housings at 11 m (x 0-6 and 24-30, z 0-8) with no beam between them (owner: "naimomodel ng roof kahit wala naman beam doon na
      parte sa gitna"): each is loaded on its own, the gap never */
   {var b4=new StringBuilder("STAAD SPACE\nUNIT METER KN\nJOINT COORDINATES\n");id.Clear();n=0;var m4=new List<int[]>();Func<double,double,double,int> K=(x,y,z)=>{string k=N(x)+","+N(y)+","+N(z);int v;if(id.TryGetValue(k,out v))return v;id[k]=++n;b4.Append(n+" "+N(x)+" "+N(y)+" "+N(z)+";\n");return n;};
@@ -94,5 +95,19 @@ static class RoofLiveLoadsTests {
    if(Environment.GetEnvironmentVariable("RL_SHOT")!=null){((PictureBox)plans.Controls[0]).Image.Save(Environment.GetEnvironmentVariable("RL_SHOT")+"/roofplan0.png");
     var doc=(CalculationDocument)typeof(LoadCombinationsForm).GetMethod("BuildDocument",bf).Invoke(lc,null);for(int k=0;k<doc.Sheets.Count;k++)using(var bmp=new System.Drawing.Bitmap(1190,1684)){using(var g=System.Drawing.Graphics.FromImage(bmp)){g.Clear(System.Drawing.Color.White);g.ScaleTransform(2,2);doc.Draw(g,k);}bmp.Save(Environment.GetEnvironmentVariable("RL_SHOT")+"/lcpage"+k+".png");}}
    foreach(Form f in Application.OpenForms.Cast<Form>().ToList()){try{f.Hide();f.Dispose();}catch(Exception){}}}
+  /* openings (owner, 28 November 2026: "pano if may opening pa ako?"): a panel framed by an OPEN member group, or picked on the plan */
+  {Check(RedundancyFactor.MemberList("1 2 5 TO 9 12 TO 20 BY 4").SequenceEqual(new[]{1,2,5,6,7,8,9,12,16,20}),"STAAD member list with TO / BY");
+   Func<double,double,double,double,int> M=(x1,z1,x2,z2)=>{for(int i=0;i<mem.Count;i++){var a0=model.Joints[mem[i][0]];var b0=model.Joints[mem[i][1]];if(a0.Y==8&&b0.Y==8&&((a0.X==x1&&a0.Z==z1&&b0.X==x2&&b0.Z==z2)||(a0.X==x2&&a0.Z==z2&&b0.X==x1&&b0.Z==z1)))return i+1;}return -1;};
+   var ring=new[]{M(12,8,18,8),M(18,8,18,16),M(12,16,18,16),M(12,8,12,16)};Check(ring.All(r=>r>0),"the four beams around the panel X 12-18, Z 8-16");
+   string grp=b.ToString().Replace("SUPPORTS\n","START GROUP DEFINITION\nMEMBER\n_OPENING "+ring[0]+" "+ring[1]+" -\n"+ring[2]+" "+ring[3]+"\n_OTHER 1 2\nEND GROUP DEFINITION\nSUPPORTS\n");
+   var gm=RedundancyFactor.ReadModel(grp);Check(gm.OpeningMembers.Count==4&&gm.Joints.Count==model.Joints.Count,"the OPEN group is read (continued line), other groups ignored");
+   int before=RoofLiveLoads.LastCalcs.Count;string n2;List<RoofLiveLoads.Region> r2;RoofLiveLoads.Text(model,out n2,out r2);int full=RoofLiveLoads.LastCalcs.Count;
+   string tg=RoofLiveLoads.Text(gm,out n2,out r2);Check(RoofLiveLoads.LastOpenings.Count==1&&RoofLiveLoads.LastCalcs.Count==full-1,"the framed panel is an opening ("+n2+")");
+   Check(!RoofLiveLoads.LastPanels.Any(p=>p[0]==8&&15>p[1]&&15<p[2]&&12>p[3]&&12<p[4]),"no FLOOR LOAD range over the opening");
+   model.OpeningPoints.Add(new[]{8.0,27,20});RoofLiveLoads.Text(model,out n2,out r2);Check(RoofLiveLoads.LastOpenings.Count==1&&RoofLiveLoads.LastOpenings[0][1]==24&&RoofLiveLoads.LastOpenings[0][2]==30&&RoofLiveLoads.LastOpeningBy[0].Contains("picked"),"a panel picked on the plan is an opening");
+   Check(RoofLiveLoads.LastCalcs.All(c=>c.Area>0)&&RoofLiveLoads.LastCalcs.Any(c=>Math.Abs(c.Area-48)<1e-6&&c.Lr==1.0),"panel calculations for the report: A = 6 x 8 = 48 m2, Lr 1.0 by its beams");
+   {var big="STAAD SPACE\nUNIT METER KN\nJOINT COORDINATES\n1 0 0 0; 2 12 0 0; 3 12 0 12; 4 0 0 12; 5 0 4 0; 6 12 4 0; 7 12 4 12; 8 0 4 12;\nMEMBER INCIDENCES\n1 1 5; 2 2 6; 3 3 7; 4 4 8; 5 5 6; 6 6 7; 7 7 8; 8 8 5; 9 1 2; 10 2 3; 11 3 4; 12 4 1;\nSUPPORTS\n";
+    string tb=RoofLiveLoads.Text(RedundancyFactor.ReadModel(big),out n2,out r2);var bc=RoofLiveLoads.LastCalcs.Single();Check(Math.Abs(bc.Area-144)<1e-6&&Math.Abs(bc.BeamArea-36)<1e-6&&bc.Lr==0.75&&tb.Contains("FLOAD -0.75"),"12 x 12 m panel: slab 144 m2, each edge beam 12²/4 = 36 m2: Lr = 0.75 kPa ("+bc.BeamArea+")");}
+   model.OpeningPoints.Clear();}
   Console.WriteLine("RoofLiveLoadsTests passed: "+checks+" checks");Environment.Exit(0);}
 }
