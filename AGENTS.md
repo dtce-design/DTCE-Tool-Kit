@@ -401,6 +401,9 @@ Done 29 November 2026: v10.0.81 merged to main (PR #37, Windows CI green; GitHub
 46202675735 (first attempt, replace_pending_store_submission=true): new User (1152921505702536907; visibility Public) and Admin
 (1152921505702536871; visibility Private) submissions were created and committed; Partner Center reported "accepted for processing". The log
 names no cancelled pending submission. Certification is not guaranteed. v10.0.82 and later need a new explicit request.
+New owner request (29 November 2026, "publish sa microsoft store"; chose "Replace v10.0.81"): publish v10.0.84 (User and Admin) after its Windows CI
+passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true for this release only; User
+visibility stays Public). Later versions again need a new explicit request.
 Checked 26 November 2026 (read-only store_status job, run 45825954870): v10.0.18 is Published for User and Admin; no submission pending;
 the public catalog lists DTCE.DTCEToolKit_10.0.18.0 / DTCE.DTCEToolKit-Admin_10.0.18.0.
 Update check (owner, 26 November 2026: "di namang gumagana yung pagcheck ng updates"; "ayaw ko ng check for updates, gusto ko automatic na",
