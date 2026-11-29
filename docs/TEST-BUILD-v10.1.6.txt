@@ -1,0 +1,6 @@
+DTCE Tool Kit v10.1.6 (29 November 2026) - Store release requested (replaces the v10.1.5 request).
+
+PATCH - Earthquake DEFINE UBC LOAD without a period (owner: "yung period huwag lagyan ng value sa define ubc.. automatic na sa staad"): the
+ZONE line has no PX / PZ, so STAAD computes the period itself. The Method A period stays in the comment and the report.
+Tests: RsaCurveTests 23, StoreyWeightsTests 23.
+Includes everything of v10.1.5.

@@ -91,13 +91,13 @@ partial class RsaCurveForm:DesignSheetForm {
    for(int i=0;i<c.Points.Count;i+=4){var pairs=c.Points.Skip(i).Take(4).Select(p=>F(p[0],"0.####")+" "+F(p[1],"0.#####"));b.AppendLine(string.Join("; ",pairs));/* ";" separates STAAD lines, so each pair is its own data line */}}
   return b.ToString().TrimEnd();}
  /* the static lateral force procedure as STAAD's UBC 1997 definition (NSCP 2015 208.5.2): Z, I, R, soil STYP 1 SA .. 5 SE, Na / Nv and the
-    Method A period as PX / PZ (seconds, so no unit question with CT) */
+    period left to STAAD (no PX / PZ, owner 29 November 2026) */
  string Elf(Curve c){StaticLateralResult st=null;string err=null;try{st=Static(c);}catch(Exception ex){err=ex.Message;}var b=new StringBuilder();
   b.AppendLine("* NSCP 2015 static lateral force procedure (208.5.2), UBC 1997 in STAAD");b.AppendLine("* Zone "+c.Zone+" (Z = "+(c.Zone==4?"0.40":"0.20")+"), soil "+NscpSpectrum.Soils[c.Soil]+" (STYP "+(c.Soil+1)+"), source "+c.Source+" at "+F(c.Km,"0.##")+" km");
   b.AppendLine("* Ca = "+F(c.Ca,"0.####")+", Cv = "+F(c.Cv,"0.####")+", Na = "+F(c.Na,"0.###")+", Nv = "+F(c.Nv,"0.###")+", I = "+F(c.I,"0.##")+", R = "+F(c.R,"0.##"));
   if(st!=null){b.AppendLine("* T (Method A) = Ct hn^3/4 = "+F(st.Ct,"0.####")+" x "+F(st.Hn,"0.##")+"^0.75 = "+F(st.T,"0.###")+" s");b.AppendLine("* sheet check: W = "+F(st.W,"0.#")+" kN, V = "+F(st.V,"0.##")+" kN ("+F(st.Cs,"0.####")+" W), Ft = "+F(st.Ft,"0.##")+" kN");}
   else b.AppendLine("* period not computed ("+err+"); STAAD computes it");
-  b.AppendLine("DEFINE UBC LOAD");b.AppendLine("ZONE "+(c.Zone==4?"0.4":"0.2")+" I "+F(c.I,"0.##")+" RWX "+F(c.R,"0.##")+" RWZ "+F(c.R,"0.##")+" STYP "+(c.Soil+1)+" NA "+F(c.Na,"0.###")+" NV "+F(c.Nv,"0.###")+(st!=null?" PX "+F(st.T,"0.###")+" PZ "+F(st.T,"0.###"):""));
+  b.AppendLine("DEFINE UBC LOAD");b.AppendLine("ZONE "+(c.Zone==4?"0.4":"0.2")+" I "+F(c.I,"0.##")+" RWX "+F(c.R,"0.##")+" RWZ "+F(c.R,"0.##")+" STYP "+(c.Soil+1)+" NA "+F(c.Na,"0.###")+" NV "+F(c.Nv,"0.###"));/* no PX / PZ: STAAD computes the period itself (owner, 29 November 2026: "yung period huwag lagyan ng value sa define ubc.. automatic na sa staad") */
   b.AppendLine("* seismic weight W (208.5.1.1): dead + 25 % storage live");/* the seismic weight: the Dead reference loads at 1.0 (owner, 29 November 2026: "dapat kasama ang DL sa reference load"; slabs not modelled are in
      their FLOOR LOADs) and the storage live load LL3 at 0.25 (v10.0.87); SELFWEIGHT 1 only when no Dead reference load has SELFWEIGHT already */
   var sw=DesignLoadsLink.Get("seismic-weight");string r3="",dead="";bool storage=false,inside=false;if(sw!=null){string v;storage=sw.TryGetValue("storage",out v)&&v=="1";if(sw.TryGetValue("ref",out v))r3=v;if(sw.TryGetValue("dead",out v))dead=v.Trim();inside=sw.TryGetValue("deadSelfweight",out v)&&v=="1";}
