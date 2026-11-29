@@ -16,6 +16,13 @@ interface IProjectWorkspace {
    loads pow etc tapos pano isasave sa isang file na lang"): one command - the Workspaces window, Ctrl+S or "Save project" in any workspace -
    saves every open workspace into the one project file (*.dtce), asking for the file only the first time. Saving one workspace as a
    separate file stays in each workspace's own menu. */
+/* switching to another project (owner, 29 November 2026: "pero new project kagad nang may values"): the open workspaces of the last project are
+   saved if wanted and closed, so the new project starts with empty sheets and opens only its own files */
+static class ProjectSwitch {
+ internal static Func<Control,bool> Leaving;
+ /* true = go on; false = cancelled. keep: the control asking (its window stays open) */
+ internal static bool Leave(Control keep,ProjectInformation to){try{var from=ProjectInfoStore.Read();string a=ProjectLibrary.Key(from).Trim(),b=ProjectLibrary.Key(to).Trim();if(a.Length==0||a==b)return true;var f=Leaving;return f==null||f(keep);}catch(Exception){return true;}}
+}
 static class ProjectSave {
  static readonly List<WeakReference> open=new List<WeakReference>();
  internal static bool Saving{get;private set;}

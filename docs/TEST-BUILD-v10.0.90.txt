@@ -1,0 +1,12 @@
+DTCE Tool Kit v10.0.90 (29 November 2026) - test build; not uploaded to the Microsoft Store (needs a new explicit request).
+
+PATCH - A new project starts empty (owner: "pero new project kagad nang may values"; "levels ng dead load meron din?"):
+- Switching to another project (Project Information Save / double-click, Open saved project, opening a project file) first asks to save
+  the open workspaces with unsaved changes (Yes / No / Cancel), then closes the workspace windows of the last project and disposes its
+  Bill of Quantities and design sheets, so the new project's workspaces open empty and only its own saved files are opened
+  (ProjectSwitch / LauncherForm.LeaveProject). Renaming the same project (Yes to "update the saved project") keeps everything, and its
+  link folder moves with it (LinkFolder.Rename).
+- Dead Loads: the sample levels / wall heights (Ground Floor 5.10, Second Floor 4.50, Roof Deck 3.00, Parapet Wall 1.20) are gone; the
+  Levels table starts with its header only.
+Tests: DeadLoadsTests 11 (types its own levels), LinkFolderTests 5, ProjectFilesTests 9, StoreyWeightsTests 20, WindCasesTabTests 50.
+Includes everything of v10.0.89.

@@ -10,7 +10,8 @@ sealed class DeadLoadsForm:DesignSheetForm {
  internal const string FloorDefault="Load description\tTypical\tCeiling\tRoof Slab\tGutter\tStair\tCanopy\nSlab\t2.95\t\t2.95\t2.95\t2.95\t2.95\nFloor Finish\t0.77\t\t3.60\t\t0.77\t0.48\nPartition Loads\t0.24\t\t\t\t\t\nCeiling\t0.15\t0.15\t0.15\t0.15\t\t\nMEP\t0.20\t0.20\t0.20\t0.20\t0.20\t0.20\nWaterproofing\t\t\t0.07\t0.07\t\t0.05";
  internal const string RoofDefault="Load description\tTop chord\tBottom chord\tPurlin\nRoofing Sheet\t0.05\t\t0.05\nInsulation Sheet\t0.05\t\t0.05\nPurlins\tauto\t\t\nMEP\t0.20\t0.20\t0.20\nCeiling\t\t0.15\t0.15";
  internal const string WallTypesDefault="Wall\tLoad (kPa)\n150 CHB\t2.73\n100 CHB\t2.11\n100 RC\t2.40\nCurtain wall\t0.50\n100 mm AAC 5.5 MPa\t0.873";
- internal const string LevelsDefault="Level / wall\tHeight (m)\nGround Floor\t5.10\nSecond Floor\t4.50\nRoof Deck\t3.00\nParapet Wall\t1.20";
+ /* no sample levels (owner, 29 November 2026: "levels ng dead load meron din?"): the project's own levels / wall heights are typed */
+ internal const string LevelsDefault="Level / wall\tHeight (m)";
  readonly DataGridView floors=Edit(),floorTotals=View(),roof=Edit(),roofTotals=View(),walls=Edit(),levels=Edit(),lineLoads=View();
  readonly TextBox floorText=Hidden(),roofText=Hidden(),wallText=Hidden(),levelText=Hidden();readonly Label purlinNote=new Label{Dock=DockStyle.Top,Height=46,Padding=new Padding(8),ForeColor=PowTheme.Teal},elevNote=new Label{Width=420,Height=70,Padding=new Padding(0,8,0,0),ForeColor=PowTheme.Teal};
  bool loading;

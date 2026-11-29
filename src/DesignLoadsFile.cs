@@ -53,6 +53,9 @@ static class LinkFolder {
    string folder=root;if(key.Length>0){folder=System.IO.Path.Combine(root,Hash(key));try{System.IO.Directory.CreateDirectory(folder);}catch(Exception){folder=root;}}cachedKey=key;cachedStamp=stamp;cachedFolder=folder;return folder;}}
  static string Hash(string key){using(var sha=System.Security.Cryptography.SHA256.Create()){var b=sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(key));return "P-"+BitConverter.ToString(b,0,8).Replace("-","");}}
  internal static void Reset(){cachedFolder=null;}
+ /* a renamed project keeps its links */
+ internal static void Rename(ProjectInformation from,ProjectInformation to){try{string a=System.IO.Path.Combine(Root,Hash(ProjectLibrary.Key(from).Trim())),b=System.IO.Path.Combine(Root,Hash(ProjectLibrary.Key(to).Trim()));if(a==b||!System.IO.Directory.Exists(a))return;
+   System.IO.Directory.CreateDirectory(b);foreach(var f in System.IO.Directory.GetFiles(a)){string t=System.IO.Path.Combine(b,System.IO.Path.GetFileName(f));if(!System.IO.File.Exists(t))System.IO.File.Move(f,t);}cachedFolder=null;}catch(Exception){}}
 }
 static class DesignLoadsLink {
  static string PathOf(string name){return System.IO.Path.Combine(LinkFolder.Path,name+"-link.xml");}
