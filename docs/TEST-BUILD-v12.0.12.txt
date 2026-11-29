@@ -1,0 +1,7 @@
+DTCE Tool Kit v12.0.12 (29 November 2026) - PATCH
+
+Earthquake sheet ELF input - owner: "1 line lang yung reference load Y yung nasa baba niya".
+- DEFINE UBC LOAD: the reference loads go on the one line under REFERENCE LOAD Y (e.g. "R1 1.0 R4 0.25"), wrapped with " -" only past
+  72 columns, instead of one line per reference load.
+
+Tests (Linux/Mono): StoreyWeightsTests 26, RsaCurveTests 25. Windows CI runs on PR #44.

@@ -36,6 +36,7 @@ static class StoreyWeightsTests {
   var eq=new RsaCurveForm();Occ(eq);eq.Show();for(int i=0;i<30;i++)Application.DoEvents();string rep=eq.CurrentReport();var eqIn=(Dictionary<string,Control>)typeof(DesignSheetForm).GetField("Inputs",bf).GetValue(eq);
   Check(eqIn["Levels"].Text=="4@518.2, 8@227.5","Earthquake storey levels from the model ("+eqIn["Levels"].Text+")");
   Check(rep.Contains("REFERENCE LOAD Y")&&rep.Contains("R4 0.25"),"DEFINE UBC LOAD: LL3 at 0.25");
+  {var rl=rep.Replace("\r","").Split('\n').ToList();int ri=rl.FindIndex(l=>l.Trim()=="REFERENCE LOAD Y");Check(ri>=0&&rl[ri+1].Contains(" 1.0 ")&&rl[ri+1].Trim().EndsWith("R4 0.25")&&!rl[ri+2].Trim().StartsWith("R"),"REFERENCE LOAD Y: one line under it ("+(ri>=0?rl[ri+1]:"")+")");}
   Check(rep.Contains("\nR1 1.0")&&!rep.Contains("\nSELFWEIGHT 1"),"DEFINE UBC LOAD: the DL reference load at 1.0, its SELFWEIGHT not repeated");
   /* the Live Loads sheet puts storage (Table 205-1, 21) in LL3 while the option is on */
   {var ll=new LiveLoadsForm();ll.Show();for(int i=0;i<10;i++)Application.DoEvents();var st=ll.Rows().Where(r=>r[6].Contains("Table 205-1, 21")).ToList();Check(st.Count>0&&st.All(r=>r[4]=="LL3")&&ll.Rows().Any(r=>r[4]=="LL2"),"storage spaces are LL3 ("+st.Count+")");Check(LiveLoadsForm.Why(st[0]).Contains("LL3"),"the reason names LL3");ll.Close();}
