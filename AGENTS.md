@@ -467,6 +467,10 @@ New owner request (29 November 2026, "Isama mo na yung staad workspace", after b
 v13.0.1 (User and Admin; STAAD workspace + no UNIT line before DEFINE WIND LOAD) after its Windows CI passes (PR to main for the GitHub release and the Admin zip,
 then publish_microsoft_store=true with replace_pending_store_submission=true for this release only - the v12.0.12 submissions are replaced; User visibility stays
 Public). Later versions again need a new explicit request.
+Done 29 November 2026: v13.0.1 merged to main (PR #45, Windows CI green, run 46262375472; GitHub release v13.0.1-build-436). Store run 46264521982 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702540152; visibility Public) and Admin (1152921505702540263; visibility Private) submissions were
+created and committed, replacing the v12.0.12 submissions; Partner Center reported "accepted for processing". Certification is not guaranteed. v13.0.2 and later
+need a new explicit request.
 Checked 26 November 2026 (read-only store_status job, run 45825954870): v10.0.18 is Published for User and Admin; no submission pending;
 the public catalog lists DTCE.DTCEToolKit_10.0.18.0 / DTCE.DTCEToolKit-Admin_10.0.18.0.
 Update check (owner, 26 November 2026: "di namang gumagana yung pagcheck ng updates"; "ayaw ko ng check for updates, gusto ko automatic na",
