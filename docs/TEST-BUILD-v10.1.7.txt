@@ -1,0 +1,5 @@
+DTCE Tool Kit v10.1.7 (29 November 2026) - Store release requested (replaces the v10.1.6 request).
+
+PATCH - Earthquake Load: "Earthquakes from year" defaults to 1800 (was 1900) for a new sheet (owner: "yung sa year ng earthquake gawin mo 1800
+default"); saved sheets keep their own year.
+Includes everything of v10.1.6.
