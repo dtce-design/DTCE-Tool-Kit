@@ -1,0 +1,6 @@
+DTCE Tool Kit v12.0.1 (29 November 2026) - test build; not uploaded to the Microsoft Store (needs a new explicit request).
+
+PATCH - Workspaces window (owner's v12.0.0 screenshot: "Your workspaces" cut to "Y" by the four buttons, the Beam Offsets card text cut): the title
+sits on its own line above the Open saved project / Project details / Save project / Workspace settings buttons; the Beam Offsets card text is
+shorter; the Design Sheets card names the design loads, foundations and piles.
+Includes everything of v12.0.0.
