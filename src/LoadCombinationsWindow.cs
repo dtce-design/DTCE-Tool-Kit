@@ -9,7 +9,13 @@ partial class LoadCombinationsForm:DesignSheetForm {
  readonly DataGridView combos=new DataGridView{Dock=DockStyle.Fill,ReadOnly=true,AllowUserToAddRows=false,AllowUserToDeleteRows=false,RowHeadersVisible=false,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill};
  ComboBox eqPick;Label eqHint;bool eqSync;
  readonly Label status=new Label{Dock=DockStyle.Top,Height=52,Padding=new Padding(10),ForeColor=PowTheme.Teal};
- public LoadCombinationsForm():base("Load Combinations (NSCP 2015) - STAAD input with orthogonal seismic effects","Load-Combinations"){
+ /* the open sheet, so the Wind Load sheet reads the model straight from it when the link file is missing or cannot be written
+    (owner, 29 November 2026: "wala padin lumalabas sa load cases ng wind" with the .std open on the Primary loads tab) */
+ static readonly List<WeakReference> open=new List<WeakReference>();
+ internal static LoadCombinationsForm Current{get{lock(open){open.RemoveAll(w=>{var f=w.Target as LoadCombinationsForm;return f==null||f.IsDisposed;});return open.Select(w=>(LoadCombinationsForm)w.Target).LastOrDefault();}}}
+ internal Dictionary<string,string> WindModelValues(){var d=new Dictionary<string,string>{{"nodes",Value("StaadInput")},{"beams",Value("StaadBeams")},{"all",AllWindCases()?"1":"0"},{"exempt",TorsionExempt()?"1":"0"},{"openings",Value("RoofOpenings")}};
+  if(string.IsNullOrWhiteSpace(d["nodes"])){string mt,ft;RhoTexts(out mt,out ft);if(RedundancyFactor.HasModel(mt))d["nodes"]=mt;}return d;}
+ public LoadCombinationsForm():base("Load Combinations (NSCP 2015) - STAAD input with orthogonal seismic effects","Load-Combinations"){lock(open)open.Add(new WeakReference(this));
   var loads=Section("Primary loads","Paste the primary load cases of the STAAD model, one per line, as in the STAAD input (LOAD 4 LOADTYPE SEISMIC-H TITLE EQ+X) or the load case list (4 EQ+X Seismic-H). The load type gives D (Dead), L (Live), Lr (Roof Live), W (Wind) and E (Seismic-H; Seismic-V = Ev); without a type the title is read (DL, SDL, LL, LLR, WL+X, EQ+X ...). The combinations use the same titles.");
   var text=new TextBox{MaxLength=int.MaxValue,Multiline=true,ScrollBars=ScrollBars.Vertical,Width=560,Height=300,Font=new Font("Consolas",9.5f),Text=StaadCombinations.Example.Replace("\n","\r\n"),AcceptsReturn=true};/* the whole page is the box for the pasted lines (no two-column input layout) */var tab=loads.Parent.Parent as TabPage;var box=new Panel{Dock=DockStyle.Fill,BackColor=Color.White,Padding=new Padding(14)};text.Dock=DockStyle.Fill;text.Width=0;
   var cap=new Label{Text="Primary load cases - automatic: EQ cases from the choice above, wind cases from the code, DL / LL1 / LL2 / LLR. To paste your own, uncheck Automatic there and paste them here as in the STAAD input (LOAD 5 LOADTYPE SEISMIC-H TITLE EQ+X).",Dock=DockStyle.Top,Height=52,Font=ModernUi.Strong,ForeColor=PowTheme.Ink};
@@ -48,6 +54,9 @@ partial class LoadCombinationsForm:DesignSheetForm {
    st.SelectedIndexChanged+=(s9,e9)=>{if(eqSync)return;eqSync=true;try{eqPick.SelectedIndex=st.SelectedIndex;}finally{eqSync=false;}};
    eqPick.SelectedIndexChanged+=(s9,e9)=>{if(eqSync)return;eqSync=true;try{st.SelectedIndex=eqPick.SelectedIndex;}finally{eqSync=false;}};}
   NumberField(set,"Rho","Redundancy factor ρ","1.0");tip("Rho","Reliability / redundancy factor ρ (Section 208.5.1.1); computed on the Redundancy factor ρ tab from the pasted STAAD data.");
+  /* storage / warehouse live load as its own case (owner, 29 November 2026: "ok sa LL3 na iyon pero optional lang ... kapag naka on LL3 automatic
+     na sa Define UBC yung LL3 0.25"): f1 = 1.0 like LL2; 25 % of it is seismic weight (NSCP 2015 208.5.1.1) */
+  Toggle(set,"StorageLL3","Storage live load as its own case LL3 (optional)",false);tip("StorageLL3","Storage and warehouse live loads in their own STAAD live reference load (title LL3): f1 = 1.0 in the combinations like LL2, and 25 % of LL3 is added to the seismic weight W (NSCP 2015 208.5.1.1) - in the DEFINE UBC LOAD of the Earthquake Load sheet and in the storey weights. LL2 keeps the other f1 = 1.0 spaces (assembly, garages, over 4.8 kPa).");
   Toggle(set,"EqLinked","Ca, I, Ω0 from the Earthquake sheet",true);tip("EqLinked","Seismic coefficient Ca, importance factor I and overstrength Ω0 taken from the Earthquake Load sheet (calculate it first).");
   NumberField(set,"Ca","Seismic coefficient Ca","0.44");NumberField(set,"I","Importance factor I","1.0");NumberField(set,"Omega0","Overstrength Ω0 (Table 208-11)","2.8");
   Toggle(set,"Ev","Ev = 0.5 Ca I D in strength design",true);tip("Ev","Vertical seismic Ev = 0.5 Ca I D added to the strength design combinations (when there is no Seismic-V case); E = ρEh + Ev (208.5.1.1).");
@@ -130,12 +139,20 @@ partial class LoadCombinationsForm:DesignSheetForm {
  internal static string WeightsFromLevels(string levels){var lines=new List<string>();foreach(var part in (levels??"").Split(new[]{',',';','\n'},StringSplitOptions.RemoveEmptyEntries)){var t=part.Trim().Split('@');if(t.Length==2&&t[0].Trim()!=""&&t[1].Trim()!="")lines.Add(t[0].Trim()+" "+t[1].Trim());}return string.Join("\r\n",lines);}
  /* always two live cases (owner, 28 November 2026: "automatic na 2 ang liveload, tapos piliin mo na agad doon if ano ang f1=1.0"):
     LL1 f1 = 0.5 and LL2 f1 = 1.0, whatever spaces the Live Loads sheet has checked */
- internal static void LiveCasesFor(string cases,out int count,out string f1One){count=2;f1One="LL2";}
+ internal static void LiveCasesFor(string cases,out int count,out string f1One){LiveCasesFor(cases,false,out count,out f1One);}
+ internal static void LiveCasesFor(string cases,bool storage,out int count,out string f1One){count=storage?3:2;f1One=storage?"LL2, LL3":"LL2";}
  bool ApplyOtherLinks(){linkNote="";bool changed=false;var live=On("LlLinked")&&On("AutoPrimary")?LiveLink():null;
-  if(On("AutoPrimary")){int n;string one;LiveCasesFor(live!=null?live["cases"]:"",out n,out one);var combo=(ComboBox)Inputs["LiveCases"];if(Value("LiveCases")!=n.ToString()){combo.SelectedItem=n.ToString();changed=true;}if(Value("F1One")!=one){Inputs["F1One"].Text=one;changed=true;}
-   linkNote="Live cases: LL1 (f1 = 0.5) and LL2 (f1 = 1.0)"+(live!=null?"; checked spaces of the Live Loads sheet: "+live["cases"].Replace(",",", "):"")+".";}
-  var lv=DesignLoadsLink.Get("earthquake-levels");if(lv!=null&&lv.ContainsKey("levels")){string w=WeightsFromLevels(lv["levels"]);string cur=Value("RegWeights");if(w!=""&&cur!=w&&(cur==""||cur==levelsAuto)){Inputs["RegWeights"].Text=w;changed=true;}if(w!="")levelsAuto=w;}
+  if(On("AutoPrimary")){int n;string one;LiveCasesFor(live!=null?live["cases"]:"",On("StorageLL3"),out n,out one);var combo=(ComboBox)Inputs["LiveCases"];if(Value("LiveCases")!=n.ToString()){combo.SelectedItem=n.ToString();changed=true;}if(Value("F1One")!=one){Inputs["F1One"].Text=one;changed=true;}
+   linkNote="Live cases: LL1 (f1 = 0.5) and LL2 (f1 = 1.0)"+(On("StorageLL3")?" and LL3 storage (f1 = 1.0, 25 % in W)":"")+(live!=null?"; checked spaces of the Live Loads sheet: "+live["cases"].Replace(",",", "):"")+".";}
+  /* storey weights from the model first (owner, 29 November 2026: "kunin na lang sa model yung dead load weight"): DL + 0.25 LL3 */
+  string mw=ModelWeightLines();if(mw!=""){string cur=Value("RegWeights");if(cur!=mw&&(cur==""||cur==levelsAuto||cur==modelWeightsAuto)){Inputs["RegWeights"].Text=mw;changed=true;}modelWeightsAuto=mw;}
+  else{var lv=DesignLoadsLink.Get("earthquake-levels");if(lv!=null&&lv.ContainsKey("levels")){string w=lv["levels"].Trim()==RsaCurveForm.OldSampleLevels?"":WeightsFromLevels(lv["levels"]);string cur=Value("RegWeights");if(w!=""&&cur!=w&&(cur==""||cur==levelsAuto)){Inputs["RegWeights"].Text=w;changed=true;}if(w!="")levelsAuto=w;}}
   return changed;}
+ string modelWeightsAuto=null,weightsKey=null,weightsCache="";internal List<string> WeightNotes=new List<string>();internal List<StoreyWeight> LastWeights=new List<StoreyWeight>();
+ /* the storey weights of the model, cached by its text; sent to the Earthquake sheet as its storey levels */
+ string ModelWeightLines(){string text=Value("StaadInput");string key=text.Length+"|"+text.GetHashCode()+"|"+On("StorageLL3");if(key==weightsKey)return weightsCache;weightsKey=key;weightsCache="";LastWeights=new List<StoreyWeight>();WeightNotes=new List<string>();
+  try{string err;var m=InputModel(out err);if(m==null||!RedundancyFactor.HasModel(text))return "";List<string> notes;var w=StoreyWeights.Compute(text,m,On("StorageLL3"),out notes);WeightNotes=notes;if(w.Count==0||w.All(x=>x.W<=0))return "";LastWeights=w;weightsCache=StoreyWeights.Lines(w);
+   DesignLoadsLink.Set("model-weights",new Dictionary<string,string>{{"levels",StoreyWeights.Levels(w)}});}catch(Exception ex){WeightNotes.Add(ex.Message);}return weightsCache;}
  /* wind case text, cached by the model and the Wind sheet's types */
  string windNote="",windKey=null;Dictionary<string,string> windCache;
  Dictionary<string,string> WindTexts(){windNote="";var link=DesignLoadsLink.Get("wind-staad");if(link==null){windNote="Wind cases: calculate the Wind Load sheet with building pressures and the STAAD +X set.";return new Dictionary<string,string>();}
@@ -162,8 +179,8 @@ partial class LoadCombinationsForm:DesignSheetForm {
  Dictionary<string,string> windTypes;
  /* the STAAD model, the LOAD titles and the case settings for the Wind Load sheet's "Wind load cases" tab and report (link wind-model) */
  string windModelKey="";
- void UpdateWindFigures(Dictionary<string,string> titles){var d=new Dictionary<string,string>{{"nodes",Value("StaadInput")},{"beams",Value("StaadBeams")},{"all",AllWindCases()?"1":"0"},{"exempt",TorsionExempt()?"1":"0"},{"titles",string.Join("\n",titles.Select(k=>k.Key+"="+k.Value))},{"openings",Value("RoofOpenings")}};
-  if(string.IsNullOrWhiteSpace(d["nodes"])){string mt,ft;RhoTexts(out mt,out ft);if(RedundancyFactor.HasModel(mt))d["nodes"]=mt;}
+ internal string LastWindTitles="";
+ void UpdateWindFigures(Dictionary<string,string> titles){var d=WindModelValues();d["titles"]=string.Join("\n",titles.Select(k=>k.Key+"="+k.Value));LastWindTitles=d["titles"];
   string key=string.Join("\u0001",d.Values);if(key==windModelKey)return;windModelKey=key;try{DesignLoadsLink.Set("wind-model",d);}catch(Exception){}}
  /* the model of the Primary loads tab: the .std / command file in the Nodes box, or the Nodes and Beams tables; null when not given */
  internal StaadModel InputModel(out string error){error="";string nodes=Value("StaadInput"),beams=Value("StaadBeams");try{if(RedundancyFactor.HasModel(nodes))return RedundancyFactor.ReadModel(nodes);
@@ -180,6 +197,9 @@ partial class LoadCombinationsForm:DesignSheetForm {
     UpdateRoofLivePage();
     var titles=new Dictionary<string,string>();foreach(var p in list.Where(x=>x.Kind=="W")){string key=StaadCombinations.WindKey(p.Title);if(key!=""&&!titles.ContainsKey(key))titles[key]="LOAD "+p.No+" "+p.Title;}UpdateWindFigures(titles);}
    var all=StaadCombinations.Build(list,s);foreach(var r in StaadCombinations.RepeatCases(all))combos.Rows.Add(r.No,"Orthogonal seismic load case (REPEAT LOAD)",r.Title);foreach(var c in all)combos.Rows.Add(c.No,c.Group+(c.Eq!=""?"  ·  "+c.Eq:""),c.Title);output.Text=StaadCombinations.Staad(all,list,s).Replace("\n","\r\n");
+   /* the storage live load (LL3) for the Earthquake sheet's DEFINE UBC LOAD weights: its reference load at 0.25 */
+   {string ref3="";if(On("StorageLL3")&&s.RefLoads!=null){var lives=s.RefLoads.Where(r=>r[1]=="LIVE").ToList();var t=lives.FirstOrDefault(r=>System.Text.RegularExpressions.Regex.Replace(r[2]??"",@"\s","").ToUpperInvariant()=="LL3");if(t==null&&lives.Count>=3)t=lives[2];if(t!=null)ref3=t[0];}
+    DesignLoadsLink.Set("seismic-weight",new Dictionary<string,string>{{"storage",On("StorageLL3")?"1":"0"},{"ref",ref3}});}
    /* rho and the structure class for the Earthquake Load sheet */DesignLoadsLink.Set("load-combinations",new Dictionary<string,string>{{"rho",double.IsNaN(rhoFound)?"":Value("Rho")},{"structure",Value("Structure").Substring(0,1)}});
    status.ForeColor=PowTheme.Teal;status.Text=(eqLinkNote!=""?eqLinkNote+" ":"")+(linkNote!=""?linkNote+" ":"")+(windNote!=""?windNote+" ":"")+list.Count+" primary load cases, "+all.Count+" combinations: "+string.Join(", ",all.GroupBy(c=>c.Group).Select(g=>g.Key+" "+g.First().No+"–"+g.Last().No))+".";}
   catch(Exception ex){status.ForeColor=Color.Firebrick;status.Text=ex.Message;output.Text="";}}
@@ -221,9 +241,9 @@ partial class LoadCombinationsForm:DesignSheetForm {
    rep.Heading((RoofLiveLoads.LastOpenings.Count>0?"4":"3")+"  STAAD INPUT OF THE LLR CASE");foreach(var line in (roofLiveCache??"").Replace("\r","").Split('\n'))rep.Paragraph(line,line.StartsWith("*"));}
   else rep.Heading("1  ROOF LIVE LOAD (LLR)").Paragraph(roofLiveNote==""?"No roof found yet: open the .std file (or paste the Nodes and Beams tables) on the Primary loads tab.":"Roof live load: "+roofLiveNote+".");
   return rep.Build();}
- protected override bool OptionalSavedInput(string key){return key.StartsWith("Rho")&&key!="Rho"||key=="AutoPrimary"||key=="LiveCases"||key=="RoofLive"||key=="WindCases"||key=="EqCommand"||key=="Acc"||key=="Ax"||key=="DriftGravity"||key=="AxDisplacements"||key=="PrintReports"||key.StartsWith("Reg")||key=="EqLinked"||key=="PerformChange"||key=="LlLinked"||key=="StaadBeams"||key=="WindAllCases"||key=="WindTorsionExempt"||key=="WindLinked"||key=="StaadInput"||key=="RoofOpenings";}
+ protected override bool OptionalSavedInput(string key){return key=="StorageLL3"||key.StartsWith("Rho")&&key!="Rho"||key=="AutoPrimary"||key=="LiveCases"||key=="RoofLive"||key=="WindCases"||key=="EqCommand"||key=="Acc"||key=="Ax"||key=="DriftGravity"||key=="AxDisplacements"||key=="PrintReports"||key.StartsWith("Reg")||key=="EqLinked"||key=="PerformChange"||key=="LlLinked"||key=="StaadBeams"||key=="WindAllCases"||key=="WindTorsionExempt"||key=="WindLinked"||key=="StaadInput"||key=="RoofOpenings";}
  /* sheets saved before the automatic primary loads keep their pasted primary loads */
  bool legacyPrimary;protected override void ReadAdditionalState(System.Xml.XmlElement root){legacyPrimary=root.SelectSingleNode("Input[@key='AutoPrimary']")==null;}
- protected override void AfterRestore(){base.AfterRestore();if(legacyPrimary)((CheckBox)Inputs["AutoPrimary"]).Checked=false;Refresh0();}
+ protected override void AfterRestore(){base.AfterRestore();/* storey weights filled from the old sample levels of the Earthquake sheet */if(Value("RegWeights").Replace("\r","").Trim()==WeightsFromLevels(RsaCurveForm.OldSampleLevels).Replace("\r",""))Inputs["RegWeights"].Text="";if(legacyPrimary)((CheckBox)Inputs["AutoPrimary"]).Checked=false;Refresh0();}
 }
 }

@@ -1,0 +1,12 @@
+DTCE Tool Kit v10.0.86 (29 November 2026) - test build; not uploaded to the Microsoft Store (needs a new explicit request).
+
+PATCH - Storey weights of the weight (mass) irregularity check (owner: "bat saan niya kinuha itong values"; screenshot: 3.5 m 1200 kN,
+7 m 1200 kN, 10.5 m 900 kN):
+- Those values were the built-in sample of the Earthquake Load sheet's "Storey levels" (3.5@1200, 7@1200, 10.5@900), not the owner's
+  building; they reached the Structural irregularities tab through the earthquake-levels link. The sample is removed: the box starts
+  empty, a saved sheet that still holds exactly the old sample is cleared when opened, and Load Combinations ignores and clears storey
+  weights that came from it. Until the building's own levels are typed, the weight irregularity reads "Not checked" and the static
+  lateral force procedure asks for the levels.
+Tests: RsaCurveTests 23 (types its own levels now), StaticLateralForceTests 27, StructuralIrregularityTests 15, DesignLoadsFileTests 22,
+EarthquakeSiteTests 25.
+Includes everything of v10.0.85.
