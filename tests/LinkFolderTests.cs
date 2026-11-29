@@ -1,0 +1,15 @@
+using System;using System.Collections.Generic;using BeamScheduleFormatter;
+/* link files belong to the current project (owner, 29 November 2026: "bakit kapag nag sasave ako ng bago may na input ng default?"; "yung coordinates?") */
+static class LinkFolderTests {
+ static int checks;static void Check(bool ok,string what){checks++;if(!ok){Console.WriteLine("FAIL: "+what);Environment.Exit(1);}}
+ static void Main(){var keep=ProjectInfoStore.Read();
+  try{ProjectInfoStore.Save("Link test project A","Town A");LinkFolder.Reset();DesignLoadsLink.Set("site",new Dictionary<string,string>{{"lat","17.6"},{"lon","121.7"}});
+   var a=DesignLoadsLink.Get("site");Check(a!=null&&a["lat"]=="17.6","project A keeps its site");string fa=LinkFolder.Path;
+   ProjectInfoStore.Save("Link test project B","Town B");LinkFolder.Reset();Check(LinkFolder.Path!=fa,"project B has its own link folder");
+   Check(DesignLoadsLink.Get("site")==null,"a new project starts without the last project's coordinates");
+   DesignLoadsLink.Set("site",new Dictionary<string,string>{{"lat","14.5"},{"lon","121.0"}});
+   ProjectInfoStore.Save("Link test project A","Town A");LinkFolder.Reset();Check(DesignLoadsLink.Get("site")["lat"]=="17.6","back to A: its own coordinates");
+   ProjectInfoStore.Save("","");LinkFolder.Reset();Check(LinkFolder.Path==LinkFolder.Root,"no project: the shared Links folder");}
+  finally{ProjectInfoStore.Save(keep.Name,keep.Location,keep.Office,keep.OfficeAddress,keep.DatePrepared,keep.FiscalYear,keep.Abc);LinkFolder.Reset();}
+  Console.WriteLine("LinkFolderTests passed: "+checks+" checks");}
+}

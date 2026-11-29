@@ -31,7 +31,7 @@ static class DesignLoadsFile {
 sealed class EarthquakeLinkData {public double Ca,I,Omega,Rho,R,Na=1,Nv=1;public int Zone,Soil;public DateTime Saved;}
 static class EarthquakeLink {
  static readonly System.Globalization.CultureInfo Ci=System.Globalization.CultureInfo.InvariantCulture;
- static string FilePath{get{return System.IO.Path.Combine(SharedData.Folder("Links",System.IO.Path.Combine("DTCE Tool Kit","Links")),"earthquake-link.xml");}}
+ static string FilePath{get{return System.IO.Path.Combine(LinkFolder.Path,"earthquake-link.xml");}}
  internal static void Save(StaticLateralResult s){Save(s,0);}
  /* soil = STAAD STYP (1 SA ... 5 SE), 0 = not known */
  internal static void Save(StaticLateralResult s,int soil){try{new System.Xml.Linq.XElement("EarthquakeLink",new System.Xml.Linq.XAttribute("na",s.Na.ToString("R",Ci)),new System.Xml.Linq.XAttribute("nv",s.Nv.ToString("R",Ci)),new System.Xml.Linq.XAttribute("soil",soil),new System.Xml.Linq.XAttribute("ca",s.Ca.ToString("R",Ci)),new System.Xml.Linq.XAttribute("i",s.I.ToString("R",Ci)),new System.Xml.Linq.XAttribute("omega",s.Omega.ToString("R",Ci)),new System.Xml.Linq.XAttribute("rho",s.Rho.ToString("R",Ci)),new System.Xml.Linq.XAttribute("r",s.R.ToString("R",Ci)),new System.Xml.Linq.XAttribute("zone",s.Zone),new System.Xml.Linq.XAttribute("saved",DateTime.Now.ToString("o",Ci))).Save(FilePath);}catch(Exception){}}
@@ -42,8 +42,20 @@ static class EarthquakeLink {
 namespace BeamScheduleFormatter {
 /* values passed between the Design Loads sheets (owner, 26 November 2026: "link mo lahat ng kailangan inputs sa isat isa"): a small file per
    sheet in the shared Links folder, so the link also holds across sessions */
+/* the link files between the design sheets belong to the current project (owner, 29 November 2026: "bakit kapag nag sasave ako ng bago may na
+   input ng default?"; "yung coordinates?"): Links\<project>\ for a project, Links\ without one - a new project no longer gets the site,
+   model or weights of the last one */
+static class LinkFolder {
+ static string cachedKey;static DateTime cachedStamp;static string cachedFolder;
+ internal static string Root{get{return SharedData.Folder("Links",System.IO.Path.Combine("DTCE Tool Kit","Links"));}}
+ internal static string Path{get{string root=Root;string info=System.IO.Path.Combine(ProjectInfoStore.DirectoryPath,"ProjectInformation.xml");DateTime stamp;try{stamp=System.IO.File.Exists(info)?System.IO.File.GetLastWriteTimeUtc(info):DateTime.MinValue;}catch(Exception){stamp=DateTime.MinValue;}
+   if(cachedFolder!=null&&stamp==cachedStamp&&cachedKey!=null)return cachedFolder;string key="";try{var p=ProjectInfoStore.Read();key=ProjectLibrary.Key(p).Trim();}catch(Exception){}
+   string folder=root;if(key.Length>0){folder=System.IO.Path.Combine(root,Hash(key));try{System.IO.Directory.CreateDirectory(folder);}catch(Exception){folder=root;}}cachedKey=key;cachedStamp=stamp;cachedFolder=folder;return folder;}}
+ static string Hash(string key){using(var sha=System.Security.Cryptography.SHA256.Create()){var b=sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(key));return "P-"+BitConverter.ToString(b,0,8).Replace("-","");}}
+ internal static void Reset(){cachedFolder=null;}
+}
 static class DesignLoadsLink {
- static string PathOf(string name){return System.IO.Path.Combine(SharedData.Folder("Links",System.IO.Path.Combine("DTCE Tool Kit","Links")),name+"-link.xml");}
+ static string PathOf(string name){return System.IO.Path.Combine(LinkFolder.Path,name+"-link.xml");}
  /* characters XML cannot hold (a NUL or end-of-file mark in a pasted .std) stopped the whole link from being written */
  static string XmlSafe(string v){if(v.All(System.Xml.XmlConvert.IsXmlChar))return v;var b=new System.Text.StringBuilder(v.Length);for(int i=0;i<v.Length;i++){char c=v[i];if(System.Xml.XmlConvert.IsXmlChar(c))b.Append(c);else if(char.IsHighSurrogate(c)&&i+1<v.Length&&char.IsLowSurrogate(v[i+1])){b.Append(c).Append(v[i+1]);i++;}else if(c=='\t')b.Append(c);}return b.ToString();}
  internal static void Set(string name,System.Collections.Generic.Dictionary<string,string> values){try{var x=new System.Xml.Linq.XElement("Link",new System.Xml.Linq.XAttribute("saved",DateTime.Now.ToString("o",System.Globalization.CultureInfo.InvariantCulture)));

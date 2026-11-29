@@ -1,0 +1,11 @@
+DTCE Tool Kit v10.0.89 (29 November 2026) - test build; not uploaded to the Microsoft Store (needs a new explicit request).
+
+PATCH - A new project no longer gets the last project's coordinates and links (owner: "bakit kapag nag sasave ako ng bago may na input ng
+default?"; "sa lahat bat may default values ka? sa wind load?"; "yung coordinates?"):
+- The Latitude / Longitude were not a sheet default: the shared site link (v10.0.17, Links\site-link.xml) was one file for every project,
+  so a new project's sheets were filled with the previous project's site. Every link file between the design sheets (site, earthquake,
+  wind C&C, wind model / cases, live loads, storey weights, LL3 ...) now lives in a folder of the current project (Links\P-<hash of title +
+  location>\, src/DesignLoadsFile.cs LinkFolder); without a project the shared Links folder is used as before.
+Tests: LinkFolderTests 5 (new), StoreyWeightsTests 20, WindCasesTabTests 50, DesignLoadsFileTests 22, WindComponentsCladdingTests 22,
+WindEdgeLoadsTests 42, StaadCombinationsTests 39.
+Includes everything of v10.0.88.
