@@ -53,9 +53,16 @@ static class BeamOffsets {
   /* a beam framing into a girder (its end on a joint with no column) follows the girder when the girder is made eccentric (owner, 29 November 2026:
      "kapag yung beam is naka connect sa girder automatic na susunod ang dulo nito, kapag nag offset yung girder susunod yung beam dito") */
   Func<OffsetBeam,double[]> dir=x=>{var a=m.Joints[x.A];var e=m.Joints[x.B];return new[]{(e.X-a.X)/x.Length,((m.ZUp?e.Y:e.Z)-(m.ZUp?a.Y:a.Z))/x.Length};};
-  foreach(var b in beams){var u=dir(b);foreach(var end in new[]{0,1}){if((end==0?b.StartCol:b.EndCol)>0)continue;int j=end==0?b.A:b.B;
-    var g=beams.FirstOrDefault(x=>x!=b&&(x.A==j||x.B==j)&&(x.Sx!=0||x.Sz!=0)&&Math.Abs(u[0]*dir(x)[0]+u[1]*dir(x)[1])<0.7);if(g==null)continue;
-    var v=end==0?b.Start:b.End;v[0]+=g.Sx;v[2]+=g.Sz;b.Note=(b.Note.Length>0?b.Note+"; ":"")+(end==0?"START":"END")+" follows girder "+g.No;}}
+  /* and its rigid end stops at the girder face, wherever the girder is (owner: "yung rigid end ng beam susunod sa offset ng girder"): the end is where the
+     beam line (with its own sideways shift) meets the girder face on the beam's side; without rigid ends it meets the girder centre line */
+  /* a member that runs on through the joint (a collinear member on the other side) is the girder there and is not cut */
+  Func<OffsetBeam,int,bool> through=(x,j)=>{var dx=dir(x);return beams.Any(y=>y!=x&&(y.A==j||y.B==j)&&Math.Abs(Math.Abs(dx[0]*dir(y)[0]+dx[1]*dir(y)[1])-1)<1e-3);};
+  foreach(var b in beams){var u=dir(b);foreach(var end in new[]{0,1}){if((end==0?b.StartCol:b.EndCol)>0)continue;int j=end==0?b.A:b.B;if(through(b,j))continue;
+    var g=beams.Where(x=>x!=b&&(x.A==j||x.B==j)&&Math.Abs(u[0]*dir(x)[0]+u[1]*dir(x)[1])<0.7).OrderByDescending(x=>through(x,j)).ThenByDescending(x=>x.Sx!=0||x.Sz!=0).ThenByDescending(x=>x.Yd).FirstOrDefault();if(g==null)continue;
+    var d=dir(g);double nx=-d[1],nz=d[0];double ix=end==0?u[0]:-u[0],iz=end==0?u[1]:-u[1];if(nx*ix+nz*iz<0){nx=-nx;nz=-nz;}
+    double un=u[0]*nx+u[1]*nz;if(Math.Abs(un)<1e-9)continue;double w=o.RigidEnds&&g.HasSection?g.Zd/2:0;double t=((g.Sx-b.Sx)*nx+(g.Sz-b.Sz)*nz+w)/un;if(Math.Abs(t)<5e-7)continue;
+    var v=end==0?b.Start:b.End;v[0]=b.Sx+u[0]*t;v[2]=b.Sz+u[1]*t;
+    b.Note=(b.Note.Length>0?b.Note+"; ":"")+(end==0?"START":"END")+(w>0?" rigid end at the face of girder ":" follows girder ")+g.No+(g.Sx!=0||g.Sz!=0?" (offset)":"");}}
   if(m.ZUp)foreach(var b in beams){/* Z up: the plan axes are X and Y, the height Z */var s=b.Start;b.Start=new[]{s[0],s[2],s[1]};var t=b.End;b.End=new[]{t[0],t[2],t[1]};}}
  /* STAAD input: members with the same START / END offsets share one line */
  internal static string Staad(List<OffsetBeam> beams){var b=new StringBuilder("* beam offsets (global, model units) - top of beam at the floor level, rigid ends at the column faces, eccentric beams\nMEMBER OFFSET\n");
