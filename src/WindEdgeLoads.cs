@@ -102,7 +102,10 @@ static class WindEdgeLoads {
  internal static List<WindPlanLevel> Plans(StaadModel m,double baseY,double top,out string note){return Plans(m,baseY,top,out note,false);}
  internal static List<WindPlanLevel> Plans(StaadModel m,double baseY,double top,out string note,bool allLevels){note="";var plans=new List<WindPlanLevel>();
   if(m==null)return plans;if(m.ZUp){note="The model uses SET Z UP: recessed faces are not generated (Y up only).";return plans;}
-  var levels=Levels(m,allLevels?0:0.2);var ys=levels.Keys.Where(y=>y>=baseY-1e-6&&y<=top+1e-6).OrderBy(y=>y).ToList();if(ys.Count==0){note="No floor level with beams between the base and the top of the building.";return plans;}
+  /* small levels are left out (stair landings, lintels) - except the levels above the highest main floor: a top storey, penthouse or roof deck
+     is loaded however small it is (owner, 29 November 2026: "bat hindi sinasama ... yung pinaka taas na floor") */
+  var levels=Levels(m,0);if(!allLevels){var main=Levels(m,0.2);double hiMain=main.Count>0?main.Keys.Max():double.MinValue;levels=levels.Where(kv=>main.ContainsKey(kv.Key)||kv.Key>hiMain+1e-6).ToDictionary(kv=>kv.Key,kv=>kv.Value);}
+  var ys=levels.Keys.Where(y=>y>=baseY-1e-6&&y<=top+1e-6).OrderBy(y=>y).ToList();if(ys.Count==0){note="No floor level with beams between the base and the top of the building.";return plans;}
   var notes=new List<string>();
   for(int li=0;li<ys.Count;li++){double y=ys[li];var segs=levels[y];
    double lo=li==0?baseY:(ys[li-1]+y)/2,hi=li==ys.Count-1?top:(ys[li+1]+y)/2;
@@ -246,7 +249,9 @@ static class WindEdgeLoads {
   List<WindEdgeFace> faces=null;double baseY=0;
   int recess=0;var types=new Dictionary<string,WindFaceTypes>();List<WindPlanLevel> roofPlans=null;string roofNote="";var recessLines=new Dictionary<string,List<WindRecessLine>>();
   foreach(var travel in new[]{"+X","-X","+Z","-Z"}){string packed;if(!link.TryGetValue(travel,out packed))continue;var t=WindFaceTypes.Unpack(travel,packed);if(t==null)continue;types[travel]=t;
-   if(model!=null&&faces==null){string n;faces=Faces(model,baseY,t.Top,out n);if(n!="")note=n;}
+   /* the wind cases reach the model's top floor even when the Wind sheet height is lower (owner: "bat hindi sinasama ... yung pinaka taas na floor") */
+   if(model!=null&&!model.ZUp){var lv=Levels(model,0);if(lv.Count>0){double mt=lv.Keys.Max();if(mt>t.Top+0.05){if(!note.Contains("Wind sheet height"))note=(note.Length>0?note+" ":"")+"The Wind sheet height "+F(t.Top)+" m is below the model's top floor "+F(mt)+" m: the wind cases are taken up to "+F(mt)+" m; enter the eave / apex height "+F(mt)+" m on the Wind sheet so the DEFINE WIND LOAD heights reach it.";t.Top=mt;}}}
+   if(model!=null&&faces==null){string n;faces=Faces(model,baseY,t.Top,out n);if(n!="")note=(note.Length>0?note+" ":"")+n;}
    var b=new StringBuilder(CutFaceLines(model,faces,WindLoadLines(t,baseY)));
    if(model!=null){var rl=RecessLines(faces,t);recessLines[travel]=rl;recess+=rl.Count;string r=RecessText(rl,t.Travel,1);if(r!="")b.Append("\n").Append(r);}
    if(model!=null&&t.HasRoof){if(roofPlans==null){string n3;roofPlans=Plans(model,baseY,t.Top,out n3);}string rn;string roofA=RoofText(model,roofPlans,t,true,baseY,out rn);
