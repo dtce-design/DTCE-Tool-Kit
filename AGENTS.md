@@ -459,6 +459,10 @@ New owner request (29 November 2026, "ilabas mo na admin zip tapos upload sa sto
 information of a new project; the v12.0.11 run was stopped before merge, nothing uploaded) after its Windows CI passes (PR to main for the GitHub release and the Admin zip, then publish_microsoft_store=true with
 replace_pending_store_submission=true for this release only - the v12.0.8 submissions are replaced; User visibility stays Public). Later versions again need a new
 explicit request.
+Done 29 November 2026: v12.0.12 merged to main (PR #44, Windows CI green, run 46255337733; GitHub release v12.0.12-build-434). Store run 46256753918 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702539727; visibility Public) and Admin (1152921505702539728; visibility Private) submissions were
+created and committed, replacing the v12.0.8 submissions; Partner Center reported "accepted for processing". Certification is not guaranteed. v13.0.0 and later
+need a new explicit request.
 Checked 26 November 2026 (read-only store_status job, run 45825954870): v10.0.18 is Published for User and Admin; no submission pending;
 the public catalog lists DTCE.DTCEToolKit_10.0.18.0 / DTCE.DTCEToolKit-Admin_10.0.18.0.
 Update check (owner, 26 November 2026: "di namang gumagana yung pagcheck ng updates"; "ayaw ko ng check for updates, gusto ko automatic na",
