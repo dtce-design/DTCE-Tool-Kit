@@ -1,0 +1,9 @@
+DTCE Tool Kit v10.1.8 (29 November 2026) - test build; not uploaded to the Microsoft Store (needs a new explicit request).
+
+PATCH - Earthquake Load: the geotechnical report gives the seismic source type, not Mmax (owner: "yung sa geotechnical report ang binibigay is
+seimic source type, hindi yung Mmax"):
+- New choice "Seismic source type from the geotechnical report" (Not given / A / B / C). A given type sets the Seismic source type (Table
+  208-6) and locks it, instead of the type found from the fault's Mmax and slip rate; the text and calculation reports cite it.
+- The "Mmax from the geotechnical report" box is hidden; older sheets that filled it still show and use it.
+Tests: RsaCurveTests 25, EarthquakeSiteTests 25, StaticLateralForceTests 27.
+Includes everything of v10.1.7.
