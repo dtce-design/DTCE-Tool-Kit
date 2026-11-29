@@ -140,7 +140,7 @@ partial class LoadCombinationsForm:DesignSheetForm {
  bool ApplyOtherLinks(){linkNote="";bool changed=false;var live=On("LlLinked")&&On("AutoPrimary")?LiveLink():null;
   if(On("AutoPrimary")){int n;string one;LiveCasesFor(live!=null?live["cases"]:"",out n,out one);var combo=(ComboBox)Inputs["LiveCases"];if(Value("LiveCases")!=n.ToString()){combo.SelectedItem=n.ToString();changed=true;}if(Value("F1One")!=one){Inputs["F1One"].Text=one;changed=true;}
    linkNote="Live cases: LL1 (f1 = 0.5) and LL2 (f1 = 1.0)"+(live!=null?"; checked spaces of the Live Loads sheet: "+live["cases"].Replace(",",", "):"")+".";}
-  var lv=DesignLoadsLink.Get("earthquake-levels");if(lv!=null&&lv.ContainsKey("levels")){string w=WeightsFromLevels(lv["levels"]);string cur=Value("RegWeights");if(w!=""&&cur!=w&&(cur==""||cur==levelsAuto)){Inputs["RegWeights"].Text=w;changed=true;}if(w!="")levelsAuto=w;}
+  var lv=DesignLoadsLink.Get("earthquake-levels");if(lv!=null&&lv.ContainsKey("levels")){string w=lv["levels"].Trim()==RsaCurveForm.OldSampleLevels?"":WeightsFromLevels(lv["levels"]);string cur=Value("RegWeights");if(w!=""&&cur!=w&&(cur==""||cur==levelsAuto)){Inputs["RegWeights"].Text=w;changed=true;}if(w!="")levelsAuto=w;}
   return changed;}
  /* wind case text, cached by the model and the Wind sheet's types */
  string windNote="",windKey=null;Dictionary<string,string> windCache;
@@ -230,6 +230,6 @@ partial class LoadCombinationsForm:DesignSheetForm {
  protected override bool OptionalSavedInput(string key){return key.StartsWith("Rho")&&key!="Rho"||key=="AutoPrimary"||key=="LiveCases"||key=="RoofLive"||key=="WindCases"||key=="EqCommand"||key=="Acc"||key=="Ax"||key=="DriftGravity"||key=="AxDisplacements"||key=="PrintReports"||key.StartsWith("Reg")||key=="EqLinked"||key=="PerformChange"||key=="LlLinked"||key=="StaadBeams"||key=="WindAllCases"||key=="WindTorsionExempt"||key=="WindLinked"||key=="StaadInput"||key=="RoofOpenings";}
  /* sheets saved before the automatic primary loads keep their pasted primary loads */
  bool legacyPrimary;protected override void ReadAdditionalState(System.Xml.XmlElement root){legacyPrimary=root.SelectSingleNode("Input[@key='AutoPrimary']")==null;}
- protected override void AfterRestore(){base.AfterRestore();if(legacyPrimary)((CheckBox)Inputs["AutoPrimary"]).Checked=false;Refresh0();}
+ protected override void AfterRestore(){base.AfterRestore();/* storey weights filled from the old sample levels of the Earthquake sheet */if(Value("RegWeights").Replace("\r","").Trim()==WeightsFromLevels(RsaCurveForm.OldSampleLevels).Replace("\r",""))Inputs["RegWeights"].Text="";if(legacyPrimary)((CheckBox)Inputs["AutoPrimary"]).Checked=false;Refresh0();}
 }
 }

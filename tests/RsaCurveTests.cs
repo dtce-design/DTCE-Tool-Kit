@@ -10,7 +10,7 @@ class RsaCurveTests {
   /* Figure 208-3 shape */
   double ca=.66,cv=1.28,ts=cv/(2.5*ca),t0=.2*ts;Near(NscpSpectrum.Sa(0,ca,cv),.66,"Sa(0) = Ca");Near(NscpSpectrum.Sa(t0/2,ca,cv),.66*1.75,"linear rise to 2.5Ca");Near(NscpSpectrum.Sa(.5,ca,cv),1.65,"plateau 2.5Ca");Near(NscpSpectrum.Sa(2,ca,cv),.64,"Cv / T");
   var points=NscpSpectrum.Points(ca,cv,4,.05);Check(points.Any(p=>Math.Abs(p[0]-ts)<1e-9&&Math.Abs(p[1]-2.5*ca)<1e-9)&&points.Any(p=>Math.Abs(p[0]-t0)<1e-9&&Math.Abs(p[1]-2.5*ca)<1e-9)&&points[0][0]==0&&Math.Abs(points.Last()[0]-4)<1e-9,"T0, Ts, 0 and the last period are curve points");
-  AccessCodes.Granted=true;using(var form=new RsaCurveForm()){string report=form.CurrentReport();
+  AccessCodes.Granted=true;using(var form=new RsaCurveForm()){/* no sample levels any more (owner, 29 November 2026): the test types its own */((System.Collections.Generic.Dictionary<string,System.Windows.Forms.Control>)typeof(DesignSheetForm).GetField("Inputs",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).GetValue(form))["Levels"].Text="3.5@1200, 7@1200, 10.5@900";string report=form.CurrentReport();
    Check(report.Contains("SPECTRUM CQC X 1 ACC SCALE 1.153724 DAMP 0.05 LIN")&&report.Contains("SPECTRUM CQC Z 1 ACC SCALE")&&report.Contains("LOAD 101 LOADTYPE SEISMIC-H TITLE RSA X")&&report.Contains("LOAD 102"),"STAAD input: two directions, scale g x I / R");
    Check(report.Contains("Ca (Table 208-7) = 0.44")&&report.Contains("Cv (Table 208-8) = 0.768")&&report.Contains("Ts = Cv / (2.5 Ca)"),"defaults: zone 4, SD, source A at 10 km (Na 1.0, Nv 1.2)");
    /* ELF beside the dynamic input (owner, 28 November 2026): DEFINE UBC LOAD with the sheet's zone, I, R, soil, Na / Nv and the Method A period */
