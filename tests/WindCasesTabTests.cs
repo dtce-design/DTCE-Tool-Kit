@@ -30,6 +30,10 @@ static class WindCasesTabTests {
    Check(p2.Controls.Count==0,"building pressures off: no cases from the old link");
    bc.Checked=true;typeof(WindDesignForm).GetMethod("RefreshWindCases",bf).Invoke(f2,null);
    Check(p2.Controls.Count==24,"opened sheet, no Calculate: the cases show from the wind-staad link ("+p2.Controls.Count+")");f2.Close();f2.Dispose();}
+  /* owner (29 November 2026, "clinick ko naman calculate"): when Calculate cannot make the STAAD wind data, the tab says why */
+  {var bf=BindingFlags.Instance|BindingFlags.NonPublic;var f3=new WindDesignForm();f3.Show();for(int i=0;i<20;i++)Application.DoEvents();
+   typeof(WindDesignForm).GetMethod("RefreshStaadWind",bf).Invoke(f3,null);var note=(Label)typeof(WindDesignForm).GetField("windCaseNote",bf).GetValue(f3);
+   Check(note.Text.StartsWith("No wind load cases yet: "),"Calculate stopped: the reason is on the tab ("+note.Text+")");f3.Close();f3.Dispose();}
   /* each figure is its own case, read from its STAAD text (v10.0.39, owner: "isa isahin mo based din kung ilan wind load cases") */
   {var figs=(List<WindLoadCaseFigure>)typeof(WindDesignForm).GetField("loadFigs",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(form);
    Check(figs.Select(f=>f.Key).Distinct().Count()==24&&figs[0].Key=="+X"&&figs[0].Title=="LOAD 13 WL+X CASE 1","case keys in load case order, linked titles");

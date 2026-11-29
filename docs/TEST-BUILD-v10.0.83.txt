@@ -1,0 +1,9 @@
+DTCE Tool Kit v10.0.83 (29 November 2026) - test build; not uploaded to the Microsoft Store (needs a new explicit request).
+
+PATCH - Wind load cases tab says why it is empty (owner: "clinick ko naman calculate"):
+- When Calculate cannot make the STAAD wind data (no valid site coordinates, site terrain not loaded, building width / length / eave /
+  apex missing, building pressures off), the reason now shows on the Wind load cases tab ("No wind load cases yet: ..."), not only on
+  the STAAD Wind Input tab.
+- An error while making the cases is shown on the tab instead of being swallowed.
+Tests: WindCasesTabTests 46.
+Includes everything of v10.0.82.
