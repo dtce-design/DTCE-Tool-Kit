@@ -96,6 +96,9 @@ static class WindEdgeLoadsTests {
    var tp=new WindFaceTypes{Travel="+X",Ww=1,Lw=2,Sw=3,Top=8,Leeward=1.0,Side=2.0};tp.WwInt.Add(3.0);tp.WwHeig.Add(8.0);string pn;
    var pt=WindEdgeLoads.CaseTexts(new Dictionary<string,string>{{"+X",tp.Pack()}},pm,out pn)["+X"];
    Check(pt.Contains("YR 0 10")&&pn.Contains("below the model's top floor 10 m"),"the wind case reaches the top floor 10 m and the note asks for the Wind sheet height ("+pn+")");
-   string fn;Check(WindEdgeLoads.Faces(pm,0,10,out fn).Any(f=>Math.Abs(f.Level-10)<1e-6),"the small top storey (penthouse) is a level of the outline");}
+   string fn;Check(WindEdgeLoads.Faces(pm,0,10,out fn).Any(f=>Math.Abs(f.Level-10)<1e-6),"the small top storey (penthouse) is a level of the outline");
+   /* the case figure draws the building outline, not only the penthouse (owner: "dapat kasama yung building outline sa baba") */
+   var figs=WindLoadCaseFigure.Build(pm,new Dictionary<string,string>{{"+X",pt}},null,10);Check(figs.Count==1&&Math.Abs(figs[0].Plan.Xs.Last()-figs[0].Plan.Xs.First()-20)<1e-6&&figs[0].Others.Count==1&&Math.Abs(figs[0].Others[0].Y-10)<1e-6,"case figure: main outline 20 m wide, the penthouse at 10 m drawn over it");
+   using(var bmp=new System.Drawing.Bitmap(900,900))using(var g=System.Drawing.Graphics.FromImage(bmp))figs[0].Draw(g,new System.Drawing.RectangleF(0,0,900,900),10f);}
   Console.WriteLine("WindEdgeLoadsTests passed: "+checks+" checks");}
 }

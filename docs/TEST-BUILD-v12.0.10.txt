@@ -1,0 +1,9 @@
+DTCE Tool Kit v12.0.10 (29 November 2026) - PATCH
+
+Wind load case figures - owner: "dapat kasama yung building outline sa baba".
+- Each wind load case figure (Wind Load sheet "Wind load cases" tab and report) draws the main building outline - the level with the
+  largest floor area - instead of the outline shared by most levels (with every level different, the top storey / penthouses were drawn
+  alone). The outlines of the other levels (upper storeys, penthouses) are drawn dashed over it with their level; their recessed-wall
+  loads (R tags) are still drawn on them.
+
+Tests (Linux/Mono): WindEdgeLoadsTests 45, WindEdgeShapesTests 33, WindCasesTabTests 50. Windows CI not run yet for this build.

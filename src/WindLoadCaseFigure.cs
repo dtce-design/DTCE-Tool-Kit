@@ -6,16 +6,20 @@ namespace BeamScheduleFormatter {
    the legend; the plan carries only coloured arrows and short tags, so nothing overlaps. */
 sealed class WindLoadCaseFigure {
  static readonly CultureInfo Ci=CultureInfo.InvariantCulture;
- public string Key="",Title="",Text="";public WindPlanLevel Plan;public StaadModel Model;/* the largest plan height (the report keeps two or three cases per page) */public float MaxPlan=float.MaxValue;
+ public string Key="",Title="",Text="";public WindPlanLevel Plan;/* the other levels whose outline differs (upper storeys, penthouses), drawn dashed over the main plan */public List<WindPlanLevel> Others=new List<WindPlanLevel>();public StaadModel Model;/* the largest plan height (the report keeps two or three cases per page) */public float MaxPlan=float.MaxValue;
  static string F(double v){return Math.Round(v,3).ToString("0.###",Ci);}
  static Font Font(float size,bool bold){return new Font("Segoe UI",size,bold?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Pixel);}
  static readonly Color Purple=Color.FromArgb(110,60,150),Roof=Color.FromArgb(60,120,110);
  /* one figure per case key of the case texts, in the order of the load cases; the plan is the typical floor (the outline shared by most levels) */
  internal static List<WindLoadCaseFigure> Build(StaadModel model,Dictionary<string,string> texts,Dictionary<string,string> titles,double top,double baseY=0){var list=new List<WindLoadCaseFigure>();if(model==null||texts==null||texts.Count==0)return list;
   string note;var plans=WindEdgeLoads.Plans(model,baseY,top,out note).Where(p=>p.Y>baseY+1e-3).ToList();if(plans.Count==0)return list;
-  var plan=plans.GroupBy(p=>p.Signature).OrderByDescending(g=>g.Count()).ThenByDescending(g=>g.Max(p=>p.Y)).First().OrderBy(p=>p.Y).Last();
+  /* the main plan is the building outline with the largest floor area (owner, 29 November 2026: "dapat kasama yung building outline sa baba" - a
+     small top storey was drawn alone); the other outlines are drawn over it */
+  Func<WindPlanLevel,double> area=q=>{double a=0;for(int i=0;i+1<q.Xs.Count;i++)for(int j=0;j+1<q.Zs.Count;j++)if(q.Inside[i,j])a+=(q.Xs[i+1]-q.Xs[i])*(q.Zs[j+1]-q.Zs[j]);return a;};
+  var plan=plans.GroupBy(p=>p.Signature).OrderByDescending(g=>Math.Round(g.Max(area),1)).ThenByDescending(g=>g.Count()).ThenByDescending(g=>g.Max(p=>p.Y)).First().OrderBy(p=>p.Y).Last();
+  var others=plans.Where(q=>q.Signature!=plan.Signature).GroupBy(q=>q.Signature).Select(g=>g.OrderBy(q=>q.Y).Last()).OrderBy(q=>q.Y).ToList();
   Func<string,int> order=k=>{var m=Regex.Match(k,@"^(1B|[234])?");string c=m.Groups[1].Value;return c==""?0:c=="1B"?1:c=="2"?2:c=="3"?3:4;};
-  foreach(var k in texts.Keys.OrderBy(order).ThenBy(k=>Array.IndexOf(texts.Keys.ToArray(),k))){string title;if(titles==null||!titles.TryGetValue(k,out title))title="Wind case "+k;list.Add(new WindLoadCaseFigure{Key=k,Title=title,Text=texts[k],Plan=plan,Model=model});}
+  foreach(var k in texts.Keys.OrderBy(order).ThenBy(k=>Array.IndexOf(texts.Keys.ToArray(),k))){string title;if(titles==null||!titles.TryGetValue(k,out title))title="Wind case "+k;list.Add(new WindLoadCaseFigure{Key=k,Title=title,Text=texts[k],Plan=plan,Others=others,Model=model});}
   return list;}
  /* ---- the case read from its STAAD text ---- */
  sealed class Load {public string Dir,Normal;public bool Suction;public double Factor;public int Type;public bool Range;public double At,A1,A2;public char Axis;public string Line,Role,Tag;}
@@ -74,16 +78,20 @@ sealed class WindLoadCaseFigure {
   float px=x0+(rc.Width-L.PlanW)/2,py=y;double X0=p.Xs.First(),Z0=p.Zs.First();Func<double,double,PointF> P=(xx,zz)=>new PointF(px+(float)((xx-X0)*L.Scale),py+(float)((zz-Z0)*L.Scale));
   using(var fill=new SolidBrush(Color.FromArgb(236,240,238)))for(int i=0;i+1<p.Xs.Count;i++)for(int j=0;j+1<p.Zs.Count;j++)if(p.Inside[i,j]){var a=P(p.Xs[i],p.Zs[j]);var b=P(p.Xs[i+1],p.Zs[j+1]);g.FillRectangle(fill,a.X,a.Y,b.X-a.X+0.5f,b.Y-a.Y+0.5f);}
   var loads=Loads();float len=fs*2.6f,step=fs*2.2f;
-  foreach(var f in p.Faces){var a=f.Normal[1]=='X'?P(f.At,f.A1):P(f.A1,f.At);var b=f.Normal[1]=='X'?P(f.At,f.A2):P(f.A2,f.At);
+  foreach(var lv in new[]{p}.Concat(Others)){bool other=lv!=p;
+  if(other){/* the level's name at its outline */var fx=lv.Faces.Count>0?lv.Faces.Min(f=>f.Normal[1]=='X'?f.At:f.A1):lv.Xs.First();var fz=lv.Faces.Count>0?lv.Faces.Min(f=>f.Normal[1]=='X'?f.A1:f.At):lv.Zs.First();var q0=P(fx,fz);
+   using(var lf=Font(fs*0.8f,false))using(var lb=new SolidBrush(Color.DimGray))g.DrawString("level "+F(lv.Y)+" m",lf,lb,q0.X+fs*0.2f,q0.Y+fs*0.1f);}
+  foreach(var f in lv.Faces){var a=f.Normal[1]=='X'?P(f.At,f.A1):P(f.A1,f.At);var b=f.Normal[1]=='X'?P(f.At,f.A2):P(f.A2,f.At);
    Load load=null;if(f.Shielded){load=loads.FirstOrDefault(l=>l.Range&&l.Normal==f.Normal&&l.Axis==f.Normal[1]&&Math.Abs(l.At-f.At)<0.02&&l.A1<f.A2-1e-3&&l.A2>f.A1+1e-3);}
    else load=loads.FirstOrDefault(l=>!l.Range&&l.Normal==f.Normal);
+   if(other&&!(f.Shielded&&load!=null)){/* an upper outline: dashed, its loads come from the full-face lines drawn on the main plan */using(var dp=new Pen(Color.FromArgb(120,120,120),fs*0.1f){DashStyle=DashStyle.Dash})g.DrawLine(dp,a,b);continue;}
    using(var pen=new Pen(f.Shielded&&load!=null?ColorOf(load.Role):ink,f.Shielded&&load!=null?fs*0.36f:fs*0.12f))g.DrawLine(pen,a,b);if(load==null)continue;
    var col=ColorOf(load.Role);var n=f.Normal=="+X"?new PointF(1,0):f.Normal=="-X"?new PointF(-1,0):f.Normal=="+Z"?new PointF(0,1):new PointF(0,-1);
    float l0=(float)(len*Math.Min(1,Math.Abs(load.Factor)));if(f.Shielded&&!double.IsInfinity(f.Free))l0=(float)Math.Min(l0,f.Free*L.Scale*0.42);l0=Math.Max(l0,fs*0.7f);
    float fl=(float)Math.Sqrt((b.X-a.X)*(b.X-a.X)+(b.Y-a.Y)*(b.Y-a.Y));int count=Math.Max(1,(int)(fl/step));
    for(int k=0;k<count;k++){float u=(k+0.5f)/count;var q=new PointF(a.X+(b.X-a.X)*u,a.Y+(b.Y-a.Y)*u);var o=new PointF(q.X+n.X*l0,q.Y+n.Y*l0);var s=new PointF(q.X+n.X*fs*0.12f,q.Y+n.Y*fs*0.12f);
     if(!load.Suction)Arrow(g,col,fs*0.11f,o,s);else Arrow(g,col,fs*0.11f,s,o);}
-   if(f.Shielded&&load.Tag!=null)using(var hf=Font(fs*0.95f,true))using(var br=new SolidBrush(col)){var sz=g.MeasureString(load.Tag,hf);var mid=new PointF((a.X+b.X)/2,(a.Y+b.Y)/2);g.DrawString(load.Tag,hf,br,mid.X-n.X*(fs*0.5f+sz.Width/2)-sz.Width/2,mid.Y-n.Y*(fs*0.5f+sz.Height/2)-sz.Height/2);}}
+   if(f.Shielded&&load.Tag!=null)using(var hf=Font(fs*0.95f,true))using(var br=new SolidBrush(col)){var sz=g.MeasureString(load.Tag,hf);var mid=new PointF((a.X+b.X)/2,(a.Y+b.Y)/2);g.DrawString(load.Tag,hf,br,mid.X-n.X*(fs*0.5f+sz.Width/2)-sz.Width/2,mid.Y-n.Y*(fs*0.5f+sz.Height/2)-sz.Height/2);}}}
   /* the torsion couple at the joints of this plan's level (or the nearest level listed): FX arrows at both joints, a tag with the joint number,
      and the turning sense as an arc at the middle of the plan (screen y = Z, so clockwise on the page = -sum z FX > 0) */
   var cs=Couples();if(cs.Count>0&&Model!=null){var c=cs.OrderBy(q=>Math.Abs(q.Y-p.Y)).First();double tau=0,fmax=c.Joints.Max(q=>Math.Sqrt(q.Item2*q.Item2+q.Item3*q.Item3));float al=fs*(c.Spread?2.2f:3.2f);
