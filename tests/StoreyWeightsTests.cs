@@ -29,7 +29,10 @@ static class StoreyWeightsTests {
   var eq=new RsaCurveForm();eq.Show();for(int i=0;i<30;i++)Application.DoEvents();string rep=eq.CurrentReport();var eqIn=(Dictionary<string,Control>)typeof(DesignSheetForm).GetField("Inputs",bf).GetValue(eq);
   Check(eqIn["Levels"].Text=="4@426.2, 8@227.5","Earthquake storey levels from the model ("+eqIn["Levels"].Text+")");
   Check(rep.Contains("REFERENCE LOAD Y")&&rep.Contains("R4 0.25"),"DEFINE UBC LOAD: LL3 at 0.25");
+  /* the Live Loads sheet puts storage (Table 205-1, 21) in LL3 while the option is on */
+  {var ll=new LiveLoadsForm();ll.Show();for(int i=0;i<10;i++)Application.DoEvents();var st=ll.Rows().Where(r=>r[6].Contains("Table 205-1, 21")).ToList();Check(st.Count>0&&st.All(r=>r[4]=="LL3")&&ll.Rows().Any(r=>r[4]=="LL2"),"storage spaces are LL3 ("+st.Count+")");Check(LiveLoadsForm.Why(st[0]).Contains("LL3"),"the reason names LL3");ll.Close();}
   ((CheckBox)inputs["StorageLL3"]).Checked=false;for(int i=0;i<60;i++)Application.DoEvents();Check(!inputs["Primary"].Text.Contains("TITLE LL3"),"LL3 off: no LL3 case");Check(inputs["RegWeights"].Text.StartsWith("4 306.2"),"LL3 off: W = DL ("+inputs["RegWeights"].Text.Replace("\r\n"," | ")+")");
   {var w3=StoreyWeights.Compute(text,model,false,out notes);Near(w3[0].W,306.24,"LL3 in the model but the option off: W = DL");}
+  {var ll=new LiveLoadsForm();ll.Show();for(int i=0;i<10;i++)Application.DoEvents();Check(ll.Rows().Where(r=>r[6].Contains("Table 205-1, 21")).All(r=>r[4]=="LL2"),"LL3 off: storage back in LL2");ll.Close();}
   eq.Close();lc.Close();Console.WriteLine("StoreyWeightsTests passed: "+checks+" checks");Environment.Exit(0);}
 }

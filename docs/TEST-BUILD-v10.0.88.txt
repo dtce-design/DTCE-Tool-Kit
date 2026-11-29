@@ -1,0 +1,8 @@
+DTCE Tool Kit v10.0.88 (29 November 2026) - test build; not uploaded to the Microsoft Store (needs a new explicit request).
+
+PATCH - Live Loads follows the storage case LL3 (owner: "inayos mo na den yung sa Liveload tab?"):
+- With "Storage live load as its own case LL3" on in Load Combinations, the storage spaces (Table 205-1, 21) are marked LL3 in the
+  Live Loads sheet (f1 = 1.0; 25 % in the seismic weight W, 208.5.1.1), their reason says so, and the report has an LL3 group. Off,
+  storage goes back to LL2. The sheet refreshes when shown or activated after the option changes.
+Tests: StoreyWeightsTests 20, LiveLoadsTests 548, DesignLoadsFileTests 22.
+Includes everything of v10.0.87.
