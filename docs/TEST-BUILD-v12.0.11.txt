@@ -1,0 +1,7 @@
+DTCE Tool Kit v12.0.11 (29 November 2026) - PATCH
+
+Project details - owner's screenshot: "Object reference not set to an instance of an object." on "Save project information" of a new project.
+- v12.0.4 added "the first save of a new project keeps the unsaved site / model links" (LinkFolder.AdoptUnsaved), but read the key of the
+  previously loaded project, which is none for a new project. Fixed (no loaded project = a new project); ProjectLibrary.Key(null) is "".
+- Checked on Linux/Mono: the Project details dialog of a new project saves without a message (the v12.0.10 code showed the error);
+  LinkFolderTests 8 checks. Windows CI not run yet for this build.
