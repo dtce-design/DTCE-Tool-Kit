@@ -1,0 +1,11 @@
+DTCE Tool Kit v10.0.85 (29 November 2026) - test build; not uploaded to the Microsoft Store (needs a new explicit request).
+
+PATCH - Wind load cases still empty with the .std open (owner: "wala padin lumalabas sa load cases ng wind"; screenshots: the .std in the
+Primary loads tab, building inputs calculated, the Wind load cases tab saying "Open the .std file ..."):
+- The Wind Load sheet read the model only from the link file Documents\DTCE Tool Kit\Links\wind-model-link.xml. When that file is not
+  written (a character XML cannot hold in the pasted .std, or Windows blocking writes to Documents), the tab never saw the model.
+  The Wind sheet now reads the model straight from the open Load Combinations sheet (LoadCombinationsForm.Current / WindModelValues);
+  the link file is the fallback.
+- The link file drops characters XML cannot hold (NUL, end-of-file mark) instead of failing as a whole (DesignLoadsLink.XmlSafe).
+Tests: WindCasesTabTests 50, StaadCombinationsTests 39, RoofLiveReportTabTests 3, DesignLoadsFileTests 22.
+Includes everything of v10.0.84.

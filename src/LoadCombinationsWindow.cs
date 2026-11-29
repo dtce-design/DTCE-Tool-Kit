@@ -9,7 +9,13 @@ partial class LoadCombinationsForm:DesignSheetForm {
  readonly DataGridView combos=new DataGridView{Dock=DockStyle.Fill,ReadOnly=true,AllowUserToAddRows=false,AllowUserToDeleteRows=false,RowHeadersVisible=false,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill};
  ComboBox eqPick;Label eqHint;bool eqSync;
  readonly Label status=new Label{Dock=DockStyle.Top,Height=52,Padding=new Padding(10),ForeColor=PowTheme.Teal};
- public LoadCombinationsForm():base("Load Combinations (NSCP 2015) - STAAD input with orthogonal seismic effects","Load-Combinations"){
+ /* the open sheet, so the Wind Load sheet reads the model straight from it when the link file is missing or cannot be written
+    (owner, 29 November 2026: "wala padin lumalabas sa load cases ng wind" with the .std open on the Primary loads tab) */
+ static readonly List<WeakReference> open=new List<WeakReference>();
+ internal static LoadCombinationsForm Current{get{lock(open){open.RemoveAll(w=>{var f=w.Target as LoadCombinationsForm;return f==null||f.IsDisposed;});return open.Select(w=>(LoadCombinationsForm)w.Target).LastOrDefault();}}}
+ internal Dictionary<string,string> WindModelValues(){var d=new Dictionary<string,string>{{"nodes",Value("StaadInput")},{"beams",Value("StaadBeams")},{"all",AllWindCases()?"1":"0"},{"exempt",TorsionExempt()?"1":"0"},{"openings",Value("RoofOpenings")}};
+  if(string.IsNullOrWhiteSpace(d["nodes"])){string mt,ft;RhoTexts(out mt,out ft);if(RedundancyFactor.HasModel(mt))d["nodes"]=mt;}return d;}
+ public LoadCombinationsForm():base("Load Combinations (NSCP 2015) - STAAD input with orthogonal seismic effects","Load-Combinations"){lock(open)open.Add(new WeakReference(this));
   var loads=Section("Primary loads","Paste the primary load cases of the STAAD model, one per line, as in the STAAD input (LOAD 4 LOADTYPE SEISMIC-H TITLE EQ+X) or the load case list (4 EQ+X Seismic-H). The load type gives D (Dead), L (Live), Lr (Roof Live), W (Wind) and E (Seismic-H; Seismic-V = Ev); without a type the title is read (DL, SDL, LL, LLR, WL+X, EQ+X ...). The combinations use the same titles.");
   var text=new TextBox{MaxLength=int.MaxValue,Multiline=true,ScrollBars=ScrollBars.Vertical,Width=560,Height=300,Font=new Font("Consolas",9.5f),Text=StaadCombinations.Example.Replace("\n","\r\n"),AcceptsReturn=true};/* the whole page is the box for the pasted lines (no two-column input layout) */var tab=loads.Parent.Parent as TabPage;var box=new Panel{Dock=DockStyle.Fill,BackColor=Color.White,Padding=new Padding(14)};text.Dock=DockStyle.Fill;text.Width=0;
   var cap=new Label{Text="Primary load cases - automatic: EQ cases from the choice above, wind cases from the code, DL / LL1 / LL2 / LLR. To paste your own, uncheck Automatic there and paste them here as in the STAAD input (LOAD 5 LOADTYPE SEISMIC-H TITLE EQ+X).",Dock=DockStyle.Top,Height=52,Font=ModernUi.Strong,ForeColor=PowTheme.Ink};
@@ -162,8 +168,8 @@ partial class LoadCombinationsForm:DesignSheetForm {
  Dictionary<string,string> windTypes;
  /* the STAAD model, the LOAD titles and the case settings for the Wind Load sheet's "Wind load cases" tab and report (link wind-model) */
  string windModelKey="";
- void UpdateWindFigures(Dictionary<string,string> titles){var d=new Dictionary<string,string>{{"nodes",Value("StaadInput")},{"beams",Value("StaadBeams")},{"all",AllWindCases()?"1":"0"},{"exempt",TorsionExempt()?"1":"0"},{"titles",string.Join("\n",titles.Select(k=>k.Key+"="+k.Value))},{"openings",Value("RoofOpenings")}};
-  if(string.IsNullOrWhiteSpace(d["nodes"])){string mt,ft;RhoTexts(out mt,out ft);if(RedundancyFactor.HasModel(mt))d["nodes"]=mt;}
+ internal string LastWindTitles="";
+ void UpdateWindFigures(Dictionary<string,string> titles){var d=WindModelValues();d["titles"]=string.Join("\n",titles.Select(k=>k.Key+"="+k.Value));LastWindTitles=d["titles"];
   string key=string.Join("\u0001",d.Values);if(key==windModelKey)return;windModelKey=key;try{DesignLoadsLink.Set("wind-model",d);}catch(Exception){}}
  /* the model of the Primary loads tab: the .std / command file in the Nodes box, or the Nodes and Beams tables; null when not given */
  internal StaadModel InputModel(out string error){error="";string nodes=Value("StaadInput"),beams=Value("StaadBeams");try{if(RedundancyFactor.HasModel(nodes))return RedundancyFactor.ReadModel(nodes);

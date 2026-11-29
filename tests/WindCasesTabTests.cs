@@ -69,5 +69,20 @@ static class WindCasesTabTests {
    var one=new StringBuilder("STAAD SPACE\nUNIT METER KN\nJOINT COORDINATES\n1 0 0 0; 2 12 0 0; 3 12 0 8; 4 0 0 8; 5 0 4 0; 6 12 4 0; 7 12 4 8; 8 0 4 8;\nMEMBER INCIDENCES\n1 1 5; 2 2 6; 3 3 7; 4 4 8; 5 5 6; 6 6 7; 7 7 8; 8 8 5;\nSUPPORTS\n");
    ((Control)li["StaadBeams"]).Text="";((Control)li["StaadInput"]).Text=one.ToString().Replace("\n","\r\n");Check((bool)ex.Invoke(lc,null),"one storey, 4 m: exempt (Cases 1 and 3 only)");}
   foreach(Form f in Application.OpenForms.Cast<Form>().ToList())f.Close();form.Dispose();lc.Dispose();
+  /* owner (29 November 2026, "wala padin lumalabas sa load cases ng wind"): the .std on the Primary loads tab reaches the Wind sheet
+     straight from the open Load Combinations sheet, also when the link file has no model; a NUL in the pasted text no longer stops the link */
+  {var bf=BindingFlags.Instance|BindingFlags.NonPublic;DesignLoadsLink.Set("wind-model",new Dictionary<string,string>{{"nodes",""},{"beams",""}});
+   var std=new StringBuilder("STAAD SPACE\nSET NL 500\nUNIT METER KN\nJOINT COORDINATES\n");int jn=0;var jid=new Dictionary<string,int>();
+   foreach(var y in new[]{0.0,4,8}){var line=new StringBuilder();foreach(var x in new[]{0.0,6,12})foreach(var z in new[]{0.0,8}){jid[x+","+y+","+z]=++jn;line.Append(jn+" "+x.ToString(ci)+" "+y.ToString(ci)+" "+z.ToString(ci)+"; ");}std.Append(line+"\n");}
+   std.Append("MEMBER INCIDENCES\n");int mn=0;foreach(var y in new[]{4.0,8}){foreach(var z in new[]{0.0,8}){std.Append(++mn+" "+jid["0,"+y+","+z]+" "+jid["6,"+y+","+z]+"; ");std.Append(++mn+" "+jid["6,"+y+","+z]+" "+jid["12,"+y+","+z]+";\n");}foreach(var x in new[]{0.0,6,12})std.Append(++mn+" "+jid[x+","+y+",0"]+" "+jid[x+","+y+",8"]+";\n");}
+   foreach(var x in new[]{0.0,6,12})foreach(var z in new[]{0.0,8}){std.Append(++mn+" "+jid[x+",0,"+z]+" "+jid[x+",4,"+z]+";\n");std.Append(++mn+" "+jid[x+",4,"+z]+" "+jid[x+",8,"+z]+";\n");}
+   std.Append("SUPPORTS\n1 TO 6 FIXED\nFINISH\n\0");
+   var lc5=new LoadCombinationsForm();lc5.Show();for(int i=0;i<30;i++)Application.DoEvents();var li=(Dictionary<string,Control>)typeof(DesignSheetForm).GetField("Inputs",bf).GetValue(lc5);li["StaadInput"].Text=std.ToString();for(int i=0;i<60;i++)Application.DoEvents();
+   Check(LoadCombinationsForm.Current==lc5,"the open Load Combinations sheet is found");
+   var lk=DesignLoadsLink.Get("wind-model");Check(lk!=null&&lk["nodes"].Contains("JOINT COORDINATES")&&!lk["nodes"].Contains("\0"),"a NUL in the .std no longer stops the link");
+   DesignLoadsLink.Set("wind-model",new Dictionary<string,string>{{"nodes",""},{"beams",""}});Dictionary<string,string> t5;bool a5,e5;var m5=WindDesignForm.LinkedModel(out t5,out a5,out e5);
+   Check(m5!=null&&m5.Joints.Count==18,"no model in the link file: read from the open Load Combinations sheet ("+(m5==null?0:m5.Joints.Count)+" joints)");
+   var f5=new WindDesignForm();f5.Show();for(int i=0;i<20;i++)Application.DoEvents();typeof(WindDesignForm).GetMethod("UpdateWindCases",bf).Invoke(f5,new object[]{types});
+   var p5=(FlowLayoutPanel)typeof(WindDesignForm).GetField("windCasePanel",bf).GetValue(f5);Check(p5.Controls.Count==24,"the cases show ("+p5.Controls.Count+")");f5.Close();f5.Dispose();lc5.Close();lc5.Dispose();}
   Console.WriteLine("WindCasesTabTests passed: "+checks+" checks");Environment.Exit(0);}
 }
