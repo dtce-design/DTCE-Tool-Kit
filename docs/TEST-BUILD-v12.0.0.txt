@@ -1,4 +1,4 @@
-DTCE Tool Kit v12.0.0 (29 November 2026) - LOCAL build only; not pushed or uploaded (owner: "another workspace local build only").
+DTCE Tool Kit v12.0.0 (29 November 2026) - Store release requested (owner: "ipush mo na lahat at iupload sa store"; built first as a local build).
 
 MAJOR - New workspace "Beam Offsets (STAAD)" (owner: "upload staad file tapos magoffset yung mga beams tapos copy yung offset sa staad na lang"; chose
 "all of the above pero option lahat ito, yung eccentric beam dapat pwede magselect ng madaming beam tapos gagawin eccentric agad, automatic yung top
