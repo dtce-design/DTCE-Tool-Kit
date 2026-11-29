@@ -1,0 +1,10 @@
+DTCE Tool Kit v12.0.6 (29 November 2026) - PATCH
+
+Beam Offsets (STAAD) - owner: "yung rigid end ng beam susunod sa offset ng girder".
+- A beam end on a joint without a column (framing into a girder) gets its rigid end at the girder face on the beam's side
+  (half the girder ZD), and that face follows the girder when the girder is eccentric. With "Rigid ends" off the end meets the
+  girder centre line (shifted with the girder). Note: "START rigid end at the face of girder n (offset)".
+- A member that runs on through the joint (a collinear member on the other side) is the girder there and is never cut.
+- The Plan layout draws the beams trimmed at the girder faces.
+
+Tests (Linux/Mono): BeamOffsetTests 20 checks. Windows CI not run yet for this build.

@@ -9,34 +9,49 @@ sealed class BeamOffsetForm:Form {
  readonly DataGridView grid=new DataGridView{Dock=DockStyle.Fill,AllowUserToAddRows=false,AllowUserToDeleteRows=false,RowHeadersVisible=false,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill,SelectionMode=DataGridViewSelectionMode.FullRowSelect,MultiSelect=true};
  readonly CheckBox top=new CheckBox{Text="Top of beam = floor level (drop by half the depth)",AutoSize=true,Checked=true},rigid=new CheckBox{Text="Rigid ends at the column faces",AutoSize=true,Checked=true};
  readonly Label status=new Label{Dock=DockStyle.Bottom,Height=40,Padding=new Padding(10,6,10,4),ForeColor=PowTheme.Muted};
- List<OffsetBeam> beams=new List<OffsetBeam>();StaadModel staad;bool filling;
+ List<OffsetBeam> beams=new List<OffsetBeam>();StaadModel staad;bool filling,syncing;
+ /* plan layout of each floor level (owner, 29 November 2026: "mas okay if naka diagram or naka layout masmadaling tignan") */
+ readonly BeamOffsetPlan plan=new BeamOffsetPlan{Dock=DockStyle.Fill};readonly ComboBox levelBox=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Width=200};NavigationTabs tabs;TabPage planPage;List<double> levels=new List<double>();
  public BeamOffsetForm(){AppBrand.Apply(this);Text="Beam Offsets (STAAD)";ClientSize=new Size(1280,800);
   var bar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=46,Padding=new Padding(8,6,8,0),WrapContents=true};
   Action<string,Action> btn=(t,a)=>{var b=new Button{Text=t,AutoSize=true,Height=32};b.Click+=(s,e)=>{try{a();}catch(Exception ex){status.ForeColor=Color.Firebrick;status.Text=ex.Message;}};bar.Controls.Add(b);};
-  btn("Open .std file…",OpenStd);btn("Read the pasted model",Read);btn("Eccentric: selected beams",()=>SetEccentric(true,0));foreach(var ax in new[]{"+X","-X","+Z","-Z"}){var name=ax+" side";btn("Selected → "+name,()=>SetEccentricSide(name));}btn("Not eccentric",()=>SetEccentric(false,0));
+  btn("Open .std file…",OpenStd);btn("Read the pasted model",Read);foreach(var ax in new[]{"+X","-X","+Z","-Z"}){var name=ax+" side";btn("Selected → "+name,()=>SetEccentricSide(name));}btn("Not eccentric",()=>SetEccentric(false,0));
   btn("Copy MEMBER OFFSET",()=>{if(output.Text.Length>0){Clipboard.SetText(output.Text);status.ForeColor=PowTheme.Teal;status.Text="MEMBER OFFSET copied: paste it into the STAAD input after MEMBER PROPERTY.";}});
   bar.Controls.Add(top);bar.Controls.Add(rigid);top.CheckedChanged+=(s,e)=>Generate();rigid.CheckedChanged+=(s,e)=>Generate();
   foreach(var h in new[]{"Eccentric","Beam","Node A","Node B","Level","Length","b × h","Column at A (along / across)","Column at B (along / across)","Side","START offset (x y z)","END offset (x y z)","Note"})
    grid.Columns.Add(h=="Eccentric"?(DataGridViewColumn)new DataGridViewCheckBoxColumn{Name=h,HeaderText=h,FillWeight=45}:h=="Side"?(DataGridViewColumn)new DataGridViewComboBoxColumn{Name=h,HeaderText="Eccentric side",FlatStyle=FlatStyle.Flat,DisplayStyleForCurrentCellOnly=false,FillWeight=120}:new DataGridViewTextBoxColumn{Name=h,HeaderText=h,ReadOnly=true});
   grid.DataError+=(s,e)=>{e.ThrowException=false;};GridAppearance.Apply(grid);grid.CellValueChanged+=(s,e)=>{if(filling||e.RowIndex<0)return;var b=beams[e.RowIndex];if(e.ColumnIndex==0){b.Eccentric=Convert.ToBoolean(grid.Rows[e.RowIndex].Cells[0].Value);}else if(grid.Columns[e.ColumnIndex].Name=="Side"){string v=Convert.ToString(grid.Rows[e.RowIndex].Cells[e.ColumnIndex].Value);b.Side=v==BeamOffsets.SideName(staad,b,1)?1:v==BeamOffsets.SideName(staad,b,-1)?-1:0;b.Eccentric=true;}else return;Fill();Generate();};
   grid.CurrentCellDirtyStateChanged+=(s,e)=>{if(grid.IsCurrentCellDirty&&(grid.CurrentCell is DataGridViewCheckBoxCell||grid.CurrentCell is DataGridViewComboBoxCell))grid.CommitEdit(DataGridViewDataErrorContexts.Commit);};
-  var tabs=new NavigationTabs{Dock=DockStyle.Fill};var p1=new TabPage("STAAD model (.std)");p1.Controls.Add(model);var p2=new TabPage("Beams");p2.Controls.Add(grid);var p3=new TabPage("MEMBER OFFSET for STAAD");p3.Controls.Add(output);
-  tabs.TabPages.Add(p1);tabs.TabPages.Add(p2);tabs.TabPages.Add(p3);Controls.Add(tabs);Controls.Add(bar);Controls.Add(status);
-  status.Text="Open the .std file. Then make beams eccentric: select many rows and use \"Eccentric: selected beams\" (outside), or pick the side of each beam (+X / -X / +Z / -Z) in \"Eccentric side\"; copy the MEMBER OFFSET block.";}
+  tabs=new NavigationTabs{Dock=DockStyle.Fill};var p1=new TabPage("STAAD model (.std)");p1.Controls.Add(model);var p2=new TabPage("Beams");p2.Controls.Add(grid);var p3=new TabPage("MEMBER OFFSET for STAAD");p3.Controls.Add(output);
+  planPage=new TabPage("Plan layout");var pbar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=40,Padding=new Padding(8,6,8,0),WrapContents=false};pbar.Controls.Add(new Label{Text="Floor level:",AutoSize=true,Margin=new Padding(0,6,6,0)});pbar.Controls.Add(levelBox);
+  var all=new Button{Text="Select all on this level",AutoSize=true,Height=28};all.Click+=(s,e)=>{plan.Selected.Clear();foreach(var b in plan.OnLevel())plan.Selected.Add(b.No);plan.Invalidate();PlanToGrid();};pbar.Controls.Add(all);
+  pbar.Controls.Add(new Label{Text="Click a beam to select it, Ctrl+click to add, drag a box to select many; then use the buttons above.",AutoSize=true,ForeColor=PowTheme.Muted,Margin=new Padding(12,7,0,0)});
+  planPage.Controls.Add(plan);planPage.Controls.Add(pbar);
+  levelBox.SelectedIndexChanged+=(s,e)=>{if(levelBox.SelectedIndex>=0&&levelBox.SelectedIndex<levels.Count){plan.Level=levels[levelBox.SelectedIndex];plan.Invalidate();}};
+  plan.SelectionChanged+=PlanToGrid;grid.SelectionChanged+=(s,e)=>{if(syncing||filling)return;plan.Selected.Clear();foreach(DataGridViewRow r in grid.SelectedRows)if(r.Index<beams.Count)plan.Selected.Add(beams[r.Index].No);plan.Invalidate();};
+  tabs.TabPages.Add(p1);tabs.TabPages.Add(planPage);tabs.TabPages.Add(p2);tabs.TabPages.Add(p3);Controls.Add(tabs);Controls.Add(bar);Controls.Add(status);
+  status.Text="Open the .std file. The Plan layout shows each floor. Then make beams eccentric: select beams on the plan (or rows in Beams) and use \"Selected → +X / -X / +Z / -Z side\", or pick the side of each beam in \"Eccentric side\"; copy the MEMBER OFFSET block.";}
  void OpenStd(){using(var d=new OpenFileDialog{Filter="STAAD input (*.std)|*.std|All files|*.*"}){if(d.ShowDialog(this)!=DialogResult.OK)return;model.Text=File.ReadAllText(d.FileName);}Read();}
- internal void Read(){List<string> notes;beams=BeamOffsets.Beams(model.Text,out staad,out notes);Fill();Generate();status.ForeColor=notes.Count>0?Color.DarkGoldenrod:PowTheme.Teal;status.Text=beams.Count+" beams read."+(notes.Count>0?" "+string.Join(" ",notes):"");}
- internal void SetEccentric(bool on,int side){var rows=grid.SelectedRows.Cast<DataGridViewRow>().Select(r=>r.Index).ToList();if(rows.Count==0&&grid.CurrentRow!=null)rows.Add(grid.CurrentRow.Index);foreach(var i in rows){beams[i].Eccentric=on;beams[i].Side=on?side:0;}Fill();Generate();}
+ internal void Read(){List<string> notes;beams=BeamOffsets.Beams(model.Text,out staad,out notes);plan.Selected.Clear();Levels();Fill();Generate();if(beams.Count>0)tabs.SelectedTab=planPage;status.ForeColor=notes.Count>0?Color.DarkGoldenrod:PowTheme.Teal;status.Text=beams.Count+" beams read."+(notes.Count>0?" "+string.Join(" ",notes):"");}
+ internal void SetEccentric(bool on,int side){var rows=Chosen();foreach(var i in rows){beams[i].Eccentric=on;beams[i].Side=on?side:0;}Fill();Generate();}
  /* many beams to one global side at once; beams that run along that axis are left as they are */
- internal void SetEccentricSide(string name){var rows=grid.SelectedRows.Cast<DataGridViewRow>().Select(r=>r.Index).ToList();if(rows.Count==0&&grid.CurrentRow!=null)rows.Add(grid.CurrentRow.Index);int n=0;
+ internal void SetEccentricSide(string name){var rows=Chosen();int n=0;
   foreach(var i in rows){var b=beams[i];foreach(var k in new[]{1,-1})if(BeamOffsets.SideName(staad,b,k)==name){b.Eccentric=true;b.Side=k;n++;}}Fill();Generate();status.ForeColor=PowTheme.Teal;status.Text=n+" beams made eccentric to the "+name+(n<rows.Count?" ("+(rows.Count-n)+" run along that axis and were left as they are)":"")+".";}
  internal void SetEccentric(IEnumerable<int> members,int side){var set=new HashSet<int>(members);foreach(var b in beams)if(set.Contains(b.No)){b.Eccentric=true;b.Side=side;}Fill();Generate();}
+ /* the beams chosen: on the plan when it is shown, else the selected table rows */
+ List<int> Chosen(){if(tabs.SelectedTab==planPage||grid.SelectedRows.Count==0&&plan.Selected.Count>0)return beams.Select((b,i)=>new{b,i}).Where(x=>plan.Selected.Contains(x.b.No)).Select(x=>x.i).ToList();
+  var rows=grid.SelectedRows.Cast<DataGridViewRow>().Select(r=>r.Index).ToList();if(rows.Count==0&&grid.CurrentRow!=null)rows.Add(grid.CurrentRow.Index);return rows;}
+ void PlanToGrid(){syncing=true;try{grid.ClearSelection();for(int i=0;i<beams.Count&&i<grid.RowCount;i++)if(plan.Selected.Contains(beams[i].No))grid.Rows[i].Selected=true;}finally{syncing=false;}}
+ void Levels(){levels=beams.Select(b=>Math.Round(b.Level,3)).Distinct().OrderBy(x=>x).ToList();levelBox.Items.Clear();foreach(var l in levels)levelBox.Items.Add("Level "+BeamOffsets.F(l)+" ("+beams.Count(b=>Math.Abs(b.Level-l)<1e-3)+" beams)");
+  plan.Model=staad;plan.Beams=beams;plan.Level=levels.Count>0?levels[levels.Count-1]:double.NaN;if(levels.Count>0)levelBox.SelectedIndex=levels.Count-1;plan.Invalidate();}
+ internal BeamOffsetPlan Plan{get{return plan;}}internal void ShowLevel(int i){levelBox.SelectedIndex=i;}
  void Fill(){filling=true;try{var keep=grid.FirstDisplayedScrollingRowIndex;grid.Rows.Clear();Func<double,string> F=BeamOffsets.F;
    foreach(var b in beams){int r=grid.Rows.Add(b.Eccentric,b.No,b.A,b.B,F(b.Level),F(b.Length),b.HasSection?F(b.Zd)+" × "+F(b.Yd):"-",b.StartCol>0?F(b.StartCol)+" / "+F(b.StartColAcross):"-",b.EndCol>0?F(b.EndCol)+" / "+F(b.EndColAcross):"-",null,"","",b.Note);
     var cell=(DataGridViewComboBoxCell)grid.Rows[r].Cells["Side"];foreach(var k in new[]{0,1,-1})cell.Items.Add(BeamOffsets.SideName(staad,b,k));cell.Value=BeamOffsets.SideName(staad,b,b.Side);}
-   if(keep>=0&&keep<grid.RowCount)grid.FirstDisplayedScrollingRowIndex=keep;}finally{filling=false;}}
+   if(keep>=0&&keep<grid.RowCount)grid.FirstDisplayedScrollingRowIndex=keep;}finally{filling=false;}PlanToGrid();}
  internal void Generate(){if(staad==null||beams.Count==0){output.Text="";return;}BeamOffsets.Compute(beams,staad,new OffsetOptions{TopFlush=top.Checked,RigidEnds=rigid.Checked});Func<double[],string> f=v=>BeamOffsets.F(v[0])+" "+BeamOffsets.F(v[1])+" "+BeamOffsets.F(v[2]);
   filling=true;try{for(int i=0;i<beams.Count&&i<grid.RowCount;i++){grid.Rows[i].Cells[10].Value=f(beams[i].Start);grid.Rows[i].Cells[11].Value=f(beams[i].End);grid.Rows[i].Cells[12].Value=beams[i].Note;}}finally{filling=false;}
-  output.Text=BeamOffsets.Staad(beams).Replace("\r\n","\n").Replace("\n","\r\n");}
+  output.Text=BeamOffsets.Staad(beams).Replace("\r\n","\n").Replace("\n","\r\n");plan.Invalidate();}
  internal string OutputText{get{return output.Text;}}internal TextBox ModelBox{get{return model;}}
 }
 }

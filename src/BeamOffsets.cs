@@ -8,14 +8,14 @@ namespace BeamScheduleFormatter {
      (column PRIS YD along global X, ZD along global Z for a vertical member with BETA 0; a rotated column swaps them).
    - Eccentric beam: the beam moves sideways in plan so its outer face is flush with the outer face of the column: (column half width across the beam
      - beam half width), away from the centre of its floor. */
-sealed class OffsetBeam {public int No,A,B;public double Level,Length,Yd,Zd;public bool HasSection;public double StartCol,EndCol,StartColAcross,EndColAcross;public bool Eccentric;public int Side;/* +1 / -1 / 0 = automatic */
+sealed class OffsetBeam {public int No,A,B;public double Level,Length,Yd,Zd;public bool HasSection;public double StartCol,EndCol,StartColAcross,EndColAcross;public bool Eccentric;public int Side;/* sideways shift in plan when eccentric (x, z) */public double Sx,Sz;/* +1 / -1 / 0 = automatic */
  public double[] Start=new double[3],End=new double[3];public string Note="";}
 sealed class OffsetOptions {public bool TopFlush=true,RigidEnds=true;}
 static class BeamOffsets {
  static readonly CultureInfo Ci=CultureInfo.InvariantCulture;
  /* the two sides of a beam named by the global axis (owner, 29 November 2026: "yung sa eccentric pwede kasi sa magkabilang side e"): side +1 moves
     along (-uz, ux) in plan */
- internal static string SideName(StaadModel m,OffsetBeam b,int side){if(side==0)return "Outside (automatic)";var a=m.Joints[b.A];var e=m.Joints[b.B];double ux=(e.X-a.X)/b.Length,uz=(m.ZUp?(e.Y-a.Y):(e.Z-a.Z))/b.Length;double nx=-uz*side,nz=ux*side;
+ internal static string SideName(StaadModel m,OffsetBeam b,int side){if(side==0)return "Choose the side";var a=m.Joints[b.A];var e=m.Joints[b.B];double ux=(e.X-a.X)/b.Length,uz=(m.ZUp?(e.Y-a.Y):(e.Z-a.Z))/b.Length;double nx=-uz*side,nz=ux*side;
   string z=m.ZUp?"Y":"Z";return Math.Abs(nx)>=Math.Abs(nz)?(nx>0?"+X side":"-X side"):(nz>0?"+"+z+" side":"-"+z+" side");}
  internal static string F(double v){return Math.Abs(v)<5e-7?"0":v.ToString("0.###",Ci);}
  static double Num(string s){double v;return double.TryParse(s,NumberStyles.Float,Ci,out v)?v:double.NaN;}
@@ -44,12 +44,25 @@ static class BeamOffsets {
   if(sec.Count==0)notes.Add("No PRIS sections were read from MEMBER PROPERTY: the depths and column sizes are unknown.");return list;}
  /* the offsets of every beam */
  internal static void Compute(List<OffsetBeam> beams,StaadModel m,OffsetOptions o){var byLevel=beams.GroupBy(b=>Math.Round(b.Level,3)).ToDictionary(g=>g.Key,g=>{var js=g.SelectMany(b=>new[]{m.Joints[b.A],m.Joints[b.B]}).ToList();return new[]{js.Average(j=>j.X),js.Average(j=>m.ZUp?j.Y:j.Z)};});
-  foreach(var b in beams){b.Start=new double[3];b.End=new double[3];b.Note="";var a=m.Joints[b.A];var e=m.Joints[b.B];double ux=(e.X-a.X)/b.Length,uz=(m.ZUp?(e.Y-a.Y):(e.Z-a.Z))/b.Length;
+  foreach(var b in beams){b.Start=new double[3];b.End=new double[3];b.Note="";b.Sx=0;b.Sz=0;var a=m.Joints[b.A];var e=m.Joints[b.B];double ux=(e.X-a.X)/b.Length,uz=(m.ZUp?(e.Y-a.Y):(e.Z-a.Z))/b.Length;
    if(o.TopFlush&&b.HasSection){b.Start[1]-=b.Yd/2;b.End[1]-=b.Yd/2;}
    if(o.RigidEnds){if(b.StartCol>0){b.Start[0]+=ux*b.StartCol;b.Start[2]+=uz*b.StartCol;}if(b.EndCol>0){b.End[0]-=ux*b.EndCol;b.End[2]-=uz*b.EndCol;}}
    if(b.Eccentric){double across=Math.Max(b.StartColAcross,b.EndColAcross);if(across<=0||!b.HasSection){b.Note="no column size: not made eccentric";continue;}double shift=across-b.Zd/2;if(shift<=0){b.Note="beam as wide as the column: no eccentricity";continue;}
-    /* sideways unit vector in plan: (-uz, ux); automatic side = away from the centre of the floor */double nx=-uz,nz=ux;int side=b.Side;if(side==0){var c=byLevel[Math.Round(b.Level,3)];double mx=(a.X+e.X)/2-c[0],mz=((m.ZUp?a.Y:a.Z)+(m.ZUp?e.Y:e.Z))/2-c[1];side=mx*nx+mz*nz>=0?1:-1;}
-    b.Start[0]+=side*nx*shift;b.Start[2]+=side*nz*shift;b.End[0]+=side*nx*shift;b.End[2]+=side*nz*shift;b.Note="eccentric "+F(shift)+" to the "+(side>0?"left":"right")+" of A→B";}}
+    /* sideways unit vector in plan: (-uz, ux); the side is always chosen by the engineer (owner, 29 November 2026: "eccentric side huwag gawin automatic") */double nx=-uz,nz=ux;int side=b.Side;if(side==0){b.Note="eccentric: choose the side (+X / -X / +Z / -Z)";continue;}
+    b.Start[0]+=side*nx*shift;b.Start[2]+=side*nz*shift;b.End[0]+=side*nx*shift;b.End[2]+=side*nz*shift;b.Sx=side*nx*shift;b.Sz=side*nz*shift;b.Note="eccentric "+F(shift)+" to the "+(side>0?"left":"right")+" of A→B";}}
+  /* a beam framing into a girder (its end on a joint with no column) follows the girder when the girder is made eccentric (owner, 29 November 2026:
+     "kapag yung beam is naka connect sa girder automatic na susunod ang dulo nito, kapag nag offset yung girder susunod yung beam dito") */
+  Func<OffsetBeam,double[]> dir=x=>{var a=m.Joints[x.A];var e=m.Joints[x.B];return new[]{(e.X-a.X)/x.Length,((m.ZUp?e.Y:e.Z)-(m.ZUp?a.Y:a.Z))/x.Length};};
+  /* and its rigid end stops at the girder face, wherever the girder is (owner: "yung rigid end ng beam susunod sa offset ng girder"): the end is where the
+     beam line (with its own sideways shift) meets the girder face on the beam's side; without rigid ends it meets the girder centre line */
+  /* a member that runs on through the joint (a collinear member on the other side) is the girder there and is not cut */
+  Func<OffsetBeam,int,bool> through=(x,j)=>{var dx=dir(x);return beams.Any(y=>y!=x&&(y.A==j||y.B==j)&&Math.Abs(Math.Abs(dx[0]*dir(y)[0]+dx[1]*dir(y)[1])-1)<1e-3);};
+  foreach(var b in beams){var u=dir(b);foreach(var end in new[]{0,1}){if((end==0?b.StartCol:b.EndCol)>0)continue;int j=end==0?b.A:b.B;if(through(b,j))continue;
+    var g=beams.Where(x=>x!=b&&(x.A==j||x.B==j)&&Math.Abs(u[0]*dir(x)[0]+u[1]*dir(x)[1])<0.7).OrderByDescending(x=>through(x,j)).ThenByDescending(x=>x.Sx!=0||x.Sz!=0).ThenByDescending(x=>x.Yd).FirstOrDefault();if(g==null)continue;
+    var d=dir(g);double nx=-d[1],nz=d[0];double ix=end==0?u[0]:-u[0],iz=end==0?u[1]:-u[1];if(nx*ix+nz*iz<0){nx=-nx;nz=-nz;}
+    double un=u[0]*nx+u[1]*nz;if(Math.Abs(un)<1e-9)continue;double w=o.RigidEnds&&g.HasSection?g.Zd/2:0;double t=((g.Sx-b.Sx)*nx+(g.Sz-b.Sz)*nz+w)/un;if(Math.Abs(t)<5e-7)continue;
+    var v=end==0?b.Start:b.End;v[0]=b.Sx+u[0]*t;v[2]=b.Sz+u[1]*t;
+    b.Note=(b.Note.Length>0?b.Note+"; ":"")+(end==0?"START":"END")+(w>0?" rigid end at the face of girder ":" follows girder ")+g.No+(g.Sx!=0||g.Sz!=0?" (offset)":"");}}
   if(m.ZUp)foreach(var b in beams){/* Z up: the plan axes are X and Y, the height Z */var s=b.Start;b.Start=new[]{s[0],s[2],s[1]};var t=b.End;b.End=new[]{t[0],t[2],t[1]};}}
  /* STAAD input: members with the same START / END offsets share one line */
  internal static string Staad(List<OffsetBeam> beams){var b=new StringBuilder("* beam offsets (global, model units) - top of beam at the floor level, rigid ends at the column faces, eccentric beams\nMEMBER OFFSET\n");

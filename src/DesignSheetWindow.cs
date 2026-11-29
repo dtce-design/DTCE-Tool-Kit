@@ -139,7 +139,7 @@ abstract class DesignSheetForm:Form,IProjectWorkspace {
   foreach(var p in shared){string v;try{v=p.ToCommon(Value(p.Key));}catch(Exception){v=null;}if(string.IsNullOrEmpty(v))continue;string old;if(!values.TryGetValue(p.Name,out old)||old!=v){values[p.Name]=v;changed=true;}}
   if(!changed)return;DesignLoadsLink.Set("shared",values);var ev=SharedChanged;if(ev!=null)ev(this);}
  internal void ApplyShared(){if(shared.Count==0)return;var values=DesignLoadsLink.Get("shared");if(values==null)return;sharedApplying=true;try{foreach(var p in shared){string common;if(!values.TryGetValue(p.Name,out common))continue;string now=Value(p.Key),want;try{want=p.FromCommon(now,common);}catch(Exception){want=null;}if(want==null||want==now)continue;
-    var combo=Inputs[p.Key] as ComboBox;if(combo!=null){int i=combo.Items.Cast<object>().Select(Convert.ToString).ToList().IndexOf(want);if(i>=0)combo.SelectedIndex=i;}else Inputs[p.Key].Text=want;}}finally{sharedApplying=false;}}
+    var combo=Inputs[p.Key] as ComboBox;if(combo!=null){int i=combo.Items.Cast<object>().Select(Convert.ToString).ToList().IndexOf(want);if(i>=0)combo.SelectedIndex=i;}else Inputs[p.Key].Text=want;}}finally{sharedApplying=false;}ApplyEnableRules();}
  /* the common values */
  internal static readonly string[] OccupancyNames={"I","II","III","IV","V"};
  internal static string SystemCommon(int index){return index==0?"steel":index==1?"concrete":index==2?"other":null;}

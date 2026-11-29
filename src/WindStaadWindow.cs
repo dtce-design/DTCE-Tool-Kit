@@ -19,7 +19,7 @@ partial class WindDesignForm {
   AddResultPage(root);}
  /* the reason the STAAD wind data stopped also shows on the Wind load cases tab (owner, 29 November 2026: "clinick ko naman calculate") */
  void NoWindCases(string why){staadStatus.Text=why;if(windCasePanel.Controls.Count==0)windCaseNote.Text="No wind load cases yet: "+why;}
- void RefreshStaadWind(){if(staadProfile==null)return;double speed;try{speed=WindTin.At(Number("Latitude"),Number("Longitude"),Value("Category")).V;}catch{staadProfile.Rows.Clear();staadWalls.Rows.Clear();staadFaces.Rows.Clear();staadCommands.Text="";NoWindCases("Enter valid site coordinates to produce STAAD wind data.");return;}UpdateStaadWindInputs(speed);}
+ void RefreshStaadWind(){if(staadProfile==null)return;double speed;try{speed=WindTin.At(Number("Latitude"),Number("Longitude"),Category()).V;}catch{staadProfile.Rows.Clear();staadWalls.Rows.Clear();staadFaces.Rows.Clear();staadCommands.Text="";NoWindCases("Enter valid site coordinates to produce STAAD wind data.");return;}UpdateStaadWindInputs(speed);}
  void UpdateStaadWindInputs(double speed){if(staadProfile==null)return;staadProfile.Rows.Clear();staadWalls.Rows.Clear();staadFaces.Rows.Clear();staadCommands.Text="";WindBuildingInput building;
   if(terrain==null){NoWindCases("Load site terrain first. STAAD wind data needs the exposure and Kzt of each direction.");return;}
   if(!TryBuildingGeometry(out building)){NoWindCases("Enter the building width, length, eave and apex heights on the Building pressures tab to produce STAAD wind data.");return;}

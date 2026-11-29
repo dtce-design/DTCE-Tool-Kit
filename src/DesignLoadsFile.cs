@@ -50,7 +50,17 @@ static class LinkFolder {
  internal static string Root{get{return SharedData.Folder("Links",System.IO.Path.Combine("DTCE Tool Kit","Links"));}}
  internal static string Path{get{string root=Root;string info=System.IO.Path.Combine(ProjectInfoStore.DirectoryPath,"ProjectInformation.xml");DateTime stamp;try{stamp=System.IO.File.Exists(info)?System.IO.File.GetLastWriteTimeUtc(info):DateTime.MinValue;}catch(Exception){stamp=DateTime.MinValue;}
    if(cachedFolder!=null&&stamp==cachedStamp&&cachedKey!=null)return cachedFolder;string key="";try{var p=ProjectInfoStore.Read();key=ProjectLibrary.Key(p).Trim();}catch(Exception){}
-   string folder=root;if(key.Length>0){folder=System.IO.Path.Combine(root,Hash(key));try{System.IO.Directory.CreateDirectory(folder);}catch(Exception){folder=root;}}cachedKey=key;cachedStamp=stamp;cachedFolder=folder;return folder;}}
+   string folder=key.Length>0?System.IO.Path.Combine(root,Hash(key)):Unsaved;try{System.IO.Directory.CreateDirectory(folder);}catch(Exception){folder=root;}cachedKey=key;cachedStamp=stamp;cachedFolder=folder;return folder;}}
+ /* a workspace opened without a saved project keeps its links in Links\Unsaved, emptied once each time the app starts (owner, 29 November 2026:
+    "meron pa din values yung Latitude and Longitude sa windload and EQ"; "dapat blangko ito") - the shared Links folder kept the last site for
+    every new project; the first save with project details takes them into the project's own folder (AdoptUnsaved) */
+ static bool unsavedCleared;
+ internal static string Unsaved{get{string u=System.IO.Path.Combine(Root,"Unsaved");if(!unsavedCleared){unsavedCleared=true;ClearUnsaved(u);}return u;}}
+ static void ClearUnsaved(string u){try{if(System.IO.Directory.Exists(u))foreach(var f in System.IO.Directory.GetFiles(u))try{System.IO.File.Delete(f);}catch(Exception){}}catch(Exception){}}
+ /* a new, unsaved project is started: nothing from the last one */
+ internal static void NewUnsaved(){unsavedCleared=true;ClearUnsaved(System.IO.Path.Combine(Root,"Unsaved"));cachedFolder=null;}
+ internal static void AdoptUnsaved(ProjectInformation to){try{string key=ProjectLibrary.Key(to).Trim();if(key.Length==0)return;string a=System.IO.Path.Combine(Root,"Unsaved"),b=System.IO.Path.Combine(Root,Hash(key));if(!System.IO.Directory.Exists(a))return;
+   System.IO.Directory.CreateDirectory(b);foreach(var f in System.IO.Directory.GetFiles(a)){string t=System.IO.Path.Combine(b,System.IO.Path.GetFileName(f));try{if(System.IO.File.Exists(t))System.IO.File.Delete(t);System.IO.File.Move(f,t);}catch(Exception){}}cachedFolder=null;}catch(Exception){}}
  static string Hash(string key){using(var sha=System.Security.Cryptography.SHA256.Create()){var b=sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(key));return "P-"+BitConverter.ToString(b,0,8).Replace("-","");}}
  internal static void Reset(){cachedFolder=null;}
  /* a renamed project keeps its links */

@@ -97,7 +97,7 @@ partial class WindDesignForm {
  /* every azimuth 0-175° in 5° steps is tried; the largest governing |p| is suggested, with the four compass alignments listed */
  void SuggestRidge(){suggestedRidge=double.NaN;ridgeUse.Enabled=false;string[] names={"N–S","NE–SW","E–W","NW–SE"};
   try{if(!BuildingEnabled||terrain==null){ridgeHint.Text="Suggested ridge alignment: load the site terrain and enable building wind pressures to get a suggestion.";return;}
-   var b=Building();PressureRows(b);double v=WindTin.At(Number("Latitude"),Number("Longitude"),Value("Category")).V;var dirs=WindAssessment.Calculate(terrain,b.Height,v,b.Kd);
+   var b=Building();PressureRows(b);double v=WindTin.At(Number("Latitude"),Number("Longitude"),Category()).V;var dirs=WindAssessment.Calculate(terrain,b.Height,v,b.Kd);
    var az=Enumerable.Range(0,36).Select(k=>k*5.0).ToArray();var all=WindBuildingLoads.AzimuthPeaks(b,v,dirs,az);int best=WindBuildingLoads.SuggestedRidge(all);suggestedRidge=az[best];
    double now=RidgeAzimuthInput();ridgeUse.Enabled=double.IsNaN(now)||Math.Abs(now-suggestedRidge)>1e-6;
    ridgeHint.Text="Suggested: "+WindBuildingLoads.RidgeName(az[best])+" (largest design pressure |p| = "+F(all[best])+" kPa, every 5° checked). "+string.Join(" · ",Enumerable.Range(0,4).Select(k=>names[k]+" "+F(all[k*9])))+" kPa. Use the actual ridge orientation when it is known.";}
@@ -106,14 +106,14 @@ partial class WindDesignForm {
  double RidgeAzimuthOrThrow(){double a=RidgeAzimuthInput();if(double.IsNaN(a))throw new Exception("Enter the ridge azimuth in degrees (0–180), or choose a compass alignment.");return a;}
  double RequireAzimuth(){return RidgeAzimuthOrThrow();}
  bool BuildingEnabled{get{return Inputs.ContainsKey("BuildingEnabled")&&((CheckBox)Inputs["BuildingEnabled"]).Checked;}}
- List<WindPressureRow> PressureRows(WindBuildingInput b){if(terrain==null)throw new Exception("Load site terrain before calculating building pressures.");if(Math.Abs(terrain.Lat-Number("Latitude"))>1e-8||Math.Abs(terrain.Lon-Number("Longitude"))>1e-8)throw new Exception("Terrain snapshot does not match the project coordinates.");double v=WindTin.At(Number("Latitude"),Number("Longitude"),Value("Category")).V;return WindBuildingLoads.Calculate(b,v,WindAssessment.Calculate(terrain,b.Height,v,b.Kd));}
+ List<WindPressureRow> PressureRows(WindBuildingInput b){if(terrain==null)throw new Exception("Load site terrain before calculating building pressures.");if(Math.Abs(terrain.Lat-Number("Latitude"))>1e-8||Math.Abs(terrain.Lon-Number("Longitude"))>1e-8)throw new Exception("Terrain snapshot does not match the project coordinates.");double v=WindTin.At(Number("Latitude"),Number("Longitude"),Category()).V;return WindBuildingLoads.Calculate(b,v,WindAssessment.Calculate(terrain,b.Height,v,b.Kd));}
  /* the building outline on the site map follows the width, length and ridge alignment */
  void ShowBuildingOnMap(){double w=0,l=0;bool ok=BuildingEnabled&&double.TryParse(Value("BuildingWidth"),System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out w)&&double.TryParse(Value("BuildingLength"),System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out l)&&w>0&&l>0;
   if(!ok){siteMap.SetBuilding(0,0,double.NaN);siteMap.SetStaadX(double.NaN);return;}siteMap.SetBuilding(w,l,RidgeAzimuthInput());double xb=StaadBearing();siteMap.SetStaadX(xb>=0?xb:double.NaN);}
  DataGridView ccGrid;Label ccStatus;
  void AddCcPage(){var page=new TabPage("Components and Cladding (C&C)");ccGrid=ReadOnlyGrid("Element","A (m²)","Zone","GCp +","GCp −","p + (kPa)","p − (kPa)");ccStatus=new Label{Dock=DockStyle.Top,Height=64,Padding=new Padding(8),ForeColor=PowTheme.Muted};page.Controls.Add(ccGrid);page.Controls.Add(ccStatus);AddResultPage(page);}
  void UpdateCc(List<WindPressureRow> rows,WindBuildingInput b){if(ccGrid==null)return;ccGrid.Rows.Clear();if(rows==null){ccStatus.Text="Enable building wind pressures and load the site terrain to get the C&C pressures.";return;}
-  try{double v=WindTin.At(Number("Latitude"),Number("Longitude"),Value("Category")).V;var s=WindComponentsCladding.Calculate(b,rows,CcElementsText(),WindAssessment.Calculate(terrain,b.Height,v,b.Kd),v);foreach(var r in s.Rows)ccGrid.Rows.Add(r.Element,F(r.Area),r.Zone,F(r.GCpPos),F(r.GCpNeg),"+"+F(r.PPos),F(r.PNeg));WindLink.Save(s,Value("Latitude")+" N, "+Value("Longitude")+" E");/* the Purlin Design sheet reads this (owner: "automatic link ng loads sa purlin design") */
+  try{double v=WindTin.At(Number("Latitude"),Number("Longitude"),Category()).V;var s=WindComponentsCladding.Calculate(b,rows,CcElementsText(),WindAssessment.Calculate(terrain,b.Height,v,b.Kd),v);foreach(var r in s.Rows)ccGrid.Rows.Add(r.Element,F(r.Area),r.Zone,F(r.GCpPos),F(r.GCpNeg),"+"+F(r.PPos),F(r.PNeg));WindLink.Save(s,Value("Latitude")+" N, "+Value("Longitude")+" E");/* the Purlin Design sheet reads this (owner: "automatic link ng loads sa purlin design") */
    ccStatus.ForeColor=PowTheme.Teal;ccStatus.Text="NSCP 2015 Section 207E Part 1: p = qh [(GCp) − (GCpi)], qh = "+F(s.Qh)+" kPa (wind from "+s.Direction+", exposure "+s.Exposure+"), a = "+F(s.A)+" m, roof "+s.RoofRange+", GCpi ±"+F(s.GCpi)+". Zones: roof 1 interior / 2 edges / 3 corners, walls 4 interior / 5 corners. Minimum ±0.77 kPa. "+s.Note;}
   catch(Exception ex){ccStatus.ForeColor=Color.Firebrick;ccStatus.Text="C&C: "+ex.Message;}}
  void UpdatePressureResults(){RefreshStaadWind();ShowBuildingOnMap();SuggestRidge();ShowBuildingInputs();pressureGrid.Rows.Clear();if(buildingModel!=null){buildingModel.Pressures=null;buildingModel.Invalidate();}if(!BuildingEnabled){pressureStatus.Text="Building wind pressures are off. Enter dimensions and enable them in Building inputs.";UpdateCc(null,null);return;}try{var b=Building();var rows=PressureRows(b);UpdateCc(rows,b);if(buildingModel!=null){buildingModel.Pressures=rows;buildingModel.Invalidate();}foreach(var r in rows){int n=pressureGrid.Rows.Add(r.Direction,r.Surface,r.Case,r.Exposure,F(r.Z),F(r.Kz),F(r.Kzt),F(r.Q),F(r.Qh),F(r.Qi),F(r.G),F(r.Cp),F(r.GCpi),F(r.P));pressureGrid.Rows[n].Cells[3].Style.ForeColor=WindColors.Roughness(r.Exposure);}
@@ -125,8 +125,11 @@ partial class WindDesignForm {
   }catch(Exception ex){pressureStatus.Text=ex.Message;UpdateCc(null,null);}}
  protected override bool OptionalSavedInput(string key){return buildingKeys.Contains(key);}
  /* shared with the Earthquake Load sheet: occupancy category (Wind groups III to V) and the structural system */
+ internal static bool OccupancyFromEarthquake(){var v=DesignLoadsLink.Get("shared");return v!=null&&v.ContainsKey("occupancy-eq");}
  protected override void SharedParameters(){
   Share("occupancy","Category",v=>v=="I"||v=="II"?v:v=="III-V"?"III-V":null,(now,c)=>c=="I"||c=="II"?c:"III-V");
+  /* the occupancy category follows the Earthquake sheet and is locked once it is chosen there (owner, 29 November 2026: "sa windload i link sa eq yung occupancy category") */
+  Share("occupancy-eq","Category",v=>null,(now,c)=>c=="I"||c=="II"?c:"III-V");EnableWhen(()=>!OccupancyFromEarthquake(),"Category");
   var sys=(ComboBox)Inputs["BuildingSystem"];Share("system","BuildingSystem",v=>SystemCommon(sys.Items.Cast<object>().Select(Convert.ToString).ToList().IndexOf(v)),(now,c)=>{int i=SystemIndex(c);return i<0?null:Convert.ToString(sys.Items[i]);});}
 }
 }

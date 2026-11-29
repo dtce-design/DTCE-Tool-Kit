@@ -1,6 +1,8 @@
 using System;using System.Collections.Generic;using System.Globalization;using System.Linq;using System.Reflection;using System.Text;using System.Windows.Forms;using BeamScheduleFormatter;
 /* the Wind Load sheet's "Wind load cases" tab and report pages, fed by Load Combinations through the wind-model link (v10.0.34) */
 static class WindCasesTabTests {
+ internal static void Occ(object form){var d=(System.Collections.Generic.Dictionary<string,System.Windows.Forms.Control>)typeof(BeamScheduleFormatter.DesignSheetForm).GetField("Inputs",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).GetValue(form);System.Windows.Forms.Control c;if(d.TryGetValue("Importance",out c)&&((System.Windows.Forms.ComboBox)c).SelectedIndex<0)((System.Windows.Forms.ComboBox)c).SelectedIndex=3;if(d.TryGetValue("Category",out c)&&((System.Windows.Forms.ComboBox)c).SelectedIndex<0)((System.Windows.Forms.ComboBox)c).SelectedItem="III-V";}
+
  static int checks;static void Check(bool ok,string what){checks++;if(!ok){Console.WriteLine("FAIL: "+what);Environment.Exit(1);}}
  [STAThread]static void Main(){Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);AccessCodes.Granted=true;var ci=CultureInfo.InvariantCulture;
   /* a 30 x 24 m floor with a recess, floors at 0, 4 and 8 m, as STAAD copies the tables (no header row) */
@@ -14,7 +16,7 @@ static class WindCasesTabTests {
   Dictionary<string,string> titles;bool all,exempt;var model=WindDesignForm.LinkedModel(out titles,out all,out exempt);
   Check(model!=null&&model.Joints.Count==n&&model.Members.Count==m&&titles["+X"]=="LOAD 13 WL+X CASE 1"&&all&&!exempt,"model and titles through the link");
   var types=new List<WindFaceTypes>();foreach(var tr in new[]{"+X","-X","+Z","-Z"}){var t=new WindFaceTypes{Travel=tr,Ww=types.Count*3+1,Lw=types.Count*3+2,Sw=types.Count*3+3,Top=8,Leeward=1,Side=2};t.WwInt.Add(3);t.WwHeig.Add(8);types.Add(t);}
-  var form=new WindDesignForm();form.Show();for(int i=0;i<20;i++)Application.DoEvents();
+  var form=new WindDesignForm();Occ(form);form.Show();for(int i=0;i<20;i++)Application.DoEvents();
   typeof(WindDesignForm).GetMethod("UpdateWindCases",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(form,new object[]{types});
   var panel=(FlowLayoutPanel)typeof(WindDesignForm).GetField("windCasePanel",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(form);
   Check(panel.Controls.Count==24,"one figure per wind load case on the tab: Case 1 x 4, Case 2 x 8, Case 3 x 4, Case 4 x 8 ("+panel.Controls.Count+")");
@@ -25,13 +27,13 @@ static class WindCasesTabTests {
    DesignLoadsLink.Set("wind-model",keep);typeof(WindDesignForm).GetMethod("RefreshWindCases",bf).Invoke(form,null);Check(panel.Controls.Count==24,"model opened later: the cases show on the tab ("+panel.Controls.Count+")");}
   /* owner (29 November 2026, "bat wala pa din laman yung wind load cases ko?"): a Wind sheet opened from a file (not calculated in this session)
      draws the cases from the face types it sent before (link wind-staad) */
-  {var bf=BindingFlags.Instance|BindingFlags.NonPublic;DesignLoadsLink.Set("wind-staad",types.ToDictionary(t=>t.Travel,t=>t.Pack()));var f2=new WindDesignForm();f2.Show();for(int i=0;i<20;i++)Application.DoEvents();
+  {var bf=BindingFlags.Instance|BindingFlags.NonPublic;DesignLoadsLink.Set("wind-staad",types.ToDictionary(t=>t.Travel,t=>t.Pack()));var f2=new WindDesignForm();Occ(f2);f2.Show();for(int i=0;i<20;i++)Application.DoEvents();
    var bc=(CheckBox)((Dictionary<string,Control>)typeof(DesignSheetForm).GetField("Inputs",bf).GetValue(f2))["BuildingEnabled"];bc.Checked=false;typeof(WindDesignForm).GetMethod("RefreshWindCases",bf).Invoke(f2,null);var p2=(FlowLayoutPanel)typeof(WindDesignForm).GetField("windCasePanel",bf).GetValue(f2);
    Check(p2.Controls.Count==0,"building pressures off: no cases from the old link");
    bc.Checked=true;typeof(WindDesignForm).GetMethod("RefreshWindCases",bf).Invoke(f2,null);
    Check(p2.Controls.Count==24,"opened sheet, no Calculate: the cases show from the wind-staad link ("+p2.Controls.Count+")");f2.Close();f2.Dispose();}
   /* owner (29 November 2026, "clinick ko naman calculate"): when Calculate cannot make the STAAD wind data, the tab says why */
-  {var bf=BindingFlags.Instance|BindingFlags.NonPublic;var f3=new WindDesignForm();f3.Show();for(int i=0;i<20;i++)Application.DoEvents();
+  {var bf=BindingFlags.Instance|BindingFlags.NonPublic;var f3=new WindDesignForm();Occ(f3);f3.Show();for(int i=0;i<20;i++)Application.DoEvents();
    typeof(WindDesignForm).GetMethod("RefreshStaadWind",bf).Invoke(f3,null);var note=(Label)typeof(WindDesignForm).GetField("windCaseNote",bf).GetValue(f3);
    Check(note.Text.StartsWith("No wind load cases yet: "),"Calculate stopped: the reason is on the tab ("+note.Text+")");f3.Close();f3.Dispose();}
   /* each figure is its own case, read from its STAAD text (v10.0.39, owner: "isa isahin mo based din kung ilan wind load cases") */
@@ -82,7 +84,7 @@ static class WindCasesTabTests {
    var lk=DesignLoadsLink.Get("wind-model");Check(lk!=null&&lk["nodes"].Contains("JOINT COORDINATES")&&!lk["nodes"].Contains("\0"),"a NUL in the .std no longer stops the link");
    DesignLoadsLink.Set("wind-model",new Dictionary<string,string>{{"nodes",""},{"beams",""}});Dictionary<string,string> t5;bool a5,e5;var m5=WindDesignForm.LinkedModel(out t5,out a5,out e5);
    Check(m5!=null&&m5.Joints.Count==18,"no model in the link file: read from the open Load Combinations sheet ("+(m5==null?0:m5.Joints.Count)+" joints)");
-   var f5=new WindDesignForm();f5.Show();for(int i=0;i<20;i++)Application.DoEvents();typeof(WindDesignForm).GetMethod("UpdateWindCases",bf).Invoke(f5,new object[]{types});
+   var f5=new WindDesignForm();Occ(f5);f5.Show();for(int i=0;i<20;i++)Application.DoEvents();typeof(WindDesignForm).GetMethod("UpdateWindCases",bf).Invoke(f5,new object[]{types});
    var p5=(FlowLayoutPanel)typeof(WindDesignForm).GetField("windCasePanel",bf).GetValue(f5);Check(p5.Controls.Count==24,"the cases show ("+p5.Controls.Count+")");f5.Close();f5.Dispose();lc5.Close();lc5.Dispose();}
   Console.WriteLine("WindCasesTabTests passed: "+checks+" checks");Environment.Exit(0);}
 }

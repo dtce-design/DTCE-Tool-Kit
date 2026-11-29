@@ -1,0 +1,8 @@
+DTCE Tool Kit v12.0.7 (29 November 2026) - PATCH
+
+Beam Offsets (STAAD) - owner: "eccentric side huwag gawin automatic".
+- The eccentric side is always chosen: "Selected → +X / -X / +Z / -Z side" or the "Eccentric side" column. The automatic
+  "Outside" side and the "Eccentric: selected beams" button are removed; a beam ticked Eccentric without a side is not moved and
+  its Note says "eccentric: choose the side (+X / -X / +Z / -Z)".
+
+Tests (Linux/Mono): BeamOffsetTests 21 checks. Windows CI runs on PR #43.

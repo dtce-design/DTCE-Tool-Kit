@@ -85,5 +85,17 @@ static class WindEdgeLoadsTests {
    Check(withRoof.ContainsKey("1B+X")&&withRoof["+X"].Contains("FLOOR LOAD")&&withRoof["1B+X"].Contains("FLOOR LOAD")&&withRoof["+X"].Contains("+GCpi")&&withRoof["1B+X"].Contains("-GCpi")&&n5.Contains("Roof:"),"Case 1 with the roof: uplift (+GCpi) and downward (-GCpi) twin");
    Check(StaadCombinations.WindKey("WL1B+X")=="1B+X","WL1B key");
    Check(StaadCombinations.Parse(StaadCombinations.AutoPrimary("A",1,false,true,true,true,true)).Count(p=>p.Kind=="W")==28,"28 wind cases with the roof twins");}
+  /* the top floor is loaded (owner, 29 November 2026: "bat hindi sinasama ... yung pinaka taas na floor"): a small penthouse above the main floors and a
+     Wind sheet height (8 m) below the model's top (10 m) */
+  {var sb=new System.Text.StringBuilder("STAAD SPACE\nUNIT METER KN\nJOINT COORDINATES\n");int jn=0;var id=new Dictionary<string,int>();Func<double,double,double,int> J=(x,y,z)=>{string k=x+","+y+","+z;int v;if(!id.TryGetValue(k,out v)){v=++jn;id[k]=v;sb.Append(v+" "+x+" "+y+" "+z+";\n");}return v;};
+   var mem=new List<int[]>();Action<double,double,double,double,double,double> M=(x1,y1,z1,x2,y2,z2)=>mem.Add(new[]{J(x1,y1,z1),J(x2,y2,z2)});
+   foreach(var y in new[]{4.0,8.0}){for(double x=0;x<20;x+=5){M(x,y,0,x+5,y,0);M(x,y,12,x+5,y,12);}for(double z=0;z<12;z+=6){M(0,y,z,0,y,z+6);M(20,y,z,20,y,z+6);}}
+   M(8,10,4,12,10,4);M(8,10,8,12,10,8);M(8,10,4,8,10,8);M(12,10,4,12,10,8);foreach(var c in new[]{new[]{8.0,4},new[]{12.0,4},new[]{8.0,8},new[]{12.0,8}})M(c[0],8,c[1],c[0],10,c[1]);
+   foreach(var c in new[]{new[]{0.0,0},new[]{20.0,0},new[]{0.0,12},new[]{20.0,12}}){M(c[0],0,c[1],c[0],4,c[1]);M(c[0],4,c[1],c[0],8,c[1]);}
+   sb.Append("MEMBER INCIDENCES\n");for(int i=0;i<mem.Count;i++)sb.Append((i+1)+" "+mem[i][0]+" "+mem[i][1]+";\n");sb.Append("FINISH\n");var pm=RedundancyFactor.ReadModel(sb.ToString());
+   var tp=new WindFaceTypes{Travel="+X",Ww=1,Lw=2,Sw=3,Top=8,Leeward=1.0,Side=2.0};tp.WwInt.Add(3.0);tp.WwHeig.Add(8.0);string pn;
+   var pt=WindEdgeLoads.CaseTexts(new Dictionary<string,string>{{"+X",tp.Pack()}},pm,out pn)["+X"];
+   Check(pt.Contains("YR 0 10")&&pn.Contains("below the model's top floor 10 m"),"the wind case reaches the top floor 10 m and the note asks for the Wind sheet height ("+pn+")");
+   string fn;Check(WindEdgeLoads.Faces(pm,0,10,out fn).Any(f=>Math.Abs(f.Level-10)<1e-6),"the small top storey (penthouse) is a level of the outline");}
   Console.WriteLine("WindEdgeLoadsTests passed: "+checks+" checks");}
 }

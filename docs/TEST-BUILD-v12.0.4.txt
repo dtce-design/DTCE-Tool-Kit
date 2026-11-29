@@ -1,0 +1,21 @@
+DTCE Tool Kit v12.0.4 (29 November 2026) - PATCH
+
+Owner: "paki ayos ito, magulo mahirap sundan, nakakalito, hindi user friendly" (Load Combinations Settings);
+"diba automatic na yung perform analysis change? bakit meron pa din"; "meron pa din values yung Latitude and Longitude sa windload and EQ";
+"dapat blangko ito, pati na din yung occupancy category"; "sa windload i link sa eq yung occupancy category".
+
+- Load Combinations Settings window rebuilt: only the three choices (seismic load cases A / B / C, storage live load LL3,
+  leave out the wind torsion), each with a plain explanation; the values from the other sheets (rho, Ca, I, Omega0, Ax) read only
+  with their source; one list of what NSCP 2015 sets automatically (UBC LOAD, PERFORM ANALYSIS / CHANGE after every EQ case,
+  LL1 / LL2, LLR, wind cases 1-4, Ev, combination sets, envelopes, print commands). No automatic setting is a check box any more.
+  The typed rho box shows only while the Redundancy factor tab cannot compute rho.
+- Link files without a saved project are kept in Links\Unsaved, emptied each time the app starts: a new project no longer
+  shows the last project's latitude / longitude (Wind, Earthquake) or model links. The first save with project details takes them
+  into the project's own folder (LinkFolder.AdoptUnsaved).
+- Occupancy category is blank by default in Wind and Earthquake ("Choose the occupancy category" until picked).
+- Wind occupancy category follows the Earthquake sheet and is locked once it is chosen there (shared link occupancy-eq).
+
+Tests (Linux/Mono): StoreyWeightsTests 25, LinkFolderTests 7, DesignLoadsFileTests 22, WindCasesTabTests 50, RsaCurveTests 25,
+EarthquakeSiteTests 25, StaadCombinationsTests 39, LiveLoadsTests 548, DeadLoadsTests 11, RoofLiveReportTabTests 3.
+ModernUiTests / DesignLoadsReportTests need Windows (Mono DataGridView, qpdf); they fail the same way on v12.0.3 here.
+Windows CI not run yet for this build.

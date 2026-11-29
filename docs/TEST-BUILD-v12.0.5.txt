@@ -1,0 +1,14 @@
+DTCE Tool Kit v12.0.5 (29 November 2026) - PATCH
+
+Beam Offsets (STAAD):
+- Owner: "yung sa beam offsets mas okay if naka diagram or naka layout masmadaling tignan". New "Plan layout" tab (opens after
+  reading the .std): one floor level at a time (Floor level list), columns and beams to scale at their offset positions (beam width,
+  rigid ends trimmed at the column faces, eccentric beams moved to their side with an arrow), STAAD node lines dashed, member
+  numbers, legend and +X / +Z axes. Click a beam to select it, Ctrl+click to add, drag a box to select many, or "Select all on this
+  level"; the side / eccentric buttons work on the plan selection, which is kept in step with the Beams table (src/BeamOffsetPlan.cs).
+- Owner: "kapag yung beam is naka connect sa girder automatic na susunod ang dulo nito, kapag nag offset yung girder susunod yung
+  beam dito". A beam end on a joint without a column takes the sideways shift of an eccentric girder crossing that joint (not
+  parallel to the beam); the Note says "START / END follows girder n".
+
+Tests (Linux/Mono): BeamOffsetTests 18 checks (plan level, box selection, hit test, side buttons from the plan, beam following an
+eccentric girder and staying when the girder is not eccentric). Windows CI not run yet for this build.

@@ -1,0 +1,10 @@
+DTCE Tool Kit v12.0.8 (29 November 2026) - PATCH
+
+Wind load cases - owner: "bat hindi sinasama pati yung pinakataas sa windload cases yung pinaka taas na floor".
+- The WIND LOAD lines (YR) and the outline levels reach the model's top floor. Before, they stopped at the Wind sheet height
+  (eave / apex), so a top floor above it was not loaded. When the Wind sheet height is lower, the Wind load cases tab notes
+  "enter the eave / apex height ... on the Wind sheet so the DEFINE WIND LOAD heights reach it".
+- Small levels above the highest main floor (top storey, penthouse, roof deck) are kept as outline levels; small levels between
+  main floors (stair landings, lintels) are still left out.
+
+Tests (Linux/Mono): WindEdgeLoadsTests 44, WindEdgeShapesTests 33, WindCasesTabTests 50. Windows CI runs on PR #43.
