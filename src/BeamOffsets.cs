@@ -15,7 +15,7 @@ static class BeamOffsets {
  static readonly CultureInfo Ci=CultureInfo.InvariantCulture;
  /* the two sides of a beam named by the global axis (owner, 29 November 2026: "yung sa eccentric pwede kasi sa magkabilang side e"): side +1 moves
     along (-uz, ux) in plan */
- internal static string SideName(StaadModel m,OffsetBeam b,int side){if(side==0)return "Outside (automatic)";var a=m.Joints[b.A];var e=m.Joints[b.B];double ux=(e.X-a.X)/b.Length,uz=(m.ZUp?(e.Y-a.Y):(e.Z-a.Z))/b.Length;double nx=-uz*side,nz=ux*side;
+ internal static string SideName(StaadModel m,OffsetBeam b,int side){if(side==0)return "Choose the side";var a=m.Joints[b.A];var e=m.Joints[b.B];double ux=(e.X-a.X)/b.Length,uz=(m.ZUp?(e.Y-a.Y):(e.Z-a.Z))/b.Length;double nx=-uz*side,nz=ux*side;
   string z=m.ZUp?"Y":"Z";return Math.Abs(nx)>=Math.Abs(nz)?(nx>0?"+X side":"-X side"):(nz>0?"+"+z+" side":"-"+z+" side");}
  internal static string F(double v){return Math.Abs(v)<5e-7?"0":v.ToString("0.###",Ci);}
  static double Num(string s){double v;return double.TryParse(s,NumberStyles.Float,Ci,out v)?v:double.NaN;}
@@ -48,7 +48,7 @@ static class BeamOffsets {
    if(o.TopFlush&&b.HasSection){b.Start[1]-=b.Yd/2;b.End[1]-=b.Yd/2;}
    if(o.RigidEnds){if(b.StartCol>0){b.Start[0]+=ux*b.StartCol;b.Start[2]+=uz*b.StartCol;}if(b.EndCol>0){b.End[0]-=ux*b.EndCol;b.End[2]-=uz*b.EndCol;}}
    if(b.Eccentric){double across=Math.Max(b.StartColAcross,b.EndColAcross);if(across<=0||!b.HasSection){b.Note="no column size: not made eccentric";continue;}double shift=across-b.Zd/2;if(shift<=0){b.Note="beam as wide as the column: no eccentricity";continue;}
-    /* sideways unit vector in plan: (-uz, ux); automatic side = away from the centre of the floor */double nx=-uz,nz=ux;int side=b.Side;if(side==0){var c=byLevel[Math.Round(b.Level,3)];double mx=(a.X+e.X)/2-c[0],mz=((m.ZUp?a.Y:a.Z)+(m.ZUp?e.Y:e.Z))/2-c[1];side=mx*nx+mz*nz>=0?1:-1;}
+    /* sideways unit vector in plan: (-uz, ux); the side is always chosen by the engineer (owner, 29 November 2026: "eccentric side huwag gawin automatic") */double nx=-uz,nz=ux;int side=b.Side;if(side==0){b.Note="eccentric: choose the side (+X / -X / +Z / -Z)";continue;}
     b.Start[0]+=side*nx*shift;b.Start[2]+=side*nz*shift;b.End[0]+=side*nx*shift;b.End[2]+=side*nz*shift;b.Sx=side*nx*shift;b.Sz=side*nz*shift;b.Note="eccentric "+F(shift)+" to the "+(side>0?"left":"right")+" of A→B";}}
   /* a beam framing into a girder (its end on a joint with no column) follows the girder when the girder is made eccentric (owner, 29 November 2026:
      "kapag yung beam is naka connect sa girder automatic na susunod ang dulo nito, kapag nag offset yung girder susunod yung beam dito") */

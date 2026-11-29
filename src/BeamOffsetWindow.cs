@@ -15,7 +15,7 @@ sealed class BeamOffsetForm:Form {
  public BeamOffsetForm(){AppBrand.Apply(this);Text="Beam Offsets (STAAD)";ClientSize=new Size(1280,800);
   var bar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=46,Padding=new Padding(8,6,8,0),WrapContents=true};
   Action<string,Action> btn=(t,a)=>{var b=new Button{Text=t,AutoSize=true,Height=32};b.Click+=(s,e)=>{try{a();}catch(Exception ex){status.ForeColor=Color.Firebrick;status.Text=ex.Message;}};bar.Controls.Add(b);};
-  btn("Open .std file…",OpenStd);btn("Read the pasted model",Read);btn("Eccentric: selected beams",()=>SetEccentric(true,0));foreach(var ax in new[]{"+X","-X","+Z","-Z"}){var name=ax+" side";btn("Selected → "+name,()=>SetEccentricSide(name));}btn("Not eccentric",()=>SetEccentric(false,0));
+  btn("Open .std file…",OpenStd);btn("Read the pasted model",Read);foreach(var ax in new[]{"+X","-X","+Z","-Z"}){var name=ax+" side";btn("Selected → "+name,()=>SetEccentricSide(name));}btn("Not eccentric",()=>SetEccentric(false,0));
   btn("Copy MEMBER OFFSET",()=>{if(output.Text.Length>0){Clipboard.SetText(output.Text);status.ForeColor=PowTheme.Teal;status.Text="MEMBER OFFSET copied: paste it into the STAAD input after MEMBER PROPERTY.";}});
   bar.Controls.Add(top);bar.Controls.Add(rigid);top.CheckedChanged+=(s,e)=>Generate();rigid.CheckedChanged+=(s,e)=>Generate();
   foreach(var h in new[]{"Eccentric","Beam","Node A","Node B","Level","Length","b × h","Column at A (along / across)","Column at B (along / across)","Side","START offset (x y z)","END offset (x y z)","Note"})
@@ -30,7 +30,7 @@ sealed class BeamOffsetForm:Form {
   levelBox.SelectedIndexChanged+=(s,e)=>{if(levelBox.SelectedIndex>=0&&levelBox.SelectedIndex<levels.Count){plan.Level=levels[levelBox.SelectedIndex];plan.Invalidate();}};
   plan.SelectionChanged+=PlanToGrid;grid.SelectionChanged+=(s,e)=>{if(syncing||filling)return;plan.Selected.Clear();foreach(DataGridViewRow r in grid.SelectedRows)if(r.Index<beams.Count)plan.Selected.Add(beams[r.Index].No);plan.Invalidate();};
   tabs.TabPages.Add(p1);tabs.TabPages.Add(planPage);tabs.TabPages.Add(p2);tabs.TabPages.Add(p3);Controls.Add(tabs);Controls.Add(bar);Controls.Add(status);
-  status.Text="Open the .std file. The Plan layout shows each floor. Then make beams eccentric: select beams on the plan (or rows in Beams) and use \"Eccentric: selected beams\" (outside), or pick the side of each beam (+X / -X / +Z / -Z) in \"Eccentric side\"; copy the MEMBER OFFSET block.";}
+  status.Text="Open the .std file. The Plan layout shows each floor. Then make beams eccentric: select beams on the plan (or rows in Beams) and use \"Selected → +X / -X / +Z / -Z side\", or pick the side of each beam in \"Eccentric side\"; copy the MEMBER OFFSET block.";}
  void OpenStd(){using(var d=new OpenFileDialog{Filter="STAAD input (*.std)|*.std|All files|*.*"}){if(d.ShowDialog(this)!=DialogResult.OK)return;model.Text=File.ReadAllText(d.FileName);}Read();}
  internal void Read(){List<string> notes;beams=BeamOffsets.Beams(model.Text,out staad,out notes);plan.Selected.Clear();Levels();Fill();Generate();if(beams.Count>0)tabs.SelectedTab=planPage;status.ForeColor=notes.Count>0?Color.DarkGoldenrod:PowTheme.Teal;status.Text=beams.Count+" beams read."+(notes.Count>0?" "+string.Join(" ",notes):"");}
  internal void SetEccentric(bool on,int side){var rows=Chosen();foreach(var i in rows){beams[i].Eccentric=on;beams[i].Side=on?side:0;}Fill();Generate();}
