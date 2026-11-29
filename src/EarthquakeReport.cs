@@ -20,6 +20,7 @@ partial class RsaCurveForm {
   /* 3 seismic source */
   rep.Heading("3  SEISMIC SOURCE");double mm,sr,L;bool hasM=double.TryParse(Value("Mmax"),NumberStyles.Float,Ci,out mm),hasS=double.TryParse(Value("SlipRate"),NumberStyles.Float,Ci,out sr),hasL=double.TryParse(Value("RuptureLength"),NumberStyles.Float,Ci,out L)&&L>0;
   if(estimate!=null)rep.Paragraph(estimate.Basis,true);
+  if(Inputs.ContainsKey("GeoSource")&&Value("GeoSource").Length==1)rep.Calc("","Seismic source type from the geotechnical report"+(Value("GeoReport")==""?"":": "+Value("GeoReport")),"Source type "+Value("GeoSource")+" (site-specific; it overrides the type from the fault's Mmax and slip rate, Table 208-3)","Seismic source type "+Value("GeoSource"));
   double geo;bool hasGeo=double.TryParse(Value("GeoMmax"),NumberStyles.Float,Ci,out geo)&&geo>0;
   if(hasGeo)rep.Calc("","Maximum magnitude from the geotechnical report"+(Value("GeoReport")==""?"":": "+Value("GeoReport")),"Mmax = "+F(geo,"0.0#")+" (site-specific value; it overrides the estimates from the fault data and the rupture length below)","Mmax = "+F(geo,"0.0#"));
   if(hasL)rep.Paragraph("Maximum magnitude from the surface rupture length (Wells and Coppersmith 1994, all slip types): Mmax = 5.08 + 1.16 log10(L) = 5.08 + 1.16 × log10("+F(L,"0.0")+") = "+F(FaultTraces.Mmax(L),"0.00")+"   (σ = 0.28)"+(hasM&&Math.Abs(FaultTraces.Mmax(L)-mm)>0.005?"; Mmax used = "+F(mm,"0.0#")+(hasGeo?" (geotechnical report).":" (entered)."):"."));

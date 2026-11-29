@@ -38,7 +38,7 @@ partial class LoadCombinationsForm:DesignSheetForm {
      Settings choice "Structure", kept in step both ways; the irregularity check only suggests */
   var eqBar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=74,Padding=new Padding(4,6,4,0),WrapContents=true,BackColor=Color.White};
   eqPick=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Width=560};eqHint=new Label{AutoSize=false,Width=1100,Height=30,ForeColor=PowTheme.Muted,Padding=new Padding(0,4,0,0)};
-  eqBar.Controls.Add(new Label{Text="EQ primary cases:",AutoSize=true,Padding=new Padding(0,6,6,0),Font=ModernUi.Strong});eqBar.Controls.Add(eqPick);eqBar.Controls.Add(eqHint);box.Controls.Add(eqBar);
+  eqBar.Controls.Add(new Label{Text="EQ primary cases:",AutoSize=true,Padding=new Padding(0,6,6,0),Font=ModernUi.Strong});eqBar.Controls.Add(eqPick);eqBar.Controls.Add(eqHint);/* only in Settings now (owner, 29 November 2026: "bat nandito pa ito? may settings naman na"; supersedes 28 November) */eqBar.Visible=false;box.Controls.Add(eqBar);
   if(tab!=null){tab.Controls.Clear();tab.Controls.Add(box);}else loads.Controls.Add(box);Inputs.Add("Primary",text);
   Shown+=(s0,e0)=>{try{pair.SplitterDistance=Math.Max(200,pair.Width/2);model.SplitterDistance=Math.Max(80,model.Height/2);}catch(Exception){}};
   /* one Settings tab in four groups (owner, 26 November 2026: "masyadong confusing ito at paulit ulit yung ibang inputs. sana masmaayos na
@@ -109,7 +109,8 @@ partial class LoadCombinationsForm:DesignSheetForm {
     talaga gaya nung add perform analysis and change every eq load, tapos yung iba pa"): the hidden settings read as fixed whatever an older
     sheet saved - one analysis (RCDC), Ca / I / Omega0 and the live cases linked, automatic primary loads with LLR and the wind cases, Ev in
     strength design, the strength, drift and print sets */
- static readonly Dictionary<string,bool> Fixed=new Dictionary<string,bool>{{"PerformChange",false},{"EqLinked",true},{"LlLinked",true},{"AutoPrimary",true},{"RoofLive",true},{"WindCases",true},{"Ev",true},{"Lrfd",true},{"Drift",true},{"PrintReports",true},/* owner (28 November 2026, "automatic na sana"): */{"EvAsd",false},{"AltAsd",true},{"Asd",false},{"Special",true},{"DriftGravity",false}};
+ /* PERFORM ANALYSIS / CHANGE after every EQ case is automatic (owner, 29 November 2026: "kaagad na din yung perform analysis change every eq load"; supersedes the v10.0.58 / v10.0.60 "off") */
+ static readonly Dictionary<string,bool> Fixed=new Dictionary<string,bool>{{"PerformChange",true},{"EqLinked",true},{"LlLinked",true},{"AutoPrimary",true},{"RoofLive",true},{"WindCases",true},{"Ev",true},{"Lrfd",true},{"Drift",true},{"PrintReports",true},/* owner (28 November 2026, "automatic na sana"): */{"EvAsd",false},{"AltAsd",true},{"Asd",false},{"Special",true},{"DriftGravity",false}};
  new bool On(string key){bool v;return Fixed.TryGetValue(key,out v)?v:base.On(key);}
  TabPage settingsPage;Form settingsWindow;
  internal void ShowSettingsWindow(){if(settingsPage==null)return;if(settingsWindow==null||settingsWindow.IsDisposed){var w=new Form{Text="Settings - Load Combinations (NSCP 2015)",Width=860,Height=760,StartPosition=FormStartPosition.CenterParent,ShowInTaskbar=false,MinimizeBox=false,BackColor=settingsPage.BackColor};AppBrand.Apply(w);
@@ -148,11 +149,13 @@ partial class LoadCombinationsForm:DesignSheetForm {
   string mw=ModelWeightLines();if(mw!=""){string cur=Value("RegWeights");if(cur!=mw&&(cur==""||cur==levelsAuto||cur==modelWeightsAuto)){Inputs["RegWeights"].Text=mw;changed=true;}modelWeightsAuto=mw;}
   else{var lv=DesignLoadsLink.Get("earthquake-levels");if(lv!=null&&lv.ContainsKey("levels")){string w=lv["levels"].Trim()==RsaCurveForm.OldSampleLevels?"":WeightsFromLevels(lv["levels"]);string cur=Value("RegWeights");if(w!=""&&cur!=w&&(cur==""||cur==levelsAuto)){Inputs["RegWeights"].Text=w;changed=true;}if(w!="")levelsAuto=w;}}
   return changed;}
+ Label weightLabel;const string WeightLabelText="Storey weights, one per line: level (m)  weight (kN) - from the STAAD model (DL + 0.25 LL3); you may type your own";
  string modelWeightsAuto=null,weightsKey=null,weightsCache="";internal List<string> WeightNotes=new List<string>();internal List<StoreyWeight> LastWeights=new List<StoreyWeight>();
  /* the storey weights of the model, cached by its text; sent to the Earthquake sheet as its storey levels */
  string ModelWeightLines(){string text=Value("StaadInput");string key=text.Length+"|"+text.GetHashCode()+"|"+On("StorageLL3");if(key==weightsKey)return weightsCache;weightsKey=key;weightsCache="";LastWeights=new List<StoreyWeight>();WeightNotes=new List<string>();
   try{string err;var m=InputModel(out err);if(m==null||!RedundancyFactor.HasModel(text))return "";List<string> notes;var w=StoreyWeights.Compute(text,m,On("StorageLL3"),out notes);WeightNotes=notes;if(w.Count==0||w.All(x=>x.W<=0))return "";LastWeights=w;weightsCache=StoreyWeights.Lines(w);
-   DesignLoadsLink.Set("model-weights",new Dictionary<string,string>{{"levels",StoreyWeights.Levels(w)}});}catch(Exception ex){WeightNotes.Add(ex.Message);}return weightsCache;}
+   DesignLoadsLink.Set("model-weights",new Dictionary<string,string>{{"levels",StoreyWeights.Levels(w)}});}catch(Exception ex){WeightNotes.Add(ex.Message);}
+  /* what was read and what was not (owner, 29 November 2026: "lahat ng nasa reference load DL ang isama mo") */if(weightLabel!=null)weightLabel.Text=WeightLabelText+(WeightNotes.Count>0?"\r\nNote: "+string.Join("; ",WeightNotes):"");return weightsCache;}
  /* wind case text, cached by the model and the Wind sheet's types */
  string windNote="",windKey=null;Dictionary<string,string> windCache;
  Dictionary<string,string> WindTexts(){windNote="";var link=DesignLoadsLink.Get("wind-staad");if(link==null){windNote="Wind cases: calculate the Wind Load sheet with building pressures and the STAAD +X set.";return new Dictionary<string,string>();}
@@ -199,7 +202,8 @@ partial class LoadCombinationsForm:DesignSheetForm {
    var all=StaadCombinations.Build(list,s);foreach(var r in StaadCombinations.RepeatCases(all))combos.Rows.Add(r.No,"Orthogonal seismic load case (REPEAT LOAD)",r.Title);foreach(var c in all)combos.Rows.Add(c.No,c.Group+(c.Eq!=""?"  ·  "+c.Eq:""),c.Title);output.Text=StaadCombinations.Staad(all,list,s).Replace("\n","\r\n");
    /* the storage live load (LL3) for the Earthquake sheet's DEFINE UBC LOAD weights: its reference load at 0.25 */
    {string ref3="";if(On("StorageLL3")&&s.RefLoads!=null){var lives=s.RefLoads.Where(r=>r[1]=="LIVE").ToList();var t=lives.FirstOrDefault(r=>System.Text.RegularExpressions.Regex.Replace(r[2]??"",@"\s","").ToUpperInvariant()=="LL3");if(t==null&&lives.Count>=3)t=lives[2];if(t!=null)ref3=t[0];}
-    DesignLoadsLink.Set("seismic-weight",new Dictionary<string,string>{{"storage",On("StorageLL3")?"1":"0"},{"ref",ref3}});}
+    bool swIn;var deadRefs=StoreyWeights.DeadReferences(Value("StaadInput"),out swIn);
+    DesignLoadsLink.Set("seismic-weight",new Dictionary<string,string>{{"storage",On("StorageLL3")?"1":"0"},{"ref",ref3},{"dead",string.Join(" ",deadRefs)},{"deadSelfweight",swIn?"1":"0"}});}
    /* rho and the structure class for the Earthquake Load sheet */DesignLoadsLink.Set("load-combinations",new Dictionary<string,string>{{"rho",double.IsNaN(rhoFound)?"":Value("Rho")},{"structure",Value("Structure").Substring(0,1)}});
    status.ForeColor=PowTheme.Teal;status.Text=(eqLinkNote!=""?eqLinkNote+" ":"")+(linkNote!=""?linkNote+" ":"")+(windNote!=""?windNote+" ":"")+list.Count+" primary load cases, "+all.Count+" combinations: "+string.Join(", ",all.GroupBy(c=>c.Group).Select(g=>g.Key+" "+g.First().No+"–"+g.Last().No))+".";}
   catch(Exception ex){status.ForeColor=Color.Firebrick;status.Text=ex.Message;output.Text="";}}

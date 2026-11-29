@@ -1,0 +1,13 @@
+DTCE Tool Kit v10.1.5 (29 November 2026) - test build; not uploaded to the Microsoft Store (needs a new explicit request).
+
+PATCH - Storey weights take everything in the DL reference load (owner: "hindi lang floor load, kasi may mga niload din akong walls sa reference
+load na DL"; "lahat ng nasa reference load DL ang isama mo"):
+- Member lists continued on the next line (" -") and member groups (START GROUP DEFINITION, e.g. "_WALL UNI GY -5") are read, so wall
+  loads on beams are counted.
+- LIN / TRAP member loads in the gravity direction (average of the two ends over the loaded length) and floor-group loads
+  ("_FLR1 FLOAD -3 GY": the closed panels inside the box of the group's members) are counted, besides SELFWEIGHT, FLOOR / ONEWAY LOAD
+  (YRANGE .. FLOAD ..), MEMBER LOAD UNI / CON, JOINT LOAD FY and ELEMENT LOAD PR.
+- A gravity line of the dead load that the app cannot read is named under the storey weights box of the weight irregularity
+  ("dead load lines not counted"), with the note about a model without slab elements.
+Tests: StoreyWeightsTests 23, StructuralIrregularityTests 15, StaadCombinationsTests 39.
+Includes everything of v10.1.4.
