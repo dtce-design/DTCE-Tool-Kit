@@ -74,7 +74,7 @@ class RebarLengthForm:Form,IProjectWorkspace {
  public bool CanSaveToProject{get{return ConfigXml()!=""&&!ViewOnly.IsLocked(this);}}
  public bool ProjectDirty{get{return ConfigXml()!=savedXml;}}
  public System.Threading.Tasks.Task SaveToProject(string path){WriteProject(path);return System.Threading.Tasks.Task.FromResult(0);}
- async void SaveProjectAll(){if(!ProjectSave.HasProject){status.Text="Fill in the Project Information to save the project file; \"Save in app\" keeps this configuration.";return;}string msg=await ProjectSave.SaveAll(this);if(msg!="")status.Text=msg;}
+ async void SaveProjectAll(){string msg=await ProjectSave.SaveAll(this);if(msg!="")status.Text=msg;}
  internal void OpenFile(string path){var d=new System.Xml.XmlDocument{XmlResolver=null};d.Load(path);ApplyConfiguration(LengthConfiguration.Read(d.DocumentElement));savedXml=ConfigXml();}
  protected override bool ProcessCmdKey(ref Message msg,Keys keyData){if(keyData==(Keys.Control|Keys.S)){SaveProjectAll();return true;}return base.ProcessCmdKey(ref msg,keyData);}
  public LengthConfiguration Configuration(){var c=new LengthConfiguration{Name=configName.Text.Trim(),Input=Input(),FySmall=(double)fySmall.Value,FyLarge=(double)fy.Value,GradeSmall=gradeSmall.SelectedIndex==0?40:60,GradeLarge=grade.SelectedIndex==0?60:40};c.Validate();return c;}

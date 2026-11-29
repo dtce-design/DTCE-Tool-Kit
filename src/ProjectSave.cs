@@ -16,6 +16,13 @@ interface IProjectWorkspace {
    loads pow etc tapos pano isasave sa isang file na lang"): one command - the Workspaces window, Ctrl+S or "Save project" in any workspace -
    saves every open workspace into the one project file (*.dtce), asking for the file only the first time. Saving one workspace as a
    separate file stays in each workspace's own menu. */
+/* switching to another project (owner, 29 November 2026: "pero new project kagad nang may values"): the open workspaces of the last project are
+   saved if wanted and closed, so the new project starts with empty sheets and opens only its own files */
+static class ProjectSwitch {
+ internal static Func<Control,bool> Leaving;
+ /* true = go on; false = cancelled. keep: the control asking (its window stays open) */
+ internal static bool Leave(Control keep,ProjectInformation to){try{var from=ProjectInfoStore.Read();string a=ProjectLibrary.Key(from).Trim(),b=ProjectLibrary.Key(to).Trim();if(a.Length==0||a==b)return true;var f=Leaving;return f==null||f(keep);}catch(Exception){return true;}}
+}
 static class ProjectSave {
  static readonly List<WeakReference> open=new List<WeakReference>();
  internal static bool Saving{get;private set;}
@@ -24,7 +31,14 @@ static class ProjectSave {
  internal static bool AnyDirty(){foreach(var w in Open())try{if(w.CanSaveToProject&&w.ProjectDirty)return true;}catch(Exception){}return false;}
  internal static List<string> DirtyNames(){var list=new List<string>();foreach(var w in Open())try{if(w.CanSaveToProject&&w.ProjectDirty&&!list.Contains(w.WorkspaceName))list.Add(w.WorkspaceName);}catch(Exception){}return list;}
  /* a project file needs the Project Information; without it Ctrl+S saves the workspace alone, as before */
- internal static bool HasProject{get{try{var p=ProjectInfoStore.Read();return p!=null&&p.Complete;}catch(Exception){return false;}}}
+ /* no Project Information workspace any more (owner, 29 November 2026: "alisin na yung project information ... kapag mag save ng bago saka na lang
+    tatanungin yung project name etc."): Save project always saves the project file, asking for the project details the first time */
+ internal static bool HasProject{get{return true;}}
+ /* the project details are complete (a project is open or was saved) */
+ internal static bool HasDetails{get{try{var p=ProjectInfoStore.Read();return p!=null&&p.Complete;}catch(Exception){return false;}}}
+ /* the project details as a dialog; true when they are complete afterwards */
+ internal static bool AskDetails(IWin32Window owner){try{ProjectInformationForm.AsDetails=true;using(var f=new ProjectInformationForm()){f.Text="Project details";f.StartPosition=FormStartPosition.CenterParent;f.ShowDialog(owner);}}catch(Exception ex){MessageBox.Show(owner,ex.Message,"Project details",MessageBoxButtons.OK,MessageBoxIcon.Information);}finally{ProjectInformationForm.AsDetails=false;}
+  try{var p=ProjectInfoStore.Read();return p!=null&&p.Complete;}catch(Exception){return false;}}
  /* saves every open workspace into the project file; returns the message to show (empty when cancelled) */
  internal static async Task<string> SaveAll(IWin32Window owner){if(Saving)return "";var ws=Open().Where(w=>{try{return w.CanSaveToProject;}catch(Exception){return false;}}).ToList();
   if(ws.Count==0)return "Nothing to save yet: open a workspace and enter its data first.";

@@ -7,7 +7,7 @@ namespace BeamScheduleFormatter {
 sealed class WindLinkData {public double Qh,GCpi,Angle,Height;public string Exposure,Direction,Site;public DateTime Saved;}
 static class WindLink {
  static readonly CultureInfo Ci=CultureInfo.InvariantCulture;
- static string FilePath{get{return Path.Combine(SharedData.Folder("Links",Path.Combine("DTCE Tool Kit","Links")),"wind-cc-link.xml");}}
+ static string FilePath{get{return Path.Combine(LinkFolder.Path,"wind-cc-link.xml");}}
  internal static void Save(CcSummary s,string site){try{new XElement("WindCcLink",new XAttribute("qh",s.Qh.ToString("R",Ci)),new XAttribute("gcpi",s.GCpi.ToString("R",Ci)),new XAttribute("angle",s.Angle.ToString("R",Ci)),new XAttribute("height",s.H.ToString("R",Ci)),new XAttribute("exposure",s.Exposure??""),new XAttribute("direction",s.Direction??""),new XAttribute("site",site??""),new XAttribute("saved",DateTime.Now.ToString("o",Ci))).Save(FilePath);}catch(Exception){/* the link is a convenience; the wind sheet works without it */}}
  internal static WindLinkData Load(){try{if(!File.Exists(FilePath))return null;var x=XElement.Load(FilePath);Func<string,double> d=n=>double.Parse((string)x.Attribute(n),Ci);
    return new WindLinkData{Qh=d("qh"),GCpi=d("gcpi"),Angle=d("angle"),Height=d("height"),Exposure=(string)x.Attribute("exposure"),Direction=(string)x.Attribute("direction"),Site=(string)x.Attribute("site"),Saved=DateTime.Parse((string)x.Attribute("saved"),Ci,DateTimeStyles.RoundtripKind)};}catch(Exception){return null;}}

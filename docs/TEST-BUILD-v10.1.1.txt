@@ -1,0 +1,7 @@
+DTCE Tool Kit v10.1.1 (29 November 2026) - test build for the Microsoft Store request of v10.1.0.
+
+PATCH - Ctrl+S in a workspace opened from its own older file with no project yet saves back to that file (Bill of Quantities, POW workbook,
+Bar Bending Schedule, design sheets), instead of asking for the project details; without such a file, Save project asks the project
+details the first time (v10.1.0). Splice, Development & Hooks no longer stops with "Fill in the Project Information". The Windows CI of
+v10.1.0 hung in PendingPowRowUiTests on the project details dialog; this fixes it.
+Includes everything of v10.1.0.

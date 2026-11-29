@@ -197,7 +197,7 @@ class CuttingListForm:Form,IProjectWorkspace {
  public bool CanSaveToProject{get{return schedule.Count>0&&!ViewOnly.IsLocked(this);}}
  public bool ProjectDirty{get{try{return schedule.Count>0&&ProjectXml()!=savedXml;}catch(Exception){return false;}}}
  public System.Threading.Tasks.Task SaveToProject(string path){cuttingPath=path;WriteTo(path);savedXml=ProjectXml();ProjectFiles.Remember("bbs",path);return System.Threading.Tasks.Task.FromResult(0);}
- async void SaveProjectAll(){if(!ProjectSave.HasProject){try{Save();}catch(Exception ex){MessageBox.Show(this,ex.Message,Text);}return;}string msg=await ProjectSave.SaveAll(this);if(msg!="")MessageBox.Show(this,msg,"Save project",MessageBoxButtons.OK,msg.Contains("Not saved")?MessageBoxIcon.Warning:MessageBoxIcon.Information);}
+ async void SaveProjectAll(){if(!ProjectSave.HasDetails&&!string.IsNullOrEmpty(cuttingPath)&&!ProjectPackage.IsWorking(cuttingPath)){try{Save();}catch(Exception ex){MessageBox.Show(this,ex.Message,Text);}return;}string msg=await ProjectSave.SaveAll(this);if(msg!="")MessageBox.Show(this,msg,"Save project",MessageBoxButtons.OK,msg.Contains("Not saved")?MessageBoxIcon.Warning:MessageBoxIcon.Information);}
  internal void OpenFile(string path){OpenProjectXml(File.ReadAllText(path));cuttingPath=path;ProjectFiles.Remember("bbs",path);savedXml=ProjectXml();}
  protected override bool ProcessCmdKey(ref Message msg,Keys keyData){if(keyData==(Keys.Control|Keys.S)){SaveProjectAll();return true;}return base.ProcessCmdKey(ref msg,keyData);}
  /* columns, slabs and footings of the open Program of Works (owner, 20 November 2026) */

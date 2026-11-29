@@ -24,7 +24,7 @@ static class ProjectPackage {
  /* the working copy only while the current project has its file open (no question asked) */
  internal static string PathIfOpen(string kind){return SameProject()&&FileName(kind)!=null?Path.Combine(working,FileName(kind)):null;}
  internal static bool IsWorking(string path){try{return working!=null&&path!=null&&string.Equals(Path.GetDirectoryName(Path.GetFullPath(path)),working,StringComparison.OrdinalIgnoreCase);}catch(Exception){return false;}}
- internal static bool Create(IWin32Window owner){var p=ProjectInfoStore.Read();if(p==null||!p.Complete){MessageBox.Show(owner,"Fill in and save the Project Information first.","Save project",MessageBoxButtons.OK,MessageBoxIcon.Information);return false;}
+ internal static bool Create(IWin32Window owner){var p=ProjectInfoStore.Read();if(p==null||!p.Complete){/* a new project: its details are asked now */if(!ProjectSave.AskDetails(owner))return false;p=ProjectInfoStore.Read();}
   string name=new string((p.Name.Length>60?p.Name.Substring(0,60):p.Name).Select(c=>Path.GetInvalidFileNameChars().Contains(c)||c=='\n'||c=='\r'?' ':c).ToArray()).Trim();if(name=="")name="Project";
   using(var d=new SaveFileDialog{Title="Save project (one file for every workspace)",Filter=Filter,FileName=name+".dtce",OverwritePrompt=true}){if(d.ShowDialog(owner)!=DialogResult.OK)return false;New(d.FileName);}return true;}
  /* a new project file for the current project at the given path */
