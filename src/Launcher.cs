@@ -1,7 +1,7 @@
 ﻿using System;using System.Drawing;using System.Linq;using System.Windows.Forms;using System.Collections.Generic;
 namespace BeamScheduleFormatter {
 class LauncherForm:Form {
-  Form formatter,slabFormatter,columnFormatter,lengths,project,works,cutting,powWorkbook;
+  Form formatter,slabFormatter,columnFormatter,lengths,project,works,cutting,powWorkbook,beamOffsets;
  #if ADMIN_APP
  Form generator;
  #endif
@@ -36,6 +36,8 @@ class LauncherForm:Form {
      workspace"): the details are asked when a new project is first saved, and edited with "Project details" */
   AddCard(cards,"Formatters","Prepare beam and slab schedules from your DXF drawings.",ShowFormatters);
   AddCard(cards,"Bill of Quantities","Measure quantities and build the Bill of Quantities with its linked workbook.",()=>UseTool(ref works,()=>{var f=new ProgramOfWorksForm();ProgramOfWorksForm.Live=new WeakReference(f);GridFormulas.AttachAll(f);return f;},"Bill of Quantities",null,2));
+  /* owner (29 November 2026, "another workspace ... upload staad file tapos magoffset yung mga beams tapos copy yung offset sa staad na lang"; local build) - opens with the Beam Deflection Check access (STAAD post-processing tools) */
+  AddCard(cards,"Beam Offsets (STAAD)","Open the STAAD file: top of beam at the floor level, rigid ends at the column faces and eccentric beams, as MEMBER OFFSET to paste.",()=>UseTool(ref beamOffsets,()=>new BeamOffsetForm(),"Beam Offsets (STAAD)",null,ProgramAccess.BeamDeflection));
   /* owner (20 November 2026, "gawin yung POW as separate worksheet walang password or code access"): opens without an access code */
   AddCard(cards,"Program of Works (POW)","DPWH POW workbook: DUPA, Detailed, ABC and BOQ computed and printed in the app.",()=>{try{if(powWorkbook==null||powWorkbook.IsDisposed)powWorkbook=new PowWorkbookForm();ShowTool(powWorkbook,"Program of Works (POW)",null);}catch(Exception ex){MessageBox.Show(this,ex.Message,"Program of Works (POW)");}});
   AddCard(cards,"Bar Bending Schedule","Cutting lists, bar bending and splice details with an interactive model.",()=>UseTool(ref cutting,()=>new CuttingListForm(),"Bar Bending Schedule",null,ProgramAccess.BarBendingSchedule));
@@ -61,7 +63,7 @@ class LauncherForm:Form {
   designTabs.SelectedIndexChanged+=(s,e)=>{if(!loadingDesign&&designTabs.FindForm() is WorkspaceWindow)LoadSelectedDesign();};
   foundationTabs.SelectedIndexChanged+=(s,e)=>{if(!loadingDesign&&designTabs.FindForm() is WorkspaceWindow&&designTabs.SelectedTab!=null&&designTabs.SelectedTab.Text==Foundations)LoadSelectedDesign();};
   loadTabs.SelectedIndexChanged+=(s,e)=>{if(!loadingDesign&&designTabs.FindForm() is WorkspaceWindow&&designTabs.SelectedTab!=null&&designTabs.SelectedTab.Text==DesignLoads)LoadSelectedDesign();};
-  FormClosing+=(s,e)=>{/* unsaved workspaces: save them in the project file first */if(!ProjectSave.ConfirmClose(this)){e.Cancel=true;return;}var children=new[]{formatter,slabFormatter,columnFormatter,lengths,project,works}.Concat(designModules.Values).Where(f=>f!=null&&!f.IsDisposed).Distinct().ToList();
+  FormClosing+=(s,e)=>{/* unsaved workspaces: save them in the project file first */if(!ProjectSave.ConfirmClose(this)){e.Cancel=true;return;}var children=new[]{formatter,slabFormatter,columnFormatter,lengths,project,works,beamOffsets}.Concat(designModules.Values).Where(f=>f!=null&&!f.IsDisposed).Distinct().ToList();
    #if ADMIN_APP
    if(generator!=null&&!generator.IsDisposed)children.Add(generator);
    #endif
