@@ -149,11 +149,13 @@ partial class LoadCombinationsForm:DesignSheetForm {
   string mw=ModelWeightLines();if(mw!=""){string cur=Value("RegWeights");if(cur!=mw&&(cur==""||cur==levelsAuto||cur==modelWeightsAuto)){Inputs["RegWeights"].Text=mw;changed=true;}modelWeightsAuto=mw;}
   else{var lv=DesignLoadsLink.Get("earthquake-levels");if(lv!=null&&lv.ContainsKey("levels")){string w=lv["levels"].Trim()==RsaCurveForm.OldSampleLevels?"":WeightsFromLevels(lv["levels"]);string cur=Value("RegWeights");if(w!=""&&cur!=w&&(cur==""||cur==levelsAuto)){Inputs["RegWeights"].Text=w;changed=true;}if(w!="")levelsAuto=w;}}
   return changed;}
+ Label weightLabel;const string WeightLabelText="Storey weights, one per line: level (m)  weight (kN) - from the STAAD model (DL + 0.25 LL3); you may type your own";
  string modelWeightsAuto=null,weightsKey=null,weightsCache="";internal List<string> WeightNotes=new List<string>();internal List<StoreyWeight> LastWeights=new List<StoreyWeight>();
  /* the storey weights of the model, cached by its text; sent to the Earthquake sheet as its storey levels */
  string ModelWeightLines(){string text=Value("StaadInput");string key=text.Length+"|"+text.GetHashCode()+"|"+On("StorageLL3");if(key==weightsKey)return weightsCache;weightsKey=key;weightsCache="";LastWeights=new List<StoreyWeight>();WeightNotes=new List<string>();
   try{string err;var m=InputModel(out err);if(m==null||!RedundancyFactor.HasModel(text))return "";List<string> notes;var w=StoreyWeights.Compute(text,m,On("StorageLL3"),out notes);WeightNotes=notes;if(w.Count==0||w.All(x=>x.W<=0))return "";LastWeights=w;weightsCache=StoreyWeights.Lines(w);
-   DesignLoadsLink.Set("model-weights",new Dictionary<string,string>{{"levels",StoreyWeights.Levels(w)}});}catch(Exception ex){WeightNotes.Add(ex.Message);}return weightsCache;}
+   DesignLoadsLink.Set("model-weights",new Dictionary<string,string>{{"levels",StoreyWeights.Levels(w)}});}catch(Exception ex){WeightNotes.Add(ex.Message);}
+  /* what was read and what was not (owner, 29 November 2026: "lahat ng nasa reference load DL ang isama mo") */if(weightLabel!=null)weightLabel.Text=WeightLabelText+(WeightNotes.Count>0?"\r\nNote: "+string.Join("; ",WeightNotes):"");return weightsCache;}
  /* wind case text, cached by the model and the Wind sheet's types */
  string windNote="",windKey=null;Dictionary<string,string> windCache;
  Dictionary<string,string> WindTexts(){windNote="";var link=DesignLoadsLink.Get("wind-staad");if(link==null){windNote="Wind cases: calculate the Wind Load sheet with building pressures and the STAAD +X set.";return new Dictionary<string,string>();}

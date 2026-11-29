@@ -27,7 +27,7 @@ partial class LoadCombinationsForm {
   var px=num("RegProjX","0",70);var lx=num("RegPlanX","0",70);var pz=num("RegProjZ","0",70);var lz=num("RegPlanZ","0",70);var op=num("RegOpening","0",80);var fa=num("RegFloorArea","0",80);
   var inPlane=new CheckBox{Text="Mark as present (judged from the drawings)",AutoSize=true};var weak=new CheckBox{Text="Mark as present: storey strength < 80 % of the storey above",AutoSize=true};var outPlane=new CheckBox{Text="Mark as present (judged from the drawings)",AutoSize=true};
   Inputs.Add("RegInPlane",inPlane);Inputs.Add("RegWeakStory",weak);Inputs.Add("RegOutOfPlane",outPlane);
-  Func<string,Control> lab=t=>new Label{Text=t,AutoSize=true,Margin=new Padding(0,6,6,0)};
+  weightLabel=null;Func<string,Control> lab=t=>new Label{Text=t,AutoSize=true,Margin=new Padding(0,6,6,0)};
   var subs=new NavigationTabs{Dock=DockStyle.Fill};
   /* summary */
   var check=new Button{Text="Check now",AutoSize=true};var use=new Button{Text="Use these seismic load cases",AutoSize=true,Enabled=false};irrUse=use;var bar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=46,Padding=new Padding(6,4,6,0)};bar.Controls.Add(check);bar.Controls.Add(use);
@@ -35,7 +35,7 @@ partial class LoadCombinationsForm {
   var summary=new TabPage("Summary"){BackColor=Color.White};summary.Controls.Add(irrGrid);summary.Controls.Add(irrStatus);summary.Controls.Add(bar);subs.TabPages.Add(summary);
   irrGrid.CellDoubleClick+=(s,e)=>{if(e.RowIndex>=0&&e.RowIndex<10)subs.SelectedIndex=e.RowIndex+1;};
   /* one page per check */
-  Control[][] own={new Control[0],new Control[]{lab("Storey weights, one per line: level (m)  weight (kN) - from the STAAD model (DL + 0.25 LL3); you may type your own"),weights},new Control[0],new Control[]{inPlane},new Control[]{weak},new Control[0],
+  Control[][] own={new Control[0],new Control[]{(weightLabel=(Label)lab("Storey weights, one per line: level (m)  weight (kN) - from the STAAD model (DL + 0.25 LL3); you may type your own")),weights},new Control[0],new Control[]{inPlane},new Control[]{weak},new Control[0],
    new Control[]{lab("Override (0 = from the STAAD plan):  projection X (m)"),px,lab("of plan X (m)"),lx,lab("projection Z (m)"),pz,lab("of plan Z (m)"),lz},new Control[]{lab("Openings: stairs, shafts, voids (m²)"),op,lab("Floor area (m²; 0 = from the STAAD plan)"),fa},new Control[]{outPlane},new Control[0]};
   for(int k=0;k<10;k++){var page=new TabPage(IrrTitles[k]){BackColor=Color.White,Padding=new Padding(16,12,16,12)};
    irrHead[k]=new Label{Dock=DockStyle.Top,Height=50,Font=new Font("Segoe UI Semibold",11f),ForeColor=PowTheme.Ink,UseMnemonic=false};
