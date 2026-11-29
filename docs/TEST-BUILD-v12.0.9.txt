@@ -1,0 +1,13 @@
+DTCE Tool Kit v12.0.9 (29 November 2026) - PATCH
+
+Beam Offsets (STAAD) - owner: "bat di nakikita yung columns"; "para makita ko sana if tama ang offset".
+- MEMBER PROPERTY lines continued with " -" (long member lists) are joined before reading PRIS YD / ZD, so those columns and beams
+  get their sizes (before, only the members on the PRIS line itself were read).
+- Every column of the level is drawn on the Plan layout; one whose size was not read is dashed red (0.30 m) and the status line
+  names how many columns / beams have no PRIS section (their rigid ends / eccentricity / top offset are not computed).
+- Zoom and pan: mouse wheel zooms at the cursor (up to 400x), right / middle drag pans, double-click or "Fit" shows the whole level;
+  a scale bar shows the drawing scale. Hovering a beam shows its START / END offsets (x y z), size and note.
+- The eccentric arrow follows the sideways shift actually applied (none when no side is chosen); member numbers are left out on
+  beams too short for them (shown again when selected).
+
+Tests (Linux/Mono): BeamOffsetTests 26 checks. Windows CI not run yet for this build.
