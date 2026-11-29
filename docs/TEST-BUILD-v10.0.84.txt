@@ -1,0 +1,10 @@
+DTCE Tool Kit v10.0.84 (29 November 2026) - test build; not uploaded to the Microsoft Store (needs a new explicit request).
+
+PATCH - Roof live load (LLR) calculation report (owner: "calculation report ni LLR wala?"):
+- The Roof live load (LLR) sub tab of Design Loads has a fourth tab "Calculation report": the LLR report (Lr per roof, roof plans,
+  tributary area of each slab panel, openings, STAAD input of the LLR case), refreshed when shown and when the LLR changes, with
+  "Print / Save PDF…".
+- The combined Design Loads calculation report keeps the LLR part even when the Load Combinations report itself could not be made
+  (before, the LLR part was left out with it).
+Tests: RoofLiveReportTabTests 3 (new), RoofLiveLoadsTests 32.
+Includes everything of v10.0.83.
