@@ -23,6 +23,13 @@ static class WindCasesTabTests {
   {var bf=BindingFlags.Instance|BindingFlags.NonPublic;var keep=DesignLoadsLink.Get("wind-model");DesignLoadsLink.Set("wind-model",new Dictionary<string,string>{{"nodes",""},{"beams",""}});
    typeof(WindDesignForm).GetMethod("UpdateWindCases",bf).Invoke(form,new object[]{types});Check(panel.Controls.Count==0,"no model: no figures");
    DesignLoadsLink.Set("wind-model",keep);typeof(WindDesignForm).GetMethod("RefreshWindCases",bf).Invoke(form,null);Check(panel.Controls.Count==24,"model opened later: the cases show on the tab ("+panel.Controls.Count+")");}
+  /* owner (29 November 2026, "bat wala pa din laman yung wind load cases ko?"): a Wind sheet opened from a file (not calculated in this session)
+     draws the cases from the face types it sent before (link wind-staad) */
+  {var bf=BindingFlags.Instance|BindingFlags.NonPublic;DesignLoadsLink.Set("wind-staad",types.ToDictionary(t=>t.Travel,t=>t.Pack()));var f2=new WindDesignForm();f2.Show();for(int i=0;i<20;i++)Application.DoEvents();
+   var bc=(CheckBox)((Dictionary<string,Control>)typeof(DesignSheetForm).GetField("Inputs",bf).GetValue(f2))["BuildingEnabled"];bc.Checked=false;typeof(WindDesignForm).GetMethod("RefreshWindCases",bf).Invoke(f2,null);var p2=(FlowLayoutPanel)typeof(WindDesignForm).GetField("windCasePanel",bf).GetValue(f2);
+   Check(p2.Controls.Count==0,"building pressures off: no cases from the old link");
+   bc.Checked=true;typeof(WindDesignForm).GetMethod("RefreshWindCases",bf).Invoke(f2,null);
+   Check(p2.Controls.Count==24,"opened sheet, no Calculate: the cases show from the wind-staad link ("+p2.Controls.Count+")");f2.Close();f2.Dispose();}
   /* each figure is its own case, read from its STAAD text (v10.0.39, owner: "isa isahin mo based din kung ilan wind load cases") */
   {var figs=(List<WindLoadCaseFigure>)typeof(WindDesignForm).GetField("loadFigs",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(form);
    Check(figs.Select(f=>f.Key).Distinct().Count()==24&&figs[0].Key=="+X"&&figs[0].Title=="LOAD 13 WL+X CASE 1","case keys in load case order, linked titles");
