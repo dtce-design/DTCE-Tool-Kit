@@ -109,7 +109,8 @@ partial class LoadCombinationsForm:DesignSheetForm {
     talaga gaya nung add perform analysis and change every eq load, tapos yung iba pa"): the hidden settings read as fixed whatever an older
     sheet saved - one analysis (RCDC), Ca / I / Omega0 and the live cases linked, automatic primary loads with LLR and the wind cases, Ev in
     strength design, the strength, drift and print sets */
- static readonly Dictionary<string,bool> Fixed=new Dictionary<string,bool>{{"PerformChange",false},{"EqLinked",true},{"LlLinked",true},{"AutoPrimary",true},{"RoofLive",true},{"WindCases",true},{"Ev",true},{"Lrfd",true},{"Drift",true},{"PrintReports",true},/* owner (28 November 2026, "automatic na sana"): */{"EvAsd",false},{"AltAsd",true},{"Asd",false},{"Special",true},{"DriftGravity",false}};
+ /* PERFORM ANALYSIS / CHANGE after every EQ case is automatic (owner, 29 November 2026: "kaagad na din yung perform analysis change every eq load"; supersedes the v10.0.58 / v10.0.60 "off") */
+ static readonly Dictionary<string,bool> Fixed=new Dictionary<string,bool>{{"PerformChange",true},{"EqLinked",true},{"LlLinked",true},{"AutoPrimary",true},{"RoofLive",true},{"WindCases",true},{"Ev",true},{"Lrfd",true},{"Drift",true},{"PrintReports",true},/* owner (28 November 2026, "automatic na sana"): */{"EvAsd",false},{"AltAsd",true},{"Asd",false},{"Special",true},{"DriftGravity",false}};
  new bool On(string key){bool v;return Fixed.TryGetValue(key,out v)?v:base.On(key);}
  TabPage settingsPage;Form settingsWindow;
  internal void ShowSettingsWindow(){if(settingsPage==null)return;if(settingsWindow==null||settingsWindow.IsDisposed){var w=new Form{Text="Settings - Load Combinations (NSCP 2015)",Width=860,Height=760,StartPosition=FormStartPosition.CenterParent,ShowInTaskbar=false,MinimizeBox=false,BackColor=settingsPage.BackColor};AppBrand.Apply(w);

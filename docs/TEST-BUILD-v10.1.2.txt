@@ -1,0 +1,10 @@
+DTCE Tool Kit v10.1.2 (29 November 2026) - test build; not uploaded to the Microsoft Store (needs a new explicit request).
+
+PATCH - Load Combinations (owner: "automatic na ubc na default na yun di na dapat mapalitan ... kaagad na din yung perform analysis change
+every eq load"; "hayaan mo muna ang dynamic static lang muna"):
+- The EQ primary cases use UBC LOAD, fixed and not changeable (static / ELF). The dynamic (response spectrum) primary cases are left for later.
+- PERFORM ANALYSIS / CHANGE after every EQ case is automatic and fixed on (supersedes the v10.0.58 / v10.0.60 "off by default"). Note:
+  RCDC may not read the results of a file split into several analyses (v10.0.58).
+- Live loads: LL2 is always the f1 = 1.0 case; LL3 (storage) stays the optional case (v10.0.87).
+Tests: StaadCombinationsTests 39, StoreyWeightsTests 20, WindCasesTabTests 50, DesignLoadsFileTests 22.
+Includes everything of v10.1.1.
