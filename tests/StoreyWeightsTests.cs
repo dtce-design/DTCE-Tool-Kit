@@ -1,6 +1,8 @@
 using System;using System.Collections.Generic;using System.Linq;using System.Reflection;using System.Text;using System.Windows.Forms;using BeamScheduleFormatter;
 /* storey seismic weights from the STAAD model: DL + 0.25 LL3 (owner, 29 November 2026: "kunin na lang sa model yung dead load weight"; LL3 storage, optional) */
 static class StoreyWeightsTests {
+ internal static void Occ(object form){var d=(System.Collections.Generic.Dictionary<string,System.Windows.Forms.Control>)typeof(BeamScheduleFormatter.DesignSheetForm).GetField("Inputs",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).GetValue(form);System.Windows.Forms.Control c;if(d.TryGetValue("Importance",out c)&&((System.Windows.Forms.ComboBox)c).SelectedIndex<0)((System.Windows.Forms.ComboBox)c).SelectedIndex=3;if(d.TryGetValue("Category",out c)&&((System.Windows.Forms.ComboBox)c).SelectedIndex<0)((System.Windows.Forms.ComboBox)c).SelectedItem="III-V";}
+
  static int checks;static void Check(bool ok,string what){checks++;if(!ok){Console.WriteLine("FAIL: "+what);Environment.Exit(1);}}
  static void Near(double a,double b,string what){Check(Math.Abs(a-b)<1e-6*Math.Max(1,Math.Abs(b)),what+" ("+a+" vs "+b+")");}
  internal static string Std(bool ll3){var b=new StringBuilder("STAAD SPACE\nINPUT WIDTH 79\nUNIT METER KN\nJOINT COORDINATES\n");int n=0;var id=new Dictionary<string,int>();
@@ -31,7 +33,7 @@ static class StoreyWeightsTests {
   Check(inputs["Primary"].Text.Contains("TITLE LL3")&&lc.Settings().F1One.Contains("LL3"),"LL3 primary case with f1 = 1.0");
   var sw=DesignLoadsLink.Get("seismic-weight");Check(sw!=null&&sw["storage"]=="1"&&sw["ref"]=="R4","LL3 reference load R4 for DEFINE UBC");
   var mw=DesignLoadsLink.Get("model-weights");Check(mw!=null&&mw["levels"]=="4@518.2, 8@227.5","levels for the Earthquake sheet");
-  var eq=new RsaCurveForm();eq.Show();for(int i=0;i<30;i++)Application.DoEvents();string rep=eq.CurrentReport();var eqIn=(Dictionary<string,Control>)typeof(DesignSheetForm).GetField("Inputs",bf).GetValue(eq);
+  var eq=new RsaCurveForm();Occ(eq);eq.Show();for(int i=0;i<30;i++)Application.DoEvents();string rep=eq.CurrentReport();var eqIn=(Dictionary<string,Control>)typeof(DesignSheetForm).GetField("Inputs",bf).GetValue(eq);
   Check(eqIn["Levels"].Text=="4@518.2, 8@227.5","Earthquake storey levels from the model ("+eqIn["Levels"].Text+")");
   Check(rep.Contains("REFERENCE LOAD Y")&&rep.Contains("R4 0.25"),"DEFINE UBC LOAD: LL3 at 0.25");
   Check(rep.Contains("\nR1 1.0")&&!rep.Contains("\nSELFWEIGHT 1"),"DEFINE UBC LOAD: the DL reference load at 1.0, its SELFWEIGHT not repeated");
@@ -39,7 +41,10 @@ static class StoreyWeightsTests {
   {var ll=new LiveLoadsForm();ll.Show();for(int i=0;i<10;i++)Application.DoEvents();var st=ll.Rows().Where(r=>r[6].Contains("Table 205-1, 21")).ToList();Check(st.Count>0&&st.All(r=>r[4]=="LL3")&&ll.Rows().Any(r=>r[4]=="LL2"),"storage spaces are LL3 ("+st.Count+")");Check(LiveLoadsForm.Why(st[0]).Contains("LL3"),"the reason names LL3");ll.Close();}
   /* the Settings window hides the automatic settings even before a calculation (owner, 29 November 2026: "dba automatic na dapat yung mga iba dito") */
   {var lcx=new LoadCombinationsForm();lcx.Show();for(int i=0;i<5;i++)Application.DoEvents();typeof(LoadCombinationsForm).GetMethod("ShowSettingsWindow",bf).Invoke(lcx,null);for(int i=0;i<10;i++)Application.DoEvents();
-   var ix=(Dictionary<string,Control>)typeof(DesignSheetForm).GetField("Inputs",bf).GetValue(lcx);Check(!ix["EqCommand"].Parent.Visible&&!ix["LiveCases"].Parent.Visible&&!ix["PerformChange"].Parent.Visible&&ix["StorageLL3"].Parent.Visible&&((CheckBox)ix["PerformChange"]).Checked,"Settings window: automatic settings hidden, LL3 option shown");lcx.Close();}
+   var ix=(Dictionary<string,Control>)typeof(DesignSheetForm).GetField("Inputs",bf).GetValue(lcx);var swin=(Form)typeof(LoadCombinationsForm).GetField("settingsWindow",bf).GetValue(lcx);Func<Control,bool> inW=c=>{for(var p=c;p!=null;p=p.Parent)if(p==swin)return true;return false;};
+   Check(!inW(ix["EqCommand"])&&!inW(ix["LiveCases"])&&!inW(ix["PerformChange"])&&!inW(ix["Ev"])&&inW(ix["StorageLL3"])&&inW(ix["Structure"])&&inW(ix["WindTorsionExempt"])&&((CheckBox)ix["PerformChange"]).Checked,"Settings window: only the three choices, the automatic settings are not there");
+   Func<Control,IEnumerable<Control>> all=null;all=c=>c.Controls.Cast<Control>().SelectMany(x=>new[]{x}.Concat(all(x)));var words=string.Join("\n",all(swin).Select(c=>c.Text));
+   Check(words.Contains("PERFORM ANALYSIS / CHANGE after every EQ case")&&words.Contains("Values from the other sheets")&&words.Contains("Ω0"),"Settings window: automatic list and the linked values");lcx.Close();}
   ((CheckBox)inputs["StorageLL3"]).Checked=false;for(int i=0;i<60;i++)Application.DoEvents();Check(!inputs["Primary"].Text.Contains("TITLE LL3"),"LL3 off: no LL3 case");Check(inputs["RegWeights"].Text.StartsWith("4 398.2"),"LL3 off: W = DL ("+inputs["RegWeights"].Text.Replace("\r\n"," | ")+")");
   {var w3=StoreyWeights.Compute(text,model,false,out notes);Near(w3[0].W,398.24,"LL3 in the model but the option off: W = DL");}
   {var ll=new LiveLoadsForm();ll.Show();for(int i=0;i<10;i++)Application.DoEvents();Check(ll.Rows().Where(r=>r[6].Contains("Table 205-1, 21")).All(r=>r[4]=="LL2"),"LL3 off: storage back in LL2");ll.Close();}

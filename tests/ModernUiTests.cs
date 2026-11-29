@@ -7,6 +7,8 @@ using BeamScheduleFormatter;
 
 // Run on Windows. Exercise resize/retheme without altering user inputs or table order.
 class ModernUiTests {
+ internal static void Occ(object form){var d=(System.Collections.Generic.Dictionary<string,System.Windows.Forms.Control>)typeof(BeamScheduleFormatter.DesignSheetForm).GetField("Inputs",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).GetValue(form);System.Windows.Forms.Control c;if(d.TryGetValue("Importance",out c)&&((System.Windows.Forms.ComboBox)c).SelectedIndex<0)((System.Windows.Forms.ComboBox)c).SelectedIndex=3;if(d.TryGetValue("Category",out c)&&((System.Windows.Forms.ComboBox)c).SelectedIndex<0)((System.Windows.Forms.ComboBox)c).SelectedItem="III-V";}
+
  static void Check(bool condition,string why){if(!condition)throw new Exception(why);}
  static T Field<T>(object value,string name){return (T)value.GetType().GetField(name,BindingFlags.Instance|BindingFlags.NonPublic).GetValue(value);}
  [STAThread] static void Main(){
@@ -40,7 +42,7 @@ class ModernUiTests {
    foreach(TabPage page in tabs.TabPages){tabs.SelectedTab=page;Application.DoEvents();Check(page.ClientSize.Width>0&&page.ClientSize.Height>0,"Section layout collapsed: "+page.Text);}
    works.Close();
   }
-  using(var wind=new WindDesignForm()){
+  using(var wind=new WindDesignForm()){Occ(wind);
    wind.Show();Application.DoEvents();var flags=BindingFlags.Instance|BindingFlags.NonPublic;
    var pages=(TabControl)typeof(DesignSheetForm).GetField("Pages",flags).GetValue(wind);
    Check(pages.TabCount==10&&pages.TabPages.Cast<TabPage>().Any(p=>p.Text=="Components and Cladding (C&C)")&&pages.TabPages.Cast<TabPage>().Any(p=>p.Text=="Wind load cases"),"All ten wind input/results/map/profile/STAAD/C&C/wind load cases/report tabs must survive handle creation (STAAD wind input v1.4.63, C&C v7.2.28, wind load cases v10.0.34) ("+pages.TabCount+")");

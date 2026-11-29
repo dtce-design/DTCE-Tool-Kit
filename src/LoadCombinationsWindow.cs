@@ -113,14 +113,58 @@ partial class LoadCombinationsForm:DesignSheetForm {
  static readonly Dictionary<string,bool> Fixed=new Dictionary<string,bool>{{"PerformChange",true},{"EqLinked",true},{"LlLinked",true},{"AutoPrimary",true},{"RoofLive",true},{"WindCases",true},{"Ev",true},{"Lrfd",true},{"Drift",true},{"PrintReports",true},/* owner (28 November 2026, "automatic na sana"): */{"EvAsd",false},{"AltAsd",true},{"Asd",false},{"Special",true},{"DriftGravity",false}};
  new bool On(string key){bool v;return Fixed.TryGetValue(key,out v)?v:base.On(key);}
  TabPage settingsPage;Form settingsWindow;
- internal void ShowSettingsWindow(){if(settingsPage==null)return;if(settingsWindow==null||settingsWindow.IsDisposed){var w=new Form{Text="Settings - Load Combinations (NSCP 2015)",Width=860,Height=760,StartPosition=FormStartPosition.CenterParent,ShowInTaskbar=false,MinimizeBox=false,BackColor=settingsPage.BackColor};AppBrand.Apply(w);
-   var host=new Panel{Dock=DockStyle.Fill,Padding=settingsPage.Padding,AutoScroll=settingsPage.AutoScroll};foreach(var c in settingsPage.Controls.Cast<Control>().ToList()){settingsPage.Controls.Remove(c);host.Controls.Add(c);ViewOnly.AddPart(this,c);}
-   var close=new Button{Text="Close",AutoSize=true,Height=36,Dock=DockStyle.Right};close.Click+=(s,e)=>w.Hide();var bar=new Panel{Dock=DockStyle.Bottom,Height=48,Padding=new Padding(8)};bar.Controls.Add(close);
-   w.Controls.Add(host);w.Controls.Add(bar);w.FormClosing+=(s,e)=>{if(e.CloseReason==CloseReason.UserClosing){e.Cancel=true;w.Hide();}};Disposed+=(s,e)=>{if(!w.IsDisposed)w.Dispose();};settingsWindow=w;}
-  /* the automatic settings stay hidden and show their fixed values, also before the sheet is first calculated (owner, 29 November 2026: "dba automatic na
-     dapat yung mga iba dito"; "ayaw maging 3 yung Liveload" - the live cases follow the LL3 option) */
-  foreach(var kv in Fixed){Control c;var cb=Inputs.TryGetValue(kv.Key,out c)?c as CheckBox:null;if(cb!=null&&cb.Checked!=kv.Value)cb.Checked=kv.Value;}ApplyEnableRules();
+ /* a plain settings window (owner, 29 November 2026: "paki ayos ito, magulo mahirap sundan, nakakalito, hindi user friendly"; "diba automatic na yung
+    perform analysis change? bakit meron pa din"): only the three choices that are the engineer's, each with what it does in plain words; then the
+    values that come from the other sheets, read only, with where they come from; then one list of what is set automatically by NSCP 2015.
+    Nothing automatic is shown as a check box any more. */
+ Label settingsValues;Label structureHelp;Control rhoRow;
+ internal void ShowSettingsWindow(){if(settingsPage==null)return;
+  foreach(var kv in Fixed){Control c0;var cb0=Inputs.TryGetValue(kv.Key,out c0)?c0 as CheckBox:null;if(cb0!=null&&cb0.Checked!=kv.Value)cb0.Checked=kv.Value;}ApplyEnableRules();
+  if(settingsWindow==null||settingsWindow.IsDisposed){var w=new Form{Text="Settings - Load Combinations (NSCP 2015)",Width=820,Height=760,StartPosition=FormStartPosition.CenterParent,ShowInTaskbar=false,MinimizeBox=false,BackColor=Color.White};AppBrand.Apply(w);
+   var host=new Panel{Dock=DockStyle.Fill,AutoScroll=true,Padding=new Padding(24,16,24,16),BackColor=Color.White};
+   var col=new FlowLayoutPanel{FlowDirection=FlowDirection.TopDown,WrapContents=false,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,Location=new Point(24,16),BackColor=Color.White};host.Controls.Add(col);
+   const int W=700;
+   Func<string,float,Color,bool,Label> text=(t,size,color,bold)=>{var l=new Label{Text=t,AutoSize=true,MaximumSize=new Size(W,0),Font=new Font("Segoe UI"+(bold?" Semibold":""),size),ForeColor=color,UseMnemonic=false,Margin=new Padding(0,2,0,2)};col.Controls.Add(l);return l;};
+   Action<string> heading=t=>{var l=text(t,11f,PowTheme.Teal,true);l.Margin=new Padding(0,18,0,4);col.Controls.Add(new Panel{Height=1,Width=W,BackColor=Color.Gainsboro,Margin=new Padding(0,0,0,6)});};
+   Action<Control> put=c=>{if(c.Parent!=null)c.Parent.Controls.Remove(c);c.Margin=new Padding(0,4,0,2);col.Controls.Add(c);ViewOnly.AddPart(this,c);};
+   text("Only the choices below are yours. Everything else follows NSCP 2015 and is set by the app.",9.5f,Color.DimGray,false);
+   heading("1  Seismic load cases");
+   var st=(ComboBox)Inputs["Structure"];st.Width=W;st.DropDownWidth=W;put(st);
+   structureHelp=text("",9f,Color.DimGray,false);st.SelectedIndexChanged+=(s,e)=>StructureHelp();StructureHelp();
+   heading("2  Storage live load (optional)");
+   var ll3=(CheckBox)Inputs["StorageLL3"];ll3.Text="Storage / warehouse live load as its own case LL3";ll3.AutoSize=true;ll3.Width=W;put(ll3);
+   text("Check only when the building has storage spaces. LL3 takes f1 = 1.0 like LL2, and 25 % of LL3 is added to the seismic weight (208.5.1.1) - in the Earthquake DEFINE UBC LOAD and the storey weights. Live load cases become LL1, LL2, LL3.",9f,Color.DimGray,false);
+   heading("3  Wind torsion (optional)");
+   var tor=(CheckBox)Inputs["WindTorsionExempt"];tor.Text="Leave out the wind torsion cases (Cases 2 and 4)";tor.AutoSize=true;tor.Width=W;put(tor);
+   text("Unchecked (normal): Cases 1 to 4 of Fig. 207B.4-8; the torsion is left out by itself when the code exempts the building (one storey, h up to 9.1 m).",9f,Color.DimGray,false);
+   heading("Values from the other sheets (read only)");
+   settingsValues=text("",9.5f,Color.Black,false);
+   var rho=(TextBox)Inputs["Rho"];rho.Width=160;rhoRow=new FlowLayoutPanel{AutoSize=true,WrapContents=false,Margin=new Padding(0,6,0,0)};((FlowLayoutPanel)rhoRow).Controls.Add(new Label{Text="Redundancy factor ρ, typed (only while the Redundancy factor ρ tab cannot compute it):",AutoSize=true,Font=new Font("Segoe UI",9f),Margin=new Padding(0,6,8,0)});
+   if(rho.Parent!=null)rho.Parent.Controls.Remove(rho);((FlowLayoutPanel)rhoRow).Controls.Add(rho);ViewOnly.AddPart(this,rho);col.Controls.Add(rhoRow);
+   heading("Set automatically (NSCP 2015)");
+   text(string.Join("\n",new[]{
+    "•  Primary load cases built by the app: EQ cases first, then DL, LL1, LL2 (LL3), LLR, WL.",
+    "•  EQ cases use UBC LOAD (static / ELF), with PERFORM ANALYSIS / CHANGE after every EQ case.",
+    "•  DL / LL cases point at the model's REFERENCE LOADs.",
+    "•  Live loads: LL1 f1 = 0.5, LL2 f1 = 1.0 (assembly, garages, over 4.8 kPa) from the Live Loads sheet.",
+    "•  Roof live load LLR on the model's roofs (Table 205-3).",
+    "•  Wind cases 1 to 4 (Fig. 207B.4-8) with the WIND LOAD lines of the Wind Load sheet.",
+    "•  Ev = 0.5 Ca I D in strength design only (208-18: Ev = 0 for ASD).",
+    "•  Accidental eccentricity ACC = 0.05 Ax for case B.",
+    "•  Combination sets: strength design 203-1 to 203-7 (1000), alternate basic ASD 203-13 to 203-18 (2000), special seismic 203-19 / 203-20 (3000), wind drift D + 0.5L + 0.6W (5000).",
+    "•  Seismic drift by the envelope of the EQ cases (1.0 Eh); basic ASD 203-8 to 203-12 not used (alternate ASD instead).",
+    "•  DEFINE ENVELOPE, PERFORM ANALYSIS and the print commands (CG, diaphragm CR, story drift, displacements, forces, reactions)."}),9f,Color.Black,false);
+   var close=new Button{Text="Close",AutoSize=true,Height=36,Dock=DockStyle.Right};close.Click+=(s,e)=>w.Hide();var bar=new Panel{Dock=DockStyle.Bottom,Height=52,Padding=new Padding(10),BackColor=Color.WhiteSmoke};bar.Controls.Add(close);
+   w.Controls.Add(host);w.Controls.Add(bar);w.FormClosing+=(s,e)=>{if(e.CloseReason==CloseReason.UserClosing){e.Cancel=true;w.Hide();}};w.Activated+=(s,e)=>SettingsValues();Disposed+=(s,e)=>{if(!w.IsDisposed)w.Dispose();};settingsWindow=w;}
+  SettingsValues();
   if(!settingsWindow.Visible)settingsWindow.Show(TopLevelControl as Form??FindForm());settingsWindow.Activate();}
+ void StructureHelp(){if(structureHelp==null)return;string v=Value("Structure");
+  structureHelp.Text=v.StartsWith("A")?"A - regular and symmetrical: four EQ cases, EQ +X, -X, +Z, -Z.":v.StartsWith("B")?"B - regular but unsymmetrical: eight EQ cases with the accidental torsion, +E / -E (ACC = 0.05 Ax).":"C - irregular and unsymmetrical: orthogonal effects, 1.0 of one direction + 0.3 of the other (REPEAT LOAD cases).";
+  structureHelp.Text+="\nThe Structural irregularities tab suggests the class; the choice is yours.";}
+ void SettingsValues(){if(settingsValues==null)return;Func<string,string> v=k=>{var t=Value(k);return t.Length==0?"-":t;};
+  string rhoFrom=double.IsNaN(rhoFound)?"typed below - the Redundancy factor ρ tab has no STAAD result yet":"computed on the Redundancy factor ρ tab";
+  string eqFrom=eqLinkNote.Length==0||eqLinkNote.StartsWith("From")?"from the Earthquake Load sheet":eqLinkNote;if(rhoRow!=null)rhoRow.Visible=double.IsNaN(rhoFound);
+  settingsValues.Text="Redundancy factor ρ = "+v("Rho")+"   ("+rhoFrom+")\nCa = "+v("Ca")+",  I = "+v("I")+",  Ω0 = "+v("Omega0")+"   ("+eqFrom+")\nTorsional amplification Ax = "+v("Ax")+"   (Torsional amplification Ax tab; 1.0 until the STAAD displacements are given)";}
  internal StaadCombinationSettings Settings(){double acc,axv;if(!double.TryParse("0.05"/* ACC = 0.05 (208.5.7.6), times Ax */,System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out acc))acc=0.05;if(!double.TryParse(Value("Ax"),System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out axv))axv=1.0;axv=Math.Max(1.0,Math.Min(3.0,axv));var extra=new StaadCombinationSettings{PrintReports=On("PrintReports"),AutoPrimary=On("AutoPrimary"),PerformChange=On("PerformChange"),EqCommand="UBC LOAD",Acc=acc,Ax=axv};var one=new HashSet<string>(Value("F1One").Split(new[]{',',';',' '},StringSplitOptions.RemoveEmptyEntries).Select(t=>t.Trim()),StringComparer.OrdinalIgnoreCase);var res=new StaadCombinationSettings{F1One=one,Structure=Value("Structure").Substring(0,1),Rho=Number("Rho"),Ca=On("Ev")?Number("Ca"):0,I=On("Ev")?Number("I"):1,IncludeEv=On("Ev"),Lrfd=On("Lrfd"),Asd=On("Asd"),EvInAsd=On("Ev")&&On("EvAsd"),Drift=On("Drift"),DriftGravity=On("DriftGravity"),DriftWind=0.6,AltAsd=On("AltAsd"),Special=On("Special"),Omega0=Number("Omega0"),AutoPrimary=extra.AutoPrimary,PrintReports=extra.PrintReports,PerformChange=extra.PerformChange,EqCommand=extra.EqCommand,Acc=extra.Acc,Ax=extra.Ax};res.WindText=WindTexts();res.RefLoads=StaadCombinations.ReferenceLoads(Value("StaadInput"));res.RoofLiveText=On("RoofLive")?RoofLiveText():"";return res;}
  /* LLR on the model of the Primary loads tab (owner, 27 November 2026: "add roof live load based doon sa staad file, iload at mamili ng appropriate load value") */
  string roofLiveKey,roofLiveCache="",roofLiveNote="";internal List<RoofLiveLoads.Region> RoofLiveRegions=new List<RoofLiveLoads.Region>();

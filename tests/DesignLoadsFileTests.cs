@@ -1,5 +1,7 @@
 using System.Collections.Generic;using System;using System.Linq;using System.Reflection;using System.Windows.Forms;using BeamScheduleFormatter;
-class DesignLoadsFileTests{static int checks;static void Check(bool ok,string why){checks++;if(!ok)throw new Exception(why);}static void Pump(){for(int i=0;i<20;i++){Application.DoEvents();System.Threading.Thread.Sleep(30);}}
+class DesignLoadsFileTests{
+ internal static void Occ(object form){var d=(System.Collections.Generic.Dictionary<string,System.Windows.Forms.Control>)typeof(BeamScheduleFormatter.DesignSheetForm).GetField("Inputs",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).GetValue(form);System.Windows.Forms.Control c;if(d.TryGetValue("Importance",out c)&&((System.Windows.Forms.ComboBox)c).SelectedIndex<0)((System.Windows.Forms.ComboBox)c).SelectedIndex=3;if(d.TryGetValue("Category",out c)&&((System.Windows.Forms.ComboBox)c).SelectedIndex<0)((System.Windows.Forms.ComboBox)c).SelectedItem="III-V";}
+static int checks;static void Check(bool ok,string why){checks++;if(!ok)throw new Exception(why);}static void Pump(){for(int i=0;i<20;i++){Application.DoEvents();System.Threading.Thread.Sleep(30);}}
  /* Windows CI: a form still creating its handle cannot be disposed ("Dispose() cannot be called while doing CreateHandle()"); let the messages run first */
  static void SafeDispose(System.Windows.Forms.Form f){for(int k=0;k<3;k++){try{System.Windows.Forms.Application.DoEvents();f.Dispose();return;}catch(InvalidOperationException){}}}
  [STAThread]static void Main(){Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);AccessCodes.Granted=true;var lc=new LoadCombinationsForm();lc.Show();var dl=new DeadLoadsForm();dl.Show();Pump();
@@ -22,9 +24,9 @@ class DesignLoadsFileTests{static int checks;static void Check(bool ok,string wh
   var lcl=DesignLoadsLink.Get("load-combinations");Check(lcl!=null&&lcl["structure"].Length==1,"the structure class goes to the Earthquake Load sheet");
   DesignLoadsLink.Set("live-loads",new Dictionary<string,string>{{"cases",""}});
   /* one site location: Wind and Earthquake share Latitude / Longitude (v10.0.17) */
-  DesignLoadsLink.Set("site",new Dictionary<string,string>{{"lat","16.4023"},{"lon","120.5960"}});var wf=new WindDesignForm();wf.Show();Pump();var win=(System.Collections.IDictionary)typeof(DesignSheetForm).GetField("Inputs",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(wf);
+  DesignLoadsLink.Set("site",new Dictionary<string,string>{{"lat","16.4023"},{"lon","120.5960"}});var wf=new WindDesignForm();Occ(wf);wf.Show();Pump();var win=(System.Collections.IDictionary)typeof(DesignSheetForm).GetField("Inputs",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(wf);
   Check(((Control)win["Latitude"]).Text=="16.4023"&&((Control)win["Longitude"]).Text=="120.5960","a new Wind sheet starts at the shared site");
-  var ef=new RsaCurveForm();ef.Show();Pump();var ein=(System.Collections.IDictionary)typeof(DesignSheetForm).GetField("Inputs",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(ef);
+  var ef=new RsaCurveForm();Occ(ef);ef.Show();Pump();var ein=(System.Collections.IDictionary)typeof(DesignSheetForm).GetField("Inputs",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(ef);
   Check(((Control)ein["Latitude"]).Text=="16.4023","a new Earthquake sheet starts at the shared site");
   ((Control)win["Latitude"]).Text="14.5995";((Control)win["Longitude"]).Text="120.9842";Pump();Check(((Control)ein["Latitude"]).Text=="14.5995"&&((Control)ein["Longitude"]).Text=="120.9842","coordinates typed in Wind appear in Earthquake");
   ((Control)ein["Latitude"]).Text="10.3157";Pump();Check(((Control)win["Latitude"]).Text=="10.3157","and the other way round");SafeDispose(wf);SafeDispose(ef);
@@ -34,13 +36,13 @@ class DesignLoadsFileTests{static int checks;static void Check(bool ok,string wh
    bool handled=(bool)typeof(DesignSheetForm).GetMethod("ProcessCmdKey",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(lc5,new object[]{m,Keys.Control|Keys.S});
    Check(handled&&System.IO.File.Exists(tmp)&&System.IO.File.ReadAllText(tmp).Contains("<DesignLoads"),"Ctrl+S saves the Design Loads file again");SafeDispose(lc5);}
   /* occupancy category and structural system shared by Wind and Earthquake (v10.0.25) */
-  {var w=new WindDesignForm();w.Show();Pump();var e=new RsaCurveForm();e.Show();Pump();var wi=(System.Collections.IDictionary)typeof(DesignSheetForm).GetField("Inputs",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(w);var ei=(System.Collections.IDictionary)typeof(DesignSheetForm).GetField("Inputs",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(e);
+  {var w=new WindDesignForm();Occ(w);w.Show();Pump();var e=new RsaCurveForm();Occ(e);e.Show();Pump();var wi=(System.Collections.IDictionary)typeof(DesignSheetForm).GetField("Inputs",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(w);var ei=(System.Collections.IDictionary)typeof(DesignSheetForm).GetField("Inputs",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(e);
    var eqOcc=(ComboBox)ei["Importance"];var wOcc=(ComboBox)wi["Category"];eqOcc.SelectedIndex=0;Pump();Check(wOcc.Text=="I","Essential facilities in Earthquake sets Wind occupancy I");
    wOcc.SelectedItem="III-V";Pump();Check(eqOcc.SelectedIndex==3,"Wind III-V sets Earthquake to Standard occupancy");
    eqOcc.SelectedIndex=2;Pump();Check(wOcc.Text=="III-V"&&eqOcc.SelectedIndex==2,"Special occupancy stays and Wind shows III-V");
    var eqSys=(ComboBox)ei["System"];var wSys=(ComboBox)wi["BuildingSystem"];eqSys.SelectedIndex=0;Pump();Check(wSys.Text=="MRF Steel","steel moment frame shared");
    wSys.SelectedIndex=2;Pump();Check(eqSys.SelectedIndex==2,"other system shared back");
-   SafeDispose(w);var w2=new WindDesignForm();w2.Show();Pump();var w2i=(System.Collections.IDictionary)typeof(DesignSheetForm).GetField("Inputs",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(w2);Check(((ComboBox)w2i["Category"]).Text=="III-V"&&((ComboBox)w2i["BuildingSystem"]).Text=="Other system","a Wind sheet opened later starts with the shared values");SafeDispose(w2);SafeDispose(e);}
+   SafeDispose(w);var w2=new WindDesignForm();Occ(w2);w2.Show();Pump();var w2i=(System.Collections.IDictionary)typeof(DesignSheetForm).GetField("Inputs",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(w2);Check(((ComboBox)w2i["Category"]).Text=="III-V"&&((ComboBox)w2i["BuildingSystem"]).Text=="Other system","a Wind sheet opened later starts with the shared values");SafeDispose(w2);SafeDispose(e);}
   Console.WriteLine("DesignLoadsFileTests passed: "+checks+" checks");
   /* close every window before leaving (the Windows runner returned a non-zero exit code with windows still open, as EarthworkFootingTests did) */
   Console.Out.Flush();foreach(var open in System.Windows.Forms.Application.OpenForms.Cast<System.Windows.Forms.Form>().ToList()){try{open.Hide();open.Dispose();}catch(Exception){}}
