@@ -200,7 +200,8 @@ partial class LoadCombinationsForm:DesignSheetForm {
    var all=StaadCombinations.Build(list,s);foreach(var r in StaadCombinations.RepeatCases(all))combos.Rows.Add(r.No,"Orthogonal seismic load case (REPEAT LOAD)",r.Title);foreach(var c in all)combos.Rows.Add(c.No,c.Group+(c.Eq!=""?"  ·  "+c.Eq:""),c.Title);output.Text=StaadCombinations.Staad(all,list,s).Replace("\n","\r\n");
    /* the storage live load (LL3) for the Earthquake sheet's DEFINE UBC LOAD weights: its reference load at 0.25 */
    {string ref3="";if(On("StorageLL3")&&s.RefLoads!=null){var lives=s.RefLoads.Where(r=>r[1]=="LIVE").ToList();var t=lives.FirstOrDefault(r=>System.Text.RegularExpressions.Regex.Replace(r[2]??"",@"\s","").ToUpperInvariant()=="LL3");if(t==null&&lives.Count>=3)t=lives[2];if(t!=null)ref3=t[0];}
-    DesignLoadsLink.Set("seismic-weight",new Dictionary<string,string>{{"storage",On("StorageLL3")?"1":"0"},{"ref",ref3}});}
+    bool swIn;var deadRefs=StoreyWeights.DeadReferences(Value("StaadInput"),out swIn);
+    DesignLoadsLink.Set("seismic-weight",new Dictionary<string,string>{{"storage",On("StorageLL3")?"1":"0"},{"ref",ref3},{"dead",string.Join(" ",deadRefs)},{"deadSelfweight",swIn?"1":"0"}});}
    /* rho and the structure class for the Earthquake Load sheet */DesignLoadsLink.Set("load-combinations",new Dictionary<string,string>{{"rho",double.IsNaN(rhoFound)?"":Value("Rho")},{"structure",Value("Structure").Substring(0,1)}});
    status.ForeColor=PowTheme.Teal;status.Text=(eqLinkNote!=""?eqLinkNote+" ":"")+(linkNote!=""?linkNote+" ":"")+(windNote!=""?windNote+" ":"")+list.Count+" primary load cases, "+all.Count+" combinations: "+string.Join(", ",all.GroupBy(c=>c.Group).Select(g=>g.Key+" "+g.First().No+"–"+g.Last().No))+".";}
   catch(Exception ex){status.ForeColor=Color.Firebrick;status.Text=ex.Message;output.Text="";}}

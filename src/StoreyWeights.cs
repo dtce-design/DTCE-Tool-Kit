@@ -60,7 +60,8 @@ static class StoreyWeights {
      foreach(var e in elements){double t;if(!plateT.TryGetValue(e.Key,out t))continue;double area=PlateArea(m,e.Value)*k*k,d=plateDensity.ContainsKey(e.Key)?plateDensity[e.Key]:defDensity;double w=area*t*d*f;foreach(var j in e.Value)if(m.Joints.ContainsKey(j))add(m.H(m.Joints[j]),w/e.Value.Length,storageCase);}
      if(memberArea.Count==0&&m.Members.Count>0)notes.Add("SELFWEIGHT: no PRIS member sections read");continue;}
    if(Regex.IsMatch(u,@"^(FLOOR|ONEWAY)\s+LOAD")){continue;}
-   var fl=Regex.Match(u,@"YRANGE\s+(-?[\d.Ee+-]+)\s+(-?[\d.Ee+-]+)\s+F?Y\s+(-?[\d.Ee+-]+)(.*)$");
+   /* STAAD writes "YRANGE y1 y2 FLOAD p XRANGE .. ZRANGE .. GY" (owner, 29 November 2026: "baka self weight lang ang tinignan mo?"); "FY p" kept for older text */
+   var fl=Regex.Match(u,@"YRANGE\s+(-?[\d.Ee+-]+)\s+(-?[\d.Ee+-]+)\s+(?:FLOAD|F?Y)\s+(-?[\d.Ee+-]+)(.*)$");
    if(fl.Success){double y1=Num(fl.Groups[1].Value),y2=Num(fl.Groups[2].Value),p=Math.Abs(Num(fl.Groups[3].Value))*force/(len*len);var rest=fl.Groups[4].Value;var xr=Regex.Match(rest,@"XRANGE\s+(-?[\d.Ee+-]+)\s+(-?[\d.Ee+-]+)");var zr=Regex.Match(rest,@"ZRANGE\s+(-?[\d.Ee+-]+)\s+(-?[\d.Ee+-]+)");
      double x1=xr.Success?Num(xr.Groups[1].Value)*len/k:double.MinValue,x2=xr.Success?Num(xr.Groups[2].Value)*len/k:double.MaxValue,z1=zr.Success?Num(zr.Groups[1].Value)*len/k:double.MinValue,z2=zr.Success?Num(zr.Groups[2].Value)*len/k:double.MaxValue;
      foreach(var lv in result){double hm=lv.Level/k;if(hm<y1*len/k-1e-6||hm>y2*len/k+1e-6)continue;add(hm,p*FloorArea(m,lv.Level,x1*k,x2*k,z1*k,z2*k),storageCase);}continue;}
@@ -74,6 +75,7 @@ static class StoreyWeights {
    var pr=Regex.Match(u,@"^(.*?)\s*PR\s+(?:GY\s+)?(-?[\d.Ee+-]+)");
    if(pr.Success){double p=Math.Abs(Num(pr.Groups[2].Value))*force/(len*len);foreach(var no in List(pr.Groups[1].Value,elements.Keys)){int[] js;if(!elements.TryGetValue(no,out js))continue;double w=p*PlateArea(m,js)*k*k;foreach(var j in js)if(m.Joints.ContainsKey(j))add(m.H(m.Joints[j]),w/js.Length,storageCase);}continue;}
   }
+  if(elements.Count==0)notes.Add("no slab (plate) elements in the model: the slab weight is counted only through the dead load FLOOR LOADs");
   if(unknownSections)notes.Add("members with TABLE / tapered sections: their selfweight is not counted (PRIS sections only)");
   if(!refsGiven&&!cases.Any())notes.Add("no DEFINE REFERENCE LOADS: the Dead / Live load cases of the model were read");
   return result;}
@@ -82,6 +84,13 @@ static class StoreyWeights {
  /* floor area at a level (metres) inside the X / Z ranges: the closed beam panels of the plan (STAAD spreads a FLOOR LOAD over them) */
  static double FloorArea(StaadModel m,double levelM,double x1,double x2,double z1,double z2){string note;var plans=WindEdgeLoads.Plans(m,0,1e9,out note,true);var p=plans.OrderBy(q=>Math.Abs(q.Y-levelM)).FirstOrDefault();if(p==null||Math.Abs(p.Y-levelM)>0.05)return 0;double a=0;
   foreach(var pn in WindEdgeLoads.Panels(p)){if(!pn.Closed||pn.Opening)continue;foreach(var c in pn.Cells){double cx=(p.Xs[c[0]]+p.Xs[c[0]+1])/2,cz=(p.Zs[c[1]]+p.Zs[c[1]+1])/2;if(cx<x1||cx>x2||cz<z1||cz>z2)continue;a+=(p.Xs[c[0]+1]-p.Xs[c[0]])*(p.Zs[c[1]+1]-p.Zs[c[1]]);}}return a;}
+ /* the Dead reference loads of the model and whether one of them already has SELFWEIGHT (owner, 29 November 2026: "dapat kasama ang DL sa reference load") */
+ internal static List<string> DeadReferences(string text,out bool selfweightInside){var list=new List<string>();selfweightInside=false;bool inRef=false;string cur="";bool curDead=false;
+  foreach(var raw in (text??"").Replace("\r","").Split('\n')){string u=Regex.Replace(raw.Trim(),@"^\d+\.\s+","").ToUpperInvariant();if(u==""||u.StartsWith("*"))continue;
+   if(u.StartsWith("DEFINE REFERENCE")){inRef=true;continue;}if(u.StartsWith("END DEFINE REFERENCE")){inRef=false;continue;}if(!inRef)continue;
+   var m=Regex.Match(u,@"^LOAD\s+(R\d+)\s+LOADTYPE\s+(\S+)");if(m.Success){cur=m.Groups[1].Value;curDead=m.Groups[2].Value=="DEAD";if(curDead)list.Add(cur);continue;}
+   if(curDead&&u.StartsWith("SELFWEIGHT"))selfweightInside=true;}
+  return list;}
  /* "level weight" lines for the irregularity check and "height@weight" for the Earthquake sheet */
  internal static string Lines(List<StoreyWeight> w){return string.Join("\r\n",w.Select(x=>x.Level.ToString("0.###",Ci)+" "+x.W.ToString("0.#",Ci)));}
  internal static string Levels(List<StoreyWeight> w){return string.Join(", ",w.Select(x=>x.Height.ToString("0.###",Ci)+"@"+x.W.ToString("0.#",Ci)));}

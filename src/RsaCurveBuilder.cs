@@ -98,11 +98,13 @@ partial class RsaCurveForm:DesignSheetForm {
   if(st!=null){b.AppendLine("* T (Method A) = Ct hn^3/4 = "+F(st.Ct,"0.####")+" x "+F(st.Hn,"0.##")+"^0.75 = "+F(st.T,"0.###")+" s");b.AppendLine("* sheet check: W = "+F(st.W,"0.#")+" kN, V = "+F(st.V,"0.##")+" kN ("+F(st.Cs,"0.####")+" W), Ft = "+F(st.Ft,"0.##")+" kN");}
   else b.AppendLine("* period not computed ("+err+"); STAAD computes it");
   b.AppendLine("DEFINE UBC LOAD");b.AppendLine("ZONE "+(c.Zone==4?"0.4":"0.2")+" I "+F(c.I,"0.##")+" RWX "+F(c.R,"0.##")+" RWZ "+F(c.R,"0.##")+" STYP "+(c.Soil+1)+" NA "+F(c.Na,"0.###")+" NV "+F(c.Nv,"0.###")+(st!=null?" PX "+F(st.T,"0.###")+" PZ "+F(st.T,"0.###"):""));
-  b.AppendLine("* seismic weight W (208.5.1.1): dead + 25 % storage live");b.AppendLine("SELFWEIGHT 1");
-  /* the storage live load LL3 of Load Combinations at 25 % (owner, 29 November 2026: "kapag naka on LL3 automatic na sa Define UBC yung LL3 0.25") */
-  var sw=DesignLoadsLink.Get("seismic-weight");string r3;bool storage=sw!=null&&sw.ContainsKey("storage")&&sw["storage"]=="1";
-  if(storage&&sw.TryGetValue("ref",out r3)&&r3!=""){b.AppendLine("* 25 % of the storage live load LL3 ("+r3+")");b.AppendLine("REFERENCE LOAD Y");b.AppendLine(r3+" 0.25");b.AppendLine("* add the dead reference loads above (e.g. R1 1.0) if not in SELFWEIGHT");}
-  else{if(storage)b.AppendLine("* LL3 (storage) is on in Load Combinations, but the model has no live reference load LL3 yet");b.AppendLine("* add FLOOR / MEMBER / JOINT WEIGHT, or REFERENCE LOAD Y");b.AppendLine("* with the dead reference loads (e.g. R1 1.0)");}
+  b.AppendLine("* seismic weight W (208.5.1.1): dead + 25 % storage live");/* the seismic weight: the Dead reference loads at 1.0 (owner, 29 November 2026: "dapat kasama ang DL sa reference load"; slabs not modelled are in
+     their FLOOR LOADs) and the storage live load LL3 at 0.25 (v10.0.87); SELFWEIGHT 1 only when no Dead reference load has SELFWEIGHT already */
+  var sw=DesignLoadsLink.Get("seismic-weight");string r3="",dead="";bool storage=false,inside=false;if(sw!=null){string v;storage=sw.TryGetValue("storage",out v)&&v=="1";if(sw.TryGetValue("ref",out v))r3=v;if(sw.TryGetValue("dead",out v))dead=v.Trim();inside=sw.TryGetValue("deadSelfweight",out v)&&v=="1";}
+  if(!inside)b.AppendLine("SELFWEIGHT 1");else b.AppendLine("* selfweight: in the dead reference load");
+  var refs=new List<string>();foreach(var d in dead.Split(new[]{' '},StringSplitOptions.RemoveEmptyEntries))refs.Add(d+" 1.0");if(storage&&r3!="")refs.Add(r3+" 0.25");
+  if(refs.Count>0){b.AppendLine("* dead reference loads at 1.0"+(storage&&r3!=""?", storage live load LL3 ("+r3+") at 0.25":""));b.AppendLine("REFERENCE LOAD Y");foreach(var r in refs)b.AppendLine(r);}
+  else{if(storage)b.AppendLine("* LL3 (storage) is on in Load Combinations, but the model has no live reference load LL3 yet");b.AppendLine("* open the .std on the Primary loads tab: its dead reference loads are added here");}
   b.AppendLine("* EQ load cases (UBC LOAD X / Z): Load Combinations sheet");
   return StaadLines.Wrap(b.ToString().TrimEnd());}
  string Table(){var c=Compute();var b=new StringBuilder("T (s)\tSa (g)\r\n");foreach(var p in c.Points)b.Append(F(p[0],"0.####")+"\t"+F(p[1],"0.#####")+"\r\n");return StaadLines.Wrap(b.ToString());/* STAAD lines kept to 72 columns */}

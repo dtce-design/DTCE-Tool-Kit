@@ -1,0 +1,11 @@
+DTCE Tool Kit v10.1.4 (29 November 2026) - test build; not uploaded to the Microsoft Store (needs a new explicit request).
+
+PATCH - Seismic weight from the dead loads (owner: "baka self weight lang ang tinignan mo?"; "pero di kasi namodel ang slabs"; "dapat kasama ang
+DL sa reference load"):
+- Storey weights: the FLOOR LOADs of the dead load are read in STAAD's own form "YRANGE y1 y2 FLOAD p ... GY" (before only "FY p", so a
+  model whose slabs are not modelled got its selfweight only). A note says when the model has no slab (plate) elements.
+- Earthquake DEFINE UBC LOAD: REFERENCE LOAD Y lists the Dead reference loads at 1.0 (and LL3 at 0.25 when on); SELFWEIGHT 1 is written only
+  when no Dead reference load already has SELFWEIGHT, so it is not counted twice (link seismic-weight: dead / deadSelfweight).
+- DesignLoadsLink.Remove for tests.
+Tests: StoreyWeightsTests 21, RsaCurveTests 23, StaadCombinationsTests 39, DesignLoadsFileTests 22.
+Includes everything of v10.1.3.
