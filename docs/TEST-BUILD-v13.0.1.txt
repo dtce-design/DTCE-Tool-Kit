@@ -1,0 +1,8 @@
+DTCE Tool Kit v13.0.1 (29 November 2026) - PATCH
+
+Wind Load sheet STAAD input - owner: "yung sa wind load na staad input alisin mo na yung unit sa unahan before define wind load".
+- The DEFINE WIND LOAD block (STAAD Wind Input, both the band and the per-face forms) no longer starts with "UNIT METER KN". A comment line
+  states the units instead: "* INT in kN/m2, HEIG in m: the STAAD input must be in METER KN here".
+- The wind load cases (Load Combinations) keep their own UNIT METER KN lines before FLOOR LOAD / MEMBER LOAD / JOINT LOAD (unchanged).
+
+Tests (Linux/Mono): WindAuditTests 79, WindCasesTabTests 50, WindEdgeLoadsTests 45. Windows CI not run yet for this build.
