@@ -1,0 +1,7 @@
+DTCE Tool Kit v12.0.2 (29 November 2026) - test build; not uploaded to the Microsoft Store (needs a new explicit request).
+
+PATCH - Foundations opened on its own (owner: "bat nagoopen ng iba? sa design sheets foundation"; "nawawala yung mga main sub tabs"): opening Strap
+Foundation or Pile Capacity showed only the Foundations sub tabs as their own window, without the Design Sheets main tabs. LauncherForm.ShowTool now
+shows the whole Design Sheets tabs for the Foundations sub tabs, as for Design Loads.
+Checked: Pile Capacity opened through the launcher sits in Design Sheets > Foundations > Pile Capacity with every main tab.
+Includes everything of v12.0.1.
