@@ -21,13 +21,18 @@ static class BeamOffsets {
  static double Num(string s){double v;return double.TryParse(s,NumberStyles.Float,Ci,out v)?v:double.NaN;}
  /* PRIS YD / ZD and BETA per member (model length units of the MEMBER PROPERTY block) */
  internal static void ReadSections(string text,StaadModel m,Dictionary<int,double[]> sections,Dictionary<int,double> beta){string block="";double unit=1,coordUnit=m.ToMetre;
-  foreach(var raw in (text??"").Replace("\r","").Split('\n')){string u=Regex.Replace(raw.Trim(),@"^\d+\.\s+","").ToUpperInvariant();if(u==""||u.StartsWith("*"))continue;
+  foreach(var raw in Joined(text)){string u=Regex.Replace(raw.Trim(),@"^\d+\.\s+","").ToUpperInvariant();if(u==""||u.StartsWith("*"))continue;
    if(u.StartsWith("UNIT")){if(Regex.IsMatch(u,@"\bMMS?\b"))unit=0.001;else if(Regex.IsMatch(u,@"\bCMS?\b"))unit=0.01;else if(Regex.IsMatch(u,@"\b(METER|METRES?|METERS?|M)\b"))unit=1;else if(Regex.IsMatch(u,@"\b(FEET|FT)\b"))unit=0.3048;else if(Regex.IsMatch(u,@"\b(INCH|INCHES|IN)\b"))unit=0.0254;continue;}
    if(u.StartsWith("MEMBER PROP")){block="P";continue;}if(u.StartsWith("CONSTANT")){block="C";continue;}
    if(block=="P"){var pm=Regex.Match(u,@"^(.*?)\s*PRIS\s+(.*)$");if(pm.Success){var yd=Regex.Match(pm.Groups[2].Value,@"\bYD\s+([\d.Ee+-]+)");var zd=Regex.Match(pm.Groups[2].Value,@"\bZD\s+([\d.Ee+-]+)");
       if(yd.Success){double y=Num(yd.Groups[1].Value)*unit/coordUnit,z=zd.Success?Num(zd.Groups[1].Value)*unit/coordUnit:y;foreach(var no in List(pm.Groups[1].Value,m))sections[no]=new[]{y,z};}continue;}
      if(Regex.IsMatch(u,@"^[A-Z]")&&!u.StartsWith("ALL")&&!u.StartsWith("MEMB"))block="";else continue;}
    if(block=="C"){var bm=Regex.Match(u,@"^BETA\s+(-?[\d.Ee+-]+)\s+(.*)$");if(bm.Success){double b=Num(bm.Groups[1].Value);foreach(var no in List(Regex.Replace(bm.Groups[2].Value,@"^MEMB\w*",""),m))beta[no]=b;continue;}if(Regex.IsMatch(u,@"^[A-Z]")&&!Regex.IsMatch(u,@"^(E|POISSON|DENSITY|ALPHA|DAMP|G|MATERIAL)\b"))block="";}}}
+ /* STAAD continues a line that ends with " -" on the next one (long member lists before PRIS): joined here, so those members get their
+    sections (owner, 29 November 2026: "bat di nakikita yung columns") */
+ internal static IEnumerable<string> Joined(string text){var acc=new StringBuilder();foreach(var raw in (text??"").Replace("\r","").Split('\n')){string l=Regex.Replace(raw.Trim(),@"^\d+\.\s+","");
+   if(l.StartsWith("*")){if(acc.Length==0)yield return l;continue;}if(l.EndsWith(" -")||l=="-"){acc.Append(l.Substring(0,l.Length-1)).Append(' ');continue;}
+   acc.Append(l);yield return acc.ToString();acc.Clear();}if(acc.Length>0)yield return acc.ToString();}
  static List<int> List(string text,StaadModel m){var u=(text??"").ToUpperInvariant().Replace("MEMBER","");if(Regex.IsMatch(u,@"\bALL\b"))return m.Members.Keys.ToList();return RedundancyFactor.MemberList(u);}
  static bool Vertical(StaadModel m,StaadMember mb){var a=m.Joints[mb.A];var b=m.Joints[mb.B];double dh=Math.Abs(m.H(a)-m.H(b)),dp=Math.Sqrt(Math.Pow(m.P1(a)-m.P1(b),2)+Math.Pow(m.P2(a)-m.P2(b),2));return dp<1e-6*Math.Max(1,dh)&&dh>0;}
  static bool Horizontal(StaadModel m,StaadMember mb){var a=m.Joints[mb.A];var b=m.Joints[mb.B];return Math.Abs(m.H(a)-m.H(b))<1e-6&&(a.X!=b.X||a.Z!=b.Z||a.Y!=b.Y);}
@@ -41,7 +46,10 @@ static class BeamOffsets {
    Func<int,double[]> col=j=>{/* the column below (or above) the joint: half its dimension along the beam and across it */foreach(var c in cols){if(c.A!=j&&c.B!=j)continue;double[] cs;if(!sec.TryGetValue(c.No,out cs))continue;double bt;beta.TryGetValue(c.No,out bt);
      double hx=cs[0]/2,hz=cs[1]/2;if(Math.Abs(Math.Abs(bt)%180-90)<1e-6){var t=hx;hx=hz;hz=t;}double along=Math.Abs(ux)*hx+Math.Abs(uz)*hz,across=Math.Abs(uz)*hx+Math.Abs(ux)*hz;return new[]{along,across};}return null;};
    var ca=col(mb.A);var cb=col(mb.B);if(ca!=null){ob.StartCol=ca[0];ob.StartColAcross=ca[1];}if(cb!=null){ob.EndCol=cb[0];ob.EndColAcross=cb[1];}list.Add(ob);}
-  if(sec.Count==0)notes.Add("No PRIS sections were read from MEMBER PROPERTY: the depths and column sizes are unknown.");return list;}
+  if(sec.Count==0)notes.Add("No PRIS sections were read from MEMBER PROPERTY: the depths and column sizes are unknown.");
+  else{var noSec=cols.Where(c=>!sec.ContainsKey(c.No)).Select(c=>c.No).OrderBy(x=>x).ToList();if(noSec.Count>0)notes.Add(noSec.Count+" columns have no PRIS YD / ZD (e.g. "+string.Join(", ",noSec.Take(5))+"): drawn dashed; their rigid ends and eccentric offsets are not computed.");
+   var noBeam=list.Where(b=>!b.HasSection).Count();if(noBeam>0)notes.Add(noBeam+" beams have no PRIS YD / ZD: no top-of-beam offset for them.");}
+  return list;}
  /* the offsets of every beam */
  internal static void Compute(List<OffsetBeam> beams,StaadModel m,OffsetOptions o){var byLevel=beams.GroupBy(b=>Math.Round(b.Level,3)).ToDictionary(g=>g.Key,g=>{var js=g.SelectMany(b=>new[]{m.Joints[b.A],m.Joints[b.B]}).ToList();return new[]{js.Average(j=>j.X),js.Average(j=>m.ZUp?j.Y:j.Z)};});
   foreach(var b in beams){b.Start=new double[3];b.End=new double[3];b.Note="";b.Sx=0;b.Sz=0;var a=m.Joints[b.A];var e=m.Joints[b.B];double ux=(e.X-a.X)/b.Length,uz=(m.ZUp?(e.Y-a.Y):(e.Z-a.Z))/b.Length;

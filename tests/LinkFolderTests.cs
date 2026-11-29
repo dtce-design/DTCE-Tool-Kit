@@ -14,5 +14,7 @@ static class LinkFolderTests {
    DesignLoadsLink.Set("site",new Dictionary<string,string>{{"lat","8.8"}});var c=new ProjectInformation{Name="Link test project C "+run,Location="Town C"};LinkFolder.AdoptUnsaved(c);ProjectInfoStore.Save(c.Name,c.Location);LinkFolder.Reset();
    Check(DesignLoadsLink.Get("site")!=null&&DesignLoadsLink.Get("site")["lat"]=="8.8","the first save keeps the unsaved site in the project");}
   finally{ProjectInfoStore.Save(keep.Name,keep.Location,keep.Office,keep.OfficeAddress,keep.DatePrepared,keep.FiscalYear,keep.Abc);LinkFolder.Reset();}
+  /* a new project has no loaded project: the key of none is empty, not an error (owner's "Object reference not set" on Save project information) */
+  Check(ProjectLibrary.Key(null)=="","Key of no project");
   Console.WriteLine("LinkFolderTests passed: "+checks+" checks");}
 }

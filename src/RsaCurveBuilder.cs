@@ -103,7 +103,7 @@ partial class RsaCurveForm:DesignSheetForm {
   var sw=DesignLoadsLink.Get("seismic-weight");string r3="",dead="";bool storage=false,inside=false;if(sw!=null){string v;storage=sw.TryGetValue("storage",out v)&&v=="1";if(sw.TryGetValue("ref",out v))r3=v;if(sw.TryGetValue("dead",out v))dead=v.Trim();inside=sw.TryGetValue("deadSelfweight",out v)&&v=="1";}
   if(!inside)b.AppendLine("SELFWEIGHT 1");else b.AppendLine("* selfweight: in the dead reference load");
   var refs=new List<string>();foreach(var d in dead.Split(new[]{' '},StringSplitOptions.RemoveEmptyEntries))refs.Add(d+" 1.0");if(storage&&r3!="")refs.Add(r3+" 0.25");
-  if(refs.Count>0){b.AppendLine("* dead reference loads at 1.0"+(storage&&r3!=""?", storage live load LL3 ("+r3+") at 0.25":""));b.AppendLine("REFERENCE LOAD Y");foreach(var r in refs)b.AppendLine(r);}
+  if(refs.Count>0){b.AppendLine("* dead reference loads at 1.0"+(storage&&r3!=""?", storage live load LL3 ("+r3+") at 0.25":""));b.AppendLine("REFERENCE LOAD Y");/* all on the one line under it (owner, 29 November 2026: "1 line lang yung reference load Y yung nasa baba niya"); wrapped with " -" only past 72 columns */b.AppendLine(StaadLines.Wrap(string.Join(" ",refs)));}
   else{if(storage)b.AppendLine("* LL3 (storage) is on in Load Combinations, but the model has no live reference load LL3 yet");b.AppendLine("* open the .std on the Primary loads tab: its dead reference loads are added here");}
   b.AppendLine("* EQ load cases (UBC LOAD X / Z): Load Combinations sheet");
   return StaadLines.Wrap(b.ToString().TrimEnd());}

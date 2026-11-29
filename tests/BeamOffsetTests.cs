@@ -26,6 +26,9 @@ static class BeamOffsetTests {
   pl.SelectBox(new System.Drawing.Rectangle(0,0,pl.Width,pl.Height),false);Check(pl.Selected.Count==4,"plan: a box over the plan selects all 4 beams ("+pl.Selected.Count+")");
   var hit=pl.Hit(System.Drawing.Point.Round(Mid(pl,pl.Beams.First(b=>b.No==3))));Check(hit!=null&&hit.No==3,"plan: clicking beam 3 finds it");
   pl.Selected.Clear();pl.Selected.Add(3);pl.Selected.Add(4);f.SetEccentricSide("+X side");Check(pl.Beams.First(b=>b.No==3).Eccentric&&pl.Beams.First(b=>b.No==4).Eccentric,"plan selection drives the side buttons");
+  var bf=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;var at=System.Drawing.Point.Round(Mid(pl,pl.Beams.First(b=>b.No==3)));
+  typeof(BeamOffsetPlan).GetMethod("OnMouseWheel",bf).Invoke(pl,new object[]{new MouseEventArgs(MouseButtons.None,0,at.X,at.Y,120)});pl.Hit(System.Drawing.Point.Empty);var at2=Mid(pl,pl.Beams.First(b=>b.No==3));
+  Check(pl.Zoom>1.2f&&Math.Abs(at2.X-at.X)<2,"wheel zooms in at the cursor ("+pl.Zoom+", "+at.X+" -> "+at2.X+")");Check(pl.TipText(pl.Beams.First(b=>b.No==3)).Contains("START offset x y z:  0.05"),"hover text gives the offsets");pl.FitAll();Check(pl.Zoom==1,"Fit");
   Check(BeamOffsets.F(pl.Beams.First(b=>b.No==3).Start[0])=="0.05"&&BeamOffsets.F(pl.Beams.First(b=>b.No==4).Start[0])=="0.05","beams 3 and 4 moved to +X by 0.05");f.Close();
   /* a beam framing into a girder follows the girder's eccentricity (owner: "kapag nag offset yung girder susunod yung beam dito") */
   {const string G="STAAD SPACE\nUNIT METER KN\nJOINT COORDINATES\n1 0 0 0; 2 6 0 0; 3 0 0 8; 4 6 0 8;\n5 0 4 0; 6 6 4 0; 7 0 4 8; 8 6 4 8; 9 3 4 0; 10 3 4 8;\nMEMBER INCIDENCES\n1 5 9; 11 9 6; 2 7 10; 12 10 8; 3 5 7; 4 6 8; 13 9 10;\n5 1 5; 6 2 6; 7 3 7; 8 4 8;\nMEMBER PROPERTY AMERICAN\n1 TO 4 11 TO 13 PRIS YD 0.5 ZD 0.3\n5 TO 8 PRIS YD 0.4 ZD 0.4\nFINISH\n";
@@ -34,5 +37,9 @@ static class BeamOffsetTests {
    Check(BeamOffsets.F(gb.First(x=>x.No==1).Start[2])=="-0.05"&&BeamOffsets.F(b13.Start[2])=="0.1"&&BeamOffsets.F(b13.End[2])=="-0.15"&&b13.Note.Contains("girder 1")&&b13.Note.Contains("(offset)"),"beam 13 rigid ends at the girder faces, START following the eccentric girder ("+BeamOffsets.F(b13.Start[2])+" / "+BeamOffsets.F(b13.End[2])+", "+b13.Note+")");
    Check(BeamOffsets.F(gb.First(x=>x.No==1).End[0])=="0"&&BeamOffsets.F(gb.First(x=>x.No==11).Start[0])=="0","the girder running through joint 9 is not cut at beam 13");BeamOffsets.Compute(gb,gm,new OffsetOptions{RigidEnds=false});Check(BeamOffsets.F(gb.First(x=>x.No==13).Start[2])=="-0.05"&&BeamOffsets.F(gb.First(x=>x.No==13).End[2])=="0","rigid ends off: the beam end meets the girder centre line, shifted");
    foreach(var x in gb)x.Eccentric=false;BeamOffsets.Compute(gb,gm,new OffsetOptions());Check(BeamOffsets.F(gb.First(x=>x.No==13).Start[2])=="0.15","girder not eccentric: rigid end at its face 0.15");}
+  /* member lists continued with " -" before PRIS (owner: "bat di nakikita yung columns") */
+  {string cont=Std.Replace("5 TO 8 PRIS YD 0.4 ZD 0.4","5 6 -\n7 8 PRIS YD 0.4 ZD 0.4");StaadModel cm;var cb=BeamOffsets.Beams(cont,out cm,out notes);
+   Check(cb.All(x=>x.StartCol>0&&x.EndCol>0)&&notes.Count==0,"continued member list: all four columns read ("+string.Join(" ",notes)+")");
+   var nocol=BeamOffsets.Beams(Std.Replace("5 TO 8 PRIS YD 0.4 ZD 0.4","5 TO 7 PRIS YD 0.4 ZD 0.4"),out cm,out notes);Check(notes.Any(n=>n.Contains("1 columns have no PRIS")&&n.Contains("8")),"a column without a section is named");}
   Console.WriteLine("BeamOffsetTests passed: "+checks+" checks");Environment.Exit(0);}
 }
