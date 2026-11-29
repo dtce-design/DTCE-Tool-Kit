@@ -1,0 +1,10 @@
+DTCE Tool Kit v12.0.3 (29 November 2026) - test build; not uploaded to the Microsoft Store (needs a new explicit request).
+
+PATCH - Load Combinations Settings window (owner: "ayaw maging 3 yung Liveload"; "dba automatic na dapat yung mga iba dito", screenshot of the window
+showing Seismic command, Live cases, f1, Roof live, Wind cases, PERFORM ANALYSIS, ASD sets, drift ...): opened before the sheet was first calculated,
+the window showed every automatic setting (the hiding rules had not run yet) and their check boxes not at their fixed values. The window now applies
+the rules and the fixed values first, so only the owner's choices show (Seismic load cases, Storage live load LL3, ...). "Live load cases" is
+automatic: 2 (LL1, LL2), or 3 with "Storage live load as its own case LL3" on. The LL3 option reaches the Live Loads and Earthquake sheets also
+while the combinations cannot be built yet.
+Tests: StoreyWeightsTests 24, StaadCombinationsTests 39, LiveLoadsTests 548.
+Includes everything of v12.0.2.
