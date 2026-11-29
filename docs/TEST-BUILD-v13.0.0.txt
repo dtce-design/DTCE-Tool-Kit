@@ -1,0 +1,16 @@
+DTCE Tool Kit v13.0.0 (29 November 2026) - MAJOR (new workspace)
+
+STAAD workspace - owner: "gawa ka ng Workspace STAAD ilipat mo dito yung beam offset include mo dito as main tab yung floor diaphragm at offset";
+"pwede na ikaw magbibigay ng control node? based sa std file ko".
+- The Workspaces card "Beam Offsets (STAAD)" is now "STAAD" (src/FloorDiaphragmWindow.cs StaadToolsForm, Beam Deflection Check access):
+  main tabs "Beam Offsets" (unchanged tool) and "Floor Diaphragm" (new). One .std for both: a model read on one tab is read on the other.
+- Floor Diaphragm: the seismic weight of each level from the model (StoreyWeights: dead reference loads, self weight, floor / member /
+  joint / plate loads, optional 0.25 LL3) now carries its plan position, giving the centre of mass (CM) of each level; the control node is
+  the floor joint (end of a horizontal member at that level) nearest to the CM. Tabs: STAAD model, Plan (beams, CM cross, control node),
+  Levels (W, CM, control node, distance, floor joints, separate blocks), FLOOR DIAPHRAGM for STAAD (DIA n TYPE RIG HEI per level, or
+  SLAVE ZX MASTER <control node> JOINT <floor joints> - one of the two). Openings carry no floor load, so the CM follows them; a level whose
+  beams form separate blocks is flagged (split the diaphragm). Weight without a position is named in the status.
+- Includes v12.0.12 (REFERENCE LOAD Y on one line).
+
+Tests (Linux/Mono): FloorDiaphragmTests 15 (new, in scripts/Test.ps1), StoreyWeightsTests 26, BeamOffsetTests 26.
+Windows CI not run yet for this build. STAAD syntax of FLOOR DIAPHRAGM / SLAVE ZX to be checked against the owner's STAAD version.
