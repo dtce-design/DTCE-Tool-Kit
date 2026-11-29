@@ -1,0 +1,35 @@
+using System;using System.Collections.Generic;using System.Linq;using System.Reflection;using System.Windows.Forms;using BeamScheduleFormatter;
+/* Pile Capacity sheet: allowable compression / tension / shear per diameter for STAAD Advanced Foundation and RCDC (owner, 29 November 2026) */
+static class PileCapacityTests {
+ static int checks;static void Check(bool ok,string what){checks++;if(!ok){Console.WriteLine("FAIL: "+what);Environment.Exit(1);}}
+ static void Near(double a,double b,double tol,string what){Check(Math.Abs(a-b)<=tol,what+" ("+a+" vs "+b+")");}
+ [STAThread]static void Main(){Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);AccessCodes.Granted=true;
+  var problems=new List<string>();var layers=PileCapacity.ReadLayers("Top\tBottom\tSoil\tN\tg\tcu\tphi\n0\t4\tclay\t5\t18\t50\t\n4\t20\tsand\t30\t19\t\t\n",problems);
+  Check(problems.Count==0&&layers.Count==2&&layers[0].Clay&&!layers[1].Clay,"layers read, header skipped");
+  /* σ'v with water at 2 m: 18 x 2 + (18 - 9.81) x 2 = 52.38 at 4 m */
+  Near(PileCapacity.SigmaV(layers,4,2),18*2+(18-9.81)*2,1e-9,"effective stress below the water table");
+  var inp=new PileInput{Type="Bored cast-in-place",Diameters=new List<double>{600},Length=12,CutOff=1,WaterTable=2,Layers=layers};var r=PileCapacity.Single(inp,600);
+  /* clay 1-4 m: fs = 0.55 x 50 = 27.5 kPa, Qs = 27.5 x π 0.6 x 3 */
+  Near(r.Layers[0].Fs,27.5,1e-9,"bored clay fs = 0.55 cu");Near(r.Layers[0].Qs,27.5*Math.PI*0.6*3,1e-6,"clay skin friction");
+  /* tip at 13 m in sand N 30: qb = 57.5 x 30 = 1725 kPa */
+  Near(r.qb,1725,1e-9,"bored sand qb = 57.5 N");Near(r.Qb,1725*Math.PI*0.36/4,1e-6,"end bearing");
+  Near(r.QaSoil,(r.Qs+r.Qb)/2.5,1e-9,"Qa = Qult / 2.5");Check(r.Compression%5==0&&r.Compression<=Math.Min(r.QaSoil,r.QaStructural),"compression rounded down to 5 kN and limited by the structure");
+  Check(r.Tension>0&&r.Tension<r.Compression&&r.Shear>0,"tension and shear capacities ("+r.Compression+" / "+r.Tension+" / "+r.Shear+")");
+  var d=new PileInput{Type="Driven precast concrete",Diameters=new List<double>{400},Length=12,CutOff=1,WaterTable=2,Layers=layers};var rd=PileCapacity.Single(d,400);
+  Near(rd.qb,Math.Min(400*30,40*30*12/0.4),1e-9,"driven sand qb = 40 N L/D <= 400 N");Check(rd.Layers[1].Fs==60,"driven sand fs = 2 N");
+  /* NSCP 2015 Chapter 3 (UBC 1997 Ch. 18): concrete piles 0.33 fc' Ag; prestressed 0.33 fc' - 0.27 fpc; uncased CIP <= 30 D; Zone 4 minimum steel */
+  Near(r.QaStructural,(0.30*28*Math.PI*0.36/4+0.4*414*0.01*Math.PI*0.36/4)*1000,1e-6,"uncased cast-in-place 0.30 fc' Ag + 0.4 fy As (ACI 318-14 Table 13.4.1.1)");
+  Near(rd.QaStructural,(0.33*28*Math.PI*0.16/4+0.4*414*0.01*Math.PI*0.16/4)*1000,1e-6,"precast 0.33 fc' Ag + 0.4 fy As");
+  {var ps=new PileInput{Type="Driven precast prestressed concrete",Diameters=new List<double>{400},Length=12,CutOff=1,Layers=layers,Fc=40,Fpc=5};var rp=PileCapacity.Single(ps,400);Near(rp.QaStructural,(0.33*40-0.27*5)*Math.PI*0.16/4*1000,1e-6,"prestressed 0.33 fc' - 0.27 fpc");}
+  {var thin=new PileInput{Type="Bored cast-in-place",Length=19,CutOff=0,Layers=layers,SteelRatio=0.004};var rt=PileCapacity.Single(thin,600);Check(rt.Checks.Any(c=>c.Contains("30 D"))&&rt.Checks.Any(c=>c.Contains("Zone 4")),"length and Zone 4 steel checks ("+string.Join(" / ",rt.Checks)+")");}
+  {var pc=new PileInput{Type="Driven precast concrete",Length=12,CutOff=1,Layers=layers,SteelRatio=0.008};Check(PileCapacity.Single(pc,400).Checks.Any(c=>c.Contains("1 %")),"precast Zone 4 minimum 1 %");}
+  var big=PileCapacity.All(new PileInput{Type="Bored cast-in-place",Diameters=PileCapacity.ReadDiameters("600, 750, 900"),Length=12,CutOff=1,WaterTable=2,Layers=layers});
+  Check(big.Count==3&&big[1].Compression>big[0].Compression&&big[2].Compression>big[1].Compression,"capacity grows with the diameter");
+  /* the sheet: Calculate fills the STAAD / RCDC table and the copy text */
+  var bf=BindingFlags.Instance|BindingFlags.NonPublic;var f=new PileCapacityForm();f.Show();for(int i=0;i<10;i++)Application.DoEvents();var inputs=(Dictionary<string,Control>)typeof(DesignSheetForm).GetField("Inputs",bf).GetValue(f);
+  inputs["Diameters"].Text="600, 750";inputs["Length"].Text="12";inputs["CutOff"].Text="1";inputs["WaterTable"].Text="2";inputs["Layers"].Text="0\t4\tclay\t5\t18\t50\t\r\n4\t20\tsand\t30\t19\t\t";
+  var doc=(CalculationDocument)typeof(PileCapacityForm).GetMethod("BuildDocument",bf).Invoke(f,null);Check(doc.Sheets.Count>0,"calculation report built");
+  string table=f.CheckedTable();Check(table.StartsWith("Pile Diameter (Ø)\tCompression Capacity (kN)\tTension Capacity (kN)\tShear Capacity (kN)")&&table.Contains("\r\n600\t")&&table.Contains("\r\n750\t"),"STAAD / RCDC table to copy");
+  Check(ProgramAccess.ForSheet("Pile-Capacity")==ProgramAccess.StrapFoundation,"Pile Capacity opens with the Foundations (Strap Foundation) access");
+  f.Close();Console.WriteLine("PileCapacityTests passed: "+checks+" checks");Environment.Exit(0);}
+}

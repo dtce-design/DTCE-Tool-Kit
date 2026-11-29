@@ -1,0 +1,16 @@
+DTCE Tool Kit v12.0.0 (29 November 2026) - Store release requested (owner: "ipush mo na lahat at iupload sa store"; built first as a local build).
+
+MAJOR - New workspace "Beam Offsets (STAAD)" (owner: "upload staad file tapos magoffset yung mga beams tapos copy yung offset sa staad na lang"; chose
+"all of the above pero option lahat ito, yung eccentric beam dapat pwede magselect ng madaming beam tapos gagawin eccentric agad, automatic yung top
+of beam = floor level tapos rigid end sa column face"; "Hiwalay na workspace card"):
+- Workspaces card "Beam Offsets (STAAD)" (src/BeamOffsets.cs, src/BeamOffsetWindow.cs): open the .std (or paste it); the horizontal members are the
+  beams, the vertical ones the columns; sections from MEMBER PROPERTY ... PRIS YD ZD and column BETA from CONSTANTS.
+- Automatic, each with its own check box: top of beam = floor level (the beam drops by half its depth, global Y) and rigid ends at the column faces
+  (each end moves along the beam by the column's half dimension in that direction).
+- Eccentric beams, either side (owner: "yung sa eccentric pwede kasi sa magkabilang side"): select many rows and click "Eccentric: selected beams"
+  (outside, away from the centre of the floor) or "Selected → +X / -X / +Z / -Z side", or pick each beam's side in the "Eccentric side" dropdown; the beam moves sideways by (column half width across the beam - beam half width) so its outer face is flush with the column.
+- Output tab "MEMBER OFFSET for STAAD": global offsets in model units, members with the same START / END offsets grouped, lines kept to 72
+  columns; "Copy MEMBER OFFSET".
+- Access: opens with the Beam Deflection Check access (no new program; the iPhone app and web generator are unchanged).
+Tests: BeamOffsetTests 11 (new).
+Includes everything of v11.0.0.

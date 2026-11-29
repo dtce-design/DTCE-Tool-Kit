@@ -1,0 +1,64 @@
+using System;using System.Collections.Generic;using System.Globalization;using System.Linq;using System.Text;using System.Text.RegularExpressions;
+namespace BeamScheduleFormatter {
+/* Beam offsets for STAAD (owner, 29 November 2026: "upload staad file tapos magoffset yung mga beams tapos copy yung offset sa staad na lang";
+   "automatic yung top of beam = floor level tapos rigid end sa column face"; "yung eccentric beam dapat pwede magselect ng madaming beam tapos gagawin
+   eccentric agad"): MEMBER OFFSET in global axes, model units.
+   - Top of beam = floor level: the beam drops by half its depth (PRIS YD), so its top is at the joint level.
+   - Rigid end at the column face: a beam end on a column moves along the beam towards the span by the column's half dimension in that direction
+     (column PRIS YD along global X, ZD along global Z for a vertical member with BETA 0; a rotated column swaps them).
+   - Eccentric beam: the beam moves sideways in plan so its outer face is flush with the outer face of the column: (column half width across the beam
+     - beam half width), away from the centre of its floor. */
+sealed class OffsetBeam {public int No,A,B;public double Level,Length,Yd,Zd;public bool HasSection;public double StartCol,EndCol,StartColAcross,EndColAcross;public bool Eccentric;public int Side;/* +1 / -1 / 0 = automatic */
+ public double[] Start=new double[3],End=new double[3];public string Note="";}
+sealed class OffsetOptions {public bool TopFlush=true,RigidEnds=true;}
+static class BeamOffsets {
+ static readonly CultureInfo Ci=CultureInfo.InvariantCulture;
+ /* the two sides of a beam named by the global axis (owner, 29 November 2026: "yung sa eccentric pwede kasi sa magkabilang side e"): side +1 moves
+    along (-uz, ux) in plan */
+ internal static string SideName(StaadModel m,OffsetBeam b,int side){if(side==0)return "Outside (automatic)";var a=m.Joints[b.A];var e=m.Joints[b.B];double ux=(e.X-a.X)/b.Length,uz=(m.ZUp?(e.Y-a.Y):(e.Z-a.Z))/b.Length;double nx=-uz*side,nz=ux*side;
+  string z=m.ZUp?"Y":"Z";return Math.Abs(nx)>=Math.Abs(nz)?(nx>0?"+X side":"-X side"):(nz>0?"+"+z+" side":"-"+z+" side");}
+ internal static string F(double v){return Math.Abs(v)<5e-7?"0":v.ToString("0.###",Ci);}
+ static double Num(string s){double v;return double.TryParse(s,NumberStyles.Float,Ci,out v)?v:double.NaN;}
+ /* PRIS YD / ZD and BETA per member (model length units of the MEMBER PROPERTY block) */
+ internal static void ReadSections(string text,StaadModel m,Dictionary<int,double[]> sections,Dictionary<int,double> beta){string block="";double unit=1,coordUnit=m.ToMetre;
+  foreach(var raw in (text??"").Replace("\r","").Split('\n')){string u=Regex.Replace(raw.Trim(),@"^\d+\.\s+","").ToUpperInvariant();if(u==""||u.StartsWith("*"))continue;
+   if(u.StartsWith("UNIT")){if(Regex.IsMatch(u,@"\bMMS?\b"))unit=0.001;else if(Regex.IsMatch(u,@"\bCMS?\b"))unit=0.01;else if(Regex.IsMatch(u,@"\b(METER|METRES?|METERS?|M)\b"))unit=1;else if(Regex.IsMatch(u,@"\b(FEET|FT)\b"))unit=0.3048;else if(Regex.IsMatch(u,@"\b(INCH|INCHES|IN)\b"))unit=0.0254;continue;}
+   if(u.StartsWith("MEMBER PROP")){block="P";continue;}if(u.StartsWith("CONSTANT")){block="C";continue;}
+   if(block=="P"){var pm=Regex.Match(u,@"^(.*?)\s*PRIS\s+(.*)$");if(pm.Success){var yd=Regex.Match(pm.Groups[2].Value,@"\bYD\s+([\d.Ee+-]+)");var zd=Regex.Match(pm.Groups[2].Value,@"\bZD\s+([\d.Ee+-]+)");
+      if(yd.Success){double y=Num(yd.Groups[1].Value)*unit/coordUnit,z=zd.Success?Num(zd.Groups[1].Value)*unit/coordUnit:y;foreach(var no in List(pm.Groups[1].Value,m))sections[no]=new[]{y,z};}continue;}
+     if(Regex.IsMatch(u,@"^[A-Z]")&&!u.StartsWith("ALL")&&!u.StartsWith("MEMB"))block="";else continue;}
+   if(block=="C"){var bm=Regex.Match(u,@"^BETA\s+(-?[\d.Ee+-]+)\s+(.*)$");if(bm.Success){double b=Num(bm.Groups[1].Value);foreach(var no in List(Regex.Replace(bm.Groups[2].Value,@"^MEMB\w*",""),m))beta[no]=b;continue;}if(Regex.IsMatch(u,@"^[A-Z]")&&!Regex.IsMatch(u,@"^(E|POISSON|DENSITY|ALPHA|DAMP|G|MATERIAL)\b"))block="";}}}
+ static List<int> List(string text,StaadModel m){var u=(text??"").ToUpperInvariant().Replace("MEMBER","");if(Regex.IsMatch(u,@"\bALL\b"))return m.Members.Keys.ToList();return RedundancyFactor.MemberList(u);}
+ static bool Vertical(StaadModel m,StaadMember mb){var a=m.Joints[mb.A];var b=m.Joints[mb.B];double dh=Math.Abs(m.H(a)-m.H(b)),dp=Math.Sqrt(Math.Pow(m.P1(a)-m.P1(b),2)+Math.Pow(m.P2(a)-m.P2(b),2));return dp<1e-6*Math.Max(1,dh)&&dh>0;}
+ static bool Horizontal(StaadModel m,StaadMember mb){var a=m.Joints[mb.A];var b=m.Joints[mb.B];return Math.Abs(m.H(a)-m.H(b))<1e-6&&(a.X!=b.X||a.Z!=b.Z||a.Y!=b.Y);}
+ /* the beams of the model with their columns at each end */
+ internal static List<OffsetBeam> Beams(string text,out StaadModel model,out List<string> notes){notes=new List<string>();model=RedundancyFactor.ReadModel(text);var m=model;if(m.ZUp)notes.Add("SET Z UP models: the offsets are written for Y up; check them.");
+  var sec=new Dictionary<int,double[]>();var beta=new Dictionary<int,double>();ReadSections(text,m,sec,beta);var list=new List<OffsetBeam>();
+  var cols=m.Members.Values.Where(mb=>m.Joints.ContainsKey(mb.A)&&m.Joints.ContainsKey(mb.B)&&Vertical(m,mb)).ToList();
+  foreach(var mb in m.Members.Values.Where(x=>m.Joints.ContainsKey(x.A)&&m.Joints.ContainsKey(x.B)&&Horizontal(m,x)).OrderBy(x=>x.No)){var a=m.Joints[mb.A];var b=m.Joints[mb.B];
+   var ob=new OffsetBeam{No=mb.No,A=mb.A,B=mb.B,Level=m.H(a),Length=Math.Sqrt(Math.Pow(a.X-b.X,2)+Math.Pow(a.Y-b.Y,2)+Math.Pow(a.Z-b.Z,2))};double[] s;if(sec.TryGetValue(mb.No,out s)){ob.Yd=s[0];ob.Zd=s[1];ob.HasSection=true;}
+   double ux=(b.X-a.X)/ob.Length,uz=(m.ZUp?(b.Y-a.Y):(b.Z-a.Z))/ob.Length;
+   Func<int,double[]> col=j=>{/* the column below (or above) the joint: half its dimension along the beam and across it */foreach(var c in cols){if(c.A!=j&&c.B!=j)continue;double[] cs;if(!sec.TryGetValue(c.No,out cs))continue;double bt;beta.TryGetValue(c.No,out bt);
+     double hx=cs[0]/2,hz=cs[1]/2;if(Math.Abs(Math.Abs(bt)%180-90)<1e-6){var t=hx;hx=hz;hz=t;}double along=Math.Abs(ux)*hx+Math.Abs(uz)*hz,across=Math.Abs(uz)*hx+Math.Abs(ux)*hz;return new[]{along,across};}return null;};
+   var ca=col(mb.A);var cb=col(mb.B);if(ca!=null){ob.StartCol=ca[0];ob.StartColAcross=ca[1];}if(cb!=null){ob.EndCol=cb[0];ob.EndColAcross=cb[1];}list.Add(ob);}
+  if(sec.Count==0)notes.Add("No PRIS sections were read from MEMBER PROPERTY: the depths and column sizes are unknown.");return list;}
+ /* the offsets of every beam */
+ internal static void Compute(List<OffsetBeam> beams,StaadModel m,OffsetOptions o){var byLevel=beams.GroupBy(b=>Math.Round(b.Level,3)).ToDictionary(g=>g.Key,g=>{var js=g.SelectMany(b=>new[]{m.Joints[b.A],m.Joints[b.B]}).ToList();return new[]{js.Average(j=>j.X),js.Average(j=>m.ZUp?j.Y:j.Z)};});
+  foreach(var b in beams){b.Start=new double[3];b.End=new double[3];b.Note="";var a=m.Joints[b.A];var e=m.Joints[b.B];double ux=(e.X-a.X)/b.Length,uz=(m.ZUp?(e.Y-a.Y):(e.Z-a.Z))/b.Length;
+   if(o.TopFlush&&b.HasSection){b.Start[1]-=b.Yd/2;b.End[1]-=b.Yd/2;}
+   if(o.RigidEnds){if(b.StartCol>0){b.Start[0]+=ux*b.StartCol;b.Start[2]+=uz*b.StartCol;}if(b.EndCol>0){b.End[0]-=ux*b.EndCol;b.End[2]-=uz*b.EndCol;}}
+   if(b.Eccentric){double across=Math.Max(b.StartColAcross,b.EndColAcross);if(across<=0||!b.HasSection){b.Note="no column size: not made eccentric";continue;}double shift=across-b.Zd/2;if(shift<=0){b.Note="beam as wide as the column: no eccentricity";continue;}
+    /* sideways unit vector in plan: (-uz, ux); automatic side = away from the centre of the floor */double nx=-uz,nz=ux;int side=b.Side;if(side==0){var c=byLevel[Math.Round(b.Level,3)];double mx=(a.X+e.X)/2-c[0],mz=((m.ZUp?a.Y:a.Z)+(m.ZUp?e.Y:e.Z))/2-c[1];side=mx*nx+mz*nz>=0?1:-1;}
+    b.Start[0]+=side*nx*shift;b.Start[2]+=side*nz*shift;b.End[0]+=side*nx*shift;b.End[2]+=side*nz*shift;b.Note="eccentric "+F(shift)+" to the "+(side>0?"left":"right")+" of A→B";}}
+  if(m.ZUp)foreach(var b in beams){/* Z up: the plan axes are X and Y, the height Z */var s=b.Start;b.Start=new[]{s[0],s[2],s[1]};var t=b.End;b.End=new[]{t[0],t[2],t[1]};}}
+ /* STAAD input: members with the same START / END offsets share one line */
+ internal static string Staad(List<OffsetBeam> beams){var b=new StringBuilder("* beam offsets (global, model units) - top of beam at the floor level, rigid ends at the column faces, eccentric beams\nMEMBER OFFSET\n");
+  Func<double[],string> key=v=>F(v[0])+" "+F(v[1])+" "+F(v[2]);
+  foreach(var end in new[]{"START","END"})foreach(var g in beams.Where(x=>(end=="START"?x.Start:x.End).Any(v=>Math.Abs(v)>5e-7)).GroupBy(x=>key(end=="START"?x.Start:x.End))){var nos=g.Select(x=>x.No).OrderBy(x=>x).ToList();
+   foreach(var chunk in Ranges(nos))b.Append(chunk).Append(' ').Append(end).Append(' ').Append(g.Key).Append('\n');}
+  return StaadLines.Wrap(b.ToString().TrimEnd('\n'));}
+ /* "1 TO 5 7 9 TO 12", kept short enough for one STAAD line */
+ static IEnumerable<string> Ranges(List<int> nos){var parts=new List<string>();for(int i=0;i<nos.Count;){int j=i;while(j+1<nos.Count&&nos[j+1]==nos[j]+1)j++;parts.Add(j>i+1?nos[i]+" TO "+nos[j]:j==i+1?nos[i]+" "+nos[j]:nos[i].ToString());i=j+1;}
+  var line=new StringBuilder();foreach(var p in parts){if(line.Length+p.Length>40){yield return line.ToString().Trim();line.Clear();}line.Append(p).Append(' ');}if(line.Length>0)yield return line.ToString().Trim();}
+}
+}
