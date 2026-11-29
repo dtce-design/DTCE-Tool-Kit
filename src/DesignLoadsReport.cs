@@ -10,8 +10,8 @@ static class DesignLoadsReport {
    try{var doc=await s.Value.ReportForBundle();if(doc==null||doc.Sheets.Count==0){problems.Add(s.Key+": nothing to report yet");continue;}parts.Add(new KeyValuePair<string,CalculationDocument>(s.Key,doc));}
    catch(Exception ex){problems.Add(s.Key+": "+ex.Message);}}
   /* the roof live load (LLR) is its own part, after the Live Loads (owner, 28 November 2026: "diba dapat separate na tab ang LLR?") */
-  {var lc=sheets.Select(x=>x.Value as LoadCombinationsForm).FirstOrDefault(f=>f!=null&&!f.IsDisposed);if(lc!=null&&parts.Any(x=>x.Value!=null&&x.Key==sheets.First(y=>y.Value==lc).Key)){
-    try{var roof=lc.RoofLiveDocument();if(roof!=null&&roof.Sheets.Count>0){int at=parts.FindIndex(x=>x.Key.StartsWith("Live Loads"));if(at<0)at=parts.FindIndex(x=>x.Value!=null&&x.Key==sheets.First(y=>y.Value==lc).Key)-1;parts.Insert(at+1,new KeyValuePair<string,CalculationDocument>("Roof Live Load (LLR)",roof));}}
+  {var lc=sheets.Select(x=>x.Value as LoadCombinationsForm).FirstOrDefault(f=>f!=null&&!f.IsDisposed);if(lc!=null){/* also when the Load Combinations report itself could not be made */
+    try{var roof=lc.RoofLiveDocument();if(roof!=null&&roof.Sheets.Count>0){int at=parts.FindIndex(x=>x.Key.StartsWith("Live Loads"));if(at<0)at=parts.FindIndex(x=>x.Value!=null&&x.Key==sheets.First(y=>y.Value==lc).Key)-1;if(at<-1)at=parts.Count-1;parts.Insert(at+1,new KeyValuePair<string,CalculationDocument>("Roof Live Load (LLR)",roof));}}
     catch(Exception ex){problems.Add("Roof Live Load (LLR): "+ex.Message);}}}
   /* contents: pages of each sheet */
   var rows=new List<string[]>();int pageNo=2,no=1;foreach(var p in parts){rows.Add(new[]{(no++).ToString(),p.Key,pageNo+(p.Value.Sheets.Count>1?" - "+(pageNo+p.Value.Sheets.Count-1):"")});pageNo+=p.Value.Sheets.Count;}

@@ -1,0 +1,10 @@
+DTCE Tool Kit v10.0.82 (29 November 2026) - test build; not uploaded to the Microsoft Store (needs a new explicit request).
+
+PATCH - Wind Load sheet "Wind load cases" tab stayed empty (owner: "bat wala pa din laman yung wind load cases ko?"):
+- A Wind sheet opened from a file (or a project) had no face types until Calculate was pressed again in that session. With building
+  pressures on, the tab now draws the cases from the face types the sheet sent before (link wind-staad), without another Calculate.
+- Load Combinations sends the STAAD model (link wind-model) as soon as the .std / Nodes and Beams are given, even while the combinations
+  themselves cannot be built yet (for example an input error further down); before, the model went to the Wind sheet only after a
+  complete combination run.
+Tests: WindCasesTabTests 45, StaadCombinationsTests 39, RoofLiveLoadsTests 32 (DesignLoadsReportTests needs qpdf: Windows CI only).
+Includes everything of v10.0.81.

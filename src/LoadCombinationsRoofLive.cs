@@ -8,14 +8,21 @@ partial class LoadCombinationsForm {
  readonly FlowLayoutPanel roofLivePlans=new FlowLayoutPanel{Dock=DockStyle.Fill,AutoScroll=true,FlowDirection=FlowDirection.TopDown,WrapContents=false,BackColor=Color.White,Padding=new Padding(8)};
  readonly TextBox roofLiveText=new TextBox{Dock=DockStyle.Fill,Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Both,WordWrap=false,Font=new Font("Consolas",9.5f),BackColor=Color.White};
  string roofLiveShown="\u0001";
+ readonly CalculationReportView roofLiveReport=new CalculationReportView{Dock=DockStyle.Fill};
+ internal void ShowRoofLiveReport(){try{roofLiveReport.SetDocument(RoofLiveDocument());}catch(Exception){}}
  void AddRoofLivePage(){var page=new TabPage("Roof live load (LLR)"){BackColor=Color.White};var sub=new NavigationTabs{Dock=DockStyle.Fill};
   var t1=new TabPage("Lr per roof"){BackColor=Color.White};t1.Controls.Add(roofLiveGrid);var t2=new TabPage("Roof plans"){BackColor=Color.White};t2.Controls.Add(roofLivePlans);
   var t3=new TabPage("STAAD LLR load"){BackColor=Color.White};var copy=new Button{Text="Copy LLR",AutoSize=true};copy.Click+=(s,e)=>{if(roofLiveText.Text.Length>0)Clipboard.SetText(roofLiveText.Text);};
   var bar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,Padding=new Padding(6)};bar.Controls.Add(copy);t3.Controls.Add(roofLiveText);t3.Controls.Add(bar);
-  sub.TabPages.Add(t1);sub.TabPages.Add(t2);sub.TabPages.Add(t3);page.Controls.Add(sub);page.Controls.Add(roofLiveStatus);AddResultPage(page);
+  /* the LLR calculation report on its own tab (owner, 29 November 2026: "calculation report ni LLR wala?") */
+  var t4=new TabPage("Calculation report"){BackColor=Color.White};var rbar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,Padding=new Padding(6)};
+  var rprint=new Button{Text="Print / Save PDF…",AutoSize=true};rprint.Click+=(s,e)=>{try{using(var d=RoofLiveDocument())CalculationReportView.ShowReport(this,d);}catch(Exception ex){MessageBox.Show(this,ex.Message,"Roof live load report");}};
+  rbar.Controls.Add(rprint);t4.Controls.Add(roofLiveReport);t4.Controls.Add(rbar);
+  t4.VisibleChanged+=(s,e)=>{if(t4.Visible)ShowRoofLiveReport();};
+  sub.TabPages.Add(t1);sub.TabPages.Add(t2);sub.TabPages.Add(t3);sub.TabPages.Add(t4);page.Controls.Add(sub);page.Controls.Add(roofLiveStatus);AddResultPage(page);
   foreach(var h in new[]{"Roof","Where","Basis (tributary area, slope)","Table 205-3 row","Lr (kPa)"})roofLiveGrid.Columns.Add(h,h);roofLiveGrid.Columns[2].FillWeight=220;GridAppearance.Apply(roofLiveGrid);}
  /* after each Refresh0: fills the tab from the last roof live load computed (RoofLiveText in Settings) */
- void UpdateRoofLivePage(){string key=On("RoofLive")+"|"+On("AutoPrimary")+"|"+roofLiveCache;if(key==roofLiveShown)return;roofLiveShown=key;
+ void UpdateRoofLivePage(){string key=On("RoofLive")+"|"+On("AutoPrimary")+"|"+roofLiveCache;if(key==roofLiveShown)return;roofLiveShown=key;if(roofLiveReport.Visible&&IsHandleCreated)BeginInvoke((Action)ShowRoofLiveReport);
   roofLiveGrid.Rows.Clear();foreach(Control c in roofLivePlans.Controls.Cast<Control>().ToList()){var pb=c as PictureBox;if(pb!=null&&pb.Image!=null)pb.Image.Dispose();c.Dispose();}roofLivePlans.Controls.Clear();
   roofLiveText.Text=(roofLiveCache??"").Replace("\r","").Replace("\n","\r\n");
   if(!On("RoofLive")){roofLiveStatus.Text="The roof live load case LLR is off (Settings: Roof live load case LLR).";return;}

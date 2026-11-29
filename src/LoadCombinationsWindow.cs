@@ -171,6 +171,8 @@ partial class LoadCombinationsForm:DesignSheetForm {
    return RedundancyFactor.ReadTables(nodes,beams);}catch(Exception ex){error="STAAD model: "+ex.Message;return null;}}
  void Refresh0(){if(!Restoring&&(ApplyEqLink()|ApplyOtherLinks()))return;cases.Rows.Clear();combos.Rows.Clear();
   if(On("AutoPrimary")&&!Restoring){string auto=StaadCombinations.AutoPrimary(Value("Structure").Substring(0,1),int.Parse(Value("LiveCases")),On("RoofLive"),On("WindCases"),AllWindCases(),!TorsionExempt(),RoofWind()).Replace("\n","\r\n");if(Inputs["Primary"].Text!=auto){Inputs["Primary"].Text=auto;return;}}
+  /* the model goes to the Wind Load sheet even when the combinations below cannot be built yet */
+  {var t0=new Dictionary<string,string>();try{foreach(var p in StaadCombinations.Parse(Value("Primary")).Where(x=>x.Kind=="W")){string key=StaadCombinations.WindKey(p.Title);if(key!=""&&!t0.ContainsKey(key))t0[key]="LOAD "+p.No+" "+p.Title;}}catch(Exception){}try{UpdateWindFigures(t0);}catch(Exception){}}
   try{var list=StaadCombinations.Parse(Value("Primary"));var s=Settings();if(s.Rho<1)throw new Exception("ρ must be at least 1.0.");
    foreach(var p in list)cases.Rows.Add(p.No,p.Title,Used(p.Kind)+(p.Kind=="L"?", f1 = "+StaadCombinations.F(s.F1(p)):"")+(p.Kind=="E"?(p.Axis==""?" (no X / Z in the title: ± used)":" "+p.Axis+(p.Sign>0?" +":p.Sign<0?" −":" ±")):""));
    /* the wind cases for the Wind Load sheet's STAAD commands (owner: "yung loading niya sa building na copy paste ko na lang sa command") */
