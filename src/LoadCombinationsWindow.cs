@@ -38,7 +38,7 @@ partial class LoadCombinationsForm:DesignSheetForm {
      Settings choice "Structure", kept in step both ways; the irregularity check only suggests */
   var eqBar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=74,Padding=new Padding(4,6,4,0),WrapContents=true,BackColor=Color.White};
   eqPick=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Width=560};eqHint=new Label{AutoSize=false,Width=1100,Height=30,ForeColor=PowTheme.Muted,Padding=new Padding(0,4,0,0)};
-  eqBar.Controls.Add(new Label{Text="EQ primary cases:",AutoSize=true,Padding=new Padding(0,6,6,0),Font=ModernUi.Strong});eqBar.Controls.Add(eqPick);eqBar.Controls.Add(eqHint);box.Controls.Add(eqBar);
+  eqBar.Controls.Add(new Label{Text="EQ primary cases:",AutoSize=true,Padding=new Padding(0,6,6,0),Font=ModernUi.Strong});eqBar.Controls.Add(eqPick);eqBar.Controls.Add(eqHint);/* only in Settings now (owner, 29 November 2026: "bat nandito pa ito? may settings naman na"; supersedes 28 November) */eqBar.Visible=false;box.Controls.Add(eqBar);
   if(tab!=null){tab.Controls.Clear();tab.Controls.Add(box);}else loads.Controls.Add(box);Inputs.Add("Primary",text);
   Shown+=(s0,e0)=>{try{pair.SplitterDistance=Math.Max(200,pair.Width/2);model.SplitterDistance=Math.Max(80,model.Height/2);}catch(Exception){}};
   /* one Settings tab in four groups (owner, 26 November 2026: "masyadong confusing ito at paulit ulit yung ibang inputs. sana masmaayos na

@@ -1,0 +1,7 @@
+DTCE Tool Kit v10.1.3 (29 November 2026) - test build; not uploaded to the Microsoft Store (needs a new explicit request).
+
+PATCH - The "EQ primary cases" choice is only in Settings (owner: "bat nandito pa ito? may settings naman na"; supersedes the 28 November
+copy on the Primary loads tab). Settings "Seismic load cases" (A / B / C) is the one place to choose it; the Structural irregularities tab
+still shows the suggested class.
+Tests: StaadCombinationsTests 39, StructuralIrregularityTests 15, StoreyWeightsTests 20.
+Includes everything of v10.1.2.
