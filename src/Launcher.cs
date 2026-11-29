@@ -27,11 +27,13 @@ class LauncherForm:Form {
    ,Left=143,Top=16,Width=260,Height=20,Font=new Font("Segoe UI",8.5f,FontStyle.Bold),ForeColor=PowTheme.Teal});
   var intro=new Label{Text="Your workspaces",Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft,Font=new Font("Segoe UI",12,FontStyle.Bold),ForeColor=PowTheme.Ink,Margin=Padding.Empty};var workspaceActions=new Panel{Dock=DockStyle.Fill,Margin=Padding.Empty,Padding=new Padding(0,10,0,10)};var preferences=new Button{Text="Workspace settings",Dock=DockStyle.Right,Width=190,AccessibleName="Workspace appearance settings"};preferences.Click+=(sender,args)=>DesktopAppearance.ShowSettings(this);/* owner (26 November 2026): "sa start na lang magoopen ng saved file tapos doon na din magsasave. Nakasave na din doon yung project" */var openSaved=new Button{Text="Open saved project",Dock=DockStyle.Right,Width=190,AccessibleName="Open a saved Bill of Quantities project file"};openSaved.Click+=(sender,args)=>OpenSavedProject();/* "Save project" saves every open workspace into the one project file (owner, 27 November 2026: "pano isasave sa isang file na lang") */
   var saveAll=new Button{Text="Save project",Dock=DockStyle.Right,Width=150,AccessibleName="Save every open workspace in the project file"};saveAll.Click+=async(sender,args)=>{string msg=await ProjectSave.SaveAll(this);if(msg!="")MessageBox.Show(this,msg,"Save project",MessageBoxButtons.OK,msg.Contains("Not saved")?MessageBoxIcon.Warning:MessageBoxIcon.Information);};
+  var details=new Button{Text="Project details",Dock=DockStyle.Right,Width=150,AccessibleName="Project title, location, office and date of the open project"};details.Click+=(sender,args)=>ProjectSave.AskDetails(this);var detailsGap=new Panel{Dock=DockStyle.Right,Width=8};
   var saveGap=new Panel{Dock=DockStyle.Right,Width=8};
-  var actionGap=new Panel{Dock=DockStyle.Right,Width=10};workspaceActions.Controls.Add(intro);workspaceActions.Controls.Add(openSaved);workspaceActions.Controls.Add(saveGap);workspaceActions.Controls.Add(saveAll);workspaceActions.Controls.Add(actionGap);workspaceActions.Controls.Add(preferences);dashboard.Controls.Add(workspaceActions,0,1);
+  var actionGap=new Panel{Dock=DockStyle.Right,Width=10};workspaceActions.Controls.Add(intro);workspaceActions.Controls.Add(openSaved);workspaceActions.Controls.Add(detailsGap);workspaceActions.Controls.Add(details);workspaceActions.Controls.Add(saveGap);workspaceActions.Controls.Add(saveAll);workspaceActions.Controls.Add(actionGap);workspaceActions.Controls.Add(preferences);dashboard.Controls.Add(workspaceActions,0,1);
   var cards=new FlowLayoutPanel{Dock=DockStyle.Fill,AutoScroll=false,WrapContents=true,Margin=Padding.Empty,Padding=new Padding(0,0,0,12)};dashboard.Controls.Add(cards,0,2);
   /* owner (19 November 2026): Project Information always comes first */
-  AddCard(cards,"Project Information","Set the project details used in your calculations and reports.",()=>UseTool(ref project,()=>new ProjectInformationForm(),"Project Information",null,8));
+  /* no Project Information card (owner, 29 November 2026: "alisin na yung project information, open na lang ng existing tapos pwede na dumeretso sa
+     workspace"): the details are asked when a new project is first saved, and edited with "Project details" */
   AddCard(cards,"Formatters","Prepare beam and slab schedules from your DXF drawings.",ShowFormatters);
   AddCard(cards,"Bill of Quantities","Measure quantities and build the Bill of Quantities with its linked workbook.",()=>UseTool(ref works,()=>{var f=new ProgramOfWorksForm();ProgramOfWorksForm.Live=new WeakReference(f);GridFormulas.AttachAll(f);return f;},"Bill of Quantities",null,2));
   /* owner (20 November 2026, "gawin yung POW as separate worksheet walang password or code access"): opens without an access code */
@@ -80,7 +82,7 @@ class LauncherForm:Form {
  void OpenSavedProject(){string path;using(var dialog=new OpenFileDialog{Title="Open saved project",Filter="DTCE project (*.dtce)|*.dtce|Older Bill of Quantities file (*.boq.xml, *.pow.xml)|*.boq.xml;*.pow.xml|All files|*.*"}){if(dialog.ShowDialog(this)!=DialogResult.OK)return;path=dialog.FileName;}
   if(ProjectPackage.IsProjectFile(path)){OpenProjectFiles(new List<ProjectFile>{new ProjectFile{Kind="project",Path=path}});return;}
   try{var info=ProjectInFile(path);
-   if(info==null||!info.Complete){MessageBox.Show(this,"This file has no complete project information. Fill in the Project Information, then open the file again or use Open in the Bill of Quantities.","Open saved project",MessageBoxButtons.OK,MessageBoxIcon.Information);UseTool(ref project,()=>new ProjectInformationForm(),"Project Information",null,8);return;}
+   if(info==null||!info.Complete){MessageBox.Show(this,"This file has no complete project information. Enter the project details, then open the file again or use Open in the Bill of Quantities.","Open saved project",MessageBoxButtons.OK,MessageBoxIcon.Information);ProjectSave.AskDetails(this);return;}
    if(!ProjectSwitch.Leave(null,info))return;
    ProjectInfoStore.Save(info.Name,info.Location,info.Office,info.OfficeAddress,info.DatePrepared??"",PowProjectInformation.FiscalYearFor(info),PowProjectInformation.AbcFor(info));
    UseTool(ref works,()=>{var f=new ProgramOfWorksForm();ProgramOfWorksForm.Live=new WeakReference(f);GridFormulas.AttachAll(f);return f;},"Bill of Quantities",null,2);
@@ -98,8 +100,7 @@ class LauncherForm:Form {
      ShowDesignSheets();open();Form form;var sheet=designModules.TryGetValue(title,out form)?form as DesignSheetForm:null;if(sheet!=null&&!sheet.IsDisposed)sheet.OpenFile(f.Path);}}
    catch(Exception ex){failed.Add(f.Label+": "+ex.Message);}}
   if(failed.Count>0)MessageBox.Show(this,"Some saved files of the project could not be opened:\r\n\r\n"+string.Join("\r\n",failed),"Project files",MessageBoxButtons.OK,MessageBoxIcon.Information);}
- bool ProjectReady(){ProjectInformation info;try{info=ProjectInfoStore.Read();}catch(Exception){info=new ProjectInformation();}if(info.Complete)return true;
-  MessageBox.Show(this,"Fill in the Project Information first (project title, location, implementing office, office address and date prepared), then save it.","Project Information",MessageBoxButtons.OK,MessageBoxIcon.Information);UseTool(ref project,()=>new ProjectInformationForm(),"Project Information",null,8);return false;}
+ bool ProjectReady(){return true;}
  /* full use, view only (User edition without access for that app: tabs and scrolling only), or not at all */
  enum Use{None,Full,View}
  /* the Access Code card: copy the request for the owner, paste the code; apps opened view only before are reopened usable */

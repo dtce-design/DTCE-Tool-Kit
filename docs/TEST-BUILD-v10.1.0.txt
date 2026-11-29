@@ -1,0 +1,15 @@
+DTCE Tool Kit v10.1.0 (29 November 2026) - test build; not uploaded to the Microsoft Store (needs a new explicit request).
+
+MINOR - No Project Information workspace; project details are asked on the first save (owner: "alisin na yung project information, open na
+lang ng existing tapos pwede na dumeretso sa workspace kahit wala pang input sa information or wala pang naopen.. kapag mag save ng bago saka
+na lang tatanungin yung project name etc."):
+- The Workspaces window no longer has the Project Information card. Every workspace opens straight away, with or without project details
+  or an opened project (LauncherForm.ProjectReady is always true).
+- "Open saved project" opens an existing project (.dtce or older Bill of Quantities file) as before.
+- "Save project" (Workspaces window, Ctrl+S in any workspace) on a new project first asks the project details (title, location, office,
+  office address, date prepared, FY, ABC) in a "Project details" dialog, then where to save the .dtce file (ProjectSave.AskDetails from
+  ProjectPackage.Create). A design sheet opened from its own older file with no project yet still saves back to that file.
+- A "Project details" button beside Save project edits the details of the open project.
+- v10.0.90's project switch still applies: choosing another project asks to save and closes the last project's workspaces.
+Tests: DesignLoadsFileTests 22, ProjectFilesTests 9, LinkFolderTests 5, StoreyWeightsTests 20, DeadLoadsTests 11, WindCasesTabTests 50.
+Includes everything of v10.0.90.
