@@ -32,7 +32,11 @@ sealed class BeamOffsetForm:Form {
   tabs.TabPages.Add(p1);tabs.TabPages.Add(planPage);tabs.TabPages.Add(p2);tabs.TabPages.Add(p3);Controls.Add(tabs);Controls.Add(bar);Controls.Add(status);
   status.Text="Open the .std file. The Plan layout shows each floor. Then make beams eccentric: select beams on the plan (or rows in Beams) and use \"Selected → +X / -X / +Z / -Z side\", or pick the side of each beam in \"Eccentric side\"; copy the MEMBER OFFSET block.";}
  void OpenStd(){using(var d=new OpenFileDialog{Filter="STAAD input (*.std)|*.std|All files|*.*"}){if(d.ShowDialog(this)!=DialogResult.OK)return;model.Text=File.ReadAllText(d.FileName);}Read();}
- internal void Read(){List<string> notes;beams=BeamOffsets.Beams(model.Text,out staad,out notes);plan.Selected.Clear();Levels();Fill();Generate();if(beams.Count>0)tabs.SelectedTab=planPage;status.ForeColor=notes.Count>0?Color.DarkGoldenrod:PowTheme.Teal;status.Text=beams.Count+" beams read."+(notes.Count>0?" "+string.Join(" ",notes):"");}
+ internal event Action<string> ModelRead;
+ /* the model text from the other STAAD tool (one .std for the workspace) */
+ internal void UseModel(string text){if(text==model.Text)return;model.Text=text;ReadModel(false);}
+ internal void Read(){ReadModel(true);}
+ void ReadModel(bool announce){List<string> notes;beams=BeamOffsets.Beams(model.Text,out staad,out notes);plan.Selected.Clear();Levels();Fill();Generate();if(beams.Count>0)tabs.SelectedTab=planPage;status.ForeColor=notes.Count>0?Color.DarkGoldenrod:PowTheme.Teal;status.Text=beams.Count+" beams read."+(notes.Count>0?" "+string.Join(" ",notes):"");if(announce){var ev=ModelRead;if(ev!=null)ev(model.Text);}}
  internal void SetEccentric(bool on,int side){var rows=Chosen();foreach(var i in rows){beams[i].Eccentric=on;beams[i].Side=on?side:0;}Fill();Generate();}
  /* many beams to one global side at once; beams that run along that axis are left as they are */
  internal void SetEccentricSide(string name){var rows=Chosen();int n=0;

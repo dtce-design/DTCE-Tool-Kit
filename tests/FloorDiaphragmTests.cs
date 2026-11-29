@@ -1,0 +1,26 @@
+using System;using System.Collections.Generic;using System.Linq;using System.Windows.Forms;using BeamScheduleFormatter;
+/* STAAD workspace, Floor Diaphragm (owner, 29 November 2026: "pwede na ikaw magbibigay ng control node? based sa std file ko") */
+static class FloorDiaphragmTests {
+ static int checks;static void Check(bool ok,string what){checks++;if(!ok){Console.WriteLine("FAIL: "+what);Environment.Exit(1);}}
+ static void Near(double a,double b,string what){Check(Math.Abs(a-b)<0.02,what+" ("+a+" vs "+b+")");}
+ /* one storey 4 m, a 12 x 6 m floor (two 6 x 6 m panels) with a floor load on the whole floor and joint loads on the right */
+ static string Std(string extra){return "STAAD SPACE\nUNIT METER KN\nJOINT COORDINATES\n1 0 0 0; 2 6 0 0; 3 12 0 0; 4 0 0 6; 5 6 0 6; 6 12 0 6;\n11 0 4 0; 12 6 4 0; 13 12 4 0; 14 0 4 6; 15 6 4 6; 16 12 4 6;\n"+
+  "MEMBER INCIDENCES\n1 11 12; 2 12 13; 3 14 15; 4 15 16; 5 11 14; 6 12 15; 7 13 16;\n11 1 11; 12 2 12; 13 3 13; 14 4 14; 15 5 15; 16 6 16;\n"+
+  "DEFINE REFERENCE LOADS\nLOAD R1 LOADTYPE DEAD TITLE DL\nFLOOR LOAD\nYRANGE 3.9 4.1 FLOAD -5 GY\n"+extra+"END DEFINE REFERENCE LOADS\nFINISH\n";}
+ [STAThread]static void Main(){Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);AccessCodes.Granted=true;
+  /* uniform floor: CM at the middle (6, 3), control node = a floor joint at 6 m (12 or 15), 3 m away */
+  var t=Std("");var m=RedundancyFactor.ReadModel(t);List<string> notes;var w=StoreyWeights.Compute(t,m,false,out notes);var lv=FloorDiaphragm.Levels(m,w);
+  Check(lv.Count==1,"one floor level");Near(lv[0].W,5*72,"W = 5 kPa x 72 m2");Near(lv[0].Cx,6,"CM x in the middle");Near(lv[0].Cz,3,"CM z in the middle");
+  Check(lv[0].Control==12||lv[0].Control==15,"control node at x = 6 ("+lv[0].Control+")");Near(lv[0].Distance,3,"3 m from the CM");Check(lv[0].Joints.Count==6&&lv[0].Parts==1,"6 floor joints, one block");
+  /* 360 kN more at joint 16 (12, 6): CM = (6*360 + 12*360)/720 = 9, z = (3*360 + 6*360)/720 = 4.5; nearest joint 16? (12,6) is 3.35 m; 15 (6,6) is 3.35 m; 13 (12,0) 5.4 */
+  var t2=Std("JOINT LOAD\n16 FY -360\n");var m2=RedundancyFactor.ReadModel(t2);var lv2=FloorDiaphragm.Levels(m2,StoreyWeights.Compute(t2,m2,false,out notes));
+  Near(lv2[0].Cx,9,"heavier right corner pulls the CM: x");Near(lv2[0].Cz,4.5,"z");Check(lv2[0].Control==15||lv2[0].Control==16,"control node next to the CM ("+lv2[0].Control+")");
+  var s=FloorDiaphragm.Staad(m2,lv2);Check(s.Contains("FLOOR DIAPHRAGM")&&s.Contains("DIA 1 TYPE RIG HEI 4")&&s.Contains("SLAVE ZX MASTER "+lv2[0].Control+" JOINT ")&&s.Contains("CM x = 9 z = 4.5"),"STAAD text: "+s.Replace("\n"," | "));
+  Check(FloorDiaphragm.Ranges(new[]{1,2,3,5,7,8})=="1 TO 3 5 7 8","joint ranges");
+  /* the STAAD workspace: one .std for both tools */
+  var ws=new StaadToolsForm();ws.Show();for(int i=0;i<10;i++)Application.DoEvents();Check(ws.Main.TabPages.Cast<TabPage>().Select(p=>p.Text).SequenceEqual(new[]{"Beam Offsets","Floor Diaphragm"}),"STAAD workspace main tabs");
+  ws.Diaphragm.ModelBox.Text=t2;ws.Diaphragm.Read();for(int i=0;i<5;i++)Application.DoEvents();Check(ws.Diaphragm.Levels.Count==1&&ws.Diaphragm.OutputText.Contains("SLAVE ZX"),"Floor Diaphragm tab reads the model");
+  Check(ws.Offsets.ModelBox.Text==t2,"the .std read on one tab is in the other");
+  using(var bmp=new System.Drawing.Bitmap(800,600)){ws.Diaphragm.Plan.Size=new System.Drawing.Size(800,600);ws.Diaphragm.Plan.DrawToBitmap(bmp,new System.Drawing.Rectangle(0,0,800,600));}
+  ws.Close();Console.WriteLine("FloorDiaphragmTests passed: "+checks+" checks");Environment.Exit(0);}
+}
