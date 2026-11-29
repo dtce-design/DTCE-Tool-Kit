@@ -1,0 +1,29 @@
+DTCE Tool Kit v11.0.0 (29 November 2026) - Store release requested (owner: "baka pwede mo na isama yung latest kung wala pa din"; earlier held: "huwag muna
+itong isama na iupload at ipush").
+
+MAJOR - New design sheet "Pile Capacity" and a "Foundations" main tab (owner: "sa design sheets maglagay ng bagong tab Foundations, tapos ilipat
+yung strap foundation dito sa tab na ito, tapos gumawa ng bagong design sheet for pile capacity. bored driven precast etc."; "lahat ng pile capacity
+na gagamitin sa staad advanced foundation at sa rcdc ... ibigay mo options for different diameters"):
+- Design Sheets has a main tab "Foundations" with the sub tabs "Strap Foundation" (moved) and "Pile Capacity".
+- Pile Capacity (src/PileCapacity.cs, src/PileCapacityWindow.cs): pile type (bored cast-in-place / driven precast concrete), diameters (mm,
+  e.g. 400 ... 1200), length below the cut-off, cut-off depth, ground water, fixed / free head; borehole layers (top, bottom, soil, SPT N, γ, cu, φ;
+  pasted from Excel); factors of safety (2.5 / 3.0 / 2.5) and pile material (fc', fy, ρ). For every diameter: allowable compression (Qult / FS
+  limited by the allowable axial strength of deep foundation members, NSCP 2015 Chapter 4 = ACI 318-14 Table 13.4.1.1
+  (owner: "ACI 318"): uncased cast-in-place 0.30 fc' Ag + 0.4 fy As, precast 0.33 fc' Ag + 0.4 fy As, prestressed (0.33 fc' - 0.27 fpc) Ag), tension (Qs / FSt + pile weight) and shear (Broms Hu / FS), rounded down to 5 kN - the "Pile Capacity" table
+  of STAAD Advanced Foundation / RCDC (Pile Diameter, Compression, Tension, Shear), with "Copy checked rows for STAAD / RCDC" and a full
+  calculation report (owner: "complete design report, and yung mga cases na dapat mafigure isama na, yung depth niya etc."): Figure 1 soil
+  profile with the pile (cut-off, L, tip, ground water, layer data); section "Allowable compression by pile length" - a table for every length in
+  1 m steps down the borehole and Figure 2, Qa against the tip depth for every diameter; per diameter a skin friction / end bearing figure and the
+  step-by-step calculation (skin friction per layer, end bearing, structural, tension, lateral, NSCP checks).
+  Methods: clay α (bored 0.55, Reese & O'Neill; driven API), cu = 6 N when not given; sand bored β (Reese & O'Neill), driven Meyerhof SPT;
+  end bearing 9 cu / 57.5 N / 40 N L/D <= 400 N; Broms lateral with the pile yield moment.
+- NSCP 2015 Chapter 3 checks (owner: "yung pile capacity calculations as per nscp 2015 standards"; "icheck mo na lang online at kung saan us code
+  ito nakabase" - the pile provisions come from UBC 1997 Chapter 18): uncased cast-in-place pile not longer than 30 D; Seismic Zone 4 minimum
+  longitudinal steel 1 % precast, 0.5 % cast-in-place (top half); pile type "Driven precast prestressed concrete" with fpc. The soil capacity is
+  by the accepted static formulas (the NSCP allows load tests or an approved formula).
+- Access: the Strap Foundation grant opens both (desktop generator choice "Foundations (Strap Foundation, Pile Capacity)"); no new program, so
+  the iPhone app and the web generator are unchanged.
+Tests: PileCapacityTests 20 (new).
+Also: DesignLoadsFileTests disposes its forms after the pending messages (SafeDispose) - the Windows runner sometimes failed with "Dispose() cannot
+be called while doing CreateHandle()".
+Includes everything of v10.1.8.
