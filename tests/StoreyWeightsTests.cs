@@ -1,0 +1,35 @@
+using System;using System.Collections.Generic;using System.Linq;using System.Reflection;using System.Text;using System.Windows.Forms;using BeamScheduleFormatter;
+/* storey seismic weights from the STAAD model: DL + 0.25 LL3 (owner, 29 November 2026: "kunin na lang sa model yung dead load weight"; LL3 storage, optional) */
+static class StoreyWeightsTests {
+ static int checks;static void Check(bool ok,string what){checks++;if(!ok){Console.WriteLine("FAIL: "+what);Environment.Exit(1);}}
+ static void Near(double a,double b,string what){Check(Math.Abs(a-b)<1e-6*Math.Max(1,Math.Abs(b)),what+" ("+a+" vs "+b+")");}
+ internal static string Std(bool ll3){var b=new StringBuilder("STAAD SPACE\nINPUT WIDTH 79\nUNIT METER KN\nJOINT COORDINATES\n");int n=0;var id=new Dictionary<string,int>();
+  foreach(var y in new[]{0,4,8})foreach(var x in new[]{0,6})foreach(var z in new[]{0,8}){id[x+","+y+","+z]=++n;b.Append(n+" "+x+" "+y+" "+z+"; ");}b.Append("\nMEMBER INCIDENCES\n");int m=0;var beams=new List<int>();var cols=new List<int>();
+  foreach(var y in new[]{4,8}){foreach(var z in new[]{0,8}){beams.Add(++m);b.Append(m+" "+id["0,"+y+","+z]+" "+id["6,"+y+","+z]+";\n");}foreach(var x in new[]{0,6}){beams.Add(++m);b.Append(m+" "+id[x+","+y+",0"]+" "+id[x+","+y+",8"]+";\n");}}
+  foreach(var x in new[]{0,6})foreach(var z in new[]{0,8})foreach(var y in new[]{0,4}){cols.Add(++m);b.Append(m+" "+id[x+","+y+","+z]+" "+id[x+","+(y+4)+","+z]+";\n");}
+  b.Append("DEFINE MATERIAL START\nISOTROPIC CONCRETE\nE 2.17e+07\nPOISSON 0.17\nDENSITY 24\nEND DEFINE MATERIAL\n");
+  b.Append("MEMBER PROPERTY AMERICAN\n"+beams.Min()+" TO "+beams.Max()+" PRIS YD 0.5 ZD 0.3\n"+cols.Min()+" TO "+cols.Max()+" PRIS YD 0.4 ZD 0.4\nCONSTANTS\nMATERIAL CONCRETE ALL\nSUPPORTS\n1 TO 4 FIXED\n");
+  b.Append("DEFINE REFERENCE LOADS\nLOAD R1 LOADTYPE DEAD TITLE DL\nSELFWEIGHT Y -1\nFLOOR LOAD\nYRANGE 3.9 4.1 FY -3\nYRANGE 7.9 8.1 FY -2\nLOAD R2 LOADTYPE LIVE TITLE LL1\nFLOOR LOAD\nYRANGE 3.9 4.1 FY -2.4\nLOAD R3 LOADTYPE LIVE TITLE LL2\nFLOOR LOAD\nYRANGE 7.9 8.1 FY -6\n");
+  if(ll3)b.Append("LOAD R4 LOADTYPE LIVE TITLE LL3\nFLOOR LOAD\nYRANGE 3.9 4.1 FY -10\n");b.Append("END DEFINE REFERENCE LOADS\nLOAD 1 LOADTYPE DEAD TITLE DL\nREFERENCE LOAD\nR1 1.0\nPERFORM ANALYSIS\nFINISH\n");return b.ToString();}
+ [STAThread]static void Main(){Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);AccessCodes.Granted=true;
+  var text=Std(true);var model=RedundancyFactor.ReadModel(text);List<string> notes;var w=StoreyWeights.Compute(text,model,out notes);
+  Check(w.Count==2&&Math.Abs(w[0].Level-4)<1e-9&&Math.Abs(w[1].Level-8)<1e-9,"two storeys at 4 and 8 m");
+  /* level 4: beams 28 m x 0.15 x 24 = 100.8, half of the 8 columns 4 x 4 x 0.16 x 24 x (1/2 + 1/2) = 61.44, floor 3 x 48 = 144 */
+  Near(w[0].Dead,100.8+61.44+144,"dead load at 4 m");Near(w[0].Storage,480,"storage LL3 at 4 m");Near(w[0].W,306.24+120,"W = DL + 0.25 LL3 at 4 m");
+  Near(w[1].Dead,100.8+30.72+96,"dead load at 8 m (roof: half the upper columns)");Near(w[1].W,227.52,"no LL2 / LL1 in W");
+  Check(StoreyWeights.Lines(w)=="4 426.2\r\n8 227.5"&&StoreyWeights.Levels(w)=="4@426.2, 8@227.5","lines for the irregularity check and the Earthquake levels");
+  var w2=StoreyWeights.Compute(Std(false),RedundancyFactor.ReadModel(Std(false)),out notes);Near(w2[0].W,306.24,"no LL3: W = DL");
+  /* the sheet: weights from the model fill the irregularity box; LL3 on adds it to the primaries with f1 = 1.0 */
+  var bf=BindingFlags.Instance|BindingFlags.NonPublic;var lc=new LoadCombinationsForm();lc.Show();for(int i=0;i<20;i++)Application.DoEvents();var inputs=(Dictionary<string,Control>)typeof(DesignSheetForm).GetField("Inputs",bf).GetValue(lc);
+  ((CheckBox)inputs["StorageLL3"]).Checked=true;inputs["StaadInput"].Text=text;for(int i=0;i<60;i++)Application.DoEvents();
+  Check(inputs["RegWeights"].Text=="4 426.2\r\n8 227.5","irregularity weights from the model ("+inputs["RegWeights"].Text.Replace("\r\n"," | ")+")");
+  Check(inputs["Primary"].Text.Contains("TITLE LL3")&&lc.Settings().F1One.Contains("LL3"),"LL3 primary case with f1 = 1.0");
+  var sw=DesignLoadsLink.Get("seismic-weight");Check(sw!=null&&sw["storage"]=="1"&&sw["ref"]=="R4","LL3 reference load R4 for DEFINE UBC");
+  var mw=DesignLoadsLink.Get("model-weights");Check(mw!=null&&mw["levels"]=="4@426.2, 8@227.5","levels for the Earthquake sheet");
+  var eq=new RsaCurveForm();eq.Show();for(int i=0;i<30;i++)Application.DoEvents();string rep=eq.CurrentReport();var eqIn=(Dictionary<string,Control>)typeof(DesignSheetForm).GetField("Inputs",bf).GetValue(eq);
+  Check(eqIn["Levels"].Text=="4@426.2, 8@227.5","Earthquake storey levels from the model ("+eqIn["Levels"].Text+")");
+  Check(rep.Contains("REFERENCE LOAD Y")&&rep.Contains("R4 0.25"),"DEFINE UBC LOAD: LL3 at 0.25");
+  ((CheckBox)inputs["StorageLL3"]).Checked=false;for(int i=0;i<60;i++)Application.DoEvents();Check(!inputs["Primary"].Text.Contains("TITLE LL3"),"LL3 off: no LL3 case");Check(inputs["RegWeights"].Text.StartsWith("4 306.2"),"LL3 off: W = DL ("+inputs["RegWeights"].Text.Replace("\r\n"," | ")+")");
+  {var w3=StoreyWeights.Compute(text,model,false,out notes);Near(w3[0].W,306.24,"LL3 in the model but the option off: W = DL");}
+  eq.Close();lc.Close();Console.WriteLine("StoreyWeightsTests passed: "+checks+" checks");Environment.Exit(0);}
+}

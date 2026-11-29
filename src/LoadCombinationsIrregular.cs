@@ -11,7 +11,7 @@ partial class LoadCombinationsForm {
  static readonly string[] IrrTitles={"Soft storey","Weight (mass)","Vertical geometry","In-plane discontinuity","Weak storey","Torsion","Re-entrant corners","Diaphragm","Out-of-plane offsets","Nonparallel systems"};
  static readonly string[] IrrHow={
   "Storey stiffness k = storey shear / storey drift of each EQ case, from the STAAD input, the EQ member end forces (ρ tab) and the joint displacements (Ax tab). A storey is soft when k < 70 % of the storey above or < 80 % of the average of the three storeys above.",
-  "Seismic weight of each storey from the Earthquake Load sheet's levels (height @ weight). Irregular when a storey's weight is more than 150 % of an adjacent storey; a lighter roof is excepted.",
+  "Seismic weight W of each storey from the STAAD model: dead load (selfweight of the PRIS members and plates, and the Dead reference loads / load cases) + 0.25 x the storage live load LL3 when LL3 is on (NSCP 2015 208.5.1.1); each part to the nearest storey level, columns split between their ends. Without a model, the Earthquake Load sheet's levels (height @ weight). Irregular when a storey's weight is more than 150 % of an adjacent storey; a lighter roof is excepted.",
   "Plan size of the lateral system (columns) of each storey from the STAAD input. Irregular when a storey is more than 130 % of an adjacent storey; a one-storey rooftop structure (penthouse) is not counted.",
   "An in-plane offset of a lateral-force-resisting element greater than its length. The columns that start on a beam (from the STAAD input) are listed below; mark it present when one of them is offset in the plane of its frame.",
   "Storey strength (the lateral strength of the columns, walls and braces of the storey) below 80 % of the storey above. Not available from the STAAD input: mark it present when the design shows it.",
@@ -35,7 +35,7 @@ partial class LoadCombinationsForm {
   var summary=new TabPage("Summary"){BackColor=Color.White};summary.Controls.Add(irrGrid);summary.Controls.Add(irrStatus);summary.Controls.Add(bar);subs.TabPages.Add(summary);
   irrGrid.CellDoubleClick+=(s,e)=>{if(e.RowIndex>=0&&e.RowIndex<10)subs.SelectedIndex=e.RowIndex+1;};
   /* one page per check */
-  Control[][] own={new Control[0],new Control[]{lab("Storey weights, one per line: level (m)  weight (kN) - filled from the Earthquake Load sheet's levels"),weights},new Control[0],new Control[]{inPlane},new Control[]{weak},new Control[0],
+  Control[][] own={new Control[0],new Control[]{lab("Storey weights, one per line: level (m)  weight (kN) - from the STAAD model (DL + 0.25 LL3); you may type your own"),weights},new Control[0],new Control[]{inPlane},new Control[]{weak},new Control[0],
    new Control[]{lab("Override (0 = from the STAAD plan):  projection X (m)"),px,lab("of plan X (m)"),lx,lab("projection Z (m)"),pz,lab("of plan Z (m)"),lz},new Control[]{lab("Openings: stairs, shafts, voids (m²)"),op,lab("Floor area (m²; 0 = from the STAAD plan)"),fa},new Control[]{outPlane},new Control[0]};
   for(int k=0;k<10;k++){var page=new TabPage(IrrTitles[k]){BackColor=Color.White,Padding=new Padding(16,12,16,12)};
    irrHead[k]=new Label{Dock=DockStyle.Top,Height=50,Font=new Font("Segoe UI Semibold",11f),ForeColor=PowTheme.Ink,UseMnemonic=false};

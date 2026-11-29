@@ -77,7 +77,10 @@ partial class RsaCurveForm:DesignSheetForm {
   c.I=Value("Importance").Contains("1.50")?1.5:Value("Importance").Contains("1.25")?1.25:1.0;c.G=Value("Unit").StartsWith("Milli")?9806.65:9.80665;c.Scale=c.G*c.I/c.R*c.Extra;c.Points=NscpSpectrum.Points(c.Ca,c.Cv,tMax,step);return c;}
  /* rho and regularity from the Load Combinations sheet (owner: "link mo lahat ng kailangan inputs sa isat isa") */
  static Dictionary<string,string> LcLink(){var d=DesignLoadsLink.Get("load-combinations");return d!=null&&d.ContainsKey("structure")?d:null;}
- void ApplyLcLink(){if(!On("LcLinked"))return;var d=LcLink();if(d==null)return;string rho;if(d.TryGetValue("rho",out rho)&&rho!=""&&Value("Rho")!=rho)Inputs["Rho"].Text=rho;
+ /* storey levels and weights from the STAAD model of Load Combinations (DL + 0.25 LL3), while the box is empty or still holds them */
+ string modelLevelsAuto=null;
+ void ApplyModelLevels(){var d=DesignLoadsLink.Get("model-weights");string v;if(d==null||!d.TryGetValue("levels",out v)||v=="")return;string cur=Value("Levels").Trim();if(cur!=v&&(cur==""||cur==modelLevelsAuto||cur==OldSampleLevels))Inputs["Levels"].Text=v;modelLevelsAuto=v;}
+ void ApplyLcLink(){ApplyModelLevels();if(!On("LcLinked"))return;var d=LcLink();if(d==null)return;string rho;if(d.TryGetValue("rho",out rho)&&rho!=""&&Value("Rho")!=rho)Inputs["Rho"].Text=rho;
   var combo=Inputs["Regularity"] as ComboBox;if(combo!=null){string want=d["structure"]=="C"?"Irregular":"Regular";for(int i=0;i<combo.Items.Count;i++)if(Convert.ToString(combo.Items[i]).StartsWith(want+" ")&&combo.SelectedIndex!=i)combo.SelectedIndex=i;}}
  StaticLateralResult Static(Curve c){ApplyLcLink();double omega=Number("Omega"),rho=Number("Rho"),dyn;if(!double.TryParse(Value("DynamicV"),NumberStyles.Float,CultureInfo.InvariantCulture,out dyn))dyn=0;
   var res=StaticLateralForce.Compute(c.Zone,c.Ca,c.Cv,c.Na,c.Nv,c.I,c.R,Value("System"),Value("Levels"),omega,rho,!Value("Regularity").StartsWith("Irregular"),dyn);/* Ca, I and Omega0 for the Load Combinations sheet */EarthquakeLink.Save(res,c.Soil>=0?c.Soil+1:0);DesignLoadsLink.Set("earthquake-levels",new Dictionary<string,string>{{"levels",Value("Levels")}});return res;}
@@ -95,7 +98,11 @@ partial class RsaCurveForm:DesignSheetForm {
   if(st!=null){b.AppendLine("* T (Method A) = Ct hn^3/4 = "+F(st.Ct,"0.####")+" x "+F(st.Hn,"0.##")+"^0.75 = "+F(st.T,"0.###")+" s");b.AppendLine("* sheet check: W = "+F(st.W,"0.#")+" kN, V = "+F(st.V,"0.##")+" kN ("+F(st.Cs,"0.####")+" W), Ft = "+F(st.Ft,"0.##")+" kN");}
   else b.AppendLine("* period not computed ("+err+"); STAAD computes it");
   b.AppendLine("DEFINE UBC LOAD");b.AppendLine("ZONE "+(c.Zone==4?"0.4":"0.2")+" I "+F(c.I,"0.##")+" RWX "+F(c.R,"0.##")+" RWZ "+F(c.R,"0.##")+" STYP "+(c.Soil+1)+" NA "+F(c.Na,"0.###")+" NV "+F(c.Nv,"0.###")+(st!=null?" PX "+F(st.T,"0.###")+" PZ "+F(st.T,"0.###"):""));
-  b.AppendLine("* seismic weight W (208.5.1.1): dead + 25 % storage live");b.AppendLine("SELFWEIGHT 1");b.AppendLine("* add FLOOR / MEMBER / JOINT WEIGHT, or REFERENCE LOAD Y");b.AppendLine("* with the dead reference loads (e.g. R1 1.0)");
+  b.AppendLine("* seismic weight W (208.5.1.1): dead + 25 % storage live");b.AppendLine("SELFWEIGHT 1");
+  /* the storage live load LL3 of Load Combinations at 25 % (owner, 29 November 2026: "kapag naka on LL3 automatic na sa Define UBC yung LL3 0.25") */
+  var sw=DesignLoadsLink.Get("seismic-weight");string r3;bool storage=sw!=null&&sw.ContainsKey("storage")&&sw["storage"]=="1";
+  if(storage&&sw.TryGetValue("ref",out r3)&&r3!=""){b.AppendLine("* 25 % of the storage live load LL3 ("+r3+")");b.AppendLine("REFERENCE LOAD Y");b.AppendLine(r3+" 0.25");b.AppendLine("* add the dead reference loads above (e.g. R1 1.0) if not in SELFWEIGHT");}
+  else{if(storage)b.AppendLine("* LL3 (storage) is on in Load Combinations, but the model has no live reference load LL3 yet");b.AppendLine("* add FLOOR / MEMBER / JOINT WEIGHT, or REFERENCE LOAD Y");b.AppendLine("* with the dead reference loads (e.g. R1 1.0)");}
   b.AppendLine("* EQ load cases (UBC LOAD X / Z): Load Combinations sheet");
   return StaadLines.Wrap(b.ToString().TrimEnd());}
  string Table(){var c=Compute();var b=new StringBuilder("T (s)\tSa (g)\r\n");foreach(var p in c.Points)b.Append(F(p[0],"0.####")+"\t"+F(p[1],"0.#####")+"\r\n");return StaadLines.Wrap(b.ToString());/* STAAD lines kept to 72 columns */}
