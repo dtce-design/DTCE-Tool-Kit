@@ -433,6 +433,9 @@ before CI finished, nothing uploaded).
 Owner (29 November 2026, "last yung sa year ng earthquake gawin mo 1800 default"; "yung latest version na ang iupload at ipush"): the Store release
 is v10.1.7 (v10.1.6 plus the 1800 default), the same way (PR #41, replace_pending_store_submission=true for this release only; the v10.1.6 run was
 stopped before CI finished, nothing uploaded).
+Owner (29 November 2026, "yes yung latest na ang imerge at ipublish yun din ang ibigay na file"): the Store release is v10.1.8 (v10.1.7 plus the
+geotechnical seismic source type), the same way (PR #41, replace_pending_store_submission=true for this release only; the v10.1.7 run was stopped
+before CI finished, nothing uploaded).
 Checked 26 November 2026 (read-only store_status job, run 45825954870): v10.0.18 is Published for User and Admin; no submission pending;
 the public catalog lists DTCE.DTCEToolKit_10.0.18.0 / DTCE.DTCEToolKit-Admin_10.0.18.0.
 Update check (owner, 26 November 2026: "di namang gumagana yung pagcheck ng updates"; "ayaw ko ng check for updates, gusto ko automatic na",
