@@ -7,8 +7,6 @@ sealed class FloorDiaphragmForm:Form {
  readonly TextBox model=new TextBox{Multiline=true,ScrollBars=ScrollBars.Both,WordWrap=false,Font=new Font("Consolas",9f),MaxLength=0,Dock=DockStyle.Fill};
  readonly TextBox output=new TextBox{Multiline=true,ScrollBars=ScrollBars.Both,WordWrap=false,Font=new Font("Consolas",9.5f),MaxLength=0,ReadOnly=true,Dock=DockStyle.Fill,BackColor=Color.White};
  readonly DataGridView grid=new DataGridView{Dock=DockStyle.Fill,AllowUserToAddRows=false,AllowUserToDeleteRows=false,RowHeadersVisible=false,ReadOnly=true,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill,SelectionMode=DataGridViewSelectionMode.FullRowSelect};
- /* FLOOR DIAPHRAGM or CONTROL / DEPENDENT - STAAD takes one of them only */
- internal readonly ComboBox KindBox=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Width=330,Items={"STAAD: FLOOR DIAPHRAGM (STAAD finds the centre of mass)","STAAD: DEPENDENT ZX CONTROL (the control node)"},SelectedIndex=0};
  readonly CheckBox storage=new CheckBox{Text="Storage live load LL3 at 0.25 in the seismic weight",AutoSize=true};
  readonly Label status=new Label{Dock=DockStyle.Bottom,Height=40,Padding=new Padding(10,6,10,4),ForeColor=PowTheme.Muted};
  readonly ComboBox levelBox=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Width=220};readonly DiaphragmPlan plan=new DiaphragmPlan{Dock=DockStyle.Fill};
@@ -19,8 +17,8 @@ sealed class FloorDiaphragmForm:Form {
  public FloorDiaphragmForm(){AppBrand.Apply(this);Text="Floor Diaphragm (STAAD)";ClientSize=new Size(1280,800);
   var bar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=46,Padding=new Padding(8,6,8,0),WrapContents=true};
   Action<string,Action> btn=(t,a)=>{var b=new Button{Text=t,AutoSize=true,Height=32};b.Click+=(s,e)=>{try{a();}catch(Exception ex){status.ForeColor=Color.Firebrick;status.Text=ex.Message;}};bar.Controls.Add(b);};
-  btn("Open .std file…",OpenStd);btn("Read the pasted model",()=>Read());btn("Copy FLOOR DIAPHRAGM",()=>{if(output.Text.Length>0){Clipboard.SetText(output.Text);status.ForeColor=PowTheme.Teal;status.Text="Copied: paste it into the STAAD input after the supports (one of FLOOR DIAPHRAGM or CONTROL / DEPENDENT, as chosen - never both).";}});
-  bar.Controls.Add(storage);storage.CheckedChanged+=(s,e)=>{if(staad!=null)Read();};KindBox.Margin=new Padding(8,4,0,0);bar.Controls.Add(KindBox);KindBox.SelectedIndexChanged+=(s,e)=>{if(staad!=null)output.Text=FloorDiaphragm.Staad(staad,Levels,KindBox.SelectedIndex==1).Replace("\r\n","\n").Replace("\n","\r\n");};
+  btn("Open .std file…",OpenStd);btn("Read the pasted model",()=>Read());btn("Copy FLOOR DIAPHRAGM",()=>{if(output.Text.Length>0){Clipboard.SetText(output.Text);status.ForeColor=PowTheme.Teal;status.Text="Copied: paste it into the STAAD input after the supports, in place of any FLOOR DIAPHRAGM block already there.";}});
+  bar.Controls.Add(storage);storage.CheckedChanged+=(s,e)=>{if(staad!=null)Read();};
   foreach(var h in new[]{"Level (m)","Seismic weight W (kN)","CM x (m)","CM z (m)","Control node","Node x, z (m)","Distance to CM (m)","Floor joints","Block","Openings (m2, % of floor)"})grid.Columns.Add(h,h);GridAppearance.Apply(grid);
   Tabs=new NavigationTabs{Dock=DockStyle.Fill};var p1=new TabPage("STAAD model (.std)");p1.Controls.Add(model);
   planPage=new TabPage("Plan (centre of mass, control node)");var pbar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=40,Padding=new Padding(8,6,8,0),WrapContents=false};pbar.Controls.Add(new Label{Text="Floor level:",AutoSize=true,Margin=new Padding(0,6,6,0)});pbar.Controls.Add(levelBox);
@@ -41,7 +39,7 @@ sealed class FloorDiaphragmForm:Form {
   grid.Rows.Clear();double k=staad.ToMetre;Func<double,string> F=v=>v.ToString("0.###",System.Globalization.CultureInfo.InvariantCulture);
   foreach(var d in Levels){var j=staad.Joints[d.Control];grid.Rows.Add(F(d.Level),d.W.ToString("0.0",System.Globalization.CultureInfo.InvariantCulture),F(d.Cx),F(d.Cz),d.Control,F(staad.P1(j)*k)+", "+F(staad.P2(j)*k),F(d.Distance),d.Joints.Count,d.Parts>1?"block "+d.Block+" of "+d.Parts:"1",
    d.Openings.Count==0?"none":d.Openings.Count+": "+d.OpeningArea.ToString("0.0",System.Globalization.CultureInfo.InvariantCulture)+" m2, "+(100*d.OpeningShare).ToString("0.#",System.Globalization.CultureInfo.InvariantCulture)+" %"+(d.OpeningShare>0.5?" (over 50 %: discontinuity)":""));}
-  output.Text=FloorDiaphragm.Staad(staad,Levels,KindBox.SelectedIndex==1).Replace("\r\n","\n").Replace("\n","\r\n");
+  /* FLOOR DIAPHRAGM only (owner, 30 November 2026: "balik mo na lang sa dati" - chose "FLOOR DIAPHRAGM lang"); the control node stays on the plan and the Levels tab as information */output.Text=FloorDiaphragm.Staad(staad,Levels,false).Replace("\r\n","\n").Replace("\n","\r\n");
   plan.Model=staad;levelBox.Items.Clear();foreach(var d in Levels)levelBox.Items.Add(d.Parts>1?"Level "+F(d.Level)+" m, block "+d.Block+" of "+d.Parts:"Level "+F(d.Level)+" m");if(Levels.Count>0){levelBox.SelectedIndex=keep&&shown>=0&&shown<Levels.Count?shown:0;if(!keep)Tabs.SelectedTab=planPage;}else plan.Level=null;plan.Invalidate();
   var unplaced=w.Where(x=>x.Unplaced>0).ToList();if(unplaced.Count>0)notes.Add("part of the weight has no position (counted at x = z = 0): "+string.Join(", ",unplaced.Select(x=>F(x.Level)+" m: "+x.Unplaced.ToString("0.0")+" kN")));
   status.ForeColor=Levels.Count==0||notes.Count>0?Color.DarkGoldenrod:PowTheme.Teal;int nOpen=Levels.Sum(d=>d.Openings.Count);string ns=notes.Count>0?" Notes: "+string.Join("; ",notes)+".":"";

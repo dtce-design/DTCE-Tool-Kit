@@ -49,7 +49,9 @@ static class FloorDiaphragm {
     b.AppendLine("*   no floor load on the openings: leave them out of the FLOOR LOAD ranges of the model (STAAD loads every closed panel in a range)");
     if(d.OpeningShare>0.5)b.AppendLine("*   openings over 50 % of the floor area: diaphragm discontinuity (NSCP Table 208-10, type 3) - check whether a rigid diaphragm still applies");}}
   /* one of the two only (owner's STAAD run, 30 November 2026: "DEPENDENT-CONTROL CANNOT BE DEFINED ALONG WITH FLOOR DIAPHRAGM") */
-  if(!dependent){b.AppendLine("UNIT METER KN");b.AppendLine("FLOOR DIAPHRAGM");int n=0;foreach(var d in levels)b.AppendLine("DIA "+(++n)+" TYPE RIG HEI "+F(d.Level)+(d.Parts>1?" JOINT "+Ranges(d.Joints):""));}
+  if(!dependent){b.AppendLine("UNIT METER KN");b.AppendLine("FLOOR DIAPHRAGM");int n=0;foreach(var d in levels)b.AppendLine("DIA "+(++n)+" TYPE RIG HEI "+F(d.Level)+(d.Parts>1?" JOINT "+Ranges(d.Joints):""));
+   /* the base level of the block (owner's STAAD run, 30 November 2026: a "BASE 0" left after other lines was "NOT RECOGNIZED"): the lowest joint level */
+   b.AppendLine("BASE "+F(m.Joints.Values.Min(j=>m.H(j))*k));}
   /* STAAD.Pro 2026 replaced MASTER / SLAVE with CONTROL / DEPENDENT (owner's STAAD message, 30 November 2026; TR28.1; older STAAD: SLAVE ZX MASTER n JOINT ...) */
   else foreach(var d in levels)b.AppendLine("DEPENDENT ZX CONTROL "+d.Control+" JOINT "+Ranges(d.Joints.Where(x=>x!=d.Control)));
   return StaadLines.Wrap(b.ToString().TrimEnd());}

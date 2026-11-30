@@ -1,0 +1,10 @@
+DTCE Tool Kit v13.0.14 (30 November 2026) - PATCH
+
+Floor Diaphragm back to FLOOR DIAPHRAGM only - owner: "hindi balik mo na lang sa dati"; chose "FLOOR DIAPHRAGM lang".
+- The toolbar choice of v13.0.13 is gone; the STAAD text is FLOOR DIAPHRAGM only (STAAD finds the centre of mass), with one DIA line per level
+  (per block when a level has separate blocks). No CONTROL / DEPENDENT (or SLAVE / MASTER) lines are written. The control node is still shown on
+  the plan and the Levels tab, and in the comments, as information.
+- The block ends with BASE <lowest joint level> (owner's STAAD run: a "BASE 0" left after the DEPENDENT lines was "ABOVE COMMAND IS NOT
+  RECOGNIZED"). Paste it in place of any FLOOR DIAPHRAGM block already in the input.
+
+Tests (Linux/Mono): FloorDiaphragmTests 33 (DIA ... then BASE 0). Windows CI not run yet for this build.
