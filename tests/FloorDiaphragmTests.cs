@@ -15,7 +15,7 @@ static class FloorDiaphragmTests {
   /* 360 kN more at joint 16 (12, 6): CM = (6*360 + 12*360)/720 = 9, z = (3*360 + 6*360)/720 = 4.5; nearest joint 16? (12,6) is 3.35 m; 15 (6,6) is 3.35 m; 13 (12,0) 5.4 */
   var t2=Std("JOINT LOAD\n16 FY -360\n");var m2=RedundancyFactor.ReadModel(t2);var lv2=FloorDiaphragm.Levels(m2,StoreyWeights.Compute(t2,m2,false,out notes));
   Near(lv2[0].Cx,9,"heavier right corner pulls the CM: x");Near(lv2[0].Cz,4.5,"z");Check(lv2[0].Control==15||lv2[0].Control==16,"control node next to the CM ("+lv2[0].Control+")");
-  var s=FloorDiaphragm.Staad(m2,lv2);Check(s.Contains("FLOOR DIAPHRAGM")&&s.Contains("DIA 1 TYPE RIG HEI 4")&&s.Contains("SLAVE ZX MASTER "+lv2[0].Control+" JOINT ")&&s.Contains("CM x = 9 z = 4.5"),"STAAD text: "+s.Replace("\n"," | "));
+  var s=FloorDiaphragm.Staad(m2,lv2);Check(s.Contains("FLOOR DIAPHRAGM")&&s.Contains("DIA 1 TYPE RIG HEI 4")&&s.Contains("DEPENDENT ZX CONTROL "+lv2[0].Control+" JOINT ")&&!s.Contains("\nSLAVE")&&s.Contains("CM x = 9 z = 4.5"),"STAAD text: "+s.Replace("\n"," | "));
   Check(FloorDiaphragm.Ranges(new[]{1,2,3,5,7,8})=="1 TO 3 5 7 8","joint ranges");
   /* two separate blocks at one level (owner, 30 November 2026: "pano if ganito?" - CM in the empty space between them): each block its own diaphragm */
   {string t5="STAAD SPACE\nUNIT METER KN\nJOINT COORDINATES\n1 0 0 0; 2 6 0 0; 3 0 0 6; 4 6 0 6; 5 30 0 0; 6 36 0 0; 7 30 0 6; 8 36 0 6;\n11 0 4 0; 12 6 4 0; 13 0 4 6; 14 6 4 6; 15 30 4 0; 16 36 4 0; 17 30 4 6; 18 36 4 6;\n"+
@@ -25,10 +25,10 @@ static class FloorDiaphragmTests {
    Check(lv5.Count==2&&lv5.All(x=>x.Parts==2),"two blocks at the level ("+lv5.Count+")");var a5=lv5.First(x=>x.Cx<20);var b5=lv5.First(x=>x.Cx>20);
    Near(a5.W,180,"block 1 W = 5 x 36");Near(a5.Cx,3,"block 1 CM x");Near(a5.Cz,3,"block 1 CM z");Check(a5.Joints.All(j=>j>=11&&j<=14)&&new[]{11,12,13,14}.Contains(a5.Control),"block 1 control node in block 1");
    Near(b5.W,360,"block 2 W = 180 + 180 at joint 18");Near(b5.Cx,34.5,"block 2 CM x pulled to joint 18");Check(new[]{15,16,17,18}.Contains(b5.Control),"block 2 control node in block 2");
-   var s5=FloorDiaphragm.Staad(m5,lv5);Check(s5.Contains("DIA 1 TYPE RIG HEI 4 JOINT ")&&s5.Contains("DIA 2 TYPE RIG HEI 4 JOINT ")&&s5.Split('\n').Count(l=>l.StartsWith("SLAVE ZX MASTER"))==2&&s5.Contains("block 2 of 2"),"one diaphragm per block: "+s5.Replace("\n"," | "));}
+   var s5=FloorDiaphragm.Staad(m5,lv5);Check(s5.Contains("DIA 1 TYPE RIG HEI 4 JOINT ")&&s5.Contains("DIA 2 TYPE RIG HEI 4 JOINT ")&&s5.Split('\n').Count(l=>l.StartsWith("DEPENDENT ZX CONTROL"))==2&&s5.Contains("block 2 of 2"),"one diaphragm per block: "+s5.Replace("\n"," | "));}
   /* the STAAD workspace: one .std for both tools */
   var ws=new StaadToolsForm();ws.Show();for(int i=0;i<10;i++)Application.DoEvents();Check(ws.Main.TabPages.Cast<TabPage>().Select(p=>p.Text).SequenceEqual(new[]{"Beam Offsets","Floor Diaphragm"}),"STAAD workspace main tabs");
-  ws.Diaphragm.ModelBox.Text=t2;ws.Diaphragm.Read();for(int i=0;i<5;i++)Application.DoEvents();Check(ws.Diaphragm.Levels.Count==1&&ws.Diaphragm.OutputText.Contains("SLAVE ZX"),"Floor Diaphragm tab reads the model");
+  ws.Diaphragm.ModelBox.Text=t2;ws.Diaphragm.Read();for(int i=0;i<5;i++)Application.DoEvents();Check(ws.Diaphragm.Levels.Count==1&&ws.Diaphragm.OutputText.Contains("DEPENDENT ZX CONTROL"),"Floor Diaphragm tab reads the model");
   Check(ws.Offsets.ModelBox.Text==t2,"the .std read on one tab is in the other");
   using(var bmp=new System.Drawing.Bitmap(800,600)){ws.Diaphragm.Plan.Size=new System.Drawing.Size(800,600);ws.Diaphragm.Plan.DrawToBitmap(bmp,new System.Drawing.Rectangle(0,0,800,600));}
   /* openings (owner, 30 November 2026: "pano magseselect ng mga opening sa diaphragm"): clicking the left panel marks it as an opening -

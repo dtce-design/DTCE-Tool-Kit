@@ -2,7 +2,7 @@ using System;using System.Collections.Generic;using System.Drawing;using System.
 namespace BeamScheduleFormatter {
 /* STAAD workspace, main tab "Floor Diaphragm" (owner, 29 November 2026: "gawa ka ng Workspace STAAD ilipat mo dito yung beam offset include mo
    dito as main tab yung floor diaphragm at offset"; "pwede na ikaw magbibigay ng control node? based sa std file ko"): the .std gives the
-   seismic weight of each level and its centre of mass; the control node is the floor joint nearest to it; FLOOR DIAPHRAGM / SLAVE lines to copy. */
+   seismic weight of each level and its centre of mass; the control node is the floor joint nearest to it; FLOOR DIAPHRAGM / CONTROL - DEPENDENT lines to copy. */
 sealed class FloorDiaphragmForm:Form {
  readonly TextBox model=new TextBox{Multiline=true,ScrollBars=ScrollBars.Both,WordWrap=false,Font=new Font("Consolas",9f),MaxLength=0,Dock=DockStyle.Fill};
  readonly TextBox output=new TextBox{Multiline=true,ScrollBars=ScrollBars.Both,WordWrap=false,Font=new Font("Consolas",9.5f),MaxLength=0,ReadOnly=true,Dock=DockStyle.Fill,BackColor=Color.White};
@@ -17,7 +17,7 @@ sealed class FloorDiaphragmForm:Form {
  public FloorDiaphragmForm(){AppBrand.Apply(this);Text="Floor Diaphragm (STAAD)";ClientSize=new Size(1280,800);
   var bar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=46,Padding=new Padding(8,6,8,0),WrapContents=true};
   Action<string,Action> btn=(t,a)=>{var b=new Button{Text=t,AutoSize=true,Height=32};b.Click+=(s,e)=>{try{a();}catch(Exception ex){status.ForeColor=Color.Firebrick;status.Text=ex.Message;}};bar.Controls.Add(b);};
-  btn("Open .std file…",OpenStd);btn("Read the pasted model",()=>Read());btn("Copy FLOOR DIAPHRAGM",()=>{if(output.Text.Length>0){Clipboard.SetText(output.Text);status.ForeColor=PowTheme.Teal;status.Text="Copied: paste it into the STAAD input after the supports (use FLOOR DIAPHRAGM or the SLAVE lines, not both).";}});
+  btn("Open .std file…",OpenStd);btn("Read the pasted model",()=>Read());btn("Copy FLOOR DIAPHRAGM",()=>{if(output.Text.Length>0){Clipboard.SetText(output.Text);status.ForeColor=PowTheme.Teal;status.Text="Copied: paste it into the STAAD input after the supports (use FLOOR DIAPHRAGM or the CONTROL / DEPENDENT lines, not both).";}});
   bar.Controls.Add(storage);storage.CheckedChanged+=(s,e)=>{if(staad!=null)Read();};
   foreach(var h in new[]{"Level (m)","Seismic weight W (kN)","CM x (m)","CM z (m)","Control node","Node x, z (m)","Distance to CM (m)","Floor joints","Block","Openings (m2, % of floor)"})grid.Columns.Add(h,h);GridAppearance.Apply(grid);
   Tabs=new NavigationTabs{Dock=DockStyle.Fill};var p1=new TabPage("STAAD model (.std)");p1.Controls.Add(model);
