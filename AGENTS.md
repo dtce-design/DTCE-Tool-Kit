@@ -835,3 +835,7 @@ combinations, Design for all load combinations - also split in parts) are read b
 by src/ColumnReport.cs as one illustrated report (sections to scale, confinement elevation, P-M of every combination, joint plans, check bars, then the
 RCDC steps). Values are RCDC's; never infer an engineer's approval. Bar faces: RCDC "No of bars along B" is the count on the faces along the D side.
 The owner's RCDC files are project data: never commit them; tests use made-up samples. More member types (beams, footings, slabs) can follow as main tabs.
+Owner ("HINDI MO BA KAYANG PAIKSIIN YUNG PAGE", v14.0.1): keep the report compact - item / value pairs side by side, no repeated blocks, one figure per
+design, joint plans four to a row, joint flexure per combination off by default. Owner ("DAPAT YUNG P-M DIAGRAM DAPAT PARANG YUNG STANDARD", v14.0.2):
+standard P-M interaction diagrams per axis computed in the app (src/ColumnInteraction.cs) with RCDC's combination points; ("YUNG RCDC REPORT FILE
+HUWAG MO NA ISAMA") the RCDC file list is not printed.

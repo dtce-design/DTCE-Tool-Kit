@@ -78,6 +78,10 @@ static class StructuralReportTests {
   /* bars, sections and the report */
   var bars=Rcdc.Bars("4-#20 + 8-#16");Check(bars.Count==2&&bars[0].Key==4&&bars[0].Value==20&&bars[1].Key==8,"bar groups");
   var sd=ColumnReport.SectionData.From("500 X 500","4-#20 + 8-#16","#10 @ 75",d);Check(sd.Bars.Count==12&&sd.AlongB==3&&sd.AlongD==5&&sd.Cover==40,"section data: the faces along D carry the RCDC \"along B\" bars");
+  /* standard P-M diagram: phi Pn,max = 0.80 x 0.65 x Po (500 x 500, 4-#20 + 8-#16, f'c 35, fy 420: RCDC 4448.92 kN), pure tension -fy Ast */
+  double cap;var curve=ColumnInteraction.Curve(sd,35,420,true,out cap);Check(Math.Abs(cap-4448.9)<1.0,"phi Pn,max "+cap);
+  double ast=4*Math.PI*400/4+8*Math.PI*256/4;Check(curve.Count>100&&Math.Abs(curve.Min(q=>q.Pn)+420*ast/1000)<0.5&&curve.Any(q=>q.Mn>0)&&curve.Any(q=>q.Mn<0),"curve from pure tension to compression, both signs");
+  double m0=ColumnInteraction.PhiMnAt(curve,cap,0,1);Check(m0>150&&m0<350,"phi Mn at P = 0 in a sensible range ("+m0+")");
   var opt=new ColumnReportOptions();var doc=ColumnReport.Build(p,opt).Build();Check(doc.Sheets.Count>=3,"report pages ("+doc.Sheets.Count+")");
   using(var bmp=new System.Drawing.Bitmap(600,850))using(var g=System.Drawing.Graphics.FromImage(bmp))for(int i=0;i<doc.Sheets.Count;i++)doc.Draw(g,i);
   var small=ColumnReport.Build(p,new ColumnReportOptions{Steps=false,Joints=false,Governing=false}).Build();Check(small.Sheets.Count<=doc.Sheets.Count,"shorter report without the steps");

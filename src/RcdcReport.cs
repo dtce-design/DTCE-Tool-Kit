@@ -57,7 +57,10 @@ static class Rcdc {
   Action endRow=()=>{endCell();if(row!=null&&open.Count>0)open.Peek().Rows.Add(row.ToArray());row=null;};
   int i=0,n=html.Length;
   while(i<n){int lt=html.IndexOf('<',i);if(lt<0){if(cell!=null)cell.Append(html,i,n-i);break;}
-   if(cell!=null&&lt>i)cell.Append(html,i,lt-i);int gt=html.IndexOf('>',lt);if(gt<0)break;
+   if(cell!=null&&lt>i)cell.Append(html,i,lt-i);
+   /* RCDC writes comparisons as plain "<" ("0.01< 0.05", "Pu < φ Pn, Max"): a "<" not followed by a tag name, "/" or "!" is text */
+   char nx=lt+1<n?html[lt+1]:' ';if(!(char.IsLetter(nx)||nx=='/'||nx=='!')){if(cell!=null)cell.Append('<');i=lt+1;continue;}
+   int gt=html.IndexOf('>',lt);if(gt<0)break;
    string tag=html.Substring(lt+1,Math.Min(gt-lt-1,12)).ToLowerInvariant();bool close=tag.StartsWith("/");string name=Regex.Match(close?tag.Substring(1):tag,@"^[a-z0-9!]+").Value;
    if(!close&&(name=="style"||name=="script")){int e=html.IndexOf("</"+name,gt,StringComparison.OrdinalIgnoreCase);i=e<0?n:e;continue;}
    if(name=="table"){if(close){endRow();if(open.Count>0)open.Pop();}else{endRow();var t=new RcdcTable();tables.Add(t);open.Push(t);}}

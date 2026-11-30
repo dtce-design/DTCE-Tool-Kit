@@ -1,0 +1,24 @@
+DTCE Tool Kit v14.0.2 (30 November 2026) - PATCH (v14.0.1 and v14.0.2, Structural Report)
+
+v14.0.1 - owner: "HINDI MO BA KAYANG PAIKSIIN YUNG PAGE". The column report keeps every calculation but is laid out compactly:
+- 7 pt compact report; item / value pairs side by side (three pairs a row in the RCDC steps, two in the summaries); headings, notes and long
+  values as full-width rows of the same table (RichReport: a one-cell row starting with a tab is a plain spanning row), no header bar per block.
+- Blocks already set out elsewhere are not repeated in the RCDC steps: general data, final critical forces (design summary), beam capacities
+  at the joints (joints section), the "Where A / B / C" legend.
+- One figure per design; the checks in one table (demand, capacity, ratio, result).
+- Joints: one table with the framing beams, sum Mnb / Mnc, ratios and Vj / phiVn; joint plans four to a row; joint shear one row per joint (the
+  governing condition of each direction). Joint flexure for every combination off by default (option; its smallest ratio stays in the table).
+- Fixes: RCDC writes comparisons as plain "<" ("0.01< 0.05, Column shall ...", "Pu < phi Pn, Max") - the reader took them for tags and lost
+  the text; a "<" not followed by a tag name is text now. Formula rows and their "= value" row are joined; Av/s min check no longer reads "-1"
+  from "Av/s min-1".
+- Owner's files: 1060 pages (v14.0.0) -> about 341 pages (Linux measure); without the RCDC steps about 92.
+
+v14.0.2 - owner: "DAPAT YUNG P-M DIAGRAM DAPAT PARANG YUNG STANDARD"; "YUNG RCDC REPORT FILE HUWAG MO NA ISAMA".
+- Standard P-M interaction diagrams about the major (D) and minor (B) axes (src/ColumnInteraction.cs): strain compatibility from the section,
+  the bars as placed and f'c / fy (NSCP 2015 422.2, ecu 0.003, beta1, Es 200 000 MPa), phi 0.65-0.90 from the net tensile strain (421.2.2, tied),
+  phi Pn capped at 0.80 phi Po (422.4.2.1); design curve shaded, nominal curve dashed, both signs of moment, the (Pu, Mux) / (Pu, Muy) of every
+  RCDC combination as dots and the governing one in red. Check: 500 x 500, 4-#20 + 8-#16, f'c 35, fy 420 gives phi Pn,max 4448.9 kN = RCDC 4448.92.
+- The list of RCDC report files is no longer printed in the report.
+
+Tests (Linux/Mono): StructuralReportTests 33. Sample pages rendered from the owner's files (Linux renders "Segoe UI" as Liberation Sans, so line
+breaks differ slightly from Windows). Windows CI not run yet for this build.

@@ -3,7 +3,9 @@ namespace BeamScheduleFormatter {
 /* the column report of the Structural Report workspace (owner, 30 November 2026: "GUMAWA NG REPORT NA MAAYOS DETAILED, MAY ILLUSTRATIONS"): the
    STAAD / RCDC column design read from its HTML reports, set out as numbered sections with drawn sections, confinement elevations, P-M plots
    of every load combination, joint plans and check bars. Values are RCDC's; the report reproduces and illustrates them (no approval implied). */
-sealed class ColumnReportOptions {public bool Steps=true,Joints=true,JointCombos=true,Governing=true;public int GoverningRows=6;}
+/* owner (30 November 2026, "HINDI MO BA KAYANG PAIKSIIN YUNG PAGE"): compact 7 pt layout, item / value pairs two per row, one figure per design, joint plans
+   four per row; the joint flexure of every combination is off by default (its smallest ratio stays in the joint table) */
+sealed class ColumnReportOptions {public bool Steps=true,Joints=true,JointCombos=false,Governing=true;public int GoverningRows=5;}
 static class ColumnReport {
  static readonly CultureInfo Ci=CultureInfo.InvariantCulture;
  static string F(double v,string fmt="0.##"){return double.IsNaN(v)||double.IsInfinity(v)?"-":v.ToString(fmt,Ci);}
@@ -11,14 +13,14 @@ static class ColumnReport {
  static Color RatioColor(double r){return double.IsNaN(r)?Color.Gray:r>1?Bad:r>0.9?Warn:Ok;}
  static void T(Graphics g,string s,float x,float y,float w,float h,float size=7,bool bold=false,Color? c=null){CalculationDocument.Text(g,s,x,y,w,h,size,bold,c);}
  internal static RichReport Build(RcdcProject p,ColumnReportOptions o){
-  var rep=new RichReport("COLUMN DESIGN REPORT (STAAD / RCDC)");int sec=0;
+  var rep=new RichReport("COLUMN DESIGN REPORT (STAAD / RCDC)"){Compact=true};int sec=0;
   /* 1 basis */
-  rep.Heading(++sec+"  PROJECT, SOURCES AND BASIS").Paragraph("This report sets out the design of the reinforced concrete columns and walls of the structure from the STAAD.Pro analysis and the RCDC column design. Every force, capacity and check value below is the value RCDC reported in its HTML calculation reports (listed in the table); the drawings, plots and check bars illustrate those values. The report does not imply an engineer's review or approval.");
+  rep.Heading(++sec+"  PROJECT, SOURCES AND BASIS").Paragraph("This report sets out the design of the reinforced concrete columns and walls of the structure from the STAAD.Pro analysis and the RCDC column design. Every force, capacity and check value below is the value RCDC reported in its calculation reports; the drawings, plots and check bars illustrate those values. The report does not imply an engineer's review or approval.");
   var basis=new List<string[]>();foreach(var k in new[]{"Project Name","Client Name","Engineer Name","Design File","Analysis File","Analysis Last Modified"}){string v;if(p.Header.TryGetValue(k,out v))basis.Add(new[]{k,v});}
   basis.Add(new[]{"Design code",p.Code!=""?p.Code:(p.Designs.Select(d=>d.Value("Design Code")).FirstOrDefault(v=>v!="")??"-")});
   basis.Add(new[]{"Column groups / walls (summary)",p.Groups.Count.ToString(Ci)});basis.Add(new[]{"Designs by level",p.Designs.Count.ToString(Ci)});basis.Add(new[]{"Beam-column joints",p.Joints.Count.ToString(Ci)});
-  basis.Add(new[]{"Load combinations",p.Combos.Count.ToString(Ci)});rep.KeyValues(basis);
-  rep.Table(new[]{"RCDC report file","Contents","Tables"},p.Files.Select(f=>new[]{f.Name,KindName(f.Kind),f.Tables.ToString(Ci)}),new float[]{50,38,12});
+  basis.Add(new[]{"Load combinations",p.Combos.Count.ToString(Ci)});Pairs(rep,basis);
+  /* owner (30 November 2026, "YUNG RCDC REPORT FILE HUWAG MO NA ISAMA"): the list of RCDC files is not printed */
   if(p.CodeReferences.Count>0){rep.Heading(++sec+"  CODE REFERENCES").Table(new[]{"Element","Clause / table"},p.CodeReferences,new float[]{70,30});}
   if(p.Combos.Count>0){rep.Heading(++sec+"  LOAD COMBINATIONS").Paragraph("The factored load combinations of the STAAD analysis used by RCDC (L/C No. = RCDC number; Analysis No. = STAAD load case).",true)
    .Table(new[]{"L/C","Analysis","Load definition"},p.Combos.Select(c=>new[]{c.No,c.AnalysisNo,c.Definition}),new float[]{7,10,83});}
@@ -29,7 +31,7 @@ static class ColumnReport {
   if(p.Groups.Count>0){rep.Heading(++sec+"  COLUMN AND WALL SCHEDULE").Paragraph("Each column group (and each element of a combined wall) with its section, reinforcement and governing design values per level range (RCDC design summary). The section drawings are to scale within each figure.");
    int gi=0;foreach(var g0 in p.Groups){gi++;var grp=g0;var first=grp.Rows.FirstOrDefault();var design=p.Designs.FirstOrDefault(d=>Rcdc.Ids(d.Columns).SetEquals(Rcdc.Ids(grp.Columns)));
     rep.Paragraph(sec+"."+gi+"  "+(grp.Wall!=""?"Combined wall "+grp.Wall+", element ":"Columns ")+grp.Columns+"  (frame type: "+grp.FrameType+")",false,true);
-    if(first!=null){var sd=SectionData.From(first.Size,first.Main,first.Links,design);rep.Figure(150,(g,r)=>{var left=new RectangleF(r.X,r.Y,r.Width*0.42f,r.Height);DrawSection(g,left,sd);DrawRatioLevels(g,new RectangleF(r.X+r.Width*0.44f,r.Y+6,r.Width*0.54f,r.Height-12),grp.Rows.Select(x=>new KeyValuePair<string,double>(x.Level,x.Ratio)).ToList());},
+    if(first!=null){var sd=SectionData.From(first.Size,first.Main,first.Links,design);rep.Figure(118,(g,r)=>{var left=new RectangleF(r.X,r.Y,r.Width*0.42f,r.Height);DrawSection(g,left,sd);DrawRatioLevels(g,new RectangleF(r.X+r.Width*0.44f,r.Y+6,r.Width*0.54f,r.Height-12),grp.Rows.Select(x=>new KeyValuePair<string,double>(x.Level,x.Ratio)).ToList());},
      "Section "+first.Size+" mm, "+first.Main+", links "+first.Links+" (left); interaction ratio of each level range (right).");}
     rep.Table(new[]{"Level","Size (mm)","Material","L/C","P (kN)","Mx (kNm)","My (kNm)","Pt %","Ratio","Main bars","Links"},grp.Rows.Select(x=>new[]{x.Level,x.Size,x.Material,x.AnalysisLc,F(x.P),F(x.Mx),F(x.My),F(x.Pt),F(x.Ratio,"0.00"),x.Main,x.Links}),new float[]{9,9,13,6,8,8,8,5,6,15,13},x=>Rcdc.Num(x[8])>1?Color.FromArgb(255,230,226):(Color?)null);}
    rep.Figure(Math.Min(640,40+p.Groups.Sum(g=>g.Rows.Count)*9.5f),(g,r)=>DrawOverview(g,r,p.Groups),"Interaction ratio of every column group and level range (1.00 = capacity).");}
@@ -39,10 +41,19 @@ static class ColumnReport {
   /* joints */
   if(p.Joints.Count>0){rep.Heading(++sec+"  BEAM-COLUMN JOINTS").Paragraph("NSCP 2015 418.7.3.2: at every joint of a special moment frame ΣMnc ≥ (6/5) ΣMnb (strong column - weak beam); 418.8.4: joint shear Vj ≤ φVn. Mnb = the beam flexural strengths framing into the joint (RCDC), Mnc = the column strengths above and below at the axial force of the critical combination.");
    var rows=p.Joints.Select(j=>{double vj=j.Shear.Count>0?j.Shear.Max(s=>s.PhiVn>0?s.Vj/s.PhiVn:0):double.NaN;double fd=j.Flexure.Count>0?j.Flexure.Where(x=>!double.IsNaN(x.RatioD)).Select(x=>x.RatioD).DefaultIfEmpty(double.NaN).Min():j.RatioD;double fb=j.Flexure.Count>0?j.Flexure.Where(x=>!double.IsNaN(x.RatioB)).Select(x=>x.RatioB).DefaultIfEmpty(double.NaN).Min():j.RatioB;
-     bool ok=(double.IsNaN(fd)||fd>=1.2)&&(double.IsNaN(fb)||fb>=1.2)&&(double.IsNaN(vj)||vj<=1);return new[]{j.Column,j.Level,j.SizeBelow+(j.SizeAbove!=""&&j.SizeAbove!=j.SizeBelow?" / "+j.SizeAbove:""),F(j.MnbD),F(j.MnbB),F(j.MncD),F(j.MncB),F(fd),F(fb),F(vj,"0.00"),ok?"OK":"Check"};}).ToList();
-   rep.Table(new[]{"Column","Joint level","Column size","Mnb D","Mnb B","Mnc D","Mnc B","Mnc/Mnb D (min)","Mnc/Mnb B (min)","Vj/φVn (max)","Result"},rows,new float[]{7,8,13,8,8,8,8,10,10,9,8},x=>x[10]!="OK"?Color.FromArgb(255,230,226):(Color?)null);
+     bool ok=(double.IsNaN(fd)||fd>=1.2)&&(double.IsNaN(fb)||fb>=1.2)&&(double.IsNaN(vj)||vj<=1);return new[]{j.Column,j.Level,j.SizeBelow+(j.SizeAbove!=""&&j.SizeAbove!=j.SizeBelow?" / "+j.SizeAbove:""),string.Join(", ",j.Beams.GroupBy(b=>b.Size.Replace(" ","")).Select(gb=>(gb.Count()>1?gb.Count()+"×":"")+gb.Key)),F(j.MnbD),F(j.MnbB),F(j.MncD),F(j.MncB),F(fd),F(fb),F(vj,"0.00"),ok?"OK":"Check"};}).ToList();
+   rep.Table(new[]{"Column","Level","Column size","Beams (size @ angle)","ΣMnb D","ΣMnb B","ΣMnc D","ΣMnc B","Mnc/Mnb D","Mnc/Mnb B","Vj/φVn","Result"},rows,new float[]{6,6,11,17,7,7,7,7,8,8,6,6},x=>x[11]!="OK"?Color.FromArgb(255,230,226):(Color?)null);
    rep.Figure(170,(g,r)=>DrawJointSummary(g,r,p.Joints),"Smallest Mnc / Mnb of each joint (≥ 1.2 required, NSCP 418.7.3.2) and largest joint shear ratio Vj / φVn (≤ 1).");
-   if(o.Joints){int ji=0;foreach(var j0 in p.Joints){ji++;JointSection(rep,j0,sec+"."+ji,o);}}}
+   if(o.Joints){rep.Paragraph("Plans of the joints: the beams framing in (0° = along D) and the smallest ΣMnc / ΣMnb in each direction.",false,true);
+    for(int k=0;k<p.Joints.Count;k+=4){var four=p.Joints.Skip(k).Take(4).ToList();rep.Figure(118,(g,r)=>{for(int i=0;i<four.Count;i++)DrawJointPlan(g,new RectangleF(r.X+i*r.Width/4,r.Y,r.Width/4,r.Height),four[i]);});}
+    /* joint shear: the governing condition of each direction, one row per joint (Vj = T + C - V col) */
+    Func<RcdcJoint,string,RcdcJointShear> gov=(j,dir)=>j.Shear.Where(x=>x.Direction==dir&&x.PhiVn>0).OrderByDescending(x=>x.Vj/x.PhiVn).FirstOrDefault();
+    Func<RcdcJointShear,string[]> cells=x=>x==null?new[]{"-","-","-","-"}:new[]{F(x.VReinf),F(x.Vj),F(x.PhiVn),F(x.Vj/x.PhiVn,"0.00")};
+    var shear=p.Joints.Where(j=>j.Shear.Count>0).Select(j=>new[]{j.Column,j.Level,F(gov(j,"D")!=null?gov(j,"D").Aj:gov(j,"B")!=null?gov(j,"B").Aj:double.NaN,"0")}.Concat(cells(gov(j,"D"))).Concat(cells(gov(j,"B"))).ToArray()).ToList();
+    if(shear.Count>0)rep.Paragraph("Joint shear (NSCP 418.8.4): Vj = T + C - V col of the governing condition (left / right top and bottom bars) along D and along B.",true)
+     .Table(new[]{"Column","Level","Aj (mm²)","D: T + C","D: Vj","D: φVn","D: ratio","B: T + C","B: Vj","B: φVn","B: ratio"},shear,new float[]{7,7,9,13,8,8,7,13,8,8,7},x=>Rcdc.Num(x[6])>1||Rcdc.Num(x[10])>1?Color.FromArgb(255,230,226):(Color?)null);}
+   if(o.JointCombos){var fl=p.Joints.SelectMany(j=>j.Flexure.Select(x=>new[]{j.Column,j.Level,x.Lc,F(x.PuTop),F(x.PuBot),F(x.MncD),F(x.RatioD),F(x.MncB),F(x.RatioB)})).ToList();
+    if(fl.Count>0)rep.Paragraph("Joint flexure for every combination (RCDC): ΣMnc at the axial forces of each combination and ΣMnc / ΣMnb.",false,true).Table(new[]{"Column","Level","L/C","Pu top (kN)","Pu bot (kN)","ΣMnc D","Mnc/Mnb D","ΣMnc B","Mnc/Mnb B"},fl,new float[]{8,8,6,12,12,12,10,12,10},x=>Rcdc.Num(x[6])<1.2||Rcdc.Num(x[8])<1.2?Color.FromArgb(255,230,226):(Color?)null);}}
   if(o.Governing&&p.CombSets.Count>0){rep.Heading(++sec+"  GOVERNING CASES OF ALL LOAD COMBINATIONS").Paragraph("From RCDC's design for all load combinations: for each column group and level the "+o.GoverningRows+" combinations with the largest capacity ratio MuRes / φMcap (Mcap at the factored axial force of that combination).");
    foreach(var s in p.CombSets){var top=s.Rows.OrderByDescending(r=>r.Ratio).Take(Math.Max(1,o.GoverningRows)).ToList();rep.Paragraph(s.Name+"  -  "+s.Level+"  ("+F(s.B,"0")+" × "+F(s.D,"0")+" mm, Pt "+F(s.Pt)+" %, "+s.Rows.Count+" rows)",false,true)
     .Table(new[]{"Member","Loc","L/C","Pu (kN)","Mux (kNm)","Muy (kNm)","MuRes","φMcap","Ratio"},top.Select(r=>new[]{r.Member,r.Loc,r.AnalysisLc,F(r.Pu),F(r.Mux),F(r.Muy),F(r.MuRes),F(r.Mcap),F(r.Ratio,"0.000")}),new float[]{12,7,8,12,12,12,12,12,10});}}
@@ -59,14 +70,23 @@ static class ColumnReport {
   add("Frame type",d.Value("Frame Type"));add("Type of frame",d.Value("Type of Frame"));add("f'c",d.Value("Grade Of Concrete (f'c)"));add("fy (main / shear)",(d.Value("Grade Of Steel (Main)")+" / "+d.Value("Grade Of Steel (Shear)")).Trim(' ','/'));
   add("Section B × D",size+" mm");add("Clear cover",d.Value("Clear Cover, Cc")!=""?d.Value("Clear Cover, Cc"):d.Value("Clear Cover"));add("Clear height lux / luy",(d.Value("Clear Floor Height @ lux")+" / "+d.Value("Clear Floor Height @ luy")).Trim(' ','/'));
   add("Critical combination",d.Value("Load Combination"));add("Critical location",d.Value("Critical Location"));add("Pu, Mux, Muy (design)",(d.Value("Pu")+", "+d.Value("Mux")+", "+d.Value("Muy")).Trim(' ',','));
-  add("Reinforcement provided",main+(d.Value("Pt Calculated")!=""?"  (Pt "+d.Value("Pt Calculated")+" %)":""));add("Links provided",d.Value("Provided Links"));rep.KeyValues(kv);
-  var set=p.CombSetFor(d);
-  rep.Figure(170,(g,r)=>{DrawSection(g,new RectangleF(r.X,r.Y,r.Width*0.36f,r.Height),sd);DrawElevation(g,new RectangleF(r.X+r.Width*0.36f,r.Y,r.Width*0.26f,r.Height),d,links);DrawChecks(g,new RectangleF(r.X+r.Width*0.63f,r.Y+8,r.Width*0.36f,r.Height-16),Checks(d,ratio));},
-   "Section (to scale), column elevation with the confinement zones and link spacing, and the design checks (bar = demand / capacity).");
-  if(set!=null&&set.Rows.Count>0)rep.Figure(190,(g,r)=>DrawPm(g,r,set,d),"P-M points of all "+set.Rows.Count+" combination rows ("+set.Name+", "+set.Level+"): demand MuRes (dots) and the capacity φMcap at the same Pu (rings); red = governing.");
-  if(!double.IsNaN(mres)&&!double.IsNaN(mcap))rep.Check("Biaxial bending - interaction (discrete action)","NSCP 2015 422.4 / RCDC",new[]{"Load angle = tan⁻¹(Muy / Mux) = "+d.Value("Load Angle value"),"Neutral axis angle β = "+d.Value("Corresponding NA angle ( β )"),"MRes = "+d.Value("MRes")+", φMcap = "+d.Value("( φ ) MCap")},"Capacity ratio = MRes / φMcap",mres,mcap,"kNm",!(ratio>1));
-  double pu=Rcdc.Num(PhiRow(d,"Pu")),pn=d.Number("φ Pn, Max");if(!double.IsNaN(pu)&&!double.IsNaN(pn))rep.Check("Maximum axial strength","NSCP 2015 422.4.2.1",new[]{"Critical combination "+PhiRow(d,"Critical Analysis Load Combination")+", Pt = "+PhiRow(d,"Pt Calculated")+" %"},"Pu ≤ φPn,max",pu,pn,"kN",pu<=pn);
-  if(o.Steps){rep.Paragraph("Calculation steps (RCDC)",false,true);Steps(rep,d.Tables);}}
+  add("Reinforcement provided",main+(d.Value("Pt Calculated")!=""?"  (Pt "+d.Value("Pt Calculated")+" %)":""));add("Links provided",d.Value("Provided Links"));Pairs(rep,kv);
+  var set=p.CombSetFor(d);bool pm=set!=null&&set.Rows.Count>0;
+  rep.Figure(165,(g,r)=>{DrawSection(g,new RectangleF(r.X,r.Y,r.Width*0.22f,r.Height),sd);DrawElevation(g,new RectangleF(r.X+r.Width*0.22f,r.Y,r.Width*0.16f,r.Height),d,links);
+    /* standard interaction diagrams about both axes with the demand of every combination (RCDC rows) */
+    double fc=Rcdc.Num(d.Value("Grade Of Concrete (f'c)")),fy=Rcdc.Num(d.Value("Grade Of Steel (Main)"));if(set!=null){if(!(fc>0))fc=set.Fc;if(!(fy>0))fy=set.Fy;}
+    var rows=pm?set.Rows:new List<RcdcCombRow>();var gov=rows.Count>0?rows.OrderByDescending(x=>x.Ratio).First():null;
+    if(!pm){double pu0=d.Number("Pu"),mx0=d.Number("Mux"),my0=d.Number("Muy");if(!double.IsNaN(pu0))rows=new List<RcdcCombRow>{new RcdcCombRow{Pu=pu0,Mux=mx0,Muy=my0,Ratio=ratio}};gov=rows.FirstOrDefault();}
+    float w2=r.Width*0.31f;
+    ColumnInteraction.Draw(g,new RectangleF(r.X+r.Width*0.38f,r.Y+2,w2,r.Height-4),sd,fc,fy,true,rows.Select(x=>new KeyValuePair<double,double>(x.Pu,x.Mux)).ToList(),gov==null?(KeyValuePair<double,double>?)null:new KeyValuePair<double,double>(gov.Pu,gov.Mux),"Major axis (D): φPn (kN) vs φMnx");
+    ColumnInteraction.Draw(g,new RectangleF(r.X+r.Width*0.69f,r.Y+2,w2,r.Height-4),sd,fc,fy,false,rows.Select(x=>new KeyValuePair<double,double>(x.Pu,x.Muy)).ToList(),gov==null?(KeyValuePair<double,double>?)null:new KeyValuePair<double,double>(gov.Pu,gov.Muy),"Minor axis (B): φPn (kN) vs φMny");},
+   "Section, confinement, P-M diagrams (shaded φ, dashed nominal); dots "+(pm?set.Rows.Count+" combinations":"critical forces")+", red governing");
+  /* the checks in one table: demand, capacity, ratio */
+  var checks=Checks(d,ratio);if(checks.Count>0)rep.Table(new[]{"Check","Demand","Capacity","Ratio","Result"},checks.Select(c=>{double q=c.Capacity>0?Math.Abs(c.Demand)/c.Capacity:double.NaN;return new[]{CheckName(c.Name),F(c.Demand),F(c.Capacity),F(q,"0.000"),q<=1?"OK":"NOT OK"};}),new float[]{46,14,14,12,14},x=>x[4]!="OK"?Color.FromArgb(255,230,226):(Color?)null);
+  if(o.Steps)Steps(rep,d.Tables);}
+ static string CheckName(string n){switch(n){case "MRes / φMcap":return "Biaxial bending: MRes / φMcap (load angle, NA angle by RCDC)";case "Pu / φPn,max":return "Axial: Pu / φPn,max (NSCP 422.4.2.1)";case "Ash req / prov (D)":return "Confinement Ash along D (NSCP 418.7.5.4)";case "Ash req / prov (B)":return "Confinement Ash along B (NSCP 418.7.5.4)";case "Av/s min / prov":return "Shear links Av/s min / provided";case "Pt min / Pt":return "Longitudinal steel: Pt min / Pt (NSCP 418.7.4)";case "Q / 0.05 (sway)":return "Stability index Q / 0.05 (non-sway)";}return n;}
+ /* item / value pairs two to a row */
+ static void Pairs(RichReport rep,List<string[]> kv){var rows=new List<string[]>();string[] half=null;foreach(var x in kv){if(x[1].Length>34){half=null;rows.Add(new[]{"\t"+x[0]+": "+x[1]});continue;}if(half!=null){half[2]=x[0];half[3]=x[1];half=null;}else{half=new[]{x[0],x[1],"",""};rows.Add(half);}}if(rows.Count>0)rep.Table(new[]{"Item","Value","Item","Value"},rows,new float[]{20,30,20,30});}
  /* the value of a row inside the "Φ Pn, Max Check" block (Pu and the combination are repeated elsewhere) */
  static string PhiRow(RcdcDesign d,string label){foreach(var t in d.Tables){bool inBlock=false;foreach(var r in t.Rows){string c0=r.Length>0?r[0]:"";if(c0.StartsWith("Φ Pn, Max Check")||c0.StartsWith("φ Pn, Max Check")){inBlock=true;continue;}
     if(inBlock&&r.Length>=3&&c0==label)return r[2];if(inBlock&&r.Length==1&&c0!=""&&!c0.StartsWith("Φ"))inBlock=false;}}return "";}
@@ -79,31 +99,44 @@ static class ColumnReport {
   double pu=Rcdc.Num(PhiRow(d,"Pu")),pn=d.Number("φ Pn, Max");if(pn>0&&!double.IsNaN(pu))list.Add(new CheckBar{Name="Pu / φPn,max",Demand=pu,Capacity=pn});
   double ashD=d.Number("AshD (Max (AshD1, AshD2))"),ashDp=d.Number("AshD Provided");if(ashDp>0)list.Add(new CheckBar{Name="Ash req / prov (D)",Demand=ashD,Capacity=ashDp});
   double ashB=d.Number("AshB (Max (AshB1, AshB2))"),ashBp=d.Number("AshB Provided");if(ashBp>0)list.Add(new CheckBar{Name="Ash req / prov (B)",Demand=ashB,Capacity=ashBp});
-  double avs=d.Number("Av/s min"),avp=d.Number("Av/s provided along D");if(avp>0&&!double.IsNaN(avs))list.Add(new CheckBar{Name="Av/s min / prov",Demand=avs,Capacity=avp});
+  double avs=Regex.IsMatch(d.Value("Av/s min"),@"^-?\d")?d.Number("Av/s min"):double.NaN,avp=d.Number("Av/s provided along D");if(avp>0&&!double.IsNaN(avs))list.Add(new CheckBar{Name="Av/s min / prov",Demand=avs,Capacity=avp});
   double ptMin=d.Number("Minimum Pt required"),pt=d.Number("Pt Calculated");if(pt>0&&!double.IsNaN(ptMin))list.Add(new CheckBar{Name="Pt min / Pt",Demand=ptMin,Capacity=pt});
   double q=d.Number("Q");if(!double.IsNaN(q))list.Add(new CheckBar{Name="Q / 0.05 (sway)",Demand=q,Capacity=0.05});
   return list;}
  /* every RCDC row of a design in order: "label = value unit" rows as item tables, grids as tables, single texts as headings / notes */
- internal static void Steps(RichReport rep,IEnumerable<RcdcTable> tables){var kv=new List<string[]>();var grid=new List<string[]>();
-  Action flushKv=()=>{if(kv.Count>0)rep.Table(new[]{"Item","Value"},kv.ToList(),new float[]{56,44});kv.Clear();};
+ internal static readonly Color HeadRow=Color.FromArgb(232,240,238);
+ internal static void Steps(RichReport rep,IEnumerable<RcdcTable> tables){var kv=new List<string[]>();var grid=new List<string[]>();string[] half=null;
+  /* one table per run of item / value rows: two pairs a row, long ones on a full plain row, headings as shaded full rows (no header bar per block) */
+  int slot=0;
+  Action flushKv=()=>{if(kv.Count>0)rep.Table(new[]{"Item","Value","Item","Value","Item","Value"},kv.ToList(),new float[]{20,13.3f,20,13.3f,20,13.4f});kv.Clear();half=null;};
+  /* three item / value pairs to a row */
+  Action<string,string> add=(k,v)=>{/* "= value" under a formula row: the result of that formula */if(k.Trim()==""&&kv.Count>0&&kv[kv.Count-1].Length==1&&kv[kv.Count-1][0].StartsWith("\t")&&kv[kv.Count-1][0].Contains("=")){kv[kv.Count-1][0]+=" = "+v;half=null;return;}
+   if(k.Trim().Length+v.Length>40||v.Length>18){half=null;kv.Add(new[]{"\t"+(k.Trim()==""?"":k.Trim()+" = ")+v});return;}if(half!=null&&slot<3){half[slot*2]=k;half[slot*2+1]=v;slot++;if(slot==3)half=null;}else{half=new[]{k,v,"","","",""};slot=1;kv.Add(half);}};
   Action flushGrid=()=>{if(grid.Count>0){int n=grid.Max(r=>r.Length);var rows=grid.Select(r=>{var x=new string[n];for(int i=0;i<n;i++)x[i]=i<r.Length?r[i]:"";return x;}).ToList();
     var head=rows[0];int skip=1;/* a second header row (units / sub headings) joins the first */if(rows.Count>2&&rows[1].Count(c=>c!="")>=2&&rows[1].All(c=>c==""||!Regex.IsMatch(c,@"^-?\d")||c.Length<3&&Regex.IsMatch(c,@"^[A-Z]$"))){head=rows[0].Select((c,i)=>(c+" "+rows[1][i]).Trim()).ToArray();skip=2;}
-    if(n>12){/* wide grids: cut into two tables of the leading column + the rest */int half=(n+1)/2;rep.Table(head.Take(half).ToArray(),rows.Skip(skip).Select(r=>r.Take(half).ToArray()),Enumerable.Repeat(1f,half).ToArray());rep.Table(new[]{head[0]}.Concat(head.Skip(half)).ToArray(),rows.Skip(skip).Select(r=>new[]{r[0]}.Concat(r.Skip(half)).ToArray()),Enumerable.Repeat(1f,n-half+1).ToArray());}
+    if(n>12){int half2=(n+1)/2;rep.Table(head.Take(half2).ToArray(),rows.Skip(skip).Select(r=>r.Take(half2).ToArray()),Enumerable.Repeat(1f,half2).ToArray());rep.Table(new[]{head[0]}.Concat(head.Skip(half2)).ToArray(),rows.Skip(skip).Select(r=>new[]{r[0]}.Concat(r.Skip(half2)).ToArray()),Enumerable.Repeat(1f,n-half2+1).ToArray());}
     else rep.Table(head,rows.Skip(skip),rows[0].Select((c,i)=>i==0?2.2f:1f).ToArray());}grid.Clear();};
+  bool legend=false;string skipping=null;
   foreach(var t in tables)foreach(var r0 in t.Rows){var r=r0.Select(c=>c??"").ToArray();var filled=r.Where(c=>c!="").ToList();if(filled.Count==0)continue;
+   /* blocks already set out elsewhere in the report are not repeated (owner: shorter report): general data and final forces (design summary
+      above), beam capacities at the joints (beam-column joints section) */
+   string c0=r[0];
+   if(skipping!=null){bool end=skipping=="general"?c0.StartsWith("Flexural Design")||c0.StartsWith("Check For"):skipping=="final"?c0.StartsWith("Φ Pn")||c0.StartsWith("φ Pn")||c0.StartsWith("Minimum")||c0.StartsWith("Interaction")||c0.StartsWith("Check For"):
+     c0.StartsWith("Design Of")||c0.StartsWith("Table For")||c0.StartsWith("Check For")||c0.StartsWith("Minimum")||c0.StartsWith("Design Summary")||c0.StartsWith("Effective Length");if(!end)continue;skipping=null;}
+   if(c0=="General Data"||c0=="Combined Wall No."){skipping="general";continue;}if(c0=="Final Critical Design Forces"){skipping="final";continue;}
+   if(c0=="Beam Capacity At Joint:"){skipping="beams";flushGrid();half=null;kv.Add(new[]{"\tBeam capacities at the joints: see the beam-column joints section."});continue;}
+   /* "Where A = Moments from analysis ..." repeats on every level: left out (the table header says it) */
+   if(r[0]=="Where"){legend=true;continue;}if(legend&&r.Length>=3&&(r[0]=="A"||r[0]=="B"||r[0]=="C")&&r[1]=="=")continue;legend=false;
    bool op=r.Length>=3&&(r[1]=="="||r[1]==":"||r[1]==">="||r[1]=="<=");
-   if(op&&grid.Count==0){string label=r[0]==""?"  ":r[0];string val=(r[1]==">="||r[1]=="<="?r[1]+" ":"")+string.Join(" ",r.Skip(2).Take(2).Where(c=>c!=""));kv.Add(new[]{label,val});
-    if(r.Length>=6&&(r[4]=="="||r[4]==":"))kv.Add(new[]{r[3],r[5]});continue;}
+   /* "Av/s min-2 | (blank) | 0.35 x B x 1000 / fyt": a formula row without its "=" */
+   if(!op&&grid.Count==0&&r.Length>=3&&r[0]!=""&&r[1]==""&&r[2]!=""&&filled.Count==2&&Regex.IsMatch(r[2],@"[x*/+]")){add(r[0],r[2]+" ");continue;}
+   if(op&&grid.Count==0){flushGridIfAny(grid,flushGrid);string label=r[0]==""?"  ":r[0];string val=(r[1]==">="||r[1]=="<="?r[1]+" ":"")+string.Join(" ",r.Skip(2).Take(2).Where(c=>c!=""));add(label,val);
+    if(r.Length>=6&&(r[4]=="="||r[4]==":"))add(r[3],r[5]);continue;}
    if(filled.Count>=3||grid.Count>0&&filled.Count>=2){flushKv();grid.Add(r);continue;}
-   flushKv();flushGrid();string text=string.Join("  ",filled);bool head=filled.Count==1&&text.Length<70&&!Regex.IsMatch(text,@"[<>]|Hence|shall|Since|Note");rep.Paragraph(text,!head,head);}
+   flushGrid();string text=string.Join("  ",filled);bool head=filled.Count==1&&text.Length<70&&!Regex.IsMatch(text,@"[<>]|Hence|shall|Since|Note");
+   half=null;kv.Add(head?new[]{text}:new[]{"\t"+text});}
   flushKv();flushGrid();}
- static void JointSection(RichReport rep,RcdcJoint j,string no,ColumnReportOptions o){
-  rep.Paragraph(no+"  Joint of column "+j.Column+" at level "+j.Level+"  (column below "+j.Below+" "+j.SizeBelow+", above "+j.Above+" "+j.SizeAbove+")",false,true);
-  rep.Figure(150,(g,r)=>{DrawJointPlan(g,new RectangleF(r.X,r.Y,r.Width*0.48f,r.Height),j);DrawChecks(g,new RectangleF(r.X+r.Width*0.5f,r.Y+10,r.Width*0.48f,r.Height-20),JointChecks(j));},"Plan of the beams framing into the joint (angle from the column Ly axis; top / bottom moment capacities in kNm) and the joint checks.");
-  if(j.Beams.Count>0)rep.Table(new[]{"Beam (mm)","Angle (°)","Side","Mu cap top (kNm)","Mu cap bottom (kNm)"},j.Beams.Select(b=>new[]{b.Size,F(b.Angle,"0"),b.Location,F(b.TopCap),F(b.BotCap)}),new float[]{20,14,14,26,26});
-  rep.Table(new[]{"Direction","ΣMnb (kNm)","ΣMnc (kNm)","ΣMnc / ΣMnb","Required","Critical combination"},new[]{new[]{"Along D",F(j.MnbD),F(j.MncD),F(j.RatioD),"≥ 1.2",j.GoverningD},new[]{"Along B",F(j.MnbB),F(j.MncB),F(j.RatioB),"≥ 1.2",j.GoverningB}},new float[]{10,11,11,11,9,48});
-  if(j.Shear.Count>0)rep.Table(new[]{"Dir.","Condition","As total (mm²)","T + C (kN)","V col (kN)","Vj (kN)","Aj (mm²)","φVn (kN)","Vj/φVn",""},j.Shear.Select(s=>new[]{s.Direction,s.Condition,F(s.Ast),F(s.VReinf),F(s.Vcol),F(s.Vj),F(s.Aj,"0"),F(s.PhiVn),F(s.PhiVn>0?s.Vj/s.PhiVn:double.NaN,"0.00"),s.Check}),new float[]{6,22,10,9,9,9,10,9,8,6});
-  if(o.JointCombos&&j.Flexure.Count>0)rep.Table(new[]{"L/C","Pu top (kN)","Pu bot (kN)","Mnc D top+bot (kNm)","Mnc/Mnb D","Mnc B top+bot (kNm)","Mnc/Mnb B"},j.Flexure.Select(x=>new[]{x.Lc,F(x.PuTop),F(x.PuBot),F(x.MncTopD)+" + "+F(x.MncBotD)+" = "+F(x.MncD),F(x.RatioD),F(x.MncTopB)+" + "+F(x.MncBotB)+" = "+F(x.MncB),F(x.RatioB)}),new float[]{6,10,10,26,9,26,9},x=>Rcdc.Num(x[4])<1.2||Rcdc.Num(x[6])<1.2?Color.FromArgb(255,230,226):(Color?)null);}
+ static void flushGridIfAny(List<string[]> grid,Action flush){if(grid.Count>0)flush();}
  static List<CheckBar> JointChecks(RcdcJoint j){var l=new List<CheckBar>();
   double fd=j.Flexure.Count>0?j.Flexure.Select(x=>x.RatioD).Where(x=>!double.IsNaN(x)).DefaultIfEmpty(j.RatioD).Min():j.RatioD,fb=j.Flexure.Count>0?j.Flexure.Select(x=>x.RatioB).Where(x=>!double.IsNaN(x)).DefaultIfEmpty(j.RatioB).Min():j.RatioB;
   if(!double.IsNaN(fd))l.Add(new CheckBar{Name="1.2 ΣMnb / ΣMnc (D)",Demand=1.2,Capacity=fd});if(!double.IsNaN(fb))l.Add(new CheckBar{Name="1.2 ΣMnb / ΣMnc (B)",Demand=1.2,Capacity=fb});
@@ -118,7 +151,7 @@ static class ColumnReport {
    var m=Regex.Match(s.Links,@"#(\d+)");if(m.Success&&(d==null||d.Number("Provided Diameter of link")<=0))s.TieDia=double.Parse(m.Groups[1].Value,Ci);
    foreach(var g in Rcdc.Bars(s.Main))for(int i=0;i<g.Key;i++)s.Bars.Add(g.Value);return s;}}
  /* bar positions around the core: corners first, then the faces (B faces with AlongB bars each, D faces with AlongD) */
- static List<PointF> BarPoints(SectionData s,out bool wall){var pts=new List<PointF>();int n=s.Bars.Count;wall=s.D>4*s.B||s.B>4*s.D;if(n==0||double.IsNaN(s.B)||double.IsNaN(s.D))return pts;
+ internal static List<PointF> BarPoints(SectionData s,out bool wall){var pts=new List<PointF>();int n=s.Bars.Count;wall=s.D>4*s.B||s.B>4*s.D;if(n==0||double.IsNaN(s.B)||double.IsNaN(s.D))return pts;
   double dia=s.Bars.Max(),inset=s.Cover+s.TieDia+dia/2;double x0=inset,x1=s.B-inset,y0=inset,y1=s.D-inset;
   if(wall){/* two curtains along the long side */bool longD=s.D>s.B;int per=(n+1)/2;for(int i=0;i<n;i++){int k=i%per;bool second=i>=per;double t=per<2?0.5:(double)k/(per-1);pts.Add(longD?new PointF((float)(second?x1:x0),(float)(y0+t*(y1-y0))):new PointF((float)(x0+t*(x1-x0)),(float)(second?y1:y0)));}return pts;}
   int nb=s.AlongB,nd=s.AlongD;if(nb<2||nd<2||2*nb+2*nd-4!=n){/* split by the side lengths */int faces=Math.Max(0,n-4);double ratio=s.B/(s.B+s.D);int eb=(int)Math.Round(faces/2.0*ratio);int ed=faces/2-eb;nb=eb+2;nd=ed+2;if(2*nb+2*nd-4<n)nd+=1;}
@@ -126,6 +159,8 @@ static class ColumnReport {
   pts.Add(new PointF((float)x0,(float)y0));pts.Add(new PointF((float)x1,(float)y0));pts.Add(new PointF((float)x1,(float)y1));pts.Add(new PointF((float)x0,(float)y1));
   face(nb,t=>new PointF((float)(x0+t*(x1-x0)),(float)y0));face(nb,t=>new PointF((float)(x0+t*(x1-x0)),(float)y1));face(nd,t=>new PointF((float)x0,(float)(y0+t*(y1-y0))));face(nd,t=>new PointF((float)x1,(float)(y0+t*(y1-y0))));
   while(pts.Count>n)pts.RemoveAt(pts.Count-1);return pts;}
+ /* the bar size at position i of BarPoints: corners take the largest bars, faces the rest (walls in the listed order) */
+ internal static double BarDia(SectionData s,int i,bool wall){var big=s.Bars.OrderByDescending(x=>x).ToList();if(wall)return s.Bars[Math.Min(s.Bars.Count-1,i)];if(i<4)return big[Math.Min(i,big.Count-1)];var rest=big.Skip(4).ToList();return rest.Count>0?rest[Math.Min(rest.Count-1,i-4)]:big[0];}
  internal static void DrawSection(Graphics g,RectangleF r,SectionData s){if(double.IsNaN(s.B)||double.IsNaN(s.D)||s.B<=0||s.D<=0){T(g,"Section not read",r.X+8,r.Y+8,r.Width-16,14);return;}
   /* the long side is drawn across; a wall too long for the figure is drawn with its two ends and a break in the middle (bars at their real places) */
   bool rotate=s.D>s.B*1.6;double L=rotate?s.D:s.B,t=rotate?s.B:s.D;float avW=r.Width-60,avH=r.Height-50;float sc=(float)Math.Min(avW/L,avH/t);
@@ -149,15 +184,15 @@ static class ColumnReport {
   T(g,s.Main+(s.Links!=""?"  ·  links "+s.Links:"")+"  ·  cover "+F(s.Cover,"0")+(hidden>0?"  ·  "+hidden+" bars in the break":""),r.X+4,r.Bottom-14,r.Width-8,12,7,false,Color.FromArgb(90,98,110));}
  /* column elevation: clear height, confinement zones lo at both ends with their spacing, the middle spacing */
  static void DrawElevation(Graphics g,RectangleF r,RcdcDesign d,Links l){double h=d.Number("Clear Floor Height @ lux");if(double.IsNaN(h)||h<=0)h=d.Number("Clear Floor Height @ D");if(double.IsNaN(h)||h<=0)h=3000;double zone=l.Zone>0?l.Zone:Math.Max(450,h/6);
-  float top=r.Y+16,bot=r.Bottom-22,x=r.X+r.Width*0.32f,w=Math.Min(34,r.Width*0.22f);using(var fill=new SolidBrush(Color.FromArgb(236,238,241)))g.FillRectangle(fill,x,top,w,bot-top);
+  float top=r.Y+16,bot=r.Bottom-22,x=r.X+r.Width*0.28f,w=Math.Min(26,r.Width*0.2f);using(var fill=new SolidBrush(Color.FromArgb(236,238,241)))g.FillRectangle(fill,x,top,w,bot-top);
   using(var slab=new SolidBrush(Color.FromArgb(200,206,214))){g.FillRectangle(slab,x-22,top-8,w+44,8);g.FillRectangle(slab,x-22,bot,w+44,8);}
   using(var pen=new Pen(Ink))g.DrawRectangle(pen,x,top,w,bot-top);float zh=(float)Math.Min(0.45,zone/h)*(bot-top);
   double sd=Rcdc.Num(l.SDuctile),sn=Rcdc.Num(l.SNormal);Action<float,float,double,Color> ties=(y0,y1,s,c)=>{if(double.IsNaN(s)||s<=0)return;float step=(float)(s/h)*(bot-top);if(step<1.6f)step=1.6f;using(var pen=new Pen(c,0.8f))for(float y=y0+step/2;y<y1;y+=step)g.DrawLine(pen,x+2,y,x+w-2,y);};
   var dark=Color.FromArgb(40,110,160);ties(top,top+zh,sd>0?sd:sn,dark);ties(bot-zh,bot,sd>0?sd:sn,dark);ties(top+zh,bot-zh,sn,Color.FromArgb(120,160,190));
   using(var pen=new Pen(Color.FromArgb(214,140,24)){DashStyle=DashStyle.Dash}){g.DrawLine(pen,x-6,top+zh,x+w+6,top+zh);g.DrawLine(pen,x-6,bot-zh,x+w+6,bot-zh);}
-  float tx=x+w+6,tw=r.Right-tx-2;T(g,"lo = "+F(zone,"0"),tx,top+2,tw,11);T(g,(l.BarDuctile!=""?"#"+l.BarDuctile:"")+" @ "+(l.SDuctile!=""&&l.SDuctile!="---"?l.SDuctile:l.SNormal),tx,top+12,tw,11);
-  T(g,(l.BarNormal!=""?"#"+l.BarNormal:"")+" @ "+l.SNormal,tx,(top+bot)/2-6,tw,11);T(g,"lo = "+F(zone,"0"),tx,bot-24,tw,11);T(g,"@ "+(l.SDuctile!=""&&l.SDuctile!="---"?l.SDuctile:l.SNormal),tx,bot-13,tw,11);
-  T(g,"clear h = "+F(h,"0"),r.X+2,(top+bot)/2-6,x-r.X-4,22);T(g,"Column elevation",r.X,r.Bottom-14,r.Width,12,7,true);}
+  float tx=x+w+5,tw=r.Right-tx;string sd0=l.SDuctile!=""&&l.SDuctile!="---"?l.SDuctile:l.SNormal;
+  T(g,"lo "+F(zone,"0"),tx,top+1,tw,10);T(g,"@ "+sd0,tx,top+10,tw,10);T(g,"@ "+l.SNormal,tx,(top+bot)/2-5,tw,10);T(g,"lo "+F(zone,"0"),tx,bot-20,tw,10);T(g,"@ "+sd0,tx,bot-11,tw,10);
+  T(g,"Elevation, h "+F(h,"0"),r.X,r.Bottom-13,r.Width,11,7,true);}
  static void DrawChecks(Graphics g,RectangleF r,List<CheckBar> checks){if(checks.Count==0){T(g,"No checks read.",r.X,r.Y,r.Width,12);return;}
   float row=Math.Min(22,r.Height/checks.Count),lw=r.Width*0.42f,bw=r.Width-lw-46;
   for(int i=0;i<checks.Count;i++){var c=checks[i];float y=r.Y+i*row;double ratio=c.Capacity>0?Math.Abs(c.Demand)/c.Capacity:double.NaN;
@@ -180,22 +215,24 @@ static class ColumnReport {
  /* P-M: every row of the design for all combinations, MuRes against Pu, and φMcap at the same Pu as the capacity trace */
  static void DrawPm(Graphics g,RectangleF r,RcdcCombSet s,RcdcDesign d){var rows=s.Rows.Where(x=>!double.IsNaN(x.Pu)&&!double.IsNaN(x.MuRes)).ToList();if(rows.Count==0)return;
   double mmax=rows.Max(x=>Math.Max(Math.Abs(x.MuRes),double.IsNaN(x.Mcap)?0:x.Mcap))*1.1,pmin=Math.Min(0,rows.Min(x=>x.Pu)),pmax=rows.Max(x=>x.Pu);double pad=Math.Max(10,(pmax-pmin)*0.1);pmin-=pad;pmax+=pad;if(mmax<=0)mmax=1;
-  var plot=new RectangleF(r.X+52,r.Y+14,r.Width-70,r.Height-40);Func<double,double,PointF> P=(m,pu)=>new PointF(plot.X+(float)(m/mmax)*plot.Width,plot.Bottom-(float)((pu-pmin)/(pmax-pmin))*plot.Height);
-  using(var pen=new Pen(Grid)){for(int i=0;i<=5;i++){float x=plot.X+plot.Width*i/5;g.DrawLine(pen,x,plot.Y,x,plot.Bottom);T(g,F(mmax*i/5,"0"),x-20,plot.Bottom+2,40,10);float y=plot.Y+plot.Height*i/5;g.DrawLine(pen,plot.X,y,plot.Right,y);T(g,F(pmax-(pmax-pmin)*i/5,"0"),plot.X-50,y-5,46,10);}}
+  var plot=new RectangleF(r.X+40,r.Y+24,r.Width-50,r.Height-48);Func<double,double,PointF> P=(m,pu)=>new PointF(plot.X+(float)(m/mmax)*plot.Width,plot.Bottom-(float)((pu-pmin)/(pmax-pmin))*plot.Height);
+  using(var pen=new Pen(Grid)){for(int i=0;i<=4;i++){float x=plot.X+plot.Width*i/4;g.DrawLine(pen,x,plot.Y,x,plot.Bottom);T(g,F(mmax*i/4,"0"),x-16,plot.Bottom+2,32,10);}for(int i=0;i<=5;i++){float y=plot.Y+plot.Height*i/5;g.DrawLine(pen,plot.X,y,plot.Right,y);T(g,F(pmax-(pmax-pmin)*i/5,"0"),plot.X-38,y-5,35,10);}}
   using(var pen=new Pen(Ink))g.DrawRectangle(pen,plot.X,plot.Y,plot.Width,plot.Height);var zero=P(0,0);using(var pen=new Pen(Color.Gray){DashStyle=DashStyle.Dash})g.DrawLine(pen,plot.X,zero.Y,plot.Right,zero.Y);
-  T(g,"Moment MuRes / φMcap (kNm)",plot.X,r.Bottom-12,plot.Width,10,7,true);T(g,"Pu (kN)",r.X+2,r.Y+2,60,10,7,true);
+  T(g,"MuRes / φMcap (kNm)",plot.X,r.Bottom-11,plot.Width,10,7,true);T(g,"Pu (kN)",r.X+2,r.Y+13,40,10,7,true);
   var gov=rows.OrderByDescending(x=>x.Ratio).First();
   using(var cap=new Pen(Color.FromArgb(150,120,130,140),0.8f))foreach(var x in rows)if(!double.IsNaN(x.Mcap)){var q=P(x.Mcap,x.Pu);g.DrawEllipse(cap,q.X-1.8f,q.Y-1.8f,3.6f,3.6f);}
   using(var dem=new SolidBrush(Color.FromArgb(170,40,110,160)))foreach(var x in rows){var q=P(Math.Abs(x.MuRes),x.Pu);g.FillEllipse(dem,q.X-1.4f,q.Y-1.4f,2.8f,2.8f);}
   var gq=P(Math.Abs(gov.MuRes),gov.Pu);using(var b=new SolidBrush(Bad))g.FillEllipse(b,gq.X-3,gq.Y-3,6,6);var gc=P(gov.Mcap,gov.Pu);using(var pen=new Pen(Bad,1.2f)){g.DrawEllipse(pen,gc.X-3,gc.Y-3,6,6);g.DrawLine(pen,gq.X,gq.Y,gc.X,gc.Y);}
-  T(g,"Governing: member "+gov.Member+" "+gov.Loc+", L/C "+gov.AnalysisLc+": Pu = "+F(gov.Pu)+" kN, MuRes = "+F(gov.MuRes)+", φMcap = "+F(gov.Mcap)+" kNm, ratio "+F(gov.Ratio,"0.000"),plot.X+4,plot.Y+3,plot.Width-8,22,7,true,Bad);}
- static void DrawJointPlan(Graphics g,RectangleF r,RcdcJoint j){float cx=r.X+r.Width/2,cy=r.Y+r.Height/2,cs=28,len=Math.Min(r.Width,r.Height)/2-14;
-  foreach(var b in j.Beams){double a=b.Angle*Math.PI/180;float dx=(float)Math.Cos(a),dy=-(float)Math.Sin(a);double bw=Rcdc.Size(b.Size,0);float half=(float)Math.Max(5,Math.Min(10,(double.IsNaN(bw)?300:bw)/40));
+  T(g,"Governing "+gov.Member+" "+gov.Loc+", L/C "+gov.AnalysisLc+": ratio "+F(gov.Ratio,"0.00"),r.X+2,r.Y+2,r.Width-4,10,7,true,Bad);}
+ static void DrawJointPlan(Graphics g,RectangleF r,RcdcJoint j){var st=g.Save();g.SetClip(r);float cx=r.X+r.Width/2,cy=r.Y+(r.Height-22)/2+2,cs=16,len=Math.Min(r.Width,r.Height-22)/2-4;
+  foreach(var b in j.Beams){double a=b.Angle*Math.PI/180;float dx=(float)Math.Cos(a),dy=-(float)Math.Sin(a);float half=4;
    var pts=new[]{new PointF(cx-dy*half,cy+dx*half),new PointF(cx+dx*len-dy*half,cy+dy*len+dx*half),new PointF(cx+dx*len+dy*half,cy+dy*len-dx*half),new PointF(cx+dy*half,cy-dx*half)};
-   using(var f=new SolidBrush(Color.FromArgb(214,226,236)))g.FillPolygon(f,pts);using(var pen=new Pen(Color.FromArgb(40,110,160)))g.DrawPolygon(pen,pts);
-   float tx=cx+dx*(len*0.62f),ty=cy+dy*(len*0.62f);T(g,b.Size+"  ("+F(b.Angle,"0")+"°)",tx-60,ty-14+(dy>0.5?8:0),120,10,7,true,Ink);T(g,"top "+F(b.TopCap)+" / bot "+F(b.BotCap),tx-60,ty-4+(dy>0.5?8:0),120,10,7,false,Color.FromArgb(90,98,110));}
-  using(var f=new SolidBrush(Color.FromArgb(120,128,140)))g.FillRectangle(f,cx-cs/2,cy-cs/2,cs,cs);T(g,j.Column,cx-cs/2,cy-5,cs,10,7,true,Color.White);
-  T(g,"Level "+j.Level+"  ·  0° = along D, 90° = along B",r.X+4,r.Bottom-12,r.Width-8,10);}
+   using(var f=new SolidBrush(Color.FromArgb(214,226,236)))g.FillPolygon(f,pts);using(var pen=new Pen(Color.FromArgb(40,110,160),0.7f))g.DrawPolygon(pen,pts);
+   float tx=cx+dx*(len*0.66f),ty=cy+dy*(len*0.66f);bool vert=Math.Abs(dy)>0.5;T(g,b.Size.Replace(" ",""),vert?tx+6:tx-26,vert?ty-4:ty-14,54,9,7,false,Ink);}
+  using(var f=new SolidBrush(Color.FromArgb(120,128,140)))g.FillRectangle(f,cx-cs/2,cy-cs/2,cs,cs);
+  double rd=j.Flexure.Count>0?j.Flexure.Select(x=>x.RatioD).Where(x=>!double.IsNaN(x)).DefaultIfEmpty(j.RatioD).Min():j.RatioD,rb=j.Flexure.Count>0?j.Flexure.Select(x=>x.RatioB).Where(x=>!double.IsNaN(x)).DefaultIfEmpty(j.RatioB).Min():j.RatioB;
+  T(g,j.Column+" @ "+j.Level,r.X+2,r.Bottom-21,r.Width-4,10,7,true,Ink);T(g,"Mnc/Mnb  D "+F(rd)+"  B "+F(rb),r.X+2,r.Bottom-11,r.Width-4,10,7,false,(rd<1.2||rb<1.2)?Bad:Ok);
+  using(var pen=new Pen(Grid))g.DrawLine(pen,r.Right-1,r.Y+4,r.Right-1,r.Bottom-4);g.Restore(st);}
  static void DrawJointSummary(Graphics g,RectangleF r,List<RcdcJoint> joints){var ratios=new List<double>();var shear=new List<double>();
   foreach(var j in joints){double fd=j.Flexure.Count>0?j.Flexure.Select(x=>Math.Min(double.IsNaN(x.RatioD)?99:x.RatioD,double.IsNaN(x.RatioB)?99:x.RatioB)).Min():Math.Min(double.IsNaN(j.RatioD)?99:j.RatioD,double.IsNaN(j.RatioB)?99:j.RatioB);if(fd<99)ratios.Add(fd);
    double vj=j.Shear.Where(s=>s.PhiVn>0).Select(s=>s.Vj/s.PhiVn).DefaultIfEmpty(double.NaN).Max();if(!double.IsNaN(vj))shear.Add(vj);}
