@@ -16,7 +16,7 @@ namespace BeamScheduleFormatter {
    horizontal resultant sqrt(Fy^2 + Fz^2) of the member end force; the story shear is the sum over the columns and braces of the story. */
 sealed class StaadJoint {public int No;public double X,Y,Z;}
 sealed class StaadMember {public int No,A,B;}
-sealed class StaadModel {public Dictionary<int,StaadJoint> Joints=new Dictionary<int,StaadJoint>();public Dictionary<int,StaadMember> Members=new Dictionary<int,StaadMember>();public double ToMetre=1;public bool ZUp;/* the input has plate / shell elements (walls carry storey shear the member forces do not show) */public bool Plates;/* the plate elements read: corner joints; walls (vertical) and slab plates counted apart */public List<int[]> PlateJoints=new List<int[]>();public int WallPlates,SlabPlates;/* FLOOR DIAPHRAGM heights and BASE in metres (owner: "may defined diaphragm naman ako") */public List<double> Diaphragms=new List<double>();public double DiaphragmBase=double.NaN;public List<string> Notes=new List<string>();/* roof / floor openings (owner, 28 November 2026: "pano if may opening pa ako?"): members of a STAAD member group whose name has OPEN
+sealed class StaadModel {public Dictionary<int,StaadJoint> Joints=new Dictionary<int,StaadJoint>();public Dictionary<int,StaadMember> Members=new Dictionary<int,StaadMember>();public double ToMetre=1;public bool ZUp;/* the input has plate / shell elements (walls carry storey shear the member forces do not show) */public bool Plates;/* the plate elements read: corner joints; walls (vertical) and slab plates counted apart */public List<int[]> PlateJoints=new List<int[]>();public List<int> PlateNos=new List<int>();public int WallPlates,SlabPlates;/* FLOOR DIAPHRAGM heights and BASE in metres (owner: "may defined diaphragm naman ako") */public List<double> Diaphragms=new List<double>();public double DiaphragmBase=double.NaN;public List<string> Notes=new List<string>();/* roof / floor openings (owner, 28 November 2026: "pano if may opening pa ako?"): members of a STAAD member group whose name has OPEN
     (START GROUP DEFINITION / MEMBER / _OPENING 101 TO 104) frame an opening; points {level, x, z} in metres mark the panel under them as one */public HashSet<int> OpeningMembers=new HashSet<int>();public List<double[]> OpeningPoints=new List<double[]>();
  /* plan coordinates and the height, whatever axis is up */
  public double H(StaadJoint j){return ZUp?j.Z:j.Y;}public double P1(StaadJoint j){return j.X;}public double P2(StaadJoint j){return ZUp?j.Y:j.Z;}}
@@ -59,7 +59,7 @@ static class RedundancyFactor {
    else if(Regex.IsMatch(u,@"^[A-Z]")){if(u.StartsWith("REPEAT"))m.Notes.Add("REPEAT / REPEAT ALL generation in the joint or member list is not read: list the joints and members explicitly.");block="";continue;}
    if(block=="")continue;
    foreach(var part in line.TrimEnd('-').Split(';')){var t=part.Trim().Split(new[]{' ','\t',','},StringSplitOptions.RemoveEmptyEntries);if(t.Length==0||!t.All(IsNum))continue;var v=t.Select(N).ToArray();
-    if(block=="E"){if(v.Length>=4)m.PlateJoints.Add(v.Skip(1).Take(4).Select(x=>(int)x).ToArray());continue;}
+    if(block=="E"){if(v.Length>=4){m.PlateNos.Add((int)v[0]);m.PlateJoints.Add(v.Skip(1).Take(4).Select(x=>(int)x).ToArray());}continue;}
     if(block=="J"){if(v.Length==4)m.Joints[(int)v[0]]=new StaadJoint{No=(int)v[0],X=v[1],Y=v[2],Z=v[3]};
      else if(v.Length>=8){int a=(int)v[0],b=(int)v[4],inc=v.Length>=9?(int)v[8]:1;int steps=Math.Max(1,(b-a)/Math.Max(1,inc));for(int k=0;k<=steps;k++){double f=(double)k/steps;int no=a+k*inc;m.Joints[no]=new StaadJoint{No=no,X=v[1]+(v[5]-v[1])*f,Y=v[2]+(v[6]-v[2])*f,Z=v[3]+(v[7]-v[3])*f};}}}
     else{if(v.Length==3)m.Members[(int)v[0]]=new StaadMember{No=(int)v[0],A=(int)v[1],B=(int)v[2]};
@@ -114,6 +114,28 @@ static class RedundancyFactor {
    else if(v.Length==7&&member>0&&load>0)f[member+"|"+load+"|"+(int)v[0]]=new[]{v[1],v[2],v[3]};}
   if(f.Count==0)throw new Exception("Paste the member end forces of the EQ load cases (STAAD table Beam / L/C / Node / Fx ... or the .ANL MEMBER END FORCES).");
   return f;}
+ /* PRINT ELEMENT FORCE of the .ANL: the global forces at the corner joints of each plate (owner, 30 November 2026: walls in rho - chose "Mula sa
+    STAAD plate forces"); key "element|load|joint" -> {FX, FY, FZ}. Rows "element load joint FX FY FZ MX MY MZ" (continued without element / load),
+    or a heading naming the element and load case followed by rows "joint FX FY FZ MX MY MZ" */
+ internal static Dictionary<string,double[]> ReadElementForces(string text){var f=new Dictionary<string,double[]>();int el=0,load=0;
+  foreach(var raw in (text??"").Replace("\r","").Split('\n')){string line=raw.Trim();if(line=="")continue;
+   var h=Regex.Match(line,@"ELE\w*\.?\s*(?:NO\.?)?\s*(\d+)\D+?LOAD\s*(?:CASE)?\s*(\d+)",RegexOptions.IgnoreCase);if(h.Success){el=int.Parse(h.Groups[1].Value,Ci);load=int.Parse(h.Groups[2].Value,Ci);continue;}
+   var t=line.Split(new[]{' ','\t'},StringSplitOptions.RemoveEmptyEntries);if(!t.All(IsNum))continue;var v=t.Select(N).ToArray();
+   if(v.Length==9){el=(int)v[0];load=(int)v[1];f[el+"|"+load+"|"+(int)v[2]]=new[]{v[3],v[4],v[5]};}
+   else if(v.Length==8&&el>0){load=(int)v[0];f[el+"|"+load+"|"+(int)v[1]]=new[]{v[2],v[3],v[4]};}
+   else if(v.Length==7&&el>0&&load>0)f[el+"|"+load+"|"+(int)v[0]]=new[]{v[1],v[2],v[3]};}
+  return f;}
+ /* the walls of the model: vertical plates joined along an edge in one plane; lw = the plan length of the wall in metres */
+ internal sealed class Wall {public List<int> Plates=new List<int>();public double Lw;public string Name;}
+ internal static List<Wall> Walls(StaadModel m){var walls=new List<Wall>();int n=m.PlateJoints.Count;Func<int,double[]> P=j=>{var q=m.Joints[j];return new[]{m.P1(q),m.H(q),m.P2(q)};};
+  var normal=new double[n][];for(int i=0;i<n;i++){var js=m.PlateJoints[i].Where(m.Joints.ContainsKey).ToList();if(js.Count<3)continue;var hs=js.Select(j=>m.H(m.Joints[j])).ToList();if(hs.Max()-hs.Min()<=0.05/m.ToMetre)continue;
+   var a=P(js[0]);var b=P(js[1]);var c=P(js[js.Count-1]);double[] u={b[0]-a[0],b[1]-a[1],b[2]-a[2]},w={c[0]-a[0],c[1]-a[1],c[2]-a[2]};double[] nn={u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]};double l=Math.Sqrt(nn.Sum(x=>x*x));if(l<1e-12)continue;normal[i]=nn.Select(x=>x/l).ToArray();}
+  var seen=new bool[n];for(int i=0;i<n;i++){if(normal[i]==null||seen[i])continue;var wall=new Wall();var q=new Queue<int>();q.Enqueue(i);seen[i]=true;
+   while(q.Count>0){int c=q.Dequeue();wall.Plates.Add(c);var cj=new HashSet<int>(m.PlateJoints[c]);for(int k=0;k<n;k++){if(seen[k]||normal[k]==null)continue;if(Math.Abs(normal[k].Zip(normal[c],(x,y)=>x*y).Sum())<0.99)continue;if(m.PlateJoints[k].Count(cj.Contains)<2)continue;seen[k]=true;q.Enqueue(k);}}
+   /* the horizontal direction in the wall plane: normal x up */var nv=normal[i];double dx=-nv[2],dz=nv[0];double dl=Math.Sqrt(dx*dx+dz*dz);if(dl<1e-9)continue;dx/=dl;dz/=dl;
+   var proj=wall.Plates.SelectMany(pi=>m.PlateJoints[pi]).Where(m.Joints.ContainsKey).Select(j=>m.P1(m.Joints[j])*dx+m.P2(m.Joints[j])*dz).ToList();wall.Lw=(proj.Max()-proj.Min())*m.ToMetre;
+   var nos=wall.Plates.Select(pi=>m.PlateNos.Count>pi?m.PlateNos[pi]:0).OrderBy(x=>x).ToList();wall.Name="wall (plates "+nos.First()+" to "+nos.Last()+", lw = "+wall.Lw.ToString("0.##",Ci)+" m)";if(wall.Lw>0.05)walls.Add(wall);}
+  return walls;}
  /* the ground floor area: the convex hull, on plan, of the joints at the base level */
  /* A_B: the ground floor area - the floor plan at the base level when the beams give one, else the convex hull of the base joints */
  internal static double BaseArea(StaadModel m){var levels=StructuralIrregularity.StoreyLevels(m);var plans=WindEdgeLoads.FloorPlans(m);if(plans.Count>0){var pl=plans.Where(p=>p.Level>=levels[0]*m.ToMetre-1e-3).OrderBy(p=>p.Level).FirstOrDefault();if(pl!=null&&pl.Area>0)return pl.Area;}
@@ -131,7 +153,8 @@ static class RedundancyFactor {
     columns of a bay - the column lines joined at the floor above by a beam line along the loading direction (beam segments chained through
     joints without columns) - with 70 % of a column that has bays on both sides; braced: the most loaded brace's horizontal component; dual: 80 %.
     r_max = the largest r_i of the stories in the lower two-thirds of the height above the base. */
- internal static RhoResult Compute(StaadModel m,Dictionary<string,double[]> forces,int load,string caseName,string axis,string system){var r=new RhoResult{Case=caseName,Axis=axis};
+ internal static RhoResult Compute(StaadModel m,Dictionary<string,double[]> forces,int load,string caseName,string axis,string system){return Compute(m,forces,load,caseName,axis,system,null);}
+ internal static RhoResult Compute(StaadModel m,Dictionary<string,double[]> forces,int load,string caseName,string axis,string system,Dictionary<string,double[]> plateForces){var r=new RhoResult{Case=caseName,Axis=axis};var walls=plateForces!=null&&plateForces.Count>0&&m.Plates?Walls(m):new List<Wall>();bool wallsRead=false;
   Func<int,StaadJoint> J=n=>{StaadJoint j;if(!m.Joints.TryGetValue(n,out j))throw new Exception("Joint "+n+" of a member is not in the joint list.");return j;};
   bool alongX=axis!="Z";var floors=StructuralIrregularity.StoreyLevels(m);double baseL=floors[0],topH=Math.Max(floors.Last(),m.Joints.Values.Max(j=>m.H(j))),limit=baseL+2.0/3*(topH-baseL);
   var ends=m.Members.Values.SelectMany(mm=>new[]{mm.A,mm.B}).Where(no=>m.Joints.ContainsKey(no)).Select(no=>m.H(m.Joints[no])).Distinct().ToList();
@@ -144,7 +167,14 @@ static class RedundancyFactor {
     double dv=hi-lo,dh=Math.Sqrt(Math.Pow(m.P1(b)-m.P1(a),2)+Math.Pow(m.P2(b)-m.P2(a),2));var v=F(mm);if(v==null){missing=true;continue;}
     if(dh<=0.02*dv){var t=m.H(a)>m.H(b)?a:b;string kk=key(m.P1(t),m.P2(t));colShear[kk]=(colShear.ContainsKey(kk)?colShear[kk]:0)+Math.Sqrt(v[1]*v[1]+v[2]*v[2]);colName[kk]=mm.No;}
     else{double L=Math.Sqrt(dh*dh+dv*dv);bh[mm.No]=Math.Abs(v[0])*dh/L;}}
-   var st=new RhoStory{Bottom=(b0-baseL)*m.ToMetre,Top=(b1-baseL)*m.ToMetre,Shear=colShear.Values.Sum()+bh.Values.Sum()};st.Counted=b0<=limit+1e-6;
+   /* wall shears from the plate corner forces: the plates of the wall within the story, their forces at the joints of the story bottom, in the
+      loading direction (NSCP 2015 208.5.1.1: r_i of a wall = V_wall x 3.05 / lw / story shear) */
+   var wallShear=new List<KeyValuePair<Wall,double>>();double tol=0.02/m.ToMetre;int ci=alongX?0:(m.ZUp?1:2);
+   foreach(var w in walls){double sum=0;bool any=false;foreach(var pi in w.Plates){var js=m.PlateJoints[pi].Where(m.Joints.ContainsKey).ToList();var hs=js.Select(j=>m.H(m.Joints[j])).ToList();if(hs.Min()<b0-tol||hs.Max()>b1+tol)continue;int pno=m.PlateNos.Count>pi?m.PlateNos[pi]:0;
+     foreach(var j in js){if(Math.Abs(m.H(m.Joints[j])-b0)>tol)continue;double[] fv;if(plateForces.TryGetValue(pno+"|"+load+"|"+j,out fv)){sum+=fv[ci];any=true;}}}
+    if(any)wallShear.Add(new KeyValuePair<Wall,double>(w,Math.Abs(sum)));}
+   if(wallShear.Count>0)wallsRead=true;
+   var st=new RhoStory{Bottom=(b0-baseL)*m.ToMetre,Top=(b1-baseL)*m.ToMetre,Shear=colShear.Values.Sum()+bh.Values.Sum()+wallShear.Sum(x=>x.Value)};st.Counted=b0<=limit+1e-6;
    if(st.Shear<=1e-9){r.Stories.Add(st);continue;}
    double best=0;string what="";
    if(system!="Braced"){/* beam lines at the floor above along the loading direction, chained through joints that have no column */
@@ -156,9 +186,12 @@ static class RedundancyFactor {
     foreach(var c in colShear.Keys.ToList()){if(!pos.ContainsKey(c))continue;var o=walk(c,1);if(o==null)continue;double v=colShear[c]*share(c)+colShear[o]*share(o);if(v>best){best=v;what="columns "+colName[c]+" + "+colName[o]+(share(c)<1||share(o)<1?" (70 % of an interior column)":"");}}
     if(best<=0&&colShear.Count>0){var mx=colShear.OrderByDescending(p=>p.Value).First();best=mx.Value;what="column "+colName[mx.Key]+" (no beam along the loading direction joins two column lines)";}}
    if(!system.StartsWith("Moment")&&bh.Count>0){var mb=bh.OrderByDescending(p=>p.Value).First();if(system=="Braced"||mb.Value>best){best=mb.Value;what="brace "+mb.Key+" (horizontal component)";}}
-   st.Element=best;st.Element0=what;st.Ratio=best/st.Shear*(system=="Dual"?0.8:1.0);r.Stories.Add(st);}
+   double ratio=best/st.Shear;
+   foreach(var ws in wallShear){double rw=ws.Value*3.05/ws.Key.Lw/st.Shear;if(rw>ratio){ratio=rw;best=ws.Value;what=ws.Key.Name+": "+ws.Value.ToString("0.##",Ci)+" kN x 3.05 / "+ws.Key.Lw.ToString("0.##",Ci)+" m";}}
+   st.Element=best;st.Element0=what;st.Ratio=ratio*(system=="Dual"?0.8:1.0);r.Stories.Add(st);}
   if(missing)r.Governing="Some members have no end forces for load case "+load+" (copy the end forces of every member for this case). ";
-  if(m.Plates)r.Governing+="The model has plate (wall) elements: their shear is not in the member end forces - for walls use the lateral system Shear walls (typed) or Dual. ";
+  if(m.Plates&&!wallsRead)r.Governing+="The model has plate (wall) elements: their shear is not in the member end forces - run STAAD with PRINT ELEMENT FORCE of the EQ cases (in the generated output) and open the .ANL, or type the walls under Shear walls. ";
+  else if(wallsRead)r.Governing+="Wall shears from the plate corner forces (PRINT ELEMENT FORCE), "+walls.Count+" walls; the story shears include them. ";
   var counted=r.Stories.Where(s=>s.Counted&&s.Shear>1e-9).ToList();if(counted.Count==0)throw new Exception("Load case "+load+": no story shear found at or below two-thirds of the height.");
   var g=counted.OrderByDescending(s=>s.Ratio).First();r.RMax=g.Ratio;r.Governing+="r_max = "+g.Ratio.ToString("0.000",Ci)+" at the story from "+g.Bottom.ToString("0.##",Ci)+" m ("+g.Element0+")";return r;}
  /* rho from r_max and A_B with the limits; returns the raw value through raw */
