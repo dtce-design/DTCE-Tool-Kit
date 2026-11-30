@@ -56,6 +56,6 @@ static class FloorDiaphragm {
   /* STAAD.Pro 2026 replaced MASTER / SLAVE with CONTROL / DEPENDENT (owner's STAAD message, 30 November 2026; TR28.1; older STAAD: SLAVE ZX MASTER n JOINT ...) */
   else{b.AppendLine("* CONTROL / DEPENDENT: no BASE and no CHECK SOFT STORY (they need FLOOR DIAPHRAGM); the Load Combinations output then leaves out");b.AppendLine("* CHECK IRREGULARITIES and PRINT DIAPHRAGM CR when this model is on its Primary loads tab");
    foreach(var d in levels)b.AppendLine("DEPENDENT ZX CONTROL "+d.Control+" JOINT "+Ranges(d.Joints.Where(x=>x!=d.Control)));}
-  return StaadLines.Wrap(b.ToString().TrimEnd());}
+  /* the same line breaks on every system (Windows AppendLine writes \r\n; the window converts for display) */return StaadLines.Wrap(b.ToString().Replace("\r\n","\n").TrimEnd());}
 }
 }
