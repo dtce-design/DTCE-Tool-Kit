@@ -872,3 +872,5 @@ Owner (30 November 2026, v14.0.22, "ISANG SIZE LANG YUNG TABS KUNIN MO YUNG PINA
 longest name; continuous in part order, a round = as many as fit, stretched equally to the full page height.
 Owner (30 November 2026, v14.0.23, "YUNG SA P-M DIAGRAM WALA NG IBANG VIEW YUN OR ROTATION"; chose the 3D surface and the resultant angle): each design level
 also shows the 3D phi Pn - phi Mnx - phi Mny surface and the P-M curve at the governing load angle (biaxial strain compatibility, ColumnInteraction.Surface / AtAngle).
+Owner (30 November 2026, v14.0.24, "ISANG 3D NA LANG ILAGAY MO, KAPALIT NUNG NAUNA", supersedes v14.0.23): one figure per design level - section, elevation and
+one 3D phi Pn - phi Mnx - phi Mny surface in place of the two axis P-M diagrams; no separate resultant-angle P-M figure.
