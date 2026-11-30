@@ -499,6 +499,10 @@ block, Project details file location, Beam Offsets L corners / eccentric runs, F
 the analysis, wall plates and wall shears in rho, step-by-step rho) after its Windows CI passes (PR to main for the GitHub release and the Admin zip, then
 publish_microsoft_store=true with replace_pending_store_submission=true for this release only; User visibility stays Public). Later versions again need a new
 explicit request.
+Done 30 November 2026: v13.0.18 merged to main (PR #49; the first Windows CI failed on a FloorDiaphragmTests line-break check - fixed; CI green, run
+46378434819; GitHub release v13.0.18-build-449). Store run 46381409570 (replace_pending_store_submission=true): new User (1152921505702546986; visibility Public)
+and Admin (1152921505702547150; visibility Private) submissions were created and committed; Partner Center reported "accepted for processing". Certification
+is not guaranteed. v13.0.19 and later need a new explicit request.
 Faster releases (owner, 30 November 2026, "pakipabilisin sa susunod"): on main (the release push and the Store workflow_dispatch) the build job first
 tries to reuse the packages of the merged pull request (step "Reuse the build of the merged pull request" in .github/workflows/build.yml): when the
 merge commit has exactly the tree of the pull request head and that head has a successful pull_request run of this repository, its
