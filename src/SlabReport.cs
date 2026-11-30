@@ -87,7 +87,7 @@ static class SlabReport {
  static string BarsOf(RcdcSlab s,string k){var b=s.Steel.FirstOrDefault(x=>Part(x)==k);return b==null?"-":Short(RcdcSlab.Bars(b));}
  static string Short(string bars){return Regex.Replace(bars??"",@"\s*C/C\s*$","",RegexOptions.IgnoreCase).Replace(" @ ","@");}
  static string Describe(RcdcSlab s){return "Level "+s.Value("Level")+"  ·  "+(s.TwoWay?"two-way":"one-way")+(s.Value("End Conditions")!=""?" ("+s.Value("End Conditions").ToLowerInvariant()+")":"")+"  ·  "+F(s.H,"0")+" mm thick  ·  Lx "+F(s.Lx,"0.000")+" m × Ly "+F(s.Ly,"0.000")+" m";}
- internal static RichReport Build(SlabProject p){var rep=new RichReport("SLAB DESIGN REPORT (STAAD / RCDC)"){Compact=true};int sec=0;
+ internal static RichReport Build(SlabProject p){var rep=new RichReport("SLAB DESIGN REPORT (STAAD / RCDC)"){Compact=true,GroupRoom=450};/* a slab starts on the page only with room for its title, data and plan */int sec=0;
   var contents=new List<string[]>{new[]{"1","Project and basis","design code, sources, method, terms"},new[]{"2","Summary of results","every slab: spans, thickness, reinforcement, steel and shear ratios"},
    new[]{"3","Design calculations","by slab: data, plan and section of the reinforcement, moments, RCDC calculation, checks"}};
   rep.Table(new[]{"No.","Contents","Covers"},contents,new float[]{6,34,60});
@@ -107,9 +107,9 @@ static class SlabReport {
     BarsOf(s,"SB"),BarsOf(s,"ST"),s.TwoWay?BarsOf(s,"LB"):"-",s.TwoWay?BarsOf(s,"LT"):"-",BarsOf(s,"D"),F(sr,"0.00"),F(vr,"0.00"),ok?"OK":"NOT OK"};}).ToList();
   rep.Table(new[]{"Slab","Level","Lx × Ly (m)","h (mm)","Span","Short bot.","Short top","Long bot.","Long top","Distrib.","As req / prov","Vu / φVc","Status"},sum,new float[]{6,8,10,6,6,9,9,9,9,9,7,7,6},x=>x[12]!="OK"?Bad:(Color?)null);
   rep.Figure(Math.Max(90,30+p.Slabs.Count*9f),(g,r)=>DrawOverview(g,r,p.Slabs),"Largest As required / As provided and Vu / φVc of each slab (1.00 = capacity)");
-  /* 3 design, a page per slab */
-  /* each slab starts a new page (owner, 30 November 2026: "BAGONG PAGE KADA SLAB") */
-  bool first=true;foreach(var s in p.Slabs){rep.PageBreak().SideTab(s.Mark);if(first){rep.Heading(++sec+"  DESIGN CALCULATIONS");first=false;}rep.GroupTitle(s.Mark+"\n"+Describe(s));
+  /* 3 design: the section on a new page, then the slabs run on with a clear space before each (owner, 30 November 2026: "huwag mong istart sa new
+     page per group ... lagyan mo ng enough space"; supersedes the page per slab of v14.1.1); a slab title with too little room left starts the next page */
+  bool first=true;foreach(var s in p.Slabs){if(first){rep.PageBreak().SideTab(s.Mark).Heading(++sec+"  DESIGN CALCULATIONS");first=false;}else rep.Space().SideTab(s.Mark);rep.GroupTitle(s.Mark+"\n"+Describe(s));
    ColumnReport.Pairs(rep,s.Data.Where(kv=>kv.Key!="Design Code").Select(kv=>new[]{kv.Key,kv.Value}).ToList());
    rep.Figure(215,(g,r)=>{DrawPlan(g,new RectangleF(r.X,r.Y,r.Width*0.56f,r.Height),s);DrawSection(g,new RectangleF(r.X+r.Width*0.58f,r.Y,r.Width*0.42f,r.Height),s);},
     "Plan of "+s.Mark+" with the reinforcement of each section (bottom bars solid, top bars at the supports dashed; CS column strips shaded) and a section at a support, to scale");

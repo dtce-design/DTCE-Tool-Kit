@@ -906,6 +906,10 @@ after its Windows CI passes (PR to main for the GitHub release, then publish_mic
 release only; User visibility stays Public). Later versions again need a new explicit request.
 Version rule (owner, 30 November 2026, "Patch lang ito hindi minor?"; "Minor yun e"): a new main tab that adds a new kind of report / member type to an
 existing workspace (e.g. Structural Report Slabs (RCDC)) raises MINOR: v14.0.34 (the Slabs tab) is v14.1.0 and v14.0.35 (page per slab) is v14.1.1; fixes and adjustments of it raise PATCH.
+Owner (30 November 2026, v14.1.2, "huwag mong istart sa new page per group ... lagyan mo ng enough space bago mag start"; "Same din sa column
+report"; supersedes the page per group of v14.0.18 and the page per slab of v14.1.1): column groups and slabs run on with a clear space before each
+(RichReport.Space); a group title with less than GroupRoom left (260 pt; slab report 450 pt) starts the next page with its side tab. Report tables draw the
+row heights of the page layout (TableBlock.RowAt; owner's "1.3": a heading sat on the last table row).
 Done 30 November 2026: v14.1.1 merged to main (PR #51, Windows CI green; GitHub release v14.1.1-build-458). Store run 46453840433 (first attempt,
 replace_pending_store_submission=true): new User (1152921505702551974; visibility Public) and Admin (1152921505702552280; visibility Private) submissions were
 created and committed, replacing the v14.0.33 submissions; Partner Center reported "accepted for processing". Certification is not guaranteed. v14.1.2 and

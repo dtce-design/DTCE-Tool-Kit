@@ -13,7 +13,7 @@ sealed class RichReport {
  readonly string title;readonly List<Block> blocks=new List<Block>();
  public RichReport(string title,bool a3Landscape=false){this.title=title;a3=a3Landscape;Frame(a3);}
  /* compact type for long quantity reports: 7 pt and tighter rows (owner: reports save paper; 7 pt minimum) */
- internal bool Compact;static bool compactNow;
+ internal bool Compact;static bool compactNow;/* room a group title needs below it to start on the page */internal float GroupRoom=260;
  static Font Body{get{return ReportPaperScope.MakeFont(7f,FontStyle.Regular,GraphicsUnit.Point);}}
  static Font Bold{get{return ReportPaperScope.MakeFont(7f,FontStyle.Bold,GraphicsUnit.Point);}}
  static Font Mono{get{return new Font("Consolas",ReportPaperScope.Size(7f),FontStyle.Regular,GraphicsUnit.Point);}}
@@ -53,7 +53,7 @@ sealed class RichReport {
   /* calculation sheet: titles bold teal and underlined, "label = value" with the value in bold, plain lines, notes ("\v") italic and indented */
   void DrawSheet(Graphics g,float y){int end=Count<0?Rows.Count:Math.Min(Rows.Count,Start+Count);float total=Widths.Sum();
    using(var f=Body)using(var b=Bold)using(var it=ReportPaperScope.MakeFont(7f,FontStyle.Italic,GraphicsUnit.Point))using(var ink=new SolidBrush(PowTheme.Ink))using(var muted=new SolidBrush(PowTheme.Muted))using(var teal=new SolidBrush(PowTheme.Teal))using(var rule=new Pen(PowTheme.Teal,0.6f))using(var dots=new Pen(Color.FromArgb(200,206,214),0.5f){DashStyle=System.Drawing.Drawing2D.DashStyle.Dot})
-   for(int r=Start;r<end;r++){var row=Rows[r];float rh=RowHeight(g,row);
+   for(int r=Start;r<end;r++){var row=Rows[r];float rh=RowAt(g,r);
     if(Span(row)){string t=row[0];if(t.StartsWith("\v"))g.DrawString(t.Substring(1),it,muted,new RectangleF(Left+10,y+1,total-14,rh));else if(Plain(row))g.DrawString(t.Substring(1),f,ink,new RectangleF(Left+3,y+1,total-6,rh));
      else{int lv=Level(t);t=Strip(t);
       /* heading 1: teal bold text with a full-width teal rule (no band: bands are kept for the group and level titles, owner: "AT ITO");
@@ -69,14 +69,18 @@ sealed class RichReport {
   bool Span(string[] row){return row.Length==1&&Widths.Length>1;}
   /* a spanning row starting with a tab is plain text (a note or a long "item = value" line), not a shaded title */
   static bool Plain(string[] row){return row[0].StartsWith("\t");}
+  /* the row heights found when the pages are laid out are the ones drawn (owner, 30 November 2026: "1.3" - the heading after a table sat on its
+     last row because the drawing Graphics measured taller rows than the layout did) */
+  readonly Dictionary<int,float> heights=new Dictionary<int,float>();float headH=-1;
+  float RowAt(Graphics g,int r){float h;if(heights.TryGetValue(r,out h))return h;h=RowHeight(g,Rows[r]);heights[r]=h;return h;}
   float RowHeight(Graphics g,string[] row){if(Sheet&&Span(row)&&!Plain(row)&&!row[0].StartsWith("\v")){int lv=Level(row[0]);if(lv==1)using(var b1=Bold)return Measure(g,Strip(row[0]),b1,Widths.Sum()-20)+8;using(var b=Bold)return Measure(g,Strip(row[0]),b,Widths.Sum()-20)+(lv==2?7:4);}if(Sheet&&Span(row)&&row[0].StartsWith("\v")){using(var f=Body)return Measure(g,row[0].Substring(1),f,Widths.Sum()-14)+2.5f;}if(Span(row)){if(Plain(row))using(var f=Body)return Measure(g,row[0].Substring(1),f,Widths.Sum()-6)+(compactNow?2.5f:5);using(var b=Bold)return Measure(g,row[0],b,Widths.Sum()-6)+(compactNow?3.5f:6);}float h=0;using(var f=Body)for(int c=0;c<Widths.Length&&c<row.Length;c++)h=Math.Max(h,Measure(g,row[c],f,Widths[c]-6));return Math.Max(h+(compactNow?2.5f:5),MinRow);}
-  float HeaderHeight(Graphics g){if(Sheet)return 0;float h=0;using(var f=Bold)for(int c=0;c<Widths.Length;c++)h=Math.Max(h,Measure(g,Headers[c],f,Widths[c]-6));return h+6;}
-  internal override float Height(Graphics g){float h=HeaderHeight(g);int end=Count<0?Rows.Count:Math.Min(Rows.Count,Start+Count);for(int r=Start;r<end;r++)h+=RowHeight(g,Rows[r]);return h+(Sheet?4:8);}
+  float HeaderHeight(Graphics g){if(Sheet)return 0;if(headH>=0)return headH;float h=0;using(var f=Bold)for(int c=0;c<Widths.Length;c++)h=Math.Max(h,Measure(g,Headers[c],f,Widths[c]-6));return headH=h+6;}
+  internal override float Height(Graphics g){float h=HeaderHeight(g);int end=Count<0?Rows.Count:Math.Min(Rows.Count,Start+Count);for(int r=Start;r<end;r++)h+=RowAt(g,r);return h+(Sheet?4:8);}
   /* how many rows from Start fit in the space */
-  internal int Fit(Graphics g,float space){float h=HeaderHeight(g)+8;int n=0;for(int r=Start;r<Rows.Count;r++){h+=RowHeight(g,Rows[r]);if(h>space)break;n++;}return n;}
+  internal int Fit(Graphics g,float space){float h=HeaderHeight(g)+8;int n=0;for(int r=Start;r<Rows.Count;r++){h+=RowAt(g,r);if(h>space)break;n++;}return n;}
   internal override void Draw(Graphics g,float y){if(Sheet){DrawSheet(g,y);return;}/* table headers on a light teal-gray band with dark text and a teal rule (owner, 30 November 2026: "IBAHIN MO ITO" - the dark header bar looked like the
     column group titles) */float x=Left,hh=HeaderHeight(g);using(var head=new SolidBrush(Color.FromArgb(240,244,245)))g.FillRectangle(head,Left,y,Widths.Sum(),hh);using(var rule=new Pen(Color.FromArgb(176,188,196),0.6f))g.DrawLine(rule,Left,y+hh-0.5f,Left+Widths.Sum(),y+hh-0.5f);using(var hb=new SolidBrush(PowTheme.Ink))using(var f=Bold)for(int c=0;c<Headers.Length;c++){g.DrawString(Headers[c],f,hb,new RectangleF(x+3,y+3,Widths[c]-6,hh));x+=Widths[c];}y+=hh;
-   int end=Count<0?Rows.Count:Math.Min(Rows.Count,Start+Count);using(var f=Body)using(var line=new Pen(PowTheme.Line))for(int r=Start;r<end;r++){var row=Rows[r];float rh=RowHeight(g,row);if(Span(row)&&Plain(row)){using(var ink=new SolidBrush(PowTheme.Ink))g.DrawString(row[0].Substring(1),f,ink,new RectangleF(Left+3,y+2,Widths.Sum()-6,rh));g.DrawLine(line,Left,y+rh,Left+Widths.Sum(),y+rh);y+=rh;continue;}
+   int end=Count<0?Rows.Count:Math.Min(Rows.Count,Start+Count);using(var f=Body)using(var line=new Pen(PowTheme.Line))for(int r=Start;r<end;r++){var row=Rows[r];float rh=RowAt(g,r);if(Span(row)&&Plain(row)){using(var ink=new SolidBrush(PowTheme.Ink))g.DrawString(row[0].Substring(1),f,ink,new RectangleF(Left+3,y+2,Widths.Sum()-6,rh));g.DrawLine(line,Left,y+rh,Left+Widths.Sum(),y+rh);y+=rh;continue;}
     if(Span(row)){using(var gb=new SolidBrush(Color.FromArgb(228,234,241)))g.FillRectangle(gb,Left,y,Widths.Sum(),rh);using(var b=Bold)using(var ink=new SolidBrush(PowTheme.Ink))g.DrawString(row[0],b,ink,new RectangleF(Left+3,y+2,Widths.Sum()-6,rh));g.DrawLine(line,Left,y+rh,Left+Widths.Sum(),y+rh);y+=rh;continue;}
     Color? tint=RowColor==null?null:RowColor(row);if(tint.HasValue)using(var b=new SolidBrush(tint.Value))g.FillRectangle(b,Left,y,Widths.Sum(),rh);else if((r-Start)%2==1)using(var b=new SolidBrush(Color.FromArgb(246,247,249)))g.FillRectangle(b,Left,y,Widths.Sum(),rh);
     x=Left;using(var ink=new SolidBrush(PowTheme.Ink))for(int c=0;c<Widths.Length&&c<row.Length;c++){if(c==PaintCol&&Painter!=null){var st=g.Save();try{var cell=new RectangleF(x+2,y+2,Widths[c]-4,rh-4);g.SetClip(cell);Painter(g,cell,r);}finally{g.Restore(st);}}else g.DrawString(row[c],f,ink,new RectangleF(x+3,y+2,Widths[c]-6,rh));x+=Widths[c];}g.DrawLine(line,Left,y+rh,Left+Widths.Sum(),y+rh);y+=rh;}}}
@@ -102,6 +106,8 @@ sealed class RichReport {
    using(var f=Bold)using(var ink=new SolidBrush(PowTheme.Ink))g.DrawString(Result,f,ink,new RectangleF(Left+12,yy,Width-110,60));
    var badge=new RectangleF(Left+Width-78,yy-2,66,16);using(var b=new SolidBrush(Ok?Color.FromArgb(40,140,90):Color.FromArgb(200,50,50)))g.FillRectangle(b,badge);using(var f=Bold){var t=Ok?"OK":"NOT OK";var sz=g.MeasureString(t,f);g.DrawString(t,f,Brushes.White,badge.X+(badge.Width-sz.Width)/2,badge.Y+1);}}}
  sealed class SignatureBlock:Block {internal string[] Roles;internal override float Height(Graphics g){return 70;}internal override void Draw(Graphics g,float y){float w=Width/Roles.Length;using(var f=Body)using(var muted=new SolidBrush(PowTheme.Muted))using(var pen=new Pen(PowTheme.Ink))for(int k=0;k<Roles.Length;k++){float x=Left+k*w+6;g.DrawLine(pen,x,y+38,x+w-18,y+38);g.DrawString(Roles[k]+"\r\nName, PRC no., date",f,muted,x,y+42);}}}
+ /* blank space before a new group (owner, 30 November 2026: "bago magstart ng new group lagyan mo ng enough space"); dropped at the top of a page */
+ sealed class SpaceBlock:Block {internal float H;internal override float Height(Graphics g){return H;}internal override void Draw(Graphics g,float y){}}
  sealed class PageBreakBlock:Block {internal override float Height(Graphics g){return 0;}internal override void Draw(Graphics g,float y){}}
  /* ---- authoring ---- */
  public RichReport Heading(string text){blocks.Add(new HeadingBlock{Text=text});return this;}
@@ -127,6 +133,8 @@ sealed class RichReport {
  readonly Dictionary<string,string> tabRound=new Dictionary<string,string>();
  public RichReport GroupTitle(string text){blocks.Add(new TitleBlock{Text=text,Group=true});return this;}
  public RichReport SubTitle(string text){blocks.Add(new TitleBlock{Text=text});return this;}
+ /* space before a new group; the group title after it starts a new page when less than GroupRoom is left */
+ public RichReport Space(float h=26){blocks.Add(new SpaceBlock{H=h});return this;}
  public RichReport PageBreak(){blocks.Add(new PageBreakBlock());return this;}
  public RichReport Signatures(params string[] roles){blocks.Add(new SignatureBlock{Roles=roles});return this;}
  /* ---- layout into pages ---- */
@@ -135,7 +143,9 @@ sealed class RichReport {
   using(var paperType=new ReportPaperScope())using(var bmp=new Bitmap(10,10))using(var g=Graphics.FromImage(bmp)){g.PageUnit=GraphicsUnit.Point;/* the same text rendering as the drawn pages (CalculationDocument.Draw) */g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
    Action newPage=()=>{pages.Add(page);wideOf.Add(wide);tabsOf.Add(tabs);tabs=new List<string>();if(curTab!=null)tabs.Add(curTab);page=new List<KeyValuePair<Block,float>>();y=Top;};
    for(int bi=0;bi<blocks.Count;bi++){var block=blocks[bi];var table=block as TableBlock;if(block is PageBreakBlock){if(page.Count>0)newPage();continue;}
-    if(block is TabBlock){curTab=((TabBlock)block).Text;if(page.Count==0)tabs.Clear();if(curTab!=null&&!tabs.Contains(curTab))tabs.Add(curTab);continue;}
+    if(block is SpaceBlock){if(page.Count>0){if(y+block.Height(g)>=Bottom)newPage();else y+=block.Height(g);}continue;}
+    /* a group title needs room for the start of its group (its first figure), else it starts the next page */if(block is TitleBlock&&((TitleBlock)block).Group&&page.Count>0&&y+GroupRoom>Bottom)newPage();
+    if(block is TabBlock){/* a tab just before a group title that moves to the next page goes with it */if(bi+1<blocks.Count&&blocks[bi+1] is TitleBlock&&((TitleBlock)blocks[bi+1]).Group&&page.Count>0&&y+GroupRoom>Bottom)newPage();curTab=((TabBlock)block).Text;if(page.Count==0)tabs.Clear();if(curTab!=null&&!tabs.Contains(curTab))tabs.Add(curTab);continue;}
     /* A3 blocks start their own page and the A4 blocks after them a new A4 page */if(block.Wide!=wide){if(page.Count>0)newPage();wide=block.Wide;Frame(a3||wide);y=Top;}
     /* a heading stays with the start of what follows it */bool keepNext=block is HeadingBlock||block is TitleBlock||block is ParagraphBlock&&((ParagraphBlock)block).Strong&&bi+1<blocks.Count&&blocks[bi+1] is TableBlock;
     /* a heading or a bold table title stays with the start of what follows it (its header and first row) */if(keepNext&&bi+1<blocks.Count&&page.Count>0){var next=blocks[bi+1];var nt=next as TableBlock;float need=block.Height(g)+(nt!=null?new TableBlock{Headers=nt.Headers,Rows=nt.Rows,Widths=nt.Widths,RowColor=nt.RowColor,PaintCol=nt.PaintCol,MinRow=nt.MinRow,Painter=nt.Painter,Start=0,Count=Math.Min(1,nt.Rows.Count)}.Height(g):next.Height(g));if(block is HeadingBlock&&next is ParagraphBlock&&((ParagraphBlock)next).Strong&&bi+2<blocks.Count&&blocks[bi+2] is TableBlock){var t2=(TableBlock)blocks[bi+2];need+=new TableBlock{Headers=t2.Headers,Rows=t2.Rows,Widths=t2.Widths,RowColor=t2.RowColor,PaintCol=t2.PaintCol,MinRow=t2.MinRow,Painter=t2.Painter,Start=0,Count=Math.Min(1,t2.Rows.Count)}.Height(g);}if(y+need>Bottom)newPage();}
