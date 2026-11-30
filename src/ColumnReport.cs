@@ -59,7 +59,7 @@ static class ColumnReport {
   /* designs */
   if(p.Designs.Count>0){rep.Heading(++sec+"  DESIGN CALCULATIONS").Paragraph("By column group (or wall element), then by level: the key data, the section with its confinement and the P-M interaction diagrams with every combination, the checks, then the RCDC calculation steps.",true);
    int gi=0;foreach(var grpD in p.Designs.GroupBy(d=>d.Wall+"|"+d.Columns)){gi++;var first=grpD.First();var g0=p.GroupFor(first.Columns);
-    rep.SideTab(Mark(first.Wall,first.Columns));rep.GroupTitle(sec+"."+gi+"  "+Mark(first.Wall,first.Columns)+"  -  "+(first.Kind=="Wall"?"Wall ":first.Columns.Contains(",")?"Columns ":"Column ")+first.Columns.Replace(",",", ")+(first.Wall!=""?" (combined wall "+first.Wall+")":"")+(g0!=null&&g0.FrameType!=""?"  ·  "+g0.FrameType+" frame":"")+"  ·  "+grpD.Count()+" level(s)");
+    rep.SideTab(Mark(first.Wall,first.Columns));rep.GroupTitle(sec+"."+gi+"  "+Mark(first.Wall,first.Columns)+"  —  "+(first.Wall!=""?"wall "+first.Wall+", element ":"")+first.Columns.Replace(",",", ")+(g0!=null&&g0.FrameType!=""?"  ·  "+g0.FrameType:"")+"  ·  "+grpD.Count()+(grpD.Count()==1?" level":" levels"));
     int li=0;foreach(var d in grpD){li++;DesignSection(rep,p,d,sec+"."+gi+"."+li,o);}}}
   /* joints */
   if(p.Joints.Count>0){rep.SideTab("JOINTS");rep.Heading(++sec+"  BEAM-COLUMN JOINTS").Paragraph("NSCP 2015 418.7.3.2: at every joint of a special moment frame ΣMnc ≥ (6/5) ΣMnb (strong column - weak beam); 418.8.4: joint shear Vj ≤ φVn. Mnb = the beam flexural strengths framing into the joint (RCDC), Mnc = the column strengths above and below at the axial force of the critical combination.");

@@ -856,3 +856,5 @@ its text, back to the top past the bottom); text 14 pt from the side edge and 18
 Owner (30 November 2026, v14.0.12 / v14.0.13): report tables have light headers (light teal-gray band, dark bold text, teal rule) in every report;
 dark bands only for group titles (RichReport.GroupTitle), light bands for sub titles (SubTitle); step heading 1 is teal text with a full-width rule.
 Owner (30 November 2026, v14.0.14, "MAS SUBTLE"): table headers are a very light gray band with a thin gray rule; step headings body size with hairline rules.
+Owner (30 November 2026, v14.0.15, "YUNG HIERARCHY MAGULO"): section heading > group title (bold text, teal left bar, thin rule, no band) > sub title (light
+band) > step headings; never make a lower title louder than the section heading.

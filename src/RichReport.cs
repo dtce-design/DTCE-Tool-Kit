@@ -24,10 +24,12 @@ sealed class RichReport {
  /* titles under a section heading (owner, 30 November 2026: "BAT YUNG COLUMN GROUP HINDI MASYADONG KITA KESA SA HEADINGS"): a group title on a dark
     band (the most visible after the section heading) and a sub title on a light band with a teal bar, both above the calculation-sheet headings */
  sealed class TitleBlock:Block {internal string Text;internal bool Group;
-  internal override float Height(Graphics g){using(var f=ReportPaperScope.MakeFont(Group?10f:8.5f,FontStyle.Bold,GraphicsUnit.Point))return Measure(g,Text,f,Width-20)+(Group?14:10);}
-  internal override void Draw(Graphics g,float y){float h=Height(g)-(Group?6:4);using(var f=ReportPaperScope.MakeFont(Group?10f:8.5f,FontStyle.Bold,GraphicsUnit.Point)){
-    if(Group){using(var b=new SolidBrush(PowTheme.Ink))g.FillRectangle(b,Left,y+3,Width,h);using(var t=new SolidBrush(PowTheme.Teal))g.FillRectangle(t,Left,y+3,5,h);g.DrawString(Text,f,Brushes.White,new RectangleF(Left+12,y+3+(h-Measure(g,Text,f,Width-20))/2,Width-20,h));}
-    else{using(var b=new SolidBrush(Color.FromArgb(232,238,242)))g.FillRectangle(b,Left,y+2,Width,h);using(var t=new SolidBrush(PowTheme.Teal))g.FillRectangle(t,Left,y+2,4,h);using(var ink=new SolidBrush(PowTheme.Ink))g.DrawString(Text,f,ink,new RectangleF(Left+10,y+2+(h-Measure(g,Text,f,Width-20))/2,Width-20,h));}}}}
+  /* hierarchy (owner, 30 November 2026: "YUNG HIERARCHY MAGULO"): section heading > group title (dark bold text, teal bar on the left, thin rule
+     under it, no band) > sub title (smaller bold text on a very light band) > calculation-sheet headings */
+  internal override float Height(Graphics g){using(var f=ReportPaperScope.MakeFont(Group?9.5f:8f,FontStyle.Bold,GraphicsUnit.Point))return Measure(g,Text,f,Width-16)+(Group?12:8);}
+  internal override void Draw(Graphics g,float y){float h=Height(g);using(var f=ReportPaperScope.MakeFont(Group?9.5f:8f,FontStyle.Bold,GraphicsUnit.Point))using(var ink=new SolidBrush(PowTheme.Ink)){float th=Measure(g,Text,f,Width-16);
+    if(Group){using(var t=new SolidBrush(PowTheme.Teal))g.FillRectangle(t,Left,y+5,3.5f,th+2);g.DrawString(Text,f,ink,new RectangleF(Left+9,y+5,Width-12,th+2));using(var rule=new Pen(Color.FromArgb(150,162,172),0.6f))g.DrawLine(rule,Left,y+h-2,Left+Width,y+h-2);}
+    else{using(var b=new SolidBrush(Color.FromArgb(240,244,245)))g.FillRectangle(b,Left,y+2,Width,h-4);g.DrawString(Text,f,ink,new RectangleF(Left+6,y+2+(h-4-th)/2,Width-12,th+1));}}}}
  sealed class HeadingBlock:Block {internal string Text;internal override float Height(Graphics g){return 34;}internal override void Draw(Graphics g,float y){CalculationDocument.Section(g,Text,y+4,Width);}}
  sealed class ParagraphBlock:Block {internal string Text;internal bool Muted,Strong;internal override float Height(Graphics g){using(var f=Strong?Bold:Body)return Measure(g,Text,f,Width)+6;}internal override void Draw(Graphics g,float y){using(var f=Strong?Bold:Body)using(var b=new SolidBrush(Muted?PowTheme.Muted:PowTheme.Ink))g.DrawString(Text,f,b,new RectangleF(Left,y,Width,2000));}}
  sealed class FigureBlock:Block {internal float H;internal Action<Graphics,RectangleF> Paint;internal string Caption;
