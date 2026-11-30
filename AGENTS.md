@@ -858,3 +858,5 @@ dark bands only for group titles (RichReport.GroupTitle), light bands for sub ti
 Owner (30 November 2026, v14.0.14, "MAS SUBTLE"): table headers are a very light gray band with a thin gray rule; step headings body size with hairline rules.
 Owner (30 November 2026, v14.0.15, "YUNG HIERARCHY MAGULO"): section heading > group title (bold text, teal left bar, thin rule, no band) > sub title (light
 band) > step headings; never make a lower title louder than the section heading.
+Owner (30 November 2026, v14.0.16, chose "Bagong page bawat group"): in the column report each column group starts a new page with a large title and its
+description under it; levels are light-band sub titles.
