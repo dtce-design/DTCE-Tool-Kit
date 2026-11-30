@@ -86,10 +86,13 @@ static class ColumnReport {
  /* group marks (owner, 30 November 2026: "ISUSUMMARIZE MO NA LANG KAYA BY GROUP YUNG COLUMN NO. OR MARK"): column groups CG1, CG2 ... in the order of
     the design summary, combined-wall elements by wall and element (CW1-C2); the columns of each mark are listed once in the summary */
  [ThreadStatic]static Dictionary<string,string> marks;
- static string Key(string wall,string columns){return wall+"|"+string.Join(",",Rcdc.Ids(columns).OrderBy(x=>x));}
- static void MakeMarks(RcdcProject p){marks=new Dictionary<string,string>();int n=0;
+ internal static string Key(string wall,string columns){return wall+"|"+string.Join(",",Rcdc.Ids(columns).OrderBy(x=>x));}
+ /* a name the owner gave a group (owner, 30 November 2026: "iallow palitan yung column group name") replaces the automatic CGn; the automatic
+    numbers of the other groups stay as they were */
+ internal static void MakeMarks(RcdcProject p){marks=new Dictionary<string,string>();int n=0;
   foreach(var g in p.Groups){string k=Key(g.Wall,g.Columns);if(!marks.ContainsKey(k))marks[k]=g.Wall!=""?g.Wall+"-"+g.Columns:"CG"+(++n);}
-  foreach(var d in p.Designs){string k=Key(d.Wall,d.Columns);if(!marks.ContainsKey(k))marks[k]=d.Wall!=""?d.Wall+"-"+d.Columns:"CG"+(++n);}}
+  foreach(var d in p.Designs){string k=Key(d.Wall,d.Columns);if(!marks.ContainsKey(k))marks[k]=d.Wall!=""?d.Wall+"-"+d.Columns:"CG"+(++n);}
+  foreach(var kv in p.Names)if(marks.ContainsKey(kv.Key)&&!string.IsNullOrWhiteSpace(kv.Value))marks[kv.Key]=kv.Value.Trim();}
  /* the mark of the group a single column belongs to (joints) */
  internal static string MarkOf(string column){if(marks==null)return "";foreach(var kv in marks){var ids=kv.Key.Substring(kv.Key.IndexOf('|')+1).Split(',');if(ids.Contains(column.ToUpperInvariant()))return kv.Value;}return "";}
  internal static string Mark(string wall,string columns){string m;return marks!=null&&marks.TryGetValue(Key(wall,columns),out m)?m:(wall!=""?wall+"-":"")+columns;}

@@ -91,6 +91,9 @@ static class StructuralReportTests {
   var opt=new ColumnReportOptions();var doc=ColumnReport.Build(p,opt).Build();Check(doc.Sheets.Count>=3,"report pages ("+doc.Sheets.Count+")");
   using(var bmp=new System.Drawing.Bitmap(600,850))using(var g=System.Drawing.Graphics.FromImage(bmp))for(int i=0;i<doc.Sheets.Count;i++)doc.Draw(g,i);
   var small=ColumnReport.Build(p,new ColumnReportOptions{Steps=false,Joints=false,Governing=false}).Build();Check(small.Sheets.Count<=doc.Sheets.Count,"shorter report without the steps");
+  /* a group name the owner gave replaces CGn */
+  if(p.Groups.Count>0){var g0=p.Groups[0];string key=ColumnReport.Key(g0.Wall,g0.Columns);ColumnReport.MakeMarks(p);string auto=ColumnReport.Mark(g0.Wall,g0.Columns);p.Names[key]="C-A1";ColumnReport.MakeMarks(p);
+   Check(ColumnReport.Mark(g0.Wall,g0.Columns)=="C-A1","renamed column group ("+auto+" -> C-A1)");p.Names.Clear();ColumnReport.MakeMarks(p);Check(ColumnReport.Mark(g0.Wall,g0.Columns)==auto,"automatic name back");}
   var empty=ColumnReport.Build(new RcdcProject(),opt).Build();Check(empty.Sheets.Count>=1,"empty project still gives the basis page");
   Console.WriteLine("StructuralReportTests: "+checks+" checks passed");}
 }

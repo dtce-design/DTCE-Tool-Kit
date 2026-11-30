@@ -910,6 +910,11 @@ Owner (30 November 2026, v14.1.2, "huwag mong istart sa new page per group ... l
 report"; supersedes the page per group of v14.0.18 and the page per slab of v14.1.1): column groups and slabs run on with a clear space before each
 (RichReport.Space); a group title with less than GroupRoom left (260 pt; slab report 450 pt) starts the next page with its side tab. Report tables draw the
 row heights of the page layout (TableBlock.RowAt; owner's "1.3": a heading sat on the last table row).
+Owner (30 November 2026, v14.1.3, "i group yung slabs like 2S-001 tapos iseselect ko lahat ng slabs na under dito"; "iarrange ni app"; "Pati sa column
+group iallow palitan yung column group name"): Slab schedule Group column with "Group selected slabs…", "Remove from group", "Arrange groups automatically"
+(SlabGroups.Auto: same level, thickness, span type and bars; <floor>S-<nnn>); the slab report goes group by group (SlabGroups.Ordered, natural name order),
+group title 3.n with a table of its slabs (governing marked), each slab a sub title 3.n.m; ungrouped slabs follow as their own groups. Column schedule
+"Rename group…" (RcdcProject.Names by ColumnReport.Key) replaces CGn in the report. Not saved in a project file yet.
 Done 30 November 2026: v14.1.1 merged to main (PR #51, Windows CI green; GitHub release v14.1.1-build-458). Store run 46453840433 (first attempt,
 replace_pending_store_submission=true): new User (1152921505702551974; visibility Public) and Admin (1152921505702552280; visibility Private) submissions were
 created and committed, replacing the v14.0.33 submissions; Partner Center reported "accepted for processing". Certification is not guaranteed. v14.1.2 and

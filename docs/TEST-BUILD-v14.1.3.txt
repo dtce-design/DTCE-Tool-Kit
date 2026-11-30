@@ -1,0 +1,16 @@
+DTCE Tool Kit v14.1.3 (30 November 2026) - PATCH
+
+Owner: "Meron din option na i group yung slabs like 2S-001 tapos iseselect ko lahat ng slabs na under dito"; "Tapos iarrange ni app";
+"Pati sa column group iallow palitan yung column group name".
+- Slabs (RCDC) > Slab schedule: a Group column and the buttons "Group selected slabs…" (select rows with Ctrl / Shift, type the name,
+  e.g. 2S-001; the next free name of the floor is suggested), "Remove from group" and "Arrange groups automatically" (slabs on one level
+  with the same thickness, span type and reinforcement form one group, named per floor <floor>S-<nnn>; the lowest slab level above the
+  ground is floor 2; keeps or replaces the groups you made).
+- Slab report: arranged group by group in natural name order (2S-002 before 2S-010): group title "3.n 2S-001" with its slabs, level(s),
+  thickness and the governing slab, a table of the group's slabs (governing row shaded), then each slab as a numbered sub title "3.n.m S4"
+  with its data, plan and section, checks, moments and RCDC calculation (part titles one level lower). Slabs not grouped follow, each
+  as its own numbered group. The summary has a Group column when groups are used.
+- Columns (RCDC) > Column schedule: a Mark column and "Rename group…" (or double-click a row; empty = automatic CGn) and "Automatic
+  name". The new name is used everywhere in the column report; the other groups keep their CG numbers.
+- Group names and slab groups are kept while the Structural Report window is open (the workspace has no project file yet).
+Checks: SlabReportTests 18, StructuralReportTests 39 passed (Mono); Windows CI not run for this build yet.

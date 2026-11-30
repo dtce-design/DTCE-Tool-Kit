@@ -25,7 +25,9 @@ sealed class StructuralReportForm:Form {
   var p1=new TabPage("RCDC files"){BackColor=Color.White};var bar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,Padding=new Padding(6)};
   Command(bar,"Open RCDC HTML files…",OpenFiles);Command(bar,"Open folder…",OpenFolder);Command(bar,"Clear",()=>{project=new RcdcProject();Refill();});
   Columns(files,"File","Contents","Tables","Size (MB)","Folder");p1.Controls.Add(files);p1.Controls.Add(status);p1.Controls.Add(bar);
-  var p2=new TabPage("Column schedule"){BackColor=Color.White};Columns(groups,"Column group / wall","Frame type","Level","Size (mm)","Main bars","Links","P (kN)","Mx (kNm)","My (kNm)","Pt %","Ratio");p2.Controls.Add(groups);
+  var p2=new TabPage("Column schedule"){BackColor=Color.White};var gbar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,Padding=new Padding(6)};
+  /* owner, 30 November 2026: "iallow palitan yung column group name" */Command(gbar,"Rename group…",RenameColumnGroup);Command(gbar,"Automatic name",()=>{foreach(var k in SelectedKeys())project.Names.Remove(k);Refill();});
+  Columns(groups,"Mark","Column group / wall","Frame type","Level","Size (mm)","Main bars","Links","P (kN)","Mx (kNm)","My (kNm)","Pt %","Ratio");p2.Controls.Add(groups);p2.Controls.Add(gbar);groups.CellDoubleClick+=(s3,e3)=>{if(e3.RowIndex>=0)RenameColumnGroup();};
   var p3=new TabPage("Design by level"){BackColor=Color.White};Columns(designs,"Columns","Wall","Level","Kind","Reinforcement","Links","Critical combination","MRes (kNm)","φMcap (kNm)","Ratio","All-combination rows");p3.Controls.Add(designs);
   var p4=new TabPage("Joints"){BackColor=Color.White};Columns(joints,"Column","Level","Below / above","Beams","ΣMnb D","ΣMnb B","ΣMnc D","ΣMnc B","Min Mnc/Mnb D","Min Mnc/Mnb B","Max Vj/φVn");p4.Controls.Add(joints);
   var p5=new TabPage("Calculation report"){BackColor=Color.White};var rbar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=74,Padding=new Padding(6),WrapContents=true};
@@ -38,7 +40,13 @@ sealed class StructuralReportForm:Form {
   var q1=new TabPage("RCDC files"){BackColor=Color.White};var qbar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,Padding=new Padding(6)};
   Command(qbar,"Open RCDC HTML files…",OpenFiles);Command(qbar,"Clear",()=>{slabs=new SlabProject();Refill();});
   Columns(slabFiles,"File","Contents","Slabs","Size (MB)","Folder");q1.Controls.Add(slabFiles);q1.Controls.Add(slabStatus);q1.Controls.Add(qbar);
-  var q2=new TabPage("Slab schedule"){BackColor=Color.White};Columns(slabGrid,"Slab","Level","Lx (m)","Ly (m)","h (mm)","Span","Short bottom","Short top","Long bottom","Long top","Distribution","As req / prov","Vu / φVc");q2.Controls.Add(slabGrid);
+  var q2=new TabPage("Slab schedule"){BackColor=Color.White};var sbar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,Padding=new Padding(6)};
+  /* slab groups (owner, 30 November 2026: "i group yung slabs like 2S-001 tapos iseselect ko lahat ng slabs na under dito"; "iarrange ni app"): select the
+     slabs (Ctrl / Shift click) and group them; the report sets them out group by group */
+  Command(sbar,"Group selected slabs…",GroupSlabs);Command(sbar,"Remove from group",()=>{foreach(var x in SelectedSlabs())x.Group="";Refill();});
+  Command(sbar,"Arrange groups automatically",()=>{bool any=slabs.Slabs.Any(x=>x.Group!="");bool all=false;if(any){var a=MessageBox.Show(this,"Regroup every slab?\n\nYes: replace the groups you made.\nNo: keep them and group only the other slabs.","Arrange groups",MessageBoxButtons.YesNoCancel,MessageBoxIcon.Question);if(a==DialogResult.Cancel)return;all=a==DialogResult.Yes;}
+   int n=SlabGroups.Auto(slabs,all);Refill();slabStatus.Text=n+" group(s) made: slabs on one level with the same thickness, span type and reinforcement are one group, named per floor (2S-001 …). Rename or regroup as needed.";});
+  Columns(slabGrid,"Group","Slab","Level","Lx (m)","Ly (m)","h (mm)","Span","Short bottom","Short top","Long bottom","Long top","Distribution","As req / prov","Vu / φVc");q2.Controls.Add(slabGrid);q2.Controls.Add(sbar);
   var q3=new TabPage("Calculation report"){BackColor=Color.White};var qr=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,Padding=new Padding(6)};
   Command(qr,"Build report",BuildSlabReport);Command(qr,"Print / Save PDF…",()=>{if(!slabBuilt)BuildSlabReport();if(slabView.Document!=null)try{CalculationReportView.ShowReport(this,slabView.Document);}catch(Exception ex){MessageBox.Show(this,ex.Message,"Structural Report");}});
   q3.Controls.Add(slabView);q3.Controls.Add(qr);q3.VisibleChanged+=(s2,e2)=>{if(q3.Visible&&!slabBuilt&&!slabs.Empty)BuildSlabReport();};
@@ -62,13 +70,13 @@ sealed class StructuralReportForm:Form {
  static string F(double v,string fmt="0.##"){return double.IsNaN(v)?"-":v.ToString(fmt,System.Globalization.CultureInfo.InvariantCulture);}
  void Refill(){slabFiles.Rows.Clear();slabGrid.Rows.Clear();slabBuilt=false;slabView.SetDocument(null);
   foreach(var f in slabs.Files)slabFiles.Rows.Add(f.Name,f.Title,slabs.Slabs.Count,(f.Size/1048576.0).ToString("0.0"),Path.GetDirectoryName(f.Path));
-  foreach(var x in slabs.Slabs){Func<string,string> bars=k=>{var b=x.Steel.FirstOrDefault(y=>SlabReport.Part(y)==k);return b==null?"":RcdcSlab.Bars(b);};
-   int i=slabGrid.Rows.Add(x.Mark,x.Value("Level"),F(x.Lx),F(x.Ly),F(x.H),x.Value("Span"),bars("SB"),bars("ST"),bars("LB"),bars("LT"),bars("D"),F(x.SteelRatio),F(x.ShearRatio));
-   if(x.SteelRatio>1||x.ShearRatio>1)slabGrid.Rows[i].DefaultCellStyle.BackColor=Color.FromArgb(255,230,226);}
+  foreach(var x in SlabGroups.Ordered(slabs).SelectMany(g=>g.Value)){Func<string,string> bars=k=>{var b=x.Steel.FirstOrDefault(y=>SlabReport.Part(y)==k);return b==null?"":RcdcSlab.Bars(b);};
+   int i=slabGrid.Rows.Add(x.Group,x.Mark,x.Value("Level"),F(x.Lx),F(x.Ly),F(x.H),x.Value("Span"),bars("SB"),bars("ST"),bars("LB"),bars("LT"),bars("D"),F(x.SteelRatio),F(x.ShearRatio));
+   slabGrid.Rows[i].Tag=x;if(x.SteelRatio>1||x.ShearRatio>1)slabGrid.Rows[i].DefaultCellStyle.BackColor=Color.FromArgb(255,230,226);}
   slabStatus.Text=slabs.Empty?"Open the RCDC slab design calculations (HTML), or drop them on this window.":slabs.Slabs.Count+" slabs ("+slabs.Slabs.Count(x=>x.TwoWay)+" two-way, "+slabs.Slabs.Count(x=>!x.TwoWay)+" one-way) from "+slabs.Files.Count+" file(s).";
   files.Rows.Clear();groups.Rows.Clear();designs.Rows.Clear();joints.Rows.Clear();built=false;view.SetDocument(null);
   foreach(var f in project.Files)files.Rows.Add(f.Name,f.Kind==RcdcKind.Unknown?"Not recognised: "+f.Title:f.Title,f.Tables,(f.Size/1048576.0).ToString("0.0"),Path.GetDirectoryName(f.Path));
-  foreach(var g in project.Groups)foreach(var r in g.Rows){int i=groups.Rows.Add(g.Name,g.FrameType,r.Level,r.Size,r.Main,r.Links,F(r.P),F(r.Mx),F(r.My),F(r.Pt),F(r.Ratio));if(r.Ratio>1)groups.Rows[i].DefaultCellStyle.BackColor=Color.FromArgb(255,230,226);}
+  ColumnReport.MakeMarks(project);foreach(var g in project.Groups)foreach(var r in g.Rows){int i=groups.Rows.Add(ColumnReport.Mark(g.Wall,g.Columns),g.Name,g.FrameType,r.Level,r.Size,r.Main,r.Links,F(r.P),F(r.Mx),F(r.My),F(r.Pt),F(r.Ratio));groups.Rows[i].Tag=ColumnReport.Key(g.Wall,g.Columns);if(r.Ratio>1)groups.Rows[i].DefaultCellStyle.BackColor=Color.FromArgb(255,230,226);}
   foreach(var d in project.Designs){var set=project.CombSetFor(d);designs.Rows.Add(d.Columns,d.Wall,d.Level,d.Kind,d.Value("Reinforcement Provided"),d.Value("Provided Links"),d.Value("Load Combination"),d.Value("MRes"),d.Value("( φ ) MCap"),d.Value("Capacity Ratio value"),set==null?"-":set.Rows.Count.ToString());}
   foreach(var j in project.Joints){double fd=j.Flexure.Select(x=>x.RatioD).Where(x=>!double.IsNaN(x)).DefaultIfEmpty(j.RatioD).Min(),fb=j.Flexure.Select(x=>x.RatioB).Where(x=>!double.IsNaN(x)).DefaultIfEmpty(j.RatioB).Min();double vj=j.Shear.Where(s=>s.PhiVn>0).Select(s=>s.Vj/s.PhiVn).DefaultIfEmpty(double.NaN).Max();
    int i=joints.Rows.Add(j.Column,j.Level,j.Below+" / "+j.Above,j.Beams.Count,F(j.MnbD),F(j.MnbB),F(j.MncD),F(j.MncB),F(fd),F(fb),F(vj));if(fd<1.2||fb<1.2||vj>1)joints.Rows[i].DefaultCellStyle.BackColor=Color.FromArgb(255,230,226);}
@@ -80,5 +88,19 @@ sealed class StructuralReportForm:Form {
  void BuildReport(){if(project.Empty){MessageBox.Show(this,"Open the RCDC column reports first (RCDC files tab).","Structural Report");return;}
   Cursor=Cursors.WaitCursor;try{view.SetDocument(ColumnReport.Build(project,Options()).Build());built=true;}catch(Exception ex){MessageBox.Show(this,ex.Message,"Structural Report");}finally{Cursor=Cursors.Default;}}
  internal RcdcProject Project{get{return project;}}
+ List<RcdcSlab> SelectedSlabs(){var l=new List<RcdcSlab>();foreach(DataGridViewRow r in slabGrid.SelectedRows){var x=r.Tag as RcdcSlab;if(x!=null&&!l.Contains(x))l.Add(x);}
+  foreach(DataGridViewCell c in slabGrid.SelectedCells){var x=slabGrid.Rows[c.RowIndex].Tag as RcdcSlab;if(x!=null&&!l.Contains(x))l.Add(x);}return slabs.Slabs.Where(l.Contains).ToList();}
+ void GroupSlabs(){var sel=SelectedSlabs();if(sel.Count==0){MessageBox.Show(this,"Select the slabs of the group first (Ctrl / Shift click the rows).","Group slabs");return;}
+  string first=sel.Select(x=>x.Group).FirstOrDefault(g=>g!="");string name=AskName("Group slabs","Group name for "+sel.Count+" slab(s): "+string.Join(", ",sel.Take(12).Select(x=>x.Mark))+(sel.Count>12?" …":""),first??SlabGroups.NextName(slabs,sel));
+  if(name==null)return;foreach(var x in sel)x.Group=name;Refill();}
+ List<string> SelectedKeys(){var l=new List<string>();foreach(DataGridViewCell c in groups.SelectedCells){var k=groups.Rows[c.RowIndex].Tag as string;if(k!=null&&!l.Contains(k))l.Add(k);}return l;}
+ void RenameColumnGroup(){var keys=SelectedKeys();if(keys.Count!=1){MessageBox.Show(this,"Select one column group to rename.","Rename group");return;}
+  ColumnReport.MakeMarks(project);var g=project.Groups.First(x=>ColumnReport.Key(x.Wall,x.Columns)==keys[0]);
+  string name=AskName("Rename group","Name of column group "+g.Name+" (empty = automatic name):",ColumnReport.Mark(g.Wall,g.Columns));if(name==null)return;
+  if(name=="")project.Names.Remove(keys[0]);else project.Names[keys[0]]=name;Refill();}
+ /* a small name box; null = cancelled */
+ string AskName(string title,string prompt,string initial){using(var f=new Form{Text=title,FormBorderStyle=FormBorderStyle.FixedDialog,StartPosition=FormStartPosition.CenterParent,MinimizeBox=false,MaximizeBox=false,ClientSize=new Size(440,128),BackColor=Color.White}){
+  var l=new Label{Text=prompt,Left=12,Top=10,Width=416,Height=36};var t=new TextBox{Text=initial??"",Left=12,Top=50,Width=416};var ok=new Button{Text="OK",DialogResult=DialogResult.OK,Left=262,Top=86,Width=80};var no=new Button{Text="Cancel",DialogResult=DialogResult.Cancel,Left=348,Top=86,Width=80};
+  f.Controls.AddRange(new Control[]{l,t,ok,no});f.AcceptButton=ok;f.CancelButton=no;return f.ShowDialog(this)==DialogResult.OK?t.Text.Trim():null;}}
 }
 }

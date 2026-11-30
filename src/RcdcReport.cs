@@ -32,6 +32,7 @@ sealed class RcdcCombRow {public string Member="",Loc="",Lc="",AnalysisLc="";pub
 sealed class RcdcCombSet {public string Columns="",Wall="",Level="",FrameType="";public double Fc,Fy,B,D,Cover,Pt;public readonly List<RcdcCombRow> Rows=new List<RcdcCombRow>();
  public string Name{get{return (Wall!=""?Wall+" / ":"")+Columns;}}}
 sealed class RcdcProject {
+ /* names the owner gave column groups, by ColumnReport.Key */public readonly Dictionary<string,string> Names=new Dictionary<string,string>();
  public readonly List<RcdcFile> Files=new List<RcdcFile>();public readonly Dictionary<string,string> Header=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
  public string Code="";public readonly List<RcdcCombo> Combos=new List<RcdcCombo>();public readonly List<string> Levels=new List<string>();
  public readonly List<RcdcGroup> Groups=new List<RcdcGroup>();public readonly List<RcdcDesign> Designs=new List<RcdcDesign>();public readonly List<RcdcSway> Sway=new List<RcdcSway>();

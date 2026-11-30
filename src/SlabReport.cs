@@ -8,6 +8,7 @@ sealed class SlabLine {public string Label="",Op="=",Value="",Unit="";public rea
  public string Text{get{var t=(Value+(Unit!=""?" "+Unit:"")).Trim();foreach(var m in More)t=(t+" "+m).Trim();return t;}}}
 sealed class SlabBlock {public string Title="";public int Level=2;public readonly List<SlabLine> Lines=new List<SlabLine>();}
 sealed class RcdcSlab {
+ /* the slab group the owner put it in (e.g. 2S-001); empty = not grouped */public string Group="";
  public string Mark="";public readonly List<KeyValuePair<string,string>> Data=new List<KeyValuePair<string,string>>();
  public readonly List<string[]> Grid=new List<string[]>();public readonly List<SlabBlock> Blocks=new List<SlabBlock>();
  public string Value(string label){foreach(var kv in Data)if(kv.Key.StartsWith(label,StringComparison.OrdinalIgnoreCase))return kv.Value;return "";}
@@ -89,7 +90,7 @@ static class SlabReport {
  static string Describe(RcdcSlab s){return "Level "+s.Value("Level")+"  ·  "+(s.TwoWay?"two-way":"one-way")+(s.Value("End Conditions")!=""?" ("+s.Value("End Conditions").ToLowerInvariant()+")":"")+"  ·  "+F(s.H,"0")+" mm thick  ·  Lx "+F(s.Lx,"0.000")+" m × Ly "+F(s.Ly,"0.000")+" m";}
  internal static RichReport Build(SlabProject p){var rep=new RichReport("SLAB DESIGN REPORT (STAAD / RCDC)"){Compact=true,GroupRoom=450};/* a slab starts on the page only with room for its title, data and plan */int sec=0;
   var contents=new List<string[]>{new[]{"1","Project and basis","design code, sources, method, terms"},new[]{"2","Summary of results","every slab: spans, thickness, reinforcement, steel and shear ratios"},
-   new[]{"3","Design calculations","by slab: data, plan and section of the reinforcement, moments, RCDC calculation, checks"}};
+   new[]{"3","Design calculations","by slab group, then slab: data, plan and section of the reinforcement, moments, RCDC calculation, checks"}};
   rep.Table(new[]{"No.","Contents","Covers"},contents,new float[]{6,34,60});
   /* 1 basis */
   rep.SideTab("BASIS");rep.Heading(++sec+"  PROJECT AND BASIS").Paragraph("This report sets out the design of the reinforced concrete slabs of the structure from the STAAD.Pro analysis and the RCDC slab design to "+(p.Code!=""?p.Code:"NSCP 2015")+". Every load, moment, area of steel and shear value is the value RCDC reported in its slab design calculations; the plans and sections illustrate them. The report does not imply an engineer's review or approval.");
@@ -103,18 +104,35 @@ static class SlabReport {
   if(p.CodeReferences.Count>0){rep.Paragraph("1.3  Code references",false,true);rep.Table(new[]{"Item","Clause / table"},p.CodeReferences,new float[]{55,45});}
   /* 2 summary */
   rep.PageBreak().SideTab("SUMMARY");rep.Heading(++sec+"  SUMMARY OF RESULTS");
-  var sum=p.Slabs.Select(s=>{double sr=s.SteelRatio,vr=s.ShearRatio;bool ok=!(sr>1)&&!(vr>1);return new[]{s.Mark,s.Value("Level"),F(s.Lx,"0.00")+" × "+F(s.Ly,"0.00"),F(s.H,"0"),s.TwoWay?"2-way":"1-way",
+  bool grouped=p.Slabs.Any(x=>x.Group!="");var ordered=SlabGroups.Ordered(p).SelectMany(x=>x.Value).ToList();
+  var sum=ordered.Select(s=>{double sr=s.SteelRatio,vr=s.ShearRatio;bool ok=!(sr>1)&&!(vr>1);return new[]{s.Group,s.Mark,s.Value("Level"),F(s.Lx,"0.00")+" × "+F(s.Ly,"0.00"),F(s.H,"0"),s.TwoWay?"2-way":"1-way",
     BarsOf(s,"SB"),BarsOf(s,"ST"),s.TwoWay?BarsOf(s,"LB"):"-",s.TwoWay?BarsOf(s,"LT"):"-",BarsOf(s,"D"),F(sr,"0.00"),F(vr,"0.00"),ok?"OK":"NOT OK"};}).ToList();
-  rep.Table(new[]{"Slab","Level","Lx × Ly (m)","h (mm)","Span","Short bot.","Short top","Long bot.","Long top","Distrib.","As req / prov","Vu / φVc","Status"},sum,new float[]{6,8,10,6,6,9,9,9,9,9,7,7,6},x=>x[12]!="OK"?Bad:(Color?)null);
+  var heads=new[]{"Group","Slab","Level","Lx × Ly (m)","h (mm)","Span","Short bot.","Short top","Long bot.","Long top","Distrib.","As req / prov","Vu / φVc","Status"};var ws=new float[]{8,6,8,10,6,6,9,9,9,9,9,7,7,6};
+  if(!grouped){sum=sum.Select(x=>x.Skip(1).ToArray()).ToList();heads=heads.Skip(1).ToArray();ws=ws.Skip(1).ToArray();}
+  rep.Table(heads,sum,ws,x=>x[x.Length-1]!="OK"?Bad:(Color?)null);
   rep.Figure(Math.Max(90,30+p.Slabs.Count*9f),(g,r)=>DrawOverview(g,r,p.Slabs),"Largest As required / As provided and Vu / φVc of each slab (1.00 = capacity)");
-  /* 3 design: the section on a new page, then the slabs run on with a clear space before each (owner, 30 November 2026: "huwag mong istart sa new
-     page per group ... lagyan mo ng enough space"; supersedes the page per slab of v14.1.1); a slab title with too little room left starts the next page */
-  bool first=true;foreach(var s in p.Slabs){if(first){rep.PageBreak().SideTab(s.Mark).Heading(++sec+"  DESIGN CALCULATIONS");first=false;}else rep.Space().SideTab(s.Mark);rep.GroupTitle(s.Mark+"\n"+Describe(s));
-   ColumnReport.Pairs(rep,s.Data.Where(kv=>kv.Key!="Design Code").Select(kv=>new[]{kv.Key,kv.Value}).ToList());
-   rep.Figure(215,(g,r)=>{DrawPlan(g,new RectangleF(r.X,r.Y,r.Width*0.56f,r.Height),s);DrawSection(g,new RectangleF(r.X+r.Width*0.58f,r.Y,r.Width*0.42f,r.Height),s);},
-    "Plan of "+s.Mark+" with the reinforcement of each section (bottom bars solid, top bars at the supports dashed; CS column strips shaded) and a section at a support, to scale");
-   Checks(rep,s);Moments(rep,s);Calculation(rep,s);}
+  /* 3 design: the section on a new page, then the groups run on with a clear space before each (owner, 30 November 2026: "huwag mong istart sa new
+     page per group ... lagyan mo ng enough space"); a title with too little room left starts the next page. Slabs the owner grouped (owner: "i group yung
+     slabs like 2S-001 tapos iseselect ko lahat ng slabs na under dito"; "iarrange ni app") come group by group, sorted by group name, each slab a numbered
+     sub title under its group; slabs not grouped follow, each as its own group */
+  bool first=true;int gi=0;foreach(var grp in SlabGroups.Ordered(p)){gi++;var list=grp.Value;string head=grp.Key!=""?grp.Key:list[0].Mark;
+   if(first){rep.PageBreak().SideTab(head).Heading(++sec+"  DESIGN CALCULATIONS");first=false;}else rep.Space().SideTab(head);
+   if(grp.Key==""){rep.GroupTitle(sec+"."+gi+"  "+list[0].Mark+"\n"+Describe(list[0]));inGroup=false;Body(rep,list[0]);continue;}
+   var gov=SlabGroups.Governing(list);rep.GroupTitle(sec+"."+gi+"  "+grp.Key+"\n"+DescribeGroup(list,gov));
+   if(list.Count>1)rep.Table(new[]{"Slab","Level","Lx × Ly (m)","h (mm)","Short bot.","Short top","Long bot.","Long top","Distrib.","As req / prov","Vu / φVc","Note"},
+    list.Select(x=>new[]{x.Mark,x.Value("Level"),F(x.Lx,"0.00")+" × "+F(x.Ly,"0.00"),F(x.H,"0"),BarsOf(x,"SB"),BarsOf(x,"ST"),x.TwoWay?BarsOf(x,"LB"):"-",x.TwoWay?BarsOf(x,"LT"):"-",BarsOf(x,"D"),F(x.SteelRatio,"0.00"),F(x.ShearRatio,"0.00"),x==gov?"governing":""}).ToList(),
+    new float[]{7,7,11,6,9,9,9,9,9,7,7,10},x=>x[11]=="governing"?Color.FromArgb(232,242,238):(Color?)null);
+   int li=0;inGroup=true;foreach(var x in list){li++;if(li>1)rep.Space(14);rep.SubTitle(sec+"."+gi+"."+li+"  "+x.Mark+"  ·  "+Describe(x));Body(rep,x);}inGroup=false;}
   return rep;}
+ /* one slab: data, plan and section, checks, moments, RCDC calculation */
+ static void Body(RichReport rep,RcdcSlab s){ColumnReport.Pairs(rep,s.Data.Where(kv=>kv.Key!="Design Code").Select(kv=>new[]{kv.Key,kv.Value}).ToList());
+  rep.Figure(215,(g,r)=>{DrawPlan(g,new RectangleF(r.X,r.Y,r.Width*0.56f,r.Height),s);DrawSection(g,new RectangleF(r.X+r.Width*0.58f,r.Y,r.Width*0.42f,r.Height),s);},
+   "Plan of "+s.Mark+" with the reinforcement of each section (bottom bars solid, top bars at the supports dashed; CS column strips shaded) and a section at a support, to scale");
+  Checks(rep,s);Moments(rep,s);Calculation(rep,s);}
+ /* part titles: light-band sub titles for a slab on its own; under a slab of a group (already a sub title) bold lines, one level lower */
+ static bool inGroup;static void PartTitle(RichReport rep,string t){if(inGroup)rep.Paragraph(t,false,true);else rep.SubTitle(t);}
+ static string DescribeGroup(List<RcdcSlab> list,RcdcSlab gov){var levels=list.Select(x=>x.Value("Level")).Where(v=>v!="").Distinct().ToList();var hs=list.Select(x=>F(x.H,"0")).Distinct().ToList();
+  return (list.Count==1?"Slab ":"Slabs ")+string.Join(", ",list.Select(x=>x.Mark))+"  ·  "+(levels.Count==1?"Level "+levels[0]:"Levels "+string.Join(", ",levels))+"  ·  "+string.Join(" / ",hs)+" mm thick"+(list.Count>1?"  ·  governing "+gov.Mark:"");}
  /* the RCDC moment distribution table of a two-way slab: per side (beams, adjacent slabs) and per span */
  static void Moments(RichReport rep,RcdcSlab s){if(s.Grid.Count==0)return;var sides=new List<string[]>();var spans=new List<string[]>();string group="";string[] ratioHead=null;
   foreach(var r in s.Grid){var f=r.Where(c=>c!="").ToList();if(f.Count==0)continue;
@@ -124,7 +142,7 @@ static class SlabReport {
    string name=Regex.Replace(r[0],@"mm\s*4\s*\)\s*x10\s*6","mm⁴) ×10⁶");
    if(r.Length>=5)spans.Add(new[]{(group!=""?group+": ":"")+name+" (side 1 / side 2)",r[1]+" / "+r[2],r[3]+" / "+r[4]});
    else spans.Add(new[]{(group=="Bottom"||group=="Top"?group+": ":"")+name,r.Length>1?r[1]:"",r.Length>2?r[2]:""});}
-  rep.SubTitle("Moment distribution (direct design method, NSCP 408.10)");
+  PartTitle(rep,"Moment distribution (direct design method, NSCP 408.10)");
   if(spans.Count>0)rep.Table(new[]{"Item","Short span","Long span"},spans,new float[]{50,25,25});}
  /* RCDC's calculation as a calculation sheet: lettered blocks, two items a row, long ones on a full row */
  static void Calculation(RichReport rep,RcdcSlab s){var kv=new List<string[]>();string[] half=null;int h1=0,h2=0;
@@ -133,11 +151,11 @@ static class SlabReport {
    foreach(var l in b.Lines){string text=(l.Op!="="?l.Op+" ":"")+l.Text;if(l.Op=="="&&l.More.Count>0&&!Regex.IsMatch(l.Value,@"^-?\d"))text=l.Text;
     if(l.Label.Length>40||text.Length>34||l.Label==""){kv.Add(new[]{"\t"+l.Label+" "+(l.Op)+" "+text});half=null;continue;}
     if(half!=null){half[2]=l.Label;half[3]=text;half=null;}else{half=new[]{l.Label,text,"",""};kv.Add(half);}}}
-  if(kv.Count>0){rep.SubTitle("Design calculation (RCDC)");rep.Sheet(kv,new float[]{30,20,30,20});}}
+  if(kv.Count>0){PartTitle(rep,"Design calculation (RCDC)");rep.Sheet(kv,new float[]{30,20,30,20});}}
  static void Checks(RichReport rep,RcdcSlab s){var rows=new List<string[]>();
   foreach(var b in s.Steel){double req=RcdcSlab.AsReq(b),prov=RcdcSlab.AsProv(b);double q=req/prov;string k=Part(b);rows.Add(new[]{"Steel: "+(k!=""?PartName(k):b.Title)+", "+Short(RcdcSlab.Bars(b)),F(req,"0.0")+" mm²/m",F(prov,"0.0")+" mm²/m",F(q,"0.000"),q<=1?"OK":"NOT OK"});}
   foreach(var b in s.Shear){double vu=RcdcSlab.Vu(b),pv=RcdcSlab.PhiVc(b);double q=vu/pv;rows.Add(new[]{"One-way shear"+(b.Title!=""&&b.Title!="Shear check"?", "+b.Title.ToLowerInvariant():""),F(vu,"0.00")+" kN",F(pv,"0.00")+" kN",F(q,"0.000"),q<=1?"OK":"NOT OK"});}
-  if(rows.Count>0){rep.SubTitle("Checks");rep.Table(new[]{"Check","Demand","Capacity","Ratio","Result"},rows,new float[]{46,14,14,12,14},x=>x[4]!="OK"?Bad:(Color?)null);}}
+  if(rows.Count>0){PartTitle(rep,"Checks");rep.Table(new[]{"Check","Demand","Capacity","Ratio","Result"},rows,new float[]{46,14,14,12,14},x=>x[4]!="OK"?Bad:(Color?)null);}}
  /* summary bars: largest steel and shear ratios of each slab */
  static void DrawOverview(Graphics g,RectangleF r,List<RcdcSlab> slabs){if(slabs.Count==0)return;float row=Math.Min(11,(r.Height-24)/slabs.Count),x0=r.X+40,w=(r.Width-90)/2-10;
   T(g,"As required / As provided",x0,r.Y,w,10,7,true,Ink);T(g,"Vu / φVc",x0+w+30,r.Y,w,10,7,true,Ink);
@@ -218,5 +236,29 @@ static class SlabReport {
  static string Moment(string k){switch(k){case "SB":return "M1";case "ST":return "M2";case "LB":return "M3";case "LT":return "M4";}return "";}
  static double BarDia(string bars,double fallback){var m=Regex.Match(bars??"",@"[#Ø](\d+)");return m.Success?double.Parse(m.Groups[1].Value,Ci):fallback;}
  static double Spacing(string bars){var m=Regex.Match(bars??"",@"@\s*(\d+(?:\.\d+)?)");return m.Success?double.Parse(m.Groups[1].Value,Ci):double.NaN;}
+}
+/* slab groups (owner, 30 November 2026: "i group yung slabs like 2S-001 tapos iseselect ko lahat ng slabs na under dito"; "iarrange ni app") */
+static class SlabGroups {
+ static readonly System.Globalization.CultureInfo Ci=System.Globalization.CultureInfo.InvariantCulture;
+ internal static double Ratio(RcdcSlab s){double a=s.SteelRatio,b=s.ShearRatio;if(double.IsNaN(a))a=0;if(double.IsNaN(b))b=0;return Math.Max(a,b);}
+ internal static RcdcSlab Governing(List<RcdcSlab> list){return list.OrderByDescending(Ratio).First();}
+ /* natural order: 2S-002 before 2S-010, 2S before 10S */
+ internal static string SortKey(string name){return Regex.Replace(name??"",@"\d+",m=>m.Value.PadLeft(8,'0')).ToUpperInvariant();}
+ /* named groups sorted by name, their slabs in the order read; then the slabs not grouped, one each (key "") */
+ internal static List<KeyValuePair<string,List<RcdcSlab>>> Ordered(SlabProject p){var r=new List<KeyValuePair<string,List<RcdcSlab>>>();
+  foreach(var g in p.Slabs.Where(x=>x.Group!="").GroupBy(x=>x.Group,StringComparer.OrdinalIgnoreCase).OrderBy(g=>SortKey(g.Key),StringComparer.Ordinal))r.Add(new KeyValuePair<string,List<RcdcSlab>>(g.First().Group,g.ToList()));
+  foreach(var x in p.Slabs.Where(x=>x.Group==""))r.Add(new KeyValuePair<string,List<RcdcSlab>>("",new List<RcdcSlab>{x}));return r;}
+ static double Level(RcdcSlab s){double v;return double.TryParse(Regex.Match(s.Value("Level"),@"-?\d+(\.\d+)?").Value,System.Globalization.NumberStyles.Float,Ci,out v)?v:0;}
+ /* floor number of each slab level: the slab levels from the bottom; the lowest is floor 2 when it is above the ground (> 0.5 m), else floor 1 */
+ static Dictionary<double,int> Floors(IEnumerable<RcdcSlab> slabs){var lv=slabs.Select(Level).Select(v=>Math.Round(v,2)).Distinct().OrderBy(v=>v).ToList();var d=new Dictionary<double,int>();int b=lv.Count>0&&lv[0]>0.5?2:1;for(int i=0;i<lv.Count;i++)d[lv[i]]=b+i;return d;}
+ /* next free name on the floor of these slabs: <floor>S-<nnn> */
+ internal static string NextName(SlabProject p,IEnumerable<RcdcSlab> slabs){var f=Floors(p.Slabs);var first=slabs.FirstOrDefault();int fl=first==null?1:f[Math.Round(Level(first),2)];
+  for(int n=1;;n++){string name=fl+"S-"+n.ToString("000",Ci);if(!p.Slabs.Any(x=>string.Equals(x.Group,name,StringComparison.OrdinalIgnoreCase)))return name;}}
+ static string Bars(RcdcSlab s,string k){var b=s.Steel.FirstOrDefault(x=>SlabReport.Part(x)==k);return b==null?"":RcdcSlab.Bars(b).Replace(" ","").ToUpperInvariant();}
+ /* the app's own arrangement: slabs on one level with the same thickness, span type and reinforcement form one group, named per floor in the order
+    read; groups the owner made are kept unless "all" */
+ internal static int Auto(SlabProject p,bool all){if(all)foreach(var x in p.Slabs)x.Group="";var f=Floors(p.Slabs);int made=0;
+  foreach(var g in p.Slabs.Where(x=>x.Group=="").GroupBy(x=>Math.Round(Level(x),2)+"|"+Math.Round(x.H)+"|"+x.TwoWay+"|"+Bars(x,"SB")+"|"+Bars(x,"ST")+"|"+Bars(x,"LB")+"|"+Bars(x,"LT")+"|"+Bars(x,"D")).ToList()){
+   string name=NextName(p,g);foreach(var x in g)x.Group=name;made++;}return made;}
 }
 }
