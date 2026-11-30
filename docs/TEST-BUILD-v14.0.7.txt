@@ -1,0 +1,8 @@
+DTCE Tool Kit v14.0.7 (30 November 2026) - PATCH
+
+Owner: "GAWIN MONG DI NASA IISANG LOCATION YUNG TAB".
+- Side tabs are staggered: each part / column group takes the next slot down the right edge (150 pt slots from 130 pt below the top, cycling
+  when the edge is full), in the order the parts come, so the parts show as steps on the edge of the closed report (CalculationDocument.PageTabSlots,
+  set by RichReport.Build). Long names wrap to a second line inside the strip.
+
+Tests: rendered with the owner's column report (Linux/Mono). Windows CI not run yet.
