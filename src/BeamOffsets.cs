@@ -78,6 +78,9 @@ static class BeamOffsets {
     var cross=beams.Where(x=>x!=b&&(x.A==j||x.B==j)&&Math.Abs(u[0]*dir(x)[0]+u[1]*dir(x)[1])<0.7).ToList();
     OffsetBeam g=thru?cross.Where(x=>through(x,j)&&carries(x,b)).OrderByDescending(lineScore).ThenByDescending(x=>x.Yd).FirstOrDefault()
      :cross.OrderByDescending(x=>through(x,j)).ThenByDescending(lineScore).ThenByDescending(x=>x.Sx!=0||x.Sz!=0).ThenByDescending(x=>x.Yd).FirstOrDefault();if(g==null)continue;
+    /* an L corner with no column where both beams end (owner's plan, 30 November 2026: 322016 / 322040 cut at each other's faces left a gap): only the
+       supported beam is cut - the beam carried by more columns along its line (then the deeper) runs on to the joint */
+    if(!thru&&!through(g,j)&&carries(b,g))continue;
     var d=dir(g);double nx=-d[1],nz=d[0];double ix=end==0?u[0]:-u[0],iz=end==0?u[1]:-u[1];if(nx*ix+nz*iz<0){nx=-nx;nz=-nz;}
     double un=u[0]*nx+u[1]*nz;if(Math.Abs(un)<1e-9)continue;double w=o.RigidEnds&&g.HasSection?g.Zd/2:0;double t=((g.Sx-b.Sx)*nx+(g.Sz-b.Sz)*nz+w)/un;if(Math.Abs(t)<5e-7)continue;
     var v=end==0?b.Start:b.End;v[0]=b.Sx+u[0]*t;v[2]=b.Sz+u[1]*t;

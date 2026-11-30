@@ -29,6 +29,14 @@ static class BeamOffsetTests {
    Check(BeamOffsets.F(B(201).Start[0])=="0.15"&&BeamOffsets.F(B(202).End[0])=="-0.15","and at the end girders");
    Check(BeamOffsets.F(B(103).End[2])=="0"&&BeamOffsets.F(B(104).Start[2])=="0","the girder through the crossing is not cut");
    Check(BeamOffsets.F(B(103).Start[2])=="0.2"&&BeamOffsets.F(B(104).End[2])=="-0.2","girder rigid ends at the column faces");}
+  /* an L corner with no column (owner's plan, 30 November 2026): the cantilever 201 (from the column line) carries the edge beam 301 at joint 31;
+     only the edge beam is cut at the cantilever face, the cantilever runs on to the joint */
+  {string ls="STAAD SPACE\nUNIT METER KN\nJOINT COORDINATES\n1 0 0 0; 2 6 0 0; 11 0 4 0; 12 6 4 0; 31 -2 4 0; 32 -2 4 4; 3 0 0 4; 13 0 4 4;\n"+
+    "MEMBER INCIDENCES\n101 11 12; 201 31 11; 301 31 32; 202 32 13; 102 11 13;\n1 1 11; 2 2 12; 3 3 13;\n"+
+    "MEMBER PROPERTY\n101 102 PRIS YD 0.6 ZD 0.3\n201 202 PRIS YD 0.5 ZD 0.25\n301 PRIS YD 0.4 ZD 0.2\n1 TO 3 PRIS YD 0.4 ZD 0.4\nFINISH\n";
+   StaadModel lm;List<string> ln;var lb=BeamOffsets.Beams(ls,out lm,out ln);BeamOffsets.Compute(lb,lm,new OffsetOptions());Func<int,OffsetBeam> L=no=>lb.First(x=>x.No==no);
+   Check(BeamOffsets.F(L(201).Start[0])=="0"&&BeamOffsets.F(L(201).Start[2])=="0","the cantilever is not cut at the L corner ("+BeamOffsets.F(L(201).Start[0])+", "+BeamOffsets.F(L(201).Start[2])+")");
+   Check(BeamOffsets.F(L(301).Start[2])=="0.125","the edge beam starts at the cantilever face (half of 0.25)");}
   /* the window */
   var f=new BeamOffsetForm();f.Show();for(int i=0;i<10;i++)Application.DoEvents();f.ModelBox.Text=Std;f.Read();f.SetEccentric(new[]{1,2},-1);Check(f.OutputText.Contains("MEMBER OFFSET")&&f.OutputText.Contains("-0.05"),"window: read, eccentric beams, MEMBER OFFSET text");
   /* plan layout (owner: "mas okay if naka diagram or naka layout"): the top level drawn, a box selects its beams, the side buttons use the plan selection */

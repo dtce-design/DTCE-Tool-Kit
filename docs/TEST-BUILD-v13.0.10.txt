@@ -1,0 +1,9 @@
+DTCE Tool Kit v13.0.10 (30 November 2026) - PATCH
+
+Beam Offsets at L corners - owner's plan screenshot (cantilevers 322016 / 322030 from the column line carrying the edge beams 322040 / 322041 at
+corners with no column; a small gap at each corner).
+- Where two beams both end at a joint with no column (an L corner), each was cut at the other's face, so neither reached the joint. Now only the
+  supported beam is cut: the beam whose line is carried by more columns (then the deeper one) runs on to the joint, and the other starts at its
+  face (half its width, following it when it is eccentric). Crossings and T junctions keep the v13.0.3 rule.
+
+Tests (Linux/Mono): BeamOffsetTests 35 (L corner: the cantilever not cut, the edge beam at 0.125 = half of 0.25). Windows CI not run yet.
