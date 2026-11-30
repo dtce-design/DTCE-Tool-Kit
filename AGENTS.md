@@ -853,3 +853,5 @@ named cases, directions); side tabs staggered per part from the top of the page,
 marked CG1, CG2 ... (walls CW1-C2) and named by mark everywhere, the column numbers listed once in the summary.
 Owner (30 November 2026, v14.0.10 / v14.0.11): side tabs are 26 pt wide and continuous - each part's tab starts where the previous one ended (length by
 its text, back to the top past the bottom); text 14 pt from the side edge and 18 pt from the top / bottom edge.
+Owner (30 November 2026, v14.0.12 / v14.0.13): report tables have light headers (light teal-gray band, dark bold text, teal rule) in every report;
+dark bands only for group titles (RichReport.GroupTitle), light bands for sub titles (SubTitle); step heading 1 is teal text with a full-width rule.
