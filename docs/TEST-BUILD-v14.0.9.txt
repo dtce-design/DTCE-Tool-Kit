@@ -1,0 +1,8 @@
+DTCE Tool Kit v14.0.9 (30 November 2026) - PATCH
+
+Owner: "ISUSUMMARIZE MO NA LANG KAYA BY GROUP YUNG COLUMN NO. OR MARK".
+- Column groups get marks CG1, CG2 ... in the order of the RCDC design summary; combined-wall elements are named by wall and element (CW1-C2)
+  (ColumnReport.MakeMarks / Mark / MarkOf). The summary of results lists each mark with its column numbers once; the schedule and design
+  headings, the side tabs, the level sub-sections and the ratio overview use the mark; the joint table shows each column with its mark.
+
+Tests (Linux/Mono): StructuralReportTests 33. Windows CI not run yet.

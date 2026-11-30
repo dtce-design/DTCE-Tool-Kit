@@ -848,3 +848,6 @@ CalculationDocument.A3Pages); every report page has a rule under its header. Col
 design by group then level, joints, appendices (load combinations, governing cases). Sections draw the extra tie legs from RCDC's leg counts.
 Owner (30 November 2026, v14.0.5): calculation steps are a calculation sheet (RichReport.Sheet: underlined block titles, "label = value", notes in
 italics), not one continuous grid; report pages may carry a side tab on the right edge naming the part / column group (RichReport.SideTab).
+Owner (30 November 2026, v14.0.8 / v14.0.9): calculation-sheet headings in four levels (main block numbered (n) on a teal band, parts n.m underlined,
+named cases, directions); side tabs staggered per part from the top of the page, bleeding to the edge with the text 16-18 pt inside; column groups are
+marked CG1, CG2 ... (walls CW1-C2) and named by mark everywhere, the column numbers listed once in the summary.
