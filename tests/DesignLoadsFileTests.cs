@@ -44,7 +44,9 @@ static int checks;static void Check(bool ok,string why){checks++;if(!ok)throw ne
   /* a control character from a pasted .ANL (0x05) never breaks the sheet XML (owner, 30 November 2026: "hexadecimal value 0x05, is an invalid character") */
   {var lcx=new LoadCombinationsForm();lcx.Show();Pump();var ins=(System.Collections.IDictionary)typeof(DesignSheetForm).GetField("Inputs",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(lcx);((Control)ins["AnlPeriod"]).Text="TIME PERIOD FOR X 1997 UBC LOADING = 0.5 SEC\u0005\u000c";
    string snap=lcx.Snapshot();Check(!snap.Contains("\u0005")&&DesignLoadsFile.Bundle().Contains("<DesignLoads"),"0x05 left out of the sheet XML and the Design Loads bundle");
-   string bad=snap.Replace("0.5 SEC","0.5 SEC\u0005");bool ok=true;try{lcx.Restore(bad);}catch(Exception){ok=false;}Check(ok,"an older file holding 0x05 still opens");SafeDispose(lcx);}
+   string bad=snap.Replace("0.5 SEC","0.5 SEC\u0005");bool ok=true;try{lcx.Restore(bad);}catch(Exception){ok=false;}Check(ok,"an older file holding 0x05 still opens");
+   /* .NET wrote it as a character reference in v13.0.5 files ("&#x5;", owner's error at line 3560, position 4) */
+   string badRef=snap.Replace("0.5 SEC","0.5 SEC&#x5;&#5;");bool ok2=true;try{lcx.Restore(badRef);}catch(Exception){ok2=false;}Check(ok2&&DesignLoadsLink.XmlTextSafe("<a>x&#x5;y&#x41;&#233;</a>")=="<a>xy&#x41;&#233;</a>","an older file holding &#x5; still opens; valid references kept");SafeDispose(lcx);}
   /* occupancy category and structural system shared by Wind and Earthquake (v10.0.25) */
   {var w=new WindDesignForm();Occ(w);w.Show();Pump();var e=new RsaCurveForm();Occ(e);e.Show();Pump();var wi=(System.Collections.IDictionary)typeof(DesignSheetForm).GetField("Inputs",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(w);var ei=(System.Collections.IDictionary)typeof(DesignSheetForm).GetField("Inputs",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(e);
    var eqOcc=(ComboBox)ei["Importance"];var wOcc=(ComboBox)wi["Category"];eqOcc.SelectedIndex=0;Pump();Check(wOcc.Text=="I","Essential facilities in Earthquake sets Wind occupancy I");

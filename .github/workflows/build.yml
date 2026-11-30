@@ -54,6 +54,9 @@ jobs:
   build:
     runs-on: windows-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
     outputs:
       windows_changed: ${{ steps.changes.outputs.windows_changed }}
     steps:
@@ -71,12 +74,45 @@ jobs:
             $changed=[bool]@($paths | Where-Object {$_ -match '^(src/|store/|scripts/Build-(User|Admin|MSIX)\.ps1$|scripts/submit_store\.py$)'})
           }
           "windows_changed=$($changed.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+      - name: Reuse the build of the merged pull request
+        id: reuse
+        # owner (30 November 2026, "pakipabilisin sa susunod"): main is the merge of a pull request whose CI already tested and packaged the
+        # same files; when the merge commit has exactly the tree of the pull request head, its packages are downloaded instead of building
+        # again (the release and the Store upload were waiting for two more full builds). Anything missing: the full build runs as before.
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          $reused='false'
+          try{
+            $parents=("$(git rev-list --parents -n 1 HEAD)").Trim().Split(' ')
+            if($parents.Count -ge 3){
+              $head=$parents[2]
+              if("$(git rev-parse 'HEAD^{tree}')" -eq "$(git rev-parse "$head^{tree}")"){
+                $lines=@(gh api "repos/$env:GH_REPO/actions/workflows/build.yml/runs?event=pull_request&head_sha=$head&status=success&per_page=10" --jq '.workflow_runs[]|[.id,.head_repository.full_name]|@tsv')
+                $runId=$null;foreach($line in $lines){$f=$line -split "`t";if($f.Count -ge 2 -and $f[1] -eq $env:GH_REPO){$runId=$f[0];break}}
+                if($runId){
+                  New-Item -ItemType Directory -Force dist,test-results/store-screenshots | Out-Null
+                  gh run download $runId -n DTCE-Tool-Kit-Packages -D dist;if($LASTEXITCODE -ne 0){throw 'packages not downloaded'}
+                  gh run download $runId -n DTCE-Store-Screenshots -D test-results/store-screenshots;if($LASTEXITCODE -ne 0){throw 'store screenshots not downloaded'}
+                  gh run download $runId -n DTCE-Native-Test-Fixture -D test-results;if($LASTEXITCODE -ne 0){throw 'native test fixture not downloaded'}
+                  foreach($need in 'dist/DTCE-Tool-Kit-User.zip','dist/DTCE-Tool-Kit-Admin.zip','dist/DTCE-Mobile-Access.zip'){if(-not (Test-Path $need)){throw "missing $need"}}
+                  if(@(Get-ChildItem dist -Filter *.msix).Count -lt 2){throw 'missing MSIX packages'}
+                  $reused='true';Write-Host "Reused the tested packages of pull request run $runId (head ${head}, same tree as $env:GITHUB_SHA)."
+                } else { Write-Host "No successful pull request run for ${head}: full build." }
+              } else { Write-Host 'The merge commit differs from the pull request head: full build.' }
+            } else { Write-Host 'Not a merge commit: full build.' }
+          } catch { Write-Host "Reuse not possible ($_): full build."; Remove-Item -Recurse -Force dist,test-results -ErrorAction SilentlyContinue }
+          "reused=$reused" >> $env:GITHUB_OUTPUT
       - name: Validate no private signing material
         shell: pwsh
         run: |
           $bad=git ls-files | Where-Object {$_ -match '(?i)(AdminPrivateKey|\.dtcekey$|\.dat$|\.pfx$|\.p12$|Owner-WithKey)'}
           if($bad){throw 'Private signing material must not be committed'}
       - name: Test calculations and access protocol
+        if: steps.reuse.outputs.reused != 'true'
         shell: pwsh
         run: ./scripts/Test.ps1
       - uses: actions/upload-artifact@v4
@@ -92,6 +128,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Test Store submission payload
+        if: steps.reuse.outputs.reused != 'true'
         run: python -m unittest discover -s tests -p test_store_submission.py
       - uses: actions/upload-artifact@v4
         with:
@@ -104,18 +141,23 @@ jobs:
           retention-days: 1
           if-no-files-found: error
       - name: Build mobile access generator
+        if: steps.reuse.outputs.reused != 'true'
         shell: pwsh
         run: ./scripts/Build-Mobile.ps1
       - name: Build User only
+        if: steps.reuse.outputs.reused != 'true'
         shell: pwsh
         run: ./scripts/Build-User.ps1
       - name: Build key-free Admin
+        if: steps.reuse.outputs.reused != 'true'
         shell: pwsh
         run: ./scripts/Build-Admin.ps1
       - name: Build and validate Admin Store MSIX
+        if: steps.reuse.outputs.reused != 'true'
         shell: pwsh
         run: ./scripts/Build-MSIX.ps1 -Edition Admin
       - name: Build and validate Store MSIX
+        if: steps.reuse.outputs.reused != 'true'
         shell: pwsh
         run: ./scripts/Build-MSIX.ps1
       - uses: actions/upload-artifact@v4
