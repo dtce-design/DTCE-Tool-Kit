@@ -159,8 +159,10 @@ static class ColumnReport {
    string c0=r[0];
    if(skipping!=null){bool end=skipping=="general"?c0.StartsWith("Flexural Design")||c0.StartsWith("Check For"):skipping=="final"?c0.StartsWith("Φ Pn")||c0.StartsWith("φ Pn")||c0.StartsWith("Minimum")||c0.StartsWith("Interaction")||c0.StartsWith("Check For"):
      c0.StartsWith("Design Of")||c0.StartsWith("Table For")||c0.StartsWith("Check For")||c0.StartsWith("Minimum")||c0.StartsWith("Design Summary")||c0.StartsWith("Effective Length");if(!end)continue;skipping=null;}
-   /* every block of the RCDC calculation is kept as RCDC wrote it (owner: "YUNG MGA ORIGINAL NA NASA RCDC REPORT ISAMA MO"): General Data, Final
-      Critical Design Forces, Beam Capacity At Joint and the A / B / C legends are no longer left out */
+   /* blocks repeated elsewhere in the report stay out, as before v14.0.28 (owner: "HINDI IBIG SABIHIN NA YUNG MGA DATI NANG NASA REPORT ILAGAY MO") */
+   if(c0=="General Data"||c0=="Combined Wall No."){skipping="general";continue;}if(c0=="Final Critical Design Forces"){skipping="final";continue;}
+   if(c0=="Beam Capacity At Joint:"){skipping="beams";flushGrid();half=null;continue;}
+   if(r[0]=="Where"){legend=true;continue;}if(legend&&r.Length>=3&&(r[0]=="A"||r[0]=="B"||r[0]=="C")&&r[1]=="=")continue;legend=false;
 
    /* "Where A = Moments from analysis ..." repeats on every level: left out (the table header says it) */
    
@@ -255,7 +257,7 @@ static class ColumnReport {
       if((turn++)%2==1){var tmp=A;A=Bc;Bc=tmp;e=new[]{-e[0],-e[1]};}
       /* the hooks are drawn on a radius a little larger than the hoop's, so the crosstie hooks and the 90° leg stand just outside the closed
          tie instead of on it, in the same colour and without a casing (owner: "ILABAS MO NG KONTI SA CLOSED TIES"; "ILABAS MO HUWAG PALOOB") */
-      double Rh=Rm+1.2*s.TieDia;
+      double Rh=Rm+1.8*s.TieDia;
       Func<double[],double,double,double[]> at2=(c,a,b2)=>new[]{c[0]+Rh*(n[0]*a+e[0]*b2),c[1]+Rh*(n[1]*a+e[1]*b2)};
       var l=new List<double[]>();
       /* 135° hook at A: tip, then around the outside of the bar, then along the tie */

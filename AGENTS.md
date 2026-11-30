@@ -883,7 +883,7 @@ Owner (30 November 2026, v14.0.27, "AYUSIN MO NAMAN YUNG DRAWING NG TIES"): colu
 Crossties in their own colour over the hoop so the 90° hooks show; bar sizes shown as Ø20 (Rcdc.Dia), not #20 (owner: "YUNG DIAMETER SYMBOL PALITAN MO").
 Owner (30 November 2026, v14.0.28, "KAHIT SAME COLOR ... ILABAS ... YUNG INNER TIES"; "IALTERNANTE"; "TANGGALIN MO YUNG UNNECESSARY NOTES"): crossties same colour
 as the hoop with their 90° legs just inside it, 135° / 90° ends alternating; no notes that repeat the tables (no lines under sections, no figure captions there).
-Owner ("YUNG MGA ORIGINAL NA NASA RCDC REPORT ISAMA MO", v14.0.28): the RCDC steps keep every original block (General Data, Final Critical Design
-Forces, Beam Capacity At Joint, legends); only notes the app added are left out. Wide RCDC grids stay on A4.
+Owner (v14.0.31, "HINDI IBIG SABIHIN NA YUNG MGA DATI NANG NASA REPORT ILAGAY MO, YUNG NOTES LANG NA INALIS MO"; supersedes the v14.0.28 restore of
+every RCDC block): General Data, Final Critical Design Forces, Beam Capacity At Joint and the A / B / C legends stay out of the steps. Wide RCDC grids stay on A4.
 Owner (v14.0.29, "HUWAG MO LAGYAN NG WHITE BORDER, ILABAS MO NG KONTI SA CLOSED TIES"): crossties without casing, their hook legs drawn just inside the hoop.
-Owner (v14.0.30, "ILABAS MO HUWAG PALOOB", supersedes v14.0.29): crosstie hooks and 90° legs drawn just outside the closed tie (radius + 1.2 tie).
+Owner (v14.0.30, "ILABAS MO HUWAG PALOOB", supersedes v14.0.29): crosstie hooks and 90° legs drawn just outside the closed tie (radius + 1.8 tie, owner "MAS BETTER TO").
