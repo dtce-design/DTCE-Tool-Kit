@@ -890,3 +890,19 @@ Owner (v14.0.30, "ILABAS MO HUWAG PALOOB", supersedes v14.0.29): crosstie hooks 
 Owner (v14.0.32, "YUNG NOTES LANG NA INALIS MO"): the notes removed in v14.0.28 are back (lines under sections, figure captions, design calculations intro,
 beam capacities note, "(load angle, NA angle by RCDC)"); keep them.
 Owner (v14.0.33, "YUNG BAGO KO PINAALIS YUNG UNNECESSARY YUN ANG IBALIK MO NA TEXT"): the report notes use the v14.0.27 text word for word.
+Done 30 November 2026 (owner: "PUSH"): v14.0.33 merged to main (PR #50, Windows CI green); GitHub release v14.0.33-build-452 (User / Admin zip and MSIX).
+No Microsoft Store upload was asked for or run.
+New owner request (30 November 2026, "UPLOAD SA STORE"; chose "Replace v13.0.18"): publish v14.0.33 (User and Admin; already on main, GitHub release
+v14.0.33-build-452) with publish_microsoft_store=true and replace_pending_store_submission=true for this release only; User visibility stays Public.
+Later versions again need a new explicit request.
+Done 30 November 2026: Store run 46434659378 (first attempt, replace_pending_store_submission=true): new User (1152921505702550797; visibility Public) and
+Admin (1152921505702549424; visibility Private) submissions of v14.0.33 were created and committed; Partner Center reported "accepted for processing"
+(PreProcessing). Certification is not guaranteed. v14.0.34 and later need a new explicit request.
+Owner (30 November 2026, v14.1.0, first built as v14.0.34, "ANOTHER TAB FOR SLAB DESIGN REPORT"): Structural Report main tab "Slabs (RCDC)" - src/SlabReport.cs reads the RCDC "SLAB DESIGN
+CALCULATIONS" HTML (RcdcSlabs) and builds the slab report (summary, then each slab with data, plan + support section to scale, checks, moment table, RCDC
+calculation sheet). Each slab starts a new page (v14.1.1, first built as v14.0.35, owner "BAGONG PAGE KADA SLAB"). The owner's slab files are project data: never commit them.
+New owner request (30 November 2026, "PUSH AT UPLOAD SA STORE"; chose "Replace v14.0.33"): release v14.1.1 (v14.0.34 / v14.0.35 renumbered v14.1.0 / v14.1.1, owner "Minor yun e", "Paki ayos yung naming ng version no."; User and Admin; Structural Report Slabs (RCDC) tab)
+after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true for this
+release only; User visibility stays Public). Later versions again need a new explicit request.
+Version rule (owner, 30 November 2026, "Patch lang ito hindi minor?"; "Minor yun e"): a new main tab that adds a new kind of report / member type to an
+existing workspace (e.g. Structural Report Slabs (RCDC)) raises MINOR: v14.0.34 (the Slabs tab) is v14.1.0 and v14.0.35 (page per slab) is v14.1.1; fixes and adjustments of it raise PATCH.

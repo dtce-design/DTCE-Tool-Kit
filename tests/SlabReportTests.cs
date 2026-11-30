@@ -1,0 +1,41 @@
+using System;using System.Linq;using BeamScheduleFormatter;
+/* Structural Report workspace, slabs from the RCDC "SLAB DESIGN CALCULATIONS" HTML (owner, 30 November 2026). The sample copies RCDC's loose markup
+   (upper-case tags, rows without </tr>, nested tables, "&nbsp" without its semicolon, <sup>) with made-up numbers; no project file is in the repository. */
+static class SlabReportTests {
+ static int checks;static void Check(bool ok,string what){checks++;if(!ok){Console.WriteLine("FAIL: "+what);Environment.Exit(1);}}
+ static string R(params string[] c){return "<TR>"+string.Concat(c.Select(x=>"<TD class=style4>"+x))+"\n";}
+ [STAThread]static void Main(){
+  string html="<html><head><style>.x{}</style></head><body><TABLE>"+R("SLAB DESIGN CALCULATIONS")+R("Project Name",":","Test Project")+R("Analysis File",":","C:\\job\\model.std")+
+   R("NOTES:")+R("1.","Density of concrete assumed as 25 kN/cum.")+R("Definitions Of Terms: :")+R("1.","&alpha;f","=","Ratio of flexural stiffness of beam section to flexural stiffness of slab.")+
+   R("Code References :")+R("NSCP C101 - 2015")+R("","Item","","CLAUSE / TABLE")+R("1.","Vc",":","422.6.5")+"</TABLE>"+
+   /* a two-way slab */
+   "<TABLE>"+R("<STRONG>Slab No</STRONG>. :","<STRONG>S1</STRONG>")+R("Level","=","3.5 m","")+R("Grade Of Concrete","=","C28")+R("Long Span, Ly","=","6.000","m")+R("Short Span, Lx","=","4.000","m")+
+   R("Slab Thickness","=","150.000","mm")+R("Clear Cover","=","20.000","mm")+R("Total Load, TL (ultimate)","=","10.000","kN/sqm")+R("Span","=","2-Way","")+R("Load Combination","=","1.2 DL + 1.6 LL")+
+   "<TR><TD colspan=5><TABLE>"+R("","Short Span","Long Span")+R("","Side1","Side2","Side1","Side2")+R("Beam")+R("B (mm)","300","300","250","250")+R("D (mm)","600","600","500","500")+
+   R("Ib (mm<sup>4</sup>) &nbsp;&nbspx10<sup>6</sup>","5400","5400","2604","2604")+R("Ln (mm)","3700","5750")+R("","Ly/Lx","Lx/Ly")+R("","1.5","0.67")+R("Bottom")+R("Design Moment M1, M3 (kNm)","10.5","8.2")+"</TABLE>"+
+   R("Design Moments:")+R("Short Span Positive Moment At Midspan -")+R("","M1","=","10.500","kNm")+R("","Area Of Reinforcement Required (BM)","=","250.000","sqmm/m")+R("","Reinforcement Provided","=","#10 @ 300 C/C")+R("","","=","262.000","sqmm/m")+
+   R("Short Span Negative Moment At Continuous")+R("Support -")+R("","M2","=","14.000","kNm","","M2 (per m)","=","M2/Effective Width","")+R("","Area Of Reinforcement Required (BM)","=","330.000","sqmm/m")+R("","Reinforcement Provided","=","#10 @ 200 C/C")+R("","","=","393.000","sqmm/m")+
+   R("Shear Check :")+R("Along Short Span")+R("","Vsx (TL(ultimate) x Lx / 4)","=","10.000","kN")+R("","Nominal Shear, &Phi;Vc","=","80.000","kN")+R("","","&gt;","10.000","Slab Is Safe In Shear")+"</TABLE>"+
+   /* a one-way slab */
+   "<TABLE>"+R("Slab No . :","S2")+R("Long Span, Ly","=","5.000","m")+R("Short Span, Lx","=","1.800","m")+R("Slab Thickness","=","100.000","mm")+R("Span","=","1-Way","")+R("End Conditions","=","End Span")+
+   R("Design")+R("Moments:")+R("Short Span Positive Moment at Mid Span")+R("-")+R("","Moment Coefficient, M1","=","0.0710","")+R("","Area Of Reinforcement Required (BM)","=","80.000","sqmm/m")+R("","Reinforcement Provided","=","#10 @ 150 C/C")+R("","","=","524.000","sqmm/m")+
+   R("All Other Sections provide Minimum Steel @ 0.18% -")+R("","Area Of Reinforcement Required","=","180.000","sqmm/m")+R("","Reinforcement Provided","=","#10 @ 150 C/C")+R("","","=","524.000","sqmm/m")+
+   R("Shear Check :")+R("","Vsx (SF1 x TL(ultimate) x Lx)","=","90.000","kN")+R("","Nominal Shear, &Phi;Vc","=","60.000","kN")+"</TABLE></body></html>";
+  Check(RcdcSlabs.IsSlab(html),"recognised as a slab design calculation");
+  var p=new SlabProject();RcdcSlabs.Parse(p,html);
+  Check(p.Header["Project Name"]=="Test Project"&&p.Notes.Count==1&&p.Terms.Count==1&&p.Terms[0][0]=="αf"&&p.CodeReferences.Count==1&&p.Code=="NSCP C101 - 2015","report head");
+  Check(p.Slabs.Count==2&&p.Slabs[0].Mark=="S1"&&p.Slabs[1].Mark=="S2","two slabs");
+  var s=p.Slabs[0];Check(s.TwoWay&&Math.Abs(s.Lx-4)<1e-9&&Math.Abs(s.Ly-6)<1e-9&&Math.Abs(s.H-150)<1e-9,"spans and thickness");
+  Check(s.Grid.Any(r=>r[0]=="Ib (mm⁴) ×10⁶"),"superscripts and the semicolon-less &nbsp in the moment table");
+  var neg=s.Find("Short Span Negative");Check(neg!=null&&neg.Title=="Short Span Negative Moment At Continuous Support","title split over two rows joined ("+(neg==null?"":neg.Title)+")");
+  Check(neg.Lines.Any(l=>l.Label=="M2 (per m)"&&l.Value=="M2/Effective Width"),"two statements on one row");
+  Check(RcdcSlab.Bars(s.Find("Short Span Positive"))=="Ø10 @ 300 C/C"&&Math.Abs(RcdcSlab.AsProv(s.Find("Short Span Positive"))-262)<1e-9&&Math.Abs(RcdcSlab.AsReq(s.Find("Short Span Positive"))-250)<1e-9,"bars with the diameter sign, required and provided steel");
+  Check(Math.Abs(s.SteelRatio-250/262.0)<1e-9&&Math.Abs(s.ShearRatio-0.125)<1e-9,"largest steel and shear ratios");
+  Check(SlabReport.Part(s.Find("Short Span Positive"))=="SB"&&SlabReport.Part(neg)=="ST","parts of the slab");
+  var o=p.Slabs[1];Check(!o.TwoWay&&o.Find("Short Span Positive Moment at Mid Span")!=null&&SlabReport.Part(o.Find("All Other Sections"))=="D","one-way slab blocks");
+  Check(o.ShearRatio>1,"a shear ratio over 1 is reported ("+o.ShearRatio+")");
+  var doc=SlabReport.Build(p).Build();Check(doc.Sheets.Count>=3,"report pages ("+doc.Sheets.Count+")");
+  using(var bmp=new System.Drawing.Bitmap(600,850))using(var g=System.Drawing.Graphics.FromImage(bmp))for(int i=0;i<doc.Sheets.Count;i++)doc.Draw(g,i);
+  var empty=SlabReport.Build(new SlabProject()).Build();Check(empty.Sheets.Count>=1,"empty project still gives the basis page");
+  Console.WriteLine("SlabReportTests: "+checks+" checks passed");}
+}
