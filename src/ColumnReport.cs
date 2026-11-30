@@ -174,10 +174,11 @@ static class ColumnReport {
    /* levels follow the block: a main block is heading 1 (numbered), its parts heading 2 (numbered n.m), named cases heading 3, and a direction
       (Along D / B ...) one level below the heading it sits under, down to heading 4 */
    int lv=HeadingLevel(text);if(lv==4)lv=Math.Min(4,lastLevel+1);else lastLevel=lv;
-   string mark=lv==1?"\u0001("+(++h1)+")  "+text:lv==2?"\u0002"+(h1>0?h1+"."+(++h2)+"  ":"")+text:lv==3?"\u0003"+text:"\u0004"+text;if(lv==1)h2=0;kv.Add(new[]{mark});}
+   /* step blocks lettered A, B, C ... and their parts A.1, A.2 ..., so they are not read as section numbers */string letter=h1>0?Letter(h1):"";string mark=lv==1?"\u0001"+Letter(++h1)+".  "+text:lv==2?"\u0002"+(h1>0?letter+"."+(++h2)+"  ":"")+text:lv==3?"\u0003"+text:"\u0004"+text;if(lv==1)h2=0;kv.Add(new[]{mark});}
   flushKv();flushGrid();}
  /* heading levels in the RCDC steps (owner, 30 November 2026: "HUWAG MO NAMAN PAGPAREPAREHASIN ... HEADING1 HEADING 2 HEADING 3"):
     1 = a main RCDC block, 3 = a direction or case inside it, 2 = the rest */
+ static string Letter(int n){string r="";while(n>0){n--;r=(char)('A'+n%26)+r;n/=26;}return r;}
  static int HeadingLevel(string t){if(Regex.IsMatch(t,@"^(Along [BD]\b|For Global|At level|Calculation Along)",RegexOptions.IgnoreCase))return 4;
   if(Regex.IsMatch(t,@"^(Column Is Braced|Wall Is Braced|Slenderness Check along|Critical Case|Normal Links|Ductile Links|Check for Ash|Check For Maximum|Moment Capacity Check|Having maxstress)",RegexOptions.IgnoreCase))return 3;
   if(Regex.IsMatch(t,@"^(Flexural Design|Flexure Design|Check For Stability|Slenderness Check$|Calculation of Design Moment|[ΦφϕØ] ?Pn|Minimum Ast|Interaction Principle|Design Of |Design Summary|Check For Requirement|Minimum Vertical|Special confining|Table For Links|Effective Length Calculation|Shear Links Design|Shear from Beam|Sway Condition|User Defined Effective)",RegexOptions.IgnoreCase))return 1;return 2;}

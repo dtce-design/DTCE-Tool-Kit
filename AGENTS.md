@@ -862,3 +862,5 @@ Owner (30 November 2026, v14.0.16, chose "Bagong page bawat group"): in the colu
 description under it; levels are light-band sub titles.
 Owner (30 November 2026, v14.0.17, "DERETSO MO CG1 TO CG2"; supersedes the page per group of v14.0.16): groups run on with their large titles, no page break between them.
 Owner (30 November 2026, v14.0.18, "KALA KO BA BAGONG PAGE KADA GROUP?"): supersedes v14.0.17 - each column group starts a new page again.
+Owner (30 November 2026, v14.0.19): title sizes fall with the level - section 12 > group 10 > level 8 > step headings at body size; step blocks are lettered
+A., A.1 ... so they never read as section numbers.

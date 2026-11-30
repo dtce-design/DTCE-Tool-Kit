@@ -28,14 +28,14 @@ sealed class RichReport {
      (first line, 13 pt scaled) and its description under it (second line, 8 pt), a teal bar and a rule; a sub title is bold 8 pt on a very light band */
   string Head{get{int k=Text.IndexOf('\n');return k<0?Text:Text.Substring(0,k);}}string Desc{get{int k=Text.IndexOf('\n');return k<0?"":Text.Substring(k+1);}}
   internal override float Height(Graphics g){if(!Group)using(var f=ReportPaperScope.MakeFont(8f,FontStyle.Bold,GraphicsUnit.Point))return Measure(g,Text,f,Width-16)+8;
-   using(var h=ReportPaperScope.MakeFont(13f,FontStyle.Bold,GraphicsUnit.Point))using(var d=ReportPaperScope.MakeFont(8f,FontStyle.Regular,GraphicsUnit.Point))return Measure(g,Head,h,Width-16)+(Desc==""?0:Measure(g,Desc,d,Width-16)+2)+14;}
+   using(var h=ReportPaperScope.MakeFont(10f,FontStyle.Bold,GraphicsUnit.Point))using(var d=ReportPaperScope.MakeFont(7.5f,FontStyle.Regular,GraphicsUnit.Point))return Measure(g,Head,h,Width-16)+(Desc==""?0:Measure(g,Desc,d,Width-16)+2)+14;}
   internal override void Draw(Graphics g,float y){float hh=Height(g);using(var ink=new SolidBrush(PowTheme.Ink)){
-    if(Group){using(var h=ReportPaperScope.MakeFont(13f,FontStyle.Bold,GraphicsUnit.Point))using(var d=ReportPaperScope.MakeFont(8f,FontStyle.Regular,GraphicsUnit.Point))using(var muted=new SolidBrush(PowTheme.Muted)){
+    if(Group){using(var h=ReportPaperScope.MakeFont(10f,FontStyle.Bold,GraphicsUnit.Point))using(var d=ReportPaperScope.MakeFont(7.5f,FontStyle.Regular,GraphicsUnit.Point))using(var muted=new SolidBrush(PowTheme.Muted)){
       float th=Measure(g,Head,h,Width-16),dh=Desc==""?0:Measure(g,Desc,d,Width-16);using(var t=new SolidBrush(PowTheme.Teal))g.FillRectangle(t,Left,y+4,4,th+dh+4);
       g.DrawString(Head,h,ink,new RectangleF(Left+11,y+3,Width-14,th+2));if(Desc!="")g.DrawString(Desc,d,muted,new RectangleF(Left+11,y+5+th,Width-14,dh+2));
       using(var rule=new Pen(Color.FromArgb(150,162,172),0.6f))g.DrawLine(rule,Left,y+hh-3,Left+Width,y+hh-3);}}
     else using(var f=ReportPaperScope.MakeFont(8f,FontStyle.Bold,GraphicsUnit.Point)){float th=Measure(g,Text,f,Width-16);using(var b=new SolidBrush(Color.FromArgb(240,244,245)))g.FillRectangle(b,Left,y+2,Width,hh-4);g.DrawString(Text,f,ink,new RectangleF(Left+6,y+2+(hh-4-th)/2,Width-12,th+1));}}}}
- sealed class HeadingBlock:Block {internal string Text;internal override float Height(Graphics g){return 34;}internal override void Draw(Graphics g,float y){CalculationDocument.Section(g,Text,y+4,Width);}}
+ sealed class HeadingBlock:Block {internal string Text;internal override float Height(Graphics g){return 36;}internal override void Draw(Graphics g,float y){CalculationDocument.Section(g,Text,y+4,Width);}}
  sealed class ParagraphBlock:Block {internal string Text;internal bool Muted,Strong;internal override float Height(Graphics g){using(var f=Strong?Bold:Body)return Measure(g,Text,f,Width)+6;}internal override void Draw(Graphics g,float y){using(var f=Strong?Bold:Body)using(var b=new SolidBrush(Muted?PowTheme.Muted:PowTheme.Ink))g.DrawString(Text,f,b,new RectangleF(Left,y,Width,2000));}}
  sealed class FigureBlock:Block {internal float H;internal Action<Graphics,RectangleF> Paint;internal string Caption;
   /* the caption wraps to as many lines as it needs (owner: "AVOID NAG OVERLAP YUNG TEXT AT MAY NAHIHIDE"), never cut to one line */
