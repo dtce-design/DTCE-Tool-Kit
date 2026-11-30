@@ -123,7 +123,7 @@ static class ColumnInteraction {
   Func<int,bool> front=k=>Math.Cos(k*Math.PI/36-Math.PI/4)>-0.02;
   using(var back=new Pen(Color.FromArgb(70,32,128,96),0.45f))for(int k=0;k<72;k+=3)if(!front(k))g.DrawLines(back,sides[k].Select(q=>P(q[0],q[1],q[2])).ToArray());
   using(var ax=new Pen(Color.FromArgb(150,128,128,128),0.6f)){g.DrawLine(ax,P(-mm,0,0),P(mm,0,0));g.DrawLine(ax,P(0,-mm,0),P(0,mm,0));g.DrawLine(ax,P(0,0,pmin),P(0,0,pmax));}
-  var ex=P(mm,0,0);CalculationDocument.Text(g,"φMnx",ex.X+2,ex.Y-4,40,10,6,true,ink);var ey=P(0,mm,0);TextR(g,"φMny",ey.X-2,ey.Y-4,40,10,6,ink);
+  var ex=P(mm,0,0);CalculationDocument.Text(g,"φMnx",Math.Min(ex.X-30,r.Right-34),ex.Y+2,40,10,6,true,ink);var ey=P(0,mm,0);CalculationDocument.Text(g,"φMny",Math.Max(ey.X-30,r.X+2),ey.Y+2,40,10,6,true,ink);
   /* rings at the scale levels */
   foreach(var l in levels){var ring=new List<PointF>();var fr=new List<bool>();for(int k=0;k<72;k++){var d=sides[k];for(int j=0;j+1<d.Count;j++){if((d[j][2]-l)*(d[j+1][2]-l)<=0&&d[j][2]!=d[j+1][2]){double t=(l-d[j][2])/(d[j+1][2]-d[j][2]);ring.Add(P(d[j][0]+t*(d[j+1][0]-d[j][0]),d[j][1]+t*(d[j+1][1]-d[j][1]),l));fr.Add(front(k));break;}}}
    if(ring.Count<3)continue;bool top=Math.Abs(l-cap)<1e-6,zero=Math.Abs(l)<1e-6;

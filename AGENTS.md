@@ -874,3 +874,5 @@ Owner (30 November 2026, v14.0.23, "YUNG SA P-M DIAGRAM WALA NG IBANG VIEW YUN O
 also shows the 3D phi Pn - phi Mnx - phi Mny surface and the P-M curve at the governing load angle (biaxial strain compatibility, ColumnInteraction.Surface / AtAngle).
 Owner (30 November 2026, v14.0.24, "ISANG 3D NA LANG ILAGAY MO, KAPALIT NUNG NAUNA", supersedes v14.0.23): one figure per design level - section, elevation and
 one 3D phi Pn - phi Mnx - phi Mny surface in place of the two axis P-M diagrams; no separate resultant-angle P-M figure.
+Owner (30 November 2026, v14.0.25, "LAKIHAN MO ... PATI YUNG ELEVATION AT SECTION"): the column report design figure draws the section and the
+confinement elevation large (section about a third of the width), the 3D surface beside them.
