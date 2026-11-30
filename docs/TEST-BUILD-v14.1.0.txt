@@ -1,0 +1,5 @@
+DTCE Tool Kit v14.1.0 (30 November 2026) - MINOR
+
+Owner ("Patch lang ito hindi minor?"; "Minor yun e"): the Slabs (RCDC) tab of the Structural Report workspace is a new feature (a new kind of report),
+so it raises MINOR: v14.0.35 is released as v14.1.0. Contents are those of v14.0.34 (Slabs (RCDC) tab, slab design report) and v14.0.35 (each slab
+on a new page); nothing else changed.

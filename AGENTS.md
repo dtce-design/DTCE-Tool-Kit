@@ -901,6 +901,8 @@ Admin (1152921505702549424; visibility Private) submissions of v14.0.33 were cre
 Owner (30 November 2026, v14.0.34, "ANOTHER TAB FOR SLAB DESIGN REPORT"): Structural Report main tab "Slabs (RCDC)" - src/SlabReport.cs reads the RCDC "SLAB DESIGN
 CALCULATIONS" HTML (RcdcSlabs) and builds the slab report (summary, then each slab with data, plan + support section to scale, checks, moment table, RCDC
 calculation sheet). Each slab starts a new page (v14.0.35, owner "BAGONG PAGE KADA SLAB"). The owner's slab files are project data: never commit them.
-New owner request (30 November 2026, "PUSH AT UPLOAD SA STORE"; chose "Replace v14.0.33"): release v14.0.35 (User and Admin; Structural Report Slabs (RCDC) tab)
+New owner request (30 November 2026, "PUSH AT UPLOAD SA STORE"; chose "Replace v14.0.33"): release v14.1.0 (renumbered from v14.0.35, owner "Minor yun e"; User and Admin; Structural Report Slabs (RCDC) tab)
 after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true for this
 release only; User visibility stays Public). Later versions again need a new explicit request.
+Version rule (owner, 30 November 2026, "Patch lang ito hindi minor?"; "Minor yun e"): a new main tab that adds a new kind of report / member type to an
+existing workspace (e.g. Structural Report Slabs (RCDC)) raises MINOR (v14.0.35 -> v14.1.0); fixes and adjustments of it raise PATCH.
