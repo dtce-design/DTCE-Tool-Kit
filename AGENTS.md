@@ -915,6 +915,8 @@ group iallow palitan yung column group name"): Slab schedule Group column with "
 (SlabGroups.Auto: same level, thickness, span type and bars; <floor>S-<nnn>); the slab report goes group by group (SlabGroups.Ordered, natural name order),
 group title 3.n with a table of its slabs (governing marked), each slab a sub title 3.n.m; ungrouped slabs follow as their own groups. Column schedule
 "Rename group…" (RcdcProject.Names by ColumnReport.Key) replaces CGn in the report. Not saved in a project file yet.
+Owner (30 November 2026, v14.1.4, "Hindi export pdf print lang ito"; chose "Kagaya ng option sa ibang reports print/save pdf"): the Structural Report
+Calculation report tabs (Columns, Slabs) have "Print preview" and "Export ▾ > Export PDF…" (direct save, StructuralReportForm.ExportMenu) like the design sheets.
 Done 30 November 2026: v14.1.1 merged to main (PR #51, Windows CI green; GitHub release v14.1.1-build-458). Store run 46453840433 (first attempt,
 replace_pending_store_submission=true): new User (1152921505702551974; visibility Public) and Admin (1152921505702552280; visibility Private) submissions were
 created and committed, replacing the v14.0.33 submissions; Partner Center reported "accepted for processing". Certification is not guaranteed. v14.1.2 and

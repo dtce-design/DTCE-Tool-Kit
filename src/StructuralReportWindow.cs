@@ -31,7 +31,10 @@ sealed class StructuralReportForm:Form {
   var p3=new TabPage("Design by level"){BackColor=Color.White};Columns(designs,"Columns","Wall","Level","Kind","Reinforcement","Links","Critical combination","MRes (kNm)","φMcap (kNm)","Ratio","All-combination rows");p3.Controls.Add(designs);
   var p4=new TabPage("Joints"){BackColor=Color.White};Columns(joints,"Column","Level","Below / above","Beams","ΣMnb D","ΣMnb B","ΣMnc D","ΣMnc B","Min Mnc/Mnb D","Min Mnc/Mnb B","Max Vj/φVn");p4.Controls.Add(joints);
   var p5=new TabPage("Calculation report"){BackColor=Color.White};var rbar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=74,Padding=new Padding(6),WrapContents=true};
-  Command(rbar,"Build report",BuildReport);Command(rbar,"Print / Save PDF…",()=>{if(!built)BuildReport();if(view.Document!=null)try{CalculationReportView.ShowReport(this,view.Document);}catch(Exception ex){MessageBox.Show(this,ex.Message,"Structural Report");}});
+  /* print preview and Export > Export PDF… as in the other reports (owner, 30 November 2026: "Hindi export pdf print lang ito"; "Kagaya ng option sa
+     ibang reports print/save pdf") */
+  Command(rbar,"Build report",BuildReport);Command(rbar,"Print preview",()=>{if(!built)BuildReport();if(view.Document!=null)try{CalculationReportView.ShowReport(this,view.Document);}catch(Exception ex){MessageBox.Show(this,ex.Message,"Structural Report");}});
+  ExportMenu(rbar,()=>{if(!built)BuildReport();return view.Document;},"Column-Design-Report.pdf",status);
   foreach(Control c in new Control[]{steps,jointDetails,jointCombos,governing})rbar.Controls.Add(c);rbar.Controls.Add(new Label{Text="rows per level:",AutoSize=true,Padding=new Padding(0,6,0,0)});rbar.Controls.Add(governingRows);
   foreach(var c in new[]{steps,jointDetails,jointCombos,governing})c.CheckedChanged+=(s,e)=>built=false;governingRows.ValueChanged+=(s,e)=>built=false;
   p5.Controls.Add(view);p5.Controls.Add(rbar);p5.VisibleChanged+=(s,e)=>{if(p5.Visible&&!built&&!project.Empty)BuildReport();};
@@ -48,7 +51,8 @@ sealed class StructuralReportForm:Form {
    int n=SlabGroups.Auto(slabs,all);Refill();slabStatus.Text=n+" group(s) made: slabs on one level with the same thickness, span type and reinforcement are one group, named per floor (2S-001 …). Rename or regroup as needed.";});
   Columns(slabGrid,"Group","Slab","Level","Lx (m)","Ly (m)","h (mm)","Span","Short bottom","Short top","Long bottom","Long top","Distribution","As req / prov","Vu / φVc");q2.Controls.Add(slabGrid);q2.Controls.Add(sbar);
   var q3=new TabPage("Calculation report"){BackColor=Color.White};var qr=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,Padding=new Padding(6)};
-  Command(qr,"Build report",BuildSlabReport);Command(qr,"Print / Save PDF…",()=>{if(!slabBuilt)BuildSlabReport();if(slabView.Document!=null)try{CalculationReportView.ShowReport(this,slabView.Document);}catch(Exception ex){MessageBox.Show(this,ex.Message,"Structural Report");}});
+  Command(qr,"Build report",BuildSlabReport);Command(qr,"Print preview",()=>{if(!slabBuilt)BuildSlabReport();if(slabView.Document!=null)try{CalculationReportView.ShowReport(this,slabView.Document);}catch(Exception ex){MessageBox.Show(this,ex.Message,"Structural Report");}});
+  ExportMenu(qr,()=>{if(!slabBuilt)BuildSlabReport();return slabView.Document;},"Slab-Design-Report.pdf",slabStatus);
   q3.Controls.Add(slabView);q3.Controls.Add(qr);q3.VisibleChanged+=(s2,e2)=>{if(q3.Visible&&!slabBuilt&&!slabs.Empty)BuildSlabReport();};
   foreach(var q in new[]{q1,q2,q3})slabSub.TabPages.Add(q);
   AllowDrop=true;DragEnter+=(s,e)=>{if(e.Data.GetDataPresent(DataFormats.FileDrop))e.Effect=DragDropEffects.Copy;};DragDrop+=(s,e)=>{var paths=e.Data.GetData(DataFormats.FileDrop) as string[];if(paths!=null)OpenPaths(paths.SelectMany(Expand).ToArray());};}
@@ -88,6 +92,13 @@ sealed class StructuralReportForm:Form {
  void BuildReport(){if(project.Empty){MessageBox.Show(this,"Open the RCDC column reports first (RCDC files tab).","Structural Report");return;}
   Cursor=Cursors.WaitCursor;try{view.SetDocument(ColumnReport.Build(project,Options()).Build());built=true;}catch(Exception ex){MessageBox.Show(this,ex.Message,"Structural Report");}finally{Cursor=Cursors.Default;}}
  internal RcdcProject Project{get{return project;}}
+ /* Export ▾ > Export PDF… (the report drawing is not thread safe, so the PDF is written here with a wait cursor; the status line names the file) */
+ void ExportMenu(FlowLayoutPanel bar,Func<CalculationDocument> doc,string fileName,Label note){var menu=new ContextMenuStrip();
+  menu.Items.Add("Export PDF…",null,(s,e)=>{CalculationDocument d;try{d=doc();}catch(Exception ex){MessageBox.Show(this,ex.Message,"Structural Report");return;}if(d==null)return;
+   string path;using(var dialog=new SaveFileDialog{Filter="PDF|*.pdf",FileName=fileName,OverwritePrompt=true}){if(dialog.ShowDialog(this)!=DialogResult.OK)return;path=dialog.FileName;}
+   string was=note.Text;note.Text="Saving the PDF ("+d.Sheets.Count+" pages)…";note.Refresh();Cursor=Cursors.WaitCursor;
+   try{d.WritePdf(path);note.Text="PDF saved: "+path;}catch(Exception ex){note.Text=was;MessageBox.Show(this,"The PDF was not saved: "+ex.Message,"Structural Report");}finally{Cursor=Cursors.Default;}});
+  var ex0=new Button{Text="Export  ▾",AutoSize=true};ex0.Click+=(s,e)=>menu.Show(ex0,new Point(0,ex0.Height));bar.Controls.Add(ex0);busyButtons.Add(ex0);}
  List<RcdcSlab> SelectedSlabs(){var l=new List<RcdcSlab>();foreach(DataGridViewRow r in slabGrid.SelectedRows){var x=r.Tag as RcdcSlab;if(x!=null&&!l.Contains(x))l.Add(x);}
   foreach(DataGridViewCell c in slabGrid.SelectedCells){var x=slabGrid.Rows[c.RowIndex].Tag as RcdcSlab;if(x!=null&&!l.Contains(x))l.Add(x);}return slabs.Slabs.Where(l.Contains).ToList();}
  void GroupSlabs(){var sel=SelectedSlabs();if(sel.Count==0){MessageBox.Show(this,"Select the slabs of the group first (Ctrl / Shift click the rows).","Group slabs");return;}
