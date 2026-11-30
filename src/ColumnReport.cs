@@ -108,13 +108,13 @@ static class ColumnReport {
   add("Critical combination",d.Value("Load Combination"));add("Critical location",d.Value("Critical Location"));add("Pu, Mux, Muy (design)",(d.Value("Pu")+", "+d.Value("Mux")+", "+d.Value("Muy")).Trim(' ',','));
   add("Reinforcement provided",main+(d.Value("Pt Calculated")!=""?"  (Pt "+d.Value("Pt Calculated")+" %)":""));add("Links provided",d.Value("Provided Links"));Pairs(rep,kv);
   var set=p.CombSetFor(d);bool pm=set!=null&&set.Rows.Count>0;
-  rep.Figure(180,(g,r)=>{/* larger section (owner: "LAKIHAN MO BA YUNG SECTION NA YAN") */DrawSection(g,new RectangleF(r.X,r.Y,r.Width*0.34f,r.Height),sd);DrawElevation(g,new RectangleF(r.X+r.Width*0.34f,r.Y,r.Width*0.19f,r.Height),d,links);
+  rep.Figure(210,(g,r)=>{/* the 3D diagram large, the column elevation at its usual width (owner: "YUNG 3D DIAGRAM ANG LAKIHAN, PINATABA MO NAMAN YUNG COLUMN") */DrawSection(g,new RectangleF(r.X,r.Y,r.Width*0.24f,r.Height),sd);DrawElevation(g,new RectangleF(r.X+r.Width*0.24f,r.Y,r.Width*0.13f,r.Height),d,links);
     /* the demand of every combination (RCDC rows) */
     double fc=Rcdc.Num(d.Value("Grade Of Concrete (f'c)")),fy=Rcdc.Num(d.Value("Grade Of Steel (Main)"));if(set!=null){if(!(fc>0))fc=set.Fc;if(!(fy>0))fy=set.Fy;}
     var rows=pm?set.Rows:new List<RcdcCombRow>();var gov=rows.Count>0?rows.OrderByDescending(x=>x.Ratio).First():null;
     if(!pm){double pu0=d.Number("Pu"),mx0=d.Number("Mux"),my0=d.Number("Muy");if(!double.IsNaN(pu0))rows=new List<RcdcCombRow>{new RcdcCombRow{Pu=pu0,Mux=mx0,Muy=my0,Ratio=ratio}};gov=rows.FirstOrDefault();}
     /* one 3D interaction surface in place of the two axis diagrams (owner: "ISANG 3D NA LANG ILAGAY MO, KAPALIT NUNG NAUNA") */
-    ColumnInteraction.DrawSurface(g,new RectangleF(r.X+r.Width*0.53f,r.Y+2,r.Width*0.47f,r.Height-4),sd,fc,fy,rows.Select(x=>new[]{x.Pu,double.IsNaN(x.Mux)?0:x.Mux,double.IsNaN(x.Muy)?0:x.Muy}).ToList(),gov==null?null:new[]{gov.Pu,double.IsNaN(gov.Mux)?0:gov.Mux,double.IsNaN(gov.Muy)?0:gov.Muy},"3D interaction surface: φPn - φMnx - φMny");},
+    ColumnInteraction.DrawSurface(g,new RectangleF(r.X+r.Width*0.37f,r.Y+2,r.Width*0.63f,r.Height-4),sd,fc,fy,rows.Select(x=>new[]{x.Pu,double.IsNaN(x.Mux)?0:x.Mux,double.IsNaN(x.Muy)?0:x.Muy}).ToList(),gov==null?null:new[]{gov.Pu,double.IsNaN(gov.Mux)?0:gov.Mux,double.IsNaN(gov.Muy)?0:gov.Muy},"3D interaction surface: φPn - φMnx - φMny");},
    "Section, confinement, 3D design interaction surface; dots "+(pm?set.Rows.Count+" combinations":"critical forces")+", red governing");
   /* the checks in one table: demand, capacity, ratio */
   var checks=Checks(d,ratio);if(checks.Count>0)rep.Table(new[]{"Check","Demand","Capacity","Ratio","Result"},checks.Select(c=>{double q=c.Capacity>0?Math.Abs(c.Demand)/c.Capacity:double.NaN;return new[]{CheckName(c.Name),F(c.Demand),F(c.Capacity),F(q,"0.000"),q<=1?"OK":"NOT OK"};}),new float[]{46,14,14,12,14},x=>x[4]!="OK"?Color.FromArgb(255,230,226):(Color?)null);
@@ -240,7 +240,7 @@ static class ColumnReport {
   T(g,s.Main+(hidden>0?" ("+hidden+" in the break)":""),r.X+4,r.Bottom-34,r.Width-8,11,7,false,Color.FromArgb(90,98,110));T(g,(s.Links!=""?"links "+s.Links+", ":"")+"cover "+F(s.Cover,"0"),r.X+4,r.Bottom-23,r.Width-8,22,7,false,Color.FromArgb(90,98,110));}
  /* column elevation: clear height, confinement zones lo at both ends with their spacing, the middle spacing */
  static void DrawElevation(Graphics g,RectangleF r,RcdcDesign d,Links l){double h=d.Number("Clear Floor Height @ lux");if(double.IsNaN(h)||h<=0)h=d.Number("Clear Floor Height @ D");if(double.IsNaN(h)||h<=0)h=3000;double zone=l.Zone>0?l.Zone:Math.Max(450,h/6);
-  float top=r.Y+16,bot=r.Bottom-22,x=r.X+r.Width*0.2f,w=Math.Min(46,r.Width*0.34f);using(var fill=new SolidBrush(Color.FromArgb(236,238,241)))g.FillRectangle(fill,x,top,w,bot-top);
+  float top=r.Y+16,bot=r.Bottom-22,x=r.X+r.Width*0.28f,w=Math.Min(26,r.Width*0.2f);using(var fill=new SolidBrush(Color.FromArgb(236,238,241)))g.FillRectangle(fill,x,top,w,bot-top);
   using(var slab=new SolidBrush(Color.FromArgb(200,206,214))){g.FillRectangle(slab,x-22,top-8,w+44,8);g.FillRectangle(slab,x-22,bot,w+44,8);}
   using(var pen=new Pen(Ink))g.DrawRectangle(pen,x,top,w,bot-top);float zh=(float)Math.Min(0.45,zone/h)*(bot-top);
   double sd=Rcdc.Num(l.SDuctile),sn=Rcdc.Num(l.SNormal);Action<float,float,double,Color> ties=(y0,y1,s,c)=>{if(double.IsNaN(s)||s<=0)return;float step=(float)(s/h)*(bot-top);if(step<1.6f)step=1.6f;using(var pen=new Pen(c,0.8f))for(float y=y0+step/2;y<y1;y+=step)g.DrawLine(pen,x+2,y,x+w-2,y);};
@@ -248,7 +248,7 @@ static class ColumnReport {
   using(var pen=new Pen(Color.FromArgb(214,140,24)){DashStyle=DashStyle.Dash}){g.DrawLine(pen,x-6,top+zh,x+w+6,top+zh);g.DrawLine(pen,x-6,bot-zh,x+w+6,bot-zh);}
   float tx=x+w+5,tw=r.Right-tx;string sd0=l.SDuctile!=""&&l.SDuctile!="---"?l.SDuctile:l.SNormal;
   T(g,"lo "+F(zone,"0"),tx,top+1,tw,10);T(g,"@ "+sd0,tx,top+10,tw,10);T(g,"@ "+l.SNormal,tx,(top+bot)/2-5,tw,10);T(g,"lo "+F(zone,"0"),tx,bot-20,tw,10);T(g,"@ "+sd0,tx,bot-11,tw,10);
-  T(g,"Elevation, h "+F(h,"0"),r.X,r.Bottom-13,r.Width,11,7,true);}
+  T(g,"Elevation, h "+F(h,"0"),r.X-10,r.Bottom-13,r.Width+60,11,7,true);}
  static void DrawChecks(Graphics g,RectangleF r,List<CheckBar> checks){if(checks.Count==0){T(g,"No checks read.",r.X,r.Y,r.Width,12);return;}
   float row=Math.Min(22,r.Height/checks.Count),lw=r.Width*0.42f,bw=r.Width-lw-46;
   for(int i=0;i<checks.Count;i++){var c=checks[i];float y=r.Y+i*row;double ratio=c.Capacity>0?Math.Abs(c.Demand)/c.Capacity:double.NaN;

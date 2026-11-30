@@ -876,3 +876,5 @@ Owner (30 November 2026, v14.0.24, "ISANG 3D NA LANG ILAGAY MO, KAPALIT NUNG NAU
 one 3D phi Pn - phi Mnx - phi Mny surface in place of the two axis P-M diagrams; no separate resultant-angle P-M figure.
 Owner (30 November 2026, v14.0.25, "LAKIHAN MO ... PATI YUNG ELEVATION AT SECTION"): the column report design figure draws the section and the
 confinement elevation large (section about a third of the width), the 3D surface beside them.
+Owner (30 November 2026, v14.0.26, "YUNG 3D DIAGRAM ANG LAKIHAN, PINATABA MO NAMAN YUNG COLUMN", supersedes v14.0.25): the 3D surface is the large part of
+the design figure; the section and the elevation keep their usual size (do not widen the column elevation).
