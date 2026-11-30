@@ -51,7 +51,8 @@ static class FloorDiaphragm {
   /* one of the two only (owner's STAAD run, 30 November 2026: "DEPENDENT-CONTROL CANNOT BE DEFINED ALONG WITH FLOOR DIAPHRAGM") */
   if(!dependent){b.AppendLine("UNIT METER KN");b.AppendLine("FLOOR DIAPHRAGM");int n=0;foreach(var d in levels)b.AppendLine("DIA "+(++n)+" TYPE RIG HEI "+F(d.Level)+(d.Parts>1?" JOINT "+Ranges(d.Joints):""));
    /* the base level of the block (owner's STAAD run, 30 November 2026: a "BASE 0" left after other lines was "NOT RECOGNIZED"): the lowest joint level */
-   b.AppendLine("BASE "+F(m.Joints.Values.Min(j=>m.H(j))*k));}
+   b.AppendLine("BASE "+F(m.Joints.Values.Min(j=>m.H(j))*k));
+   /* STAAD's soft storey check needs this FLOOR DIAPHRAGM (owner's run, 30 November 2026: with DEPENDENT lines "RIGID DIAPHRAGMS ARE NOT DEFINED. THERE WILL BE NO SOFT STORY CHECKING"; "gusto ko walang warning") */b.AppendLine("CHECK SOFT STORY ASCE7");}
   /* STAAD.Pro 2026 replaced MASTER / SLAVE with CONTROL / DEPENDENT (owner's STAAD message, 30 November 2026; TR28.1; older STAAD: SLAVE ZX MASTER n JOINT ...) */
   else foreach(var d in levels)b.AppendLine("DEPENDENT ZX CONTROL "+d.Control+" JOINT "+Ranges(d.Joints.Where(x=>x!=d.Control)));
   return StaadLines.Wrap(b.ToString().TrimEnd());}

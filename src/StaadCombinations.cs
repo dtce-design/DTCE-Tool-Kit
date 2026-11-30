@@ -228,7 +228,10 @@ static class StaadCombinations {
   /* analysis and the reports to print (owner: "include also the reports needed to print like print story drift, load list, print dia cr, print
      story stiffness etc."): the drift cases for the story drift, the EQ cases for the displacements (Ax) and member forces (rho) */
   if(s.PrintReports){var eqNos=cases.Where(p=>p.Kind=="E").Select(p=>p.No).OrderBy(x=>x).ToList();var drift=s.Drift?SeismicDriftCases(combos,cases):new List<int>();
-   b.Append("\n* ---- ANALYSIS AND REPORTS ----\nPERFORM ANALYSIS").Append(Envelopes(combos,drift)).Append("\n* centre of mass, centre of rigidity, story stiffness (soft story)\nPRINT CG\nPRINT DIAPHRAGM CR\nPRINT STORY STIFFNESS");
+   b.Append("\n* ---- ANALYSIS AND REPORTS ----\nPERFORM ANALYSIS").Append(Envelopes(combos,drift))
+    /* STAAD's irregularity check needs the analysis results (owner's run, 30 November 2026: before the loads it gave "COMMAND REQUIRES SECTION
+       FORCES, HOWEVER NO CASES ARE SOLVED YET"; "gusto ko walang warning") - with the FLOOR DIAPHRAGM of the Floor Diaphragm tool */
+    .Append("\n* STAAD irregularity check (after the analysis; needs FLOOR DIAPHRAGM)\nCHECK IRREGULARITIES CODE ASCE7").Append("\n* centre of mass, centre of rigidity, story stiffness (soft story)\nPRINT CG\nPRINT DIAPHRAGM CR\nPRINT STORY STIFFNESS");
    if(drift.Count>0){b.Append("\n* story drift of the EQ cases (dS; dM = 0.7 R dS, 208.6.4.2)");if(s.SeismicDriftNote!="")b.Append("\n* ").Append(s.SeismicDriftNote);b.Append("\nLOAD LIST ").Append(Ranges(drift)).Append("\nPRINT STORY DRIFT");if(!double.IsNaN(s.SeismicDriftFactor)&&s.SeismicDriftFactor>0)b.Append(" ").Append(s.SeismicDriftFactor.ToString("0.#####",Ci));}
    /* wind drift combinations: serviceability h/400 or h/500 (NSCP 2015 gives no wind drift limit) */
    var wd=combos.Where(c=>c.Group=="Wind drift").Select(c=>c.No).OrderBy(x=>x).ToList();if(wd.Count>0)b.Append("\n* story drift of the wind drift combinations (D + 0.5L + 0.6W), allowable h/").Append(Math.Round(1/s.WindDriftFactor).ToString("0",Ci)).Append("\nLOAD LIST ").Append(Ranges(wd)).Append("\nPRINT STORY DRIFT ").Append(s.WindDriftFactor.ToString("0.#####",Ci));
