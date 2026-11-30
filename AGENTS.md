@@ -900,4 +900,4 @@ Admin (1152921505702549424; visibility Private) submissions of v14.0.33 were cre
 (PreProcessing). Certification is not guaranteed. v14.0.34 and later need a new explicit request.
 Owner (30 November 2026, v14.0.34, "ANOTHER TAB FOR SLAB DESIGN REPORT"): Structural Report main tab "Slabs (RCDC)" - src/SlabReport.cs reads the RCDC "SLAB DESIGN
 CALCULATIONS" HTML (RcdcSlabs) and builds the slab report (summary, then each slab with data, plan + support section to scale, checks, moment table, RCDC
-calculation sheet). Slabs run on one after the other (no page per slab). The owner's slab files are project data: never commit them.
+calculation sheet). Each slab starts a new page (v14.0.35, owner "BAGONG PAGE KADA SLAB"). The owner's slab files are project data: never commit them.

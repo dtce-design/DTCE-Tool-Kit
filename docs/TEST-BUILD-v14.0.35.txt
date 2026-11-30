@@ -1,0 +1,4 @@
+DTCE Tool Kit v14.0.35 (30 November 2026) - PATCH
+
+Owner: "BAGONG PAGE KADA SLAB" (supersedes the run-on slabs of v14.0.34).
+- Slab design report: each slab starts a new page (side tab with its mark).

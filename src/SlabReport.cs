@@ -108,8 +108,8 @@ static class SlabReport {
   rep.Table(new[]{"Slab","Level","Lx × Ly (m)","h (mm)","Span","Short bot.","Short top","Long bot.","Long top","Distrib.","As req / prov","Vu / φVc","Status"},sum,new float[]{6,8,10,6,6,9,9,9,9,9,7,7,6},x=>x[12]!="OK"?Bad:(Color?)null);
   rep.Figure(Math.Max(90,30+p.Slabs.Count*9f),(g,r)=>DrawOverview(g,r,p.Slabs),"Largest As required / As provided and Vu / φVc of each slab (1.00 = capacity)");
   /* 3 design, a page per slab */
-  /* the slabs run on one after the other (a slab is about two pages; a page per slab left most third pages nearly empty) */
-  bool first=true;foreach(var s in p.Slabs){if(first){rep.PageBreak();rep.SideTab(s.Mark);rep.Heading(++sec+"  DESIGN CALCULATIONS");first=false;}else rep.SideTab(s.Mark);rep.GroupTitle(s.Mark+"\n"+Describe(s));
+  /* each slab starts a new page (owner, 30 November 2026: "BAGONG PAGE KADA SLAB") */
+  bool first=true;foreach(var s in p.Slabs){rep.PageBreak().SideTab(s.Mark);if(first){rep.Heading(++sec+"  DESIGN CALCULATIONS");first=false;}rep.GroupTitle(s.Mark+"\n"+Describe(s));
    ColumnReport.Pairs(rep,s.Data.Where(kv=>kv.Key!="Design Code").Select(kv=>new[]{kv.Key,kv.Value}).ToList());
    rep.Figure(215,(g,r)=>{DrawPlan(g,new RectangleF(r.X,r.Y,r.Width*0.56f,r.Height),s);DrawSection(g,new RectangleF(r.X+r.Width*0.58f,r.Y,r.Width*0.42f,r.Height),s);},
     "Plan of "+s.Mark+" with the reinforcement of each section (bottom bars solid, top bars at the supports dashed; CS column strips shaded) and a section at a support, to scale");
