@@ -1,0 +1,14 @@
+DTCE Tool Kit v13.0.5 (30 November 2026) - PATCH
+
+Orthogonal seismic effects readable by RCDC - owner: "sa rcdc kapag nag add ako ng load combo from analysis file di naisasama yung ortho na
+repeat loads" (RCDC import: EQ+X ... EQ-Z listed as "Others"; combinations 1060-1067, 2029-2036, 3001-3016 ... came in with DL / LL only).
+- Structure class C (irregular and unsymmetrical) no longer writes REPEAT LOAD cases. Each combination carries the orthogonal set as primary
+  cases: 1.42DL + 1.0[1.0(EQ+X) + 0.3(EQ+Z)] is written "1 1.42 ... 5 1 7 0.3" (with rho: 5 1.3 7 0.39). For a linear analysis the result is
+  the same as the REPEAT LOAD case; RCDC reads only primary cases in a LOAD COMBINATION.
+- The EQ primary cases of class C are LOADTYPE SEISMIC-H (they were NONE, which RCDC lists as "Others").
+- Combination titles name the set, e.g. "1.42DL+0.5LL1+0.5LL2+1.3[1.0(EQ+X)+0.3(EQ+Z)]"; factors that need it are written with 4 decimals.
+- Seismic drift (PRINT STORY DRIFT, serviceability envelope) uses the primary EQ cases for class C as for A / B.
+- The Load Combinations table and report list the orthogonal sets as "written in the combinations".
+
+Tests (Linux/Mono): StaadCombinationsTests 39 (updated: no REPEAT LOAD, 0.3 ratio of the orthogonal term, class C EQ Seismic-H), StaadPeriodTests 16,
+DesignLoadsFileTests 23, WindCasesTabTests 50, StructuralIrregularityTests 15. Windows CI not run yet for this build.

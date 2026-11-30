@@ -30,11 +30,17 @@ static int checks;static void Check(bool ok,string why){checks++;if(!ok)throw ne
   Check(((Control)ein["Latitude"]).Text=="16.4023","a new Earthquake sheet starts at the shared site");
   ((Control)win["Latitude"]).Text="14.5995";((Control)win["Longitude"]).Text="120.9842";Pump();Check(((Control)ein["Latitude"]).Text=="14.5995"&&((Control)ein["Longitude"]).Text=="120.9842","coordinates typed in Wind appear in Earthquake");
   ((Control)ein["Latitude"]).Text="10.3157";Pump();Check(((Control)win["Latitude"]).Text=="10.3157","and the other way round");SafeDispose(wf);SafeDispose(ef);
-  /* Ctrl+S saves to the chosen file again without asking (v10.0.18) */
-  {var lc5=new LoadCombinationsForm();lc5.Show();Pump();string tmp=System.IO.Path.Combine(System.IO.Path.GetTempPath(),"dl-ctrl-s.design.xml");if(System.IO.File.Exists(tmp))System.IO.File.Delete(tmp);
-   typeof(DesignSheetForm).GetField("designLoadsPath",BindingFlags.Static|BindingFlags.NonPublic).SetValue(null,tmp);var m=new Message();
-   bool handled=(bool)typeof(DesignSheetForm).GetMethod("ProcessCmdKey",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(lc5,new object[]{m,Keys.Control|Keys.S});
-   Check(handled&&System.IO.File.Exists(tmp)&&System.IO.File.ReadAllText(tmp).Contains("<DesignLoads"),"Ctrl+S saves the Design Loads file again");SafeDispose(lc5);}
+  /* Ctrl+S saves the whole project, never the sheet's own separate file (v13.0.2; owner: "bakit sa design load yung design file ang nasasave?") */
+  {string prevInfo=ProjectInfoStore.DirectoryPath,dir=System.IO.Path.Combine(System.IO.Path.GetTempPath(),"dl-ctrl-s-"+Guid.NewGuid().ToString("N"));System.IO.Directory.CreateDirectory(dir);ProjectInfoStore.DirectoryPath=dir;
+   try{ProjectInfoStore.Save("Ctrl S test","Baguio","DPWH","Baguio City","2026-11-30");string dtce=System.IO.Path.Combine(dir,"test.dtce");ProjectPackage.New(dtce);
+    var lc5=new LoadCombinationsForm();lc5.Show();Pump();string separate=System.IO.Path.Combine(dir,"separate.design.xml");
+    typeof(DesignSheetForm).GetField("designLoadsPath",BindingFlags.Static|BindingFlags.NonPublic).SetValue(null,separate);var m=new Message();
+    bool handled=(bool)typeof(DesignSheetForm).GetMethod("ProcessCmdKey",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(lc5,new object[]{m,Keys.Control|Keys.S});
+    var until=DateTime.UtcNow.AddSeconds(10);while(ProjectSave.Saving&&DateTime.UtcNow<until)Pump();Pump();
+    string work=ProjectPackage.PathIfOpen("design:loads");
+    Check(handled&&!System.IO.File.Exists(separate),"Ctrl+S does not write the sheet's separate file");
+    Check(work!=null&&System.IO.File.Exists(work)&&System.IO.File.ReadAllText(work).Contains("<DesignLoads")&&System.IO.File.ReadAllText(dtce).Contains("kind=\"design:loads\""),"Ctrl+S saves Design Loads into the project file");SafeDispose(lc5);}
+   finally{ProjectPackage.Close();ProjectInfoStore.DirectoryPath=prevInfo;}}
   /* occupancy category and structural system shared by Wind and Earthquake (v10.0.25) */
   {var w=new WindDesignForm();Occ(w);w.Show();Pump();var e=new RsaCurveForm();Occ(e);e.Show();Pump();var wi=(System.Collections.IDictionary)typeof(DesignSheetForm).GetField("Inputs",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(w);var ei=(System.Collections.IDictionary)typeof(DesignSheetForm).GetField("Inputs",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(e);
    var eqOcc=(ComboBox)ei["Importance"];var wOcc=(ComboBox)wi["Category"];eqOcc.SelectedIndex=0;Pump();Check(wOcc.Text=="I","Essential facilities in Earthquake sets Wind occupancy I");

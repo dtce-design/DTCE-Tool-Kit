@@ -65,8 +65,19 @@ static class BeamOffsets {
      beam line (with its own sideways shift) meets the girder face on the beam's side; without rigid ends it meets the girder centre line */
   /* a member that runs on through the joint (a collinear member on the other side) is the girder there and is not cut */
   Func<OffsetBeam,int,bool> through=(x,j)=>{var dx=dir(x);return beams.Any(y=>y!=x&&(y.A==j||y.B==j)&&Math.Abs(Math.Abs(dx[0]*dir(y)[0]+dx[1]*dir(y)[1])-1)<1e-3);};
-  foreach(var b in beams){var u=dir(b);foreach(var end in new[]{0,1}){if((end==0?b.StartCol:b.EndCol)>0)continue;int j=end==0?b.A:b.B;if(through(b,j))continue;
-    var g=beams.Where(x=>x!=b&&(x.A==j||x.B==j)&&Math.Abs(u[0]*dir(x)[0]+u[1]*dir(x)[1])<0.7).OrderByDescending(x=>through(x,j)).ThenByDescending(x=>x.Sx!=0||x.Sz!=0).ThenByDescending(x=>x.Yd).FirstOrDefault();if(g==null)continue;
+  /* where two beam lines cross at a joint with no column and both run on through it (owner, 30 November 2026: "mali yung rigid end zones ng ibang beam"),
+     the girder is the line carried by more columns along it (then the deeper one); the other line, the secondary beam, is cut at the girder face
+     on both sides of the joint */
+  var colJoints=new HashSet<int>(beams.Where(x=>x.StartCol>0).Select(x=>x.A).Concat(beams.Where(x=>x.EndCol>0).Select(x=>x.B)));
+  var score=new Dictionary<OffsetBeam,int>();
+  Func<OffsetBeam,int> lineScore=x=>{int sc;if(score.TryGetValue(x,out sc))return sc;var line=new HashSet<OffsetBeam>{x};var q=new Queue<OffsetBeam>();q.Enqueue(x);var dx=dir(x);
+   while(q.Count>0){var c=q.Dequeue();foreach(int j in new[]{c.A,c.B})foreach(var y in beams)if(!line.Contains(y)&&(y.A==j||y.B==j)&&Math.Abs(Math.Abs(dx[0]*dir(y)[0]+dx[1]*dir(y)[1])-1)<1e-3){line.Add(y);q.Enqueue(y);}}
+   sc=line.SelectMany(y=>new[]{y.A,y.B}).Distinct().Count(colJoints.Contains);foreach(var y in line)score[y]=sc;return sc;};
+  Func<OffsetBeam,OffsetBeam,bool> carries=(g,x)=>{int a=lineScore(g),c=lineScore(x);return a>c||a==c&&g.Yd>x.Yd+1e-9;};
+  foreach(var b in beams){var u=dir(b);foreach(var end in new[]{0,1}){if((end==0?b.StartCol:b.EndCol)>0)continue;int j=end==0?b.A:b.B;bool thru=through(b,j);
+    var cross=beams.Where(x=>x!=b&&(x.A==j||x.B==j)&&Math.Abs(u[0]*dir(x)[0]+u[1]*dir(x)[1])<0.7).ToList();
+    OffsetBeam g=thru?cross.Where(x=>through(x,j)&&carries(x,b)).OrderByDescending(lineScore).ThenByDescending(x=>x.Yd).FirstOrDefault()
+     :cross.OrderByDescending(x=>through(x,j)).ThenByDescending(lineScore).ThenByDescending(x=>x.Sx!=0||x.Sz!=0).ThenByDescending(x=>x.Yd).FirstOrDefault();if(g==null)continue;
     var d=dir(g);double nx=-d[1],nz=d[0];double ix=end==0?u[0]:-u[0],iz=end==0?u[1]:-u[1];if(nx*ix+nz*iz<0){nx=-nx;nz=-nz;}
     double un=u[0]*nx+u[1]*nz;if(Math.Abs(un)<1e-9)continue;double w=o.RigidEnds&&g.HasSection?g.Zd/2:0;double t=((g.Sx-b.Sx)*nx+(g.Sz-b.Sz)*nz+w)/un;if(Math.Abs(t)<5e-7)continue;
     var v=end==0?b.Start:b.End;v[0]=b.Sx+u[0]*t;v[2]=b.Sz+u[1]*t;

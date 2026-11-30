@@ -57,5 +57,10 @@ class RedundancyFactorTests {
    var fs=new StringBuilder();for(int q=0;q<mem.Count;q++){var a2=md.Joints[mem[q][0]];var b2=md.Joints[mem[q][1]];if(Math.Abs(a2.Y-b2.Y)<1e-9)continue;fs.AppendLine((q+1)+" 1 "+mem[q][0]+" 50 20 0 0 0 0");fs.AppendLine("  "+mem[q][1]+" -50 -20 0 0 0 0");}
    var rr=RedundancyFactor.Compute(md,RedundancyFactor.ReadForces(fs.ToString()),1,"1 EQ+X","X","Moment");var st=rr.Stories.Where(x=>x.Shear>0).ToList();
    Check(st.Count==1&&Math.Abs(st[0].Shear-60)<1e-6&&Math.Abs(st[0].Element-34)<1e-6&&Math.Abs(rr.RMax-34.0/60)<1e-9,"one story from the ground beams, bay found through split beams (20 + 0.7 x 20 = 34 of 60): "+string.Join(" | ",rr.Stories.Select(x=>x.Bottom+"-"+x.Top+" V "+x.Shear+" "+x.Element0)));}
+  /* .ANL with 6-digit joints: LOAD and JT run together ("1200001" = load 1, joint 200001), owner 30 November 2026 */
+  {var m6=RedundancyFactor.ReadModel("STAAD SPACE\nUNIT METER KN\nJOINT COORDINATES\n100000 0 0 0; 200001 0 3 0;\nMEMBER INCIDENCES\n111001 100000 200001;\nFINISH\n");
+   string anl6="MEMBER END FORCES    STRUCTURE TYPE = SPACE\n ALL UNITS ARE -- KN  METE\n MEMBER  LOAD  JT     AXIAL   SHEAR-Y  SHEAR-Z   TORSION     MOM-Y      MOM-Z\n\n 111001    1200001    -26.61      4.44     16.94     -2.49     34.40     -6.61\n            100000     26.61     -4.44    -16.94      2.49    -59.81     13.27\n          2200001     26.61     -4.44    -16.94      2.49    -34.40      6.61\n            100000    -26.61      4.44     16.94     -2.49     59.81    -13.27\n";
+   var f6=RedundancyFactor.ReadForces(anl6,m6);Check(f6.Count==4&&f6.ContainsKey("111001|1|200001")&&f6.ContainsKey("111001|1|100000")&&f6.ContainsKey("111001|2|200001")&&f6.ContainsKey("111001|2|100000"),"run-together LOAD / JT read: "+string.Join(",",f6.Keys));
+   Check(Math.Abs(f6["111001|2|200001"][2]+16.94)<1e-9,"forces of the split row");}
   Console.WriteLine("RedundancyFactorTests passed: "+checks+" checks");}
 }

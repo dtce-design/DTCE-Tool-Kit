@@ -33,11 +33,11 @@ partial class LoadCombinationsForm {
  /* the STAAD output file instead of copy and paste (owner, 28 November 2026: "i open ko na lang yung ANL file tapos bahala na yung app";
     "para di ko na copy paste"): its JOINT DISPLACEMENT blocks go to the Ax tab and its MEMBER END FORCES blocks to the ρ tab */
  internal void OpenAnl(){using(var d=new OpenFileDialog{Title="STAAD output file (after the run)",Filter="STAAD output (*.anl)|*.anl|All files (*.*)|*.*"}){if(d.ShowDialog(this)!=DialogResult.OK)return;
-   try{string disp,forces;StaadAnl.Split(StaadAnl.Read(d.FileName),out disp,out forces);
-    if(disp==""&&forces=="")throw new Exception("The file has no JOINT DISPLACEMENT or MEMBER END FORCES output. Keep the PRINT JOINT DISPLACEMENTS / PRINT MEMBER FORCES commands of the generated STAAD input (ANALYSIS AND REPORTS) and run STAAD again.");
+   try{string disp,forces,all=StaadAnl.Read(d.FileName);StaadAnl.Split(all,out disp,out forces);string period=StaadPeriod.Keep(all);if(period!="")Inputs["AnlPeriod"].Text=period;ComputePeriod();
+    if(disp==""&&forces==""&&period=="")throw new Exception("The file has no JOINT DISPLACEMENT or MEMBER END FORCES output. Keep the PRINT JOINT DISPLACEMENTS / PRINT MEMBER FORCES commands of the generated STAAD input (ANALYSIS AND REPORTS) and run STAAD again.");
     if(forces!="")Inputs["RhoForces"].Text=forces;if(disp!="")Inputs["AxDisplacements"].Text=disp;
     ComputeRho();ComputeAx();
-    MessageBox.Show(this,System.IO.Path.GetFileName(d.FileName)+" read:\r\n- member end forces: "+(forces!=""?"yes - Redundancy factor ρ computed":"not in the file")+"\r\n- joint displacements: "+(disp!=""?"yes - Torsional amplification Ax computed":"not in the file"),"Open .ANL file",MessageBoxButtons.OK,MessageBoxIcon.Information);}
+    MessageBox.Show(this,System.IO.Path.GetFileName(d.FileName)+" read:\r\n- member end forces: "+(forces!=""?"yes - Redundancy factor ρ computed":"not in the file")+"\r\n- joint displacements: "+(disp!=""?"yes - Torsional amplification Ax computed":"not in the file")+"\r\n- period: "+(period!=""?"yes - compared with Method A (Period and drift tab)":"not in the file"),"Open .ANL file",MessageBoxButtons.OK,MessageBoxIcon.Information);}
    catch(Exception ex){MessageBox.Show(this,ex.Message,"Open .ANL file",MessageBoxButtons.OK,MessageBoxIcon.Warning);}}}
  static readonly CultureInfo Ci=CultureInfo.InvariantCulture;
  static string Fr(double v,string f="0.###"){return v.ToString(f,Ci);}
@@ -66,7 +66,7 @@ partial class LoadCombinationsForm {
      r.Stories.Add(new RhoStory{Bottom=b,Top=double.NaN,Shear=v,Element=vw*3.05/lw,Element0="wall "+Fr(vw)+" kN x 3.05 / "+Fr(lw)+" m",Ratio=vw*3.05/lw/v,Counted=true});}
     if(r.Stories.Count==0)throw new Exception("Shear walls: type one line per story (bottom m; story shear kN; wall shear kN; lw m), for the stories at or below two-thirds of the height.");
     var g=r.Stories.OrderByDescending(x=>x.Ratio).First();r.RMax=g.Ratio;r.Governing="r_max = "+Fr(g.Ratio)+" at "+Fr(g.Bottom,"0.##")+" m";results.Add(r);}
-   else{string modelText,forceText;RhoTexts(out modelText,out forceText);var model=RedundancyFactor.ReadModel(modelText);var forces=RedundancyFactor.ReadForces(forceText);area=RedundancyFactor.BaseArea(model);
+   else{string modelText,forceText;RhoTexts(out modelText,out forceText);var model=RedundancyFactor.ReadModel(modelText);var forces=RedundancyFactor.ReadForces(forceText,model);area=RedundancyFactor.BaseArea(model);
     /* the lateral system from the model (owner, 28 November 2026: "di ba madetermine yung frame type based sa inputs?"; "SMRF lang naman ang
        tinatanggap sa ph e zone 4"): braces -> braced frame; plate walls with the frames -> dual (80 %); otherwise a moment frame, special (SMRF,
        rho <= 1.25) in Zone 4 where only SMRF is accepted for concrete moment frames, ordinary in Zone 2 */

@@ -1,0 +1,38 @@
+DTCE Tool Kit v13.0.2 (30 November 2026) - PATCH
+
+Ctrl+S saves the project - owner: "bakit sa design load yung design file ang nasasave? paki check sa iba".
+- Ctrl+S / Save project always saves the whole project file (*.dtce) in the design sheets / Design Loads, Bill of Quantities, POW and
+  Bar Bending Schedule, also when the workspace was opened from its own separate file. (Before, a workspace opened from its own file with no
+  project details saved back to that file only.) A new project asks its details and the .dtce path the first time.
+- The Bill of Quantities and Bar Bending Schedule show the same save notice as the design sheets instead of a message box.
+
+Separate files under Export - owner: "iallow mo din magsave ng separate each soon sa export option, tapos open din doon yung separate".
+- Design sheets: Export > "Save this sheet / Design Loads as a separate file…" (Ctrl+Shift+S) and "Open a separate … file…" (Ctrl+O).
+- Bill of Quantities: Export menu with the separate save (Ctrl+Shift+S) and open (Ctrl+O); File keeps Close / Project files / Restore backup.
+- POW: Export menu with the separate save and open (the "Open project" button moved there; it opened a separate .pow.xml).
+- Bar Bending Schedule: Export menu with the separate save (Ctrl+Shift+S) and open (Ctrl+O).
+
+Save notice readable - owner: "di mabasa". The notice draws its own dark green / red background and white text (the app theme restyled its
+label before, white on light grey).
+
+Floor Diaphragm openings - owner: "pano magseselect ng mga opening sa diaphragm".
+- Plan tab: click a slab panel (closed by beams) to mark it as an opening, click again to unmark; "Clear picked openings" per level.
+  A STAAD member group with OPEN in its name (_OPEN1 ...) frames an opening by itself.
+- Openings carry no floor load: the seismic weight, centre of mass and control node are recomputed without them. Hatched on the plan;
+  Levels tab column "Openings (m2, % of floor)"; the STAAD text lists them per level, reminds to leave them out of the FLOOR LOAD ranges,
+  and flags openings over 50 % of the floor (diaphragm discontinuity, Table 208-10 type 3).
+- Status notes are separated ("Notes: ...; ...").
+
+Redundancy factor rho / irregularities read .ANL files with 6-digit joints - owner: "nacompute na ba ito?".
+- In the .ANL MEMBER END FORCES the LOAD and JT columns run together when joint numbers have 6 digits ("1200001" = load 1, joint 200001);
+  they were not read, so rho was not computed. With the model they are split at the member's own end joint.
+
+Beam Offsets plan window selection - owner: "yung mga member na nacover lang ng window yung lang ang maseselect, tapos kapag press ng cntrl
+e mag add sa selection".
+- Dragging a window selects only the beams lying wholly inside it (before: any beam the window touched). Ctrl (or Shift) adds the window or
+  the clicked beam to the selection; without Ctrl the selection is replaced.
+
+Tests (Linux/Mono): FloorDiaphragmTests 24, RedundancyFactorTests 26, DesignLoadsFileTests 23 (Ctrl+S now saves into the project file),
+StructuralIrregularityTests 15, BeamOffsetTests 29, WindEdgeLoadsTests 45, StoreyWeightsTests 26, RoofLiveLoadsTests 32.
+PendingPowRowUiTests updated (Ctrl+S saves into the project file); on Linux it still ends in the known Mono DataGridView dispose error after its
+checks (the same with v13.0.1). Windows CI not run yet for this build.

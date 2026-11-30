@@ -84,9 +84,12 @@ sealed class BeamOffsetPlan:Control {
   return "Beam "+b.No+" ("+b.A+" → "+b.B+")"+(b.HasSection?", b × h "+BeamOffsets.F(b.Zd)+" × "+BeamOffsets.F(b.Yd):"")+"\nSTART offset x y z:  "+f(b.Start)+"\nEND offset x y z:  "+f(b.End)+(b.Note.Length>0?"\n"+b.Note:"");}
  protected override void OnMouseUp(MouseEventArgs e){base.OnMouseUp(e);if(panFrom.HasValue&&(e.Button==MouseButtons.Right||e.Button==MouseButtons.Middle)){panFrom=null;Cursor=Cursors.Default;return;}if(!dragFrom.HasValue)return;var r=Rect(dragFrom.Value,e.Location);dragFrom=null;bool add=(ModifierKeys&(Keys.Control|Keys.Shift))!=0;
   if(r.Width<5&&r.Height<5){var b=Hit(e.Location);if(!add)Selected.Clear();if(b!=null){if(add&&Selected.Contains(b.No))Selected.Remove(b.No);else Selected.Add(b.No);}}
-  else{if(!add)Selected.Clear();foreach(var b in Laid()){PointF n1,n2;var poly=Outline(b,out n1,out n2);if(poly.Any(q=>r.Contains(Point.Round(q)))||r.Contains(Point.Round(new PointF((n1.X+n2.X)/2,(n1.Y+n2.Y)/2))))Selected.Add(b.No);}}
+  else{if(!add)Selected.Clear();foreach(var b in Laid()){PointF n1,n2;var poly=Outline(b,out n1,out n2);if(Covered(r,poly,n1,n2))Selected.Add(b.No);}}
   Invalidate();var ev=SelectionChanged;if(ev!=null)ev();}
+ /* a window selects only the members it covers whole (owner, 30 November 2026: "yung mga member na nacover lang ng window yung lang ang
+    maseselect, tapos kapag press ng cntrl e mag add sa selection") - Ctrl (or Shift) adds to the selection */
+ static bool Covered(Rectangle r,PointF[] poly,PointF n1,PointF n2){var rf=new RectangleF(r.X-1,r.Y-1,r.Width+2,r.Height+2);return rf.Contains(n1)&&rf.Contains(n2)&&poly.All(q=>rf.Contains(q));}
  internal void SelectBox(Rectangle r,bool add){dragFrom=r.Location;OnMouseUpAt(new Point(r.Right,r.Bottom),add);}
- void OnMouseUpAt(Point p,bool add){var r=Rect(dragFrom.Value,p);dragFrom=null;if(!add)Selected.Clear();foreach(var b in Laid()){PointF n1,n2;var poly=Outline(b,out n1,out n2);if(poly.Any(q=>r.Contains(Point.Round(q))))Selected.Add(b.No);}var ev=SelectionChanged;if(ev!=null)ev();}
+ void OnMouseUpAt(Point p,bool add){var r=Rect(dragFrom.Value,p);dragFrom=null;if(!add)Selected.Clear();foreach(var b in Laid()){PointF n1,n2;var poly=Outline(b,out n1,out n2);if(Covered(r,poly,n1,n2))Selected.Add(b.No);}var ev=SelectionChanged;if(ev!=null)ev();}
 }
 }
