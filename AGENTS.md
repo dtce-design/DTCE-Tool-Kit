@@ -483,6 +483,11 @@ New owner request (30 November 2026, "ilabas mo na admin zip tapos upload sa sto
 0x05 in the design sheet XML) after its Windows CI passes (PR to main for the GitHub release and the Admin zip, then publish_microsoft_store=true with
 replace_pending_store_submission=true for this release only - the v13.0.5 submissions are replaced; User visibility stays Public). Later versions again need a
 new explicit request.
+Faster releases (owner, 30 November 2026, "pakipabilisin sa susunod"): on main (the release push and the Store workflow_dispatch) the build job first
+tries to reuse the packages of the merged pull request (step "Reuse the build of the merged pull request" in .github/workflows/build.yml): when the
+merge commit has exactly the tree of the pull request head and that head has a successful pull_request run of this repository, its
+DTCE-Tool-Kit-Packages, DTCE-Store-Screenshots and DTCE-Native-Test-Fixture artifacts are downloaded and the tests / builds are skipped; otherwise
+the full build runs as before. Merge right after the PR CI passes (no new commits in between) so the trees match.
 Checked 26 November 2026 (read-only store_status job, run 45825954870): v10.0.18 is Published for User and Admin; no submission pending;
 the public catalog lists DTCE.DTCEToolKit_10.0.18.0 / DTCE.DTCEToolKit-Admin_10.0.18.0.
 Update check (owner, 26 November 2026: "di namang gumagana yung pagcheck ng updates"; "ayaw ko ng check for updates, gusto ko automatic na",
