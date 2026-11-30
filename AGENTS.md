@@ -483,6 +483,10 @@ New owner request (30 November 2026, "ilabas mo na admin zip tapos upload sa sto
 0x05 in the design sheet XML) after its Windows CI passes (PR to main for the GitHub release and the Admin zip, then publish_microsoft_store=true with
 replace_pending_store_submission=true for this release only - the v13.0.5 submissions are replaced; User visibility stays Public). Later versions again need a
 new explicit request.
+New owner request (30 November 2026, "ilabas mo na admin zip tapos upload sa store"): release v13.0.7 (User and Admin; Design Loads files holding "&#x5;" open,
+no crash on Open) after its Windows CI passes (PR to main for the GitHub release and the Admin zip, then publish_microsoft_store=true with
+replace_pending_store_submission=true for this release only - the v13.0.6 submissions are replaced; User visibility stays Public). Later versions again need
+a new explicit request.
 Faster releases (owner, 30 November 2026, "pakipabilisin sa susunod"): on main (the release push and the Store workflow_dispatch) the build job first
 tries to reuse the packages of the merged pull request (step "Reuse the build of the merged pull request" in .github/workflows/build.yml): when the
 merge commit has exactly the tree of the pull request head and that head has a successful pull_request run of this repository, its
