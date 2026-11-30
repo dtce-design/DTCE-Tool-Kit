@@ -860,3 +860,4 @@ Owner (30 November 2026, v14.0.15, "YUNG HIERARCHY MAGULO"): section heading > g
 band) > step headings; never make a lower title louder than the section heading.
 Owner (30 November 2026, v14.0.16, chose "Bagong page bawat group"): in the column report each column group starts a new page with a large title and its
 description under it; levels are light-band sub titles.
+Owner (30 November 2026, v14.0.17, "DERETSO MO CG1 TO CG2"; supersedes the page per group of v14.0.16): groups run on with their large titles, no page break between them.
