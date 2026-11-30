@@ -898,11 +898,11 @@ Later versions again need a new explicit request.
 Done 30 November 2026: Store run 46434659378 (first attempt, replace_pending_store_submission=true): new User (1152921505702550797; visibility Public) and
 Admin (1152921505702549424; visibility Private) submissions of v14.0.33 were created and committed; Partner Center reported "accepted for processing"
 (PreProcessing). Certification is not guaranteed. v14.0.34 and later need a new explicit request.
-Owner (30 November 2026, v14.0.34, "ANOTHER TAB FOR SLAB DESIGN REPORT"): Structural Report main tab "Slabs (RCDC)" - src/SlabReport.cs reads the RCDC "SLAB DESIGN
+Owner (30 November 2026, v14.1.0, first built as v14.0.34, "ANOTHER TAB FOR SLAB DESIGN REPORT"): Structural Report main tab "Slabs (RCDC)" - src/SlabReport.cs reads the RCDC "SLAB DESIGN
 CALCULATIONS" HTML (RcdcSlabs) and builds the slab report (summary, then each slab with data, plan + support section to scale, checks, moment table, RCDC
-calculation sheet). Each slab starts a new page (v14.0.35, owner "BAGONG PAGE KADA SLAB"). The owner's slab files are project data: never commit them.
-New owner request (30 November 2026, "PUSH AT UPLOAD SA STORE"; chose "Replace v14.0.33"): release v14.1.0 (renumbered from v14.0.35, owner "Minor yun e"; User and Admin; Structural Report Slabs (RCDC) tab)
+calculation sheet). Each slab starts a new page (v14.1.1, first built as v14.0.35, owner "BAGONG PAGE KADA SLAB"). The owner's slab files are project data: never commit them.
+New owner request (30 November 2026, "PUSH AT UPLOAD SA STORE"; chose "Replace v14.0.33"): release v14.1.1 (v14.0.34 / v14.0.35 renumbered v14.1.0 / v14.1.1, owner "Minor yun e", "Paki ayos yung naming ng version no."; User and Admin; Structural Report Slabs (RCDC) tab)
 after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true for this
 release only; User visibility stays Public). Later versions again need a new explicit request.
 Version rule (owner, 30 November 2026, "Patch lang ito hindi minor?"; "Minor yun e"): a new main tab that adds a new kind of report / member type to an
-existing workspace (e.g. Structural Report Slabs (RCDC)) raises MINOR (v14.0.35 -> v14.1.0); fixes and adjustments of it raise PATCH.
+existing workspace (e.g. Structural Report Slabs (RCDC)) raises MINOR: v14.0.34 (the Slabs tab) is v14.1.0 and v14.0.35 (page per slab) is v14.1.1; fixes and adjustments of it raise PATCH.

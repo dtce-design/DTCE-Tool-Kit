@@ -1,5 +1,15 @@
 DTCE Tool Kit v14.1.0 (30 November 2026) - MINOR
 
-Owner ("Patch lang ito hindi minor?"; "Minor yun e"): the Slabs (RCDC) tab of the Structural Report workspace is a new feature (a new kind of report),
-so it raises MINOR: v14.0.35 is released as v14.1.0. Contents are those of v14.0.34 (Slabs (RCDC) tab, slab design report) and v14.0.35 (each slab
-on a new page); nothing else changed.
+Owner: "ANOTHER TAB FOR SLAB DESIGN REPORT" (with an RCDC "SLAB DESIGN CALCULATIONS" HTML).
+- Structural Report workspace: new main tab "Slabs (RCDC)" with sub tabs RCDC files, Slab schedule and Calculation report (Print / Save PDF).
+  Slab files are recognised by their title, also when opened or dropped on the Columns tab (the window then shows the Slabs tab).
+- src/SlabReport.cs reads the RCDC slab HTML row by row in document order (nested, loose tables; upper-case tags; "&nbsp" without ";"; <sup>):
+  the report head (project data, notes, definitions of terms, code references) and each slab - its data, the direct-design-method moment table
+  of a two-way slab, the design moment blocks (M1-M4, distribution / minimum steel) and the shear checks; one-way slabs with their coefficients.
+- Slab design report: contents, 1 project and basis (method, notes, terms, code references), 2 summary of results (every slab: spans, thickness,
+  bars of each section, As required / provided, Vu / phi Vc, status) with a ratio chart, 3 design calculations - each slab with its data, a plan
+  to scale (beams at their widths, column strips, bottom bars solid, top bars dashed over 0.3 Ln, marks B1 / B2 / T1 / T2 / D), a section at a
+  support to scale (beam, slab, top bar hooked into the beam, bottom bar, bars of the other direction, cover) with a bar legend, a checks table,
+  RCDC's moment distribution table and RCDC's calculation as a calculation sheet. Side tabs per slab; bar sizes shown as Ø.
+- Tests: tests/SlabReportTests.cs (made-up sample in RCDC's markup; 14 checks), added to scripts/Test.ps1.
+- Numbering (owner, 30 November 2026: "Minor yun e"; "Paki ayos yung naming ng version no."): first built as v14.0.34; renumbered v14.1.0.
