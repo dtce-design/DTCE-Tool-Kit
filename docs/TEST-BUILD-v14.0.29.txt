@@ -1,0 +1,5 @@
+DTCE Tool Kit v14.0.29 (30 November 2026) - PATCH
+
+Owner: "HUWAG MO LAGYAN NG WHITE BORDER, ILABAS MO NG KONTI SA CLOSED TIES" (supersedes the white casing of v14.0.28).
+- Column section: crossties without a white casing, same colour as the hoop; their 135° / 90° hooks are drawn on a radius a little smaller
+  than the hoop's, so the crossties and their 90° legs stand just inside the closed tie instead of on it.

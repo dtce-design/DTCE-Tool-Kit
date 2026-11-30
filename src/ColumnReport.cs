@@ -253,7 +253,10 @@ static class ColumnReport {
       double[] A,Bc,e,n;if(parallelB){A=new[]{xa,v};Bc=new[]{xb,v};e=new[]{1.0,0};n=new[]{0,-1.0};}else{A=new[]{v,ya};Bc=new[]{v,yb};e=new[]{0,1.0};n=new[]{-1.0,0};}
       /* the 135° and 90° ends alternate from tie to tie (owner: "IALTERNANTE MO DIN YUNG TIES") */
       if((turn++)%2==1){var tmp=A;A=Bc;Bc=tmp;e=new[]{-e[0],-e[1]};}
-      Func<double[],double,double,double[]> at2=(c,a,b2)=>new[]{c[0]+Rm*(n[0]*a+e[0]*b2),c[1]+Rm*(n[1]*a+e[1]*b2)};
+      /* the hooks are drawn on a radius a little smaller than the hoop's, so the crosstie and its 90° leg stand just inside the closed tie
+         instead of on it, in the same colour and without a casing (owner: "HUWAG MO LAGYAN NG WHITE BORDER, ILABAS MO NG KONTI SA CLOSED TIES") */
+      double Rh=Math.Max(mb*0.25,Rm-1.8*s.TieDia);
+      Func<double[],double,double,double[]> at2=(c,a,b2)=>new[]{c[0]+Rh*(n[0]*a+e[0]*b2),c[1]+Rh*(n[1]*a+e[1]*b2)};
       var l=new List<double[]>();
       /* 135° hook at A: tip, then around the outside of the bar, then along the tie */
       var hookA=new List<double[]>();for(int k=0;k<=12;k++){double f=(135-135.0*k/12)*Math.PI/180;hookA.Add(at2(A,Math.Cos(f),-Math.Sin(f)));}
@@ -261,9 +264,7 @@ static class ColumnReport {
       /* 90° hook at B: around the outside of the bar (it must engage the bar), then 6 db along the face (owner: "MALI NAMAN NA YUNG INNER TIES"
          when it was drawn on the core side) */
       for(int k=0;k<=8;k++){double f=90.0*k/8*Math.PI/180;l.Add(at2(Bc,Math.Cos(f),Math.Sin(f)));}var b0=l[l.Count-1];double ext90=Math.Max(ext,0.12*Math.Min(s.B,s.D));l.Add(new[]{b0[0]-ext90*n[0],b0[1]-ext90*n[1]});
-      /* same colour as the hoop, set off from it by a thin white casing so the crosstie and its 90° leg along the hoop show (owner: "KAHIT SAME
-         COLOR PERO ILABAS MO LANG NG ONTI YUNG INNER TIES") */
-      using(var halo=new Pen(Color.White,pen.Width+1.4f){LineJoin=LineJoin.Round,StartCap=LineCap.Round,EndCap=LineCap.Round})path(halo,l);path(pen,l);}};
+      path(pen,l);}};
    var dFace=pts.Skip(4).Where(q=>Math.Abs(q.X-xa)<tol).Select(q=>(double)q.Y).OrderBy(v=>v).ToList();var bFace=pts.Skip(4).Where(q=>Math.Abs(q.Y-ya)<tol).Select(q=>(double)q.X).OrderBy(v=>v).ToList();
    legs(dFace,s.LegsB,true);turn=1;legs(bFace,s.LegsD,false);}
   for(int i=0;i<pts.Count;i++){double dia;if(wall)dia=s.Bars[Math.Min(s.Bars.Count-1,i)];else if(i<4)dia=big[Math.Min(i,big.Count-1)];else{var rest=big.Skip(4).ToList();dia=rest.Count>0?rest[Math.Min(rest.Count-1,i-4)]:big[0];}

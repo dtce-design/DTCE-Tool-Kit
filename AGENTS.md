@@ -885,3 +885,4 @@ Owner (30 November 2026, v14.0.28, "KAHIT SAME COLOR ... ILABAS ... YUNG INNER T
 as the hoop with their 90° legs just inside it, 135° / 90° ends alternating; no notes that repeat the tables (no lines under sections, no figure captions there).
 Owner ("YUNG MGA ORIGINAL NA NASA RCDC REPORT ISAMA MO", v14.0.28): the RCDC steps keep every original block (General Data, Final Critical Design
 Forces, Beam Capacity At Joint, legends); only notes the app added are left out. Wide RCDC grids stay on A4.
+Owner (v14.0.29, "HUWAG MO LAGYAN NG WHITE BORDER, ILABAS MO NG KONTI SA CLOSED TIES"): crossties without casing, their hook legs drawn just inside the hoop.
