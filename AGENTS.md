@@ -825,3 +825,13 @@ Owner ("make sure tama yung pagcheck ng irregularities"; "ano recommendation"): 
 Owner's STAAD.Pro 2026 message (SEISMIC updated to SEISMIC-H): generated seismic load cases (REPEAT orthogonal cases, RSA cases) use LOADTYPE SEISMIC-H (v10.0.74).
 Owner ("paki make sure tama yung computation ng redundancy factor ... pati yung amplification factor"): rho stories from StructuralIrregularity.StoreyLevels, bays through chained beam lines, A_B = ground floor plan area (hull fallback); Ax = 1.0 unless the drift-based torsional irregularity exists (v10.0.75).
 Owner ("di ba madetermine yung frame type"; "SMRF lang naman ang tinatanggap sa ph e zone 4"): rho "Automatic" = braced (braces) / dual (plates) / SMRF in Zone 4, ordinary moment frame in Zone 2; zone from EarthquakeLink (v10.0.76).
+
+## Structural Report workspace (30 November 2026)
+
+Owner: "ANOTHER WORKSPACE STRUCTURAL REPORT. THIS IS FOR COLUMN REPORT GENERATOR ALL ARE INPUTS FROM STAAD. BASED DITO SA MGA FILES GUMAWA NG REPORT
+NA MAAYOS DETAILED, MAY ILLUSTRATIONS" (v14.0.0). Workspaces card "Structural Report" (StructuralReportForm, Beam Deflection Check access like the STAAD
+workspace), main tab "Columns (RCDC)": the RCDC HTML reports (Design Summary, Design Calculations, Column Beam Joint Checks, Joint Flexure Check for all
+combinations, Design for all load combinations - also split in parts) are read by src/RcdcReport.cs (loose HTML: rows without </tr>, open tables) and set out
+by src/ColumnReport.cs as one illustrated report (sections to scale, confinement elevation, P-M of every combination, joint plans, check bars, then the
+RCDC steps). Values are RCDC's; never infer an engineer's approval. Bar faces: RCDC "No of bars along B" is the count on the faces along the D side.
+The owner's RCDC files are project data: never commit them; tests use made-up samples. More member types (beams, footings, slabs) can follow as main tabs.

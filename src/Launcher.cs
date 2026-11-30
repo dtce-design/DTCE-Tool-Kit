@@ -1,7 +1,7 @@
 ﻿using System;using System.Drawing;using System.Linq;using System.Windows.Forms;using System.Collections.Generic;
 namespace BeamScheduleFormatter {
 class LauncherForm:Form {
-  Form formatter,slabFormatter,columnFormatter,lengths,project,works,cutting,powWorkbook,beamOffsets;
+  Form formatter,slabFormatter,columnFormatter,lengths,project,works,cutting,powWorkbook,beamOffsets,structuralReport;
  #if ADMIN_APP
  Form generator;
  #endif
@@ -41,6 +41,7 @@ class LauncherForm:Form {
   AddCard(cards,"Bill of Quantities","Measure quantities and build the Bill of Quantities with its linked workbook.",()=>UseTool(ref works,()=>{var f=new ProgramOfWorksForm();ProgramOfWorksForm.Live=new WeakReference(f);GridFormulas.AttachAll(f);return f;},"Bill of Quantities",null,2));
   /* owner (29 November 2026, "another workspace ... upload staad file tapos magoffset yung mga beams tapos copy yung offset sa staad na lang"; local build) - opens with the Beam Deflection Check access (STAAD post-processing tools) */
   /* STAAD workspace: Beam Offsets and Floor Diaphragm on one .std (owner, 29 November 2026: "gawa ka ng Workspace STAAD ilipat mo dito yung beam offset include mo dito as main tab yung floor diaphragm at offset") */AddCard(cards,"STAAD","One .std file: Beam Offsets (MEMBER OFFSET) and Floor Diaphragm (control nodes).",()=>UseTool(ref beamOffsets,()=>new StaadToolsForm(),"STAAD",null,ProgramAccess.BeamDeflection));
+  /* Structural Report workspace (owner, 30 November 2026: "ANOTHER WORKSPACE STRUCTURAL REPORT. THIS IS FOR COLUMN REPORT GENERATOR ALL ARE INPUTS FROM STAAD"): illustrated column report from the RCDC HTML reports; STAAD post-processing, so the Beam Deflection Check access like the STAAD workspace */AddCard(cards,"Structural Report","Column report from the STAAD / RCDC design reports, with drawings and checks.",()=>UseTool(ref structuralReport,()=>new StructuralReportForm(),"Structural Report",null,ProgramAccess.BeamDeflection));
   /* owner (20 November 2026, "gawin yung POW as separate worksheet walang password or code access"): opens without an access code */
   AddCard(cards,"Program of Works (POW)","DPWH POW workbook: DUPA, Detailed, ABC and BOQ computed and printed in the app.",()=>{try{if(powWorkbook==null||powWorkbook.IsDisposed)powWorkbook=new PowWorkbookForm();ShowTool(powWorkbook,"Program of Works (POW)",null);}catch(Exception ex){MessageBox.Show(this,ex.Message,"Program of Works (POW)");}});
   AddCard(cards,"Bar Bending Schedule","Cutting lists, bar bending and splice details with an interactive model.",()=>UseTool(ref cutting,()=>new CuttingListForm(),"Bar Bending Schedule",null,ProgramAccess.BarBendingSchedule));
@@ -66,7 +67,7 @@ class LauncherForm:Form {
   designTabs.SelectedIndexChanged+=(s,e)=>{if(!loadingDesign&&designTabs.FindForm() is WorkspaceWindow)LoadSelectedDesign();};
   foundationTabs.SelectedIndexChanged+=(s,e)=>{if(!loadingDesign&&designTabs.FindForm() is WorkspaceWindow&&designTabs.SelectedTab!=null&&designTabs.SelectedTab.Text==Foundations)LoadSelectedDesign();};
   loadTabs.SelectedIndexChanged+=(s,e)=>{if(!loadingDesign&&designTabs.FindForm() is WorkspaceWindow&&designTabs.SelectedTab!=null&&designTabs.SelectedTab.Text==DesignLoads)LoadSelectedDesign();};
-  FormClosing+=(s,e)=>{/* unsaved workspaces: save them in the project file first */if(!ProjectSave.ConfirmClose(this)){e.Cancel=true;return;}var children=new[]{formatter,slabFormatter,columnFormatter,lengths,project,works,beamOffsets}.Concat(designModules.Values).Where(f=>f!=null&&!f.IsDisposed).Distinct().ToList();
+  FormClosing+=(s,e)=>{/* unsaved workspaces: save them in the project file first */if(!ProjectSave.ConfirmClose(this)){e.Cancel=true;return;}var children=new[]{formatter,slabFormatter,columnFormatter,lengths,project,works,beamOffsets,structuralReport}.Concat(designModules.Values).Where(f=>f!=null&&!f.IsDisposed).Distinct().ToList();
    #if ADMIN_APP
    if(generator!=null&&!generator.IsDisposed)children.Add(generator);
    #endif
@@ -251,6 +252,7 @@ class ToolModuleButton:Button {
    else if(t.StartsWith("Design")){/* set square and pencil */g.DrawPolygon(pen,new[]{new Point(r.X,r.Bottom),new Point(r.X,r.Y+2),new Point(r.Right-6,r.Bottom)});g.DrawLine(pen,r.X+4,r.Bottom-4,r.X+4,r.Y+10);g.DrawLine(pen,r.Right-1,r.Y,r.X+11,r.Y+12);}
    else if(t.StartsWith("Bill of Quantities")){/* clipboard with a check list (owner, 30 November 2026: the card had the plain square) */g.DrawRectangle(pen,r.X+2,r.Y+2,r.Width-4,r.Height-2);g.DrawRectangle(pen,r.X+7,r.Y,r.Width-14,4);
     for(int i=0;i<3;i++){float y=r.Y+9+i*4.5f;g.DrawLines(pen,new[]{new PointF(r.X+5,y),new PointF(r.X+6.5f,y+1.5f),new PointF(r.X+8.5f,y-1.5f)});g.DrawLine(pen,r.X+10.5f,y,r.Right-5,y);}}
+   else if(t.StartsWith("Structural Report")){/* report page with a column section */g.DrawRectangle(pen,r.X+2,r.Y,r.Width-4,r.Height);g.DrawRectangle(pen,r.X+6,r.Y+4,7,7);foreach(var q in new[]{new PointF(r.X+7.5f,r.Y+5.5f),new PointF(r.X+11.5f,r.Y+5.5f),new PointF(r.X+7.5f,r.Y+9.5f),new PointF(r.X+11.5f,r.Y+9.5f)})g.FillEllipse(dot,q.X-1,q.Y-1,2,2);for(int i=0;i<3;i++)g.DrawLine(pen,r.X+6,r.Y+14+i*3.5f,r.Right-6,r.Y+14+i*3.5f);g.DrawLine(pen,r.X+15,r.Y+6,r.Right-6,r.Y+6);g.DrawLine(pen,r.X+15,r.Y+9.5f,r.Right-6,r.Y+9.5f);}
    else if(t.StartsWith("STAAD")){/* structural frame: columns, beams and a brace, with nodes */g.DrawLine(pen,r.X+2,r.Bottom,r.X+2,r.Y+3);g.DrawLine(pen,r.Right-2,r.Bottom,r.Right-2,r.Y+3);g.DrawLine(pen,r.X+2,r.Y+3,r.Right-2,r.Y+3);g.DrawLine(pen,r.X+2,r.Y+11,r.Right-2,r.Y+11);g.DrawLine(pen,r.X+2,r.Bottom,r.Right-2,r.Y+11);
     foreach(var q in new[]{new PointF(r.X+2,r.Y+3),new PointF(r.Right-2,r.Y+3),new PointF(r.X+2,r.Y+11),new PointF(r.Right-2,r.Y+11)})g.FillEllipse(dot,q.X-2,q.Y-2,4,4);}
    else if(t.StartsWith("Access")){/* key */g.DrawEllipse(pen,r.X,r.Y,11,11);g.DrawLine(pen,r.X+10,r.Y+10,r.Right,r.Bottom);g.DrawLine(pen,r.Right-5,r.Bottom-5,r.Right,r.Bottom-10);}

@@ -1,0 +1,23 @@
+DTCE Tool Kit v14.0.0 (30 November 2026) - MAJOR (new workspace)
+
+New workspace "Structural Report" - owner: "ANOTHER WORKSPACE STRUCTURAL REPORT. THIS IS FOR COLUMN REPORT GENERATOR ALL ARE INPUTS FROM STAAD.
+BASED DITO SA MGA FILES GUMAWA NG REPORT NA MAAYOS DETAILED, MAY ILLUSTRATIONS" (with the RCDC HTML reports Design Summary, Design Calculations,
+Column Beam Joint Checks, Joint Flexure Check for all combinations, and Design for all load combinations in two parts).
+- Workspaces card "Structural Report" (opens with the Beam Deflection Check access, like the STAAD workspace). Main tab "Columns (RCDC)" with sub tabs
+  RCDC files (open files / a folder / drop files; each file recognised by its title, a later part of a split report by its design tables),
+  Column schedule, Design by level, Joints, Calculation report (Build report, Print / Save PDF, options: every RCDC calculation step, each joint in
+  detail, joint flexure for every combination, governing cases of all combinations with rows per level).
+- src/RcdcReport.cs reads the loose RCDC HTML (rows without </tr>, tables left open): load combinations, levels, column groups and combined-wall
+  elements, every design by level (each row kept in order, "label = value" rows by label), stability index tables, joints (beams, Mnb, Mnc, joint
+  shear conditions, joint flexure per combination) and the design rows of all load combinations (Pu, Mux, Muy, MuRes, Mcap, ratio).
+- src/ColumnReport.cs: numbered report - basis and sources, code references, load combinations, sway (stability index chart), schedule (section
+  drawn to scale with the bars on each face as RCDC counts them, ratio by level, overview of every group and level), design by level (key data,
+  section + column elevation with the confinement zones and link spacing + check bars, P-M plot of every combination row with the capacity at
+  the same Pu and the governing case, biaxial and axial checks, then the RCDC steps), beam-column joints (summary table and histograms of
+  sum Mnc / sum Mnb >= 1.2 and Vj / phiVn, per joint a plan of the framing beams and the tables), governing combinations per level.
+  Long walls are drawn with a break. Values are RCDC's; the report says it implies no engineer's approval.
+
+Tests (Linux/Mono): StructuralReportTests 30 (made-up sample HTML with RCDC's loose markup; the owner's files are not in the repository).
+The owner's six files were read locally: 24 groups, 75 designs by level, 162 joints, 103 combinations, 70540 all-combination rows; the full report
+is 1060 A4 pages (159 without the RCDC steps and joint details), built in about 2.5 s; figures rendered and checked (Mono shows no report text).
+Windows CI not run yet for this build.

@@ -1,0 +1,86 @@
+using System;using System.Linq;using BeamScheduleFormatter;
+/* Structural Report workspace, columns from the RCDC HTML reports (owner, 30 November 2026). The samples below copy the loose markup of RCDC
+   (rows without </tr>, a table left open, entities) with made-up numbers; the owner's own files are not part of the repository. */
+static class StructuralReportTests {
+ static int checks;static void Check(bool ok,string what){checks++;if(!ok){Console.WriteLine("FAIL: "+what);Environment.Exit(1);}}
+ static string Row(params string[] c){return "<tr>"+string.Concat(c.Select(x=>"<td class=\"QCompute\">"+x+"</td>"))+"</tr>";}
+ static string Tab(params string[] rows){return "<table>"+string.Concat(rows)+"</table>";}
+ const string Head="<html><head><style type=text/css>.x{WIDTH:20%}</style></head><body>";
+ static string Header(string title){return Tab(Row(title),Row(),Row("Project Name",":","Unassigned"),Row("Design File",":","F:\\Job\\Structure1-Column-1.rcdx"),Row("Analysis File",":","F:\\Job\\Structure1.std"));}
+ static readonly string Combos=Tab(Row("","L/C No","Analysis No","Load Definition"),Row("","1","1001","1.4 (LOAD 5: DL)"),Row("","2","1002","1.2 (LOAD 5: DL) +1.6 (LOAD 6: LL1)"));
+ [STAThread]static void Main(){
+  var p=new RcdcProject();
+  /* design summary: a column group and a combined-wall element */
+  string summary=Head+Header("COLUMN DESIGN SUMMARY")+Tab(Row("Design Code:","NSCP C101 - 2015","Load Combinations :"))+Combos+
+   Tab(Row("Levels :","1.","FOUNDATION"),Row("","2.","0 m"),Row("","3.","5.1 m"))+
+   Tab(Row("Column/Wall : C9 , C20"),Row("FrameType : Lateral"))+
+   Tab(Row("Level","Size (mm)","Material","LC","Analysis LC No","P (kN)","Mx (kNm)","My (kNm)","Pt (%)","Interaction Ratio","Main Reinforcement","Links"),
+    Row("1 TO 4","500 X 500","C35 : Fy420 : Fy420","83","1083","246.19","2.52","-83.42","1.15","0.3","4-#20 + 8-#16","#10 @ 75 + #10 @ 200"),
+    Row("4 TO 14","500 X 500","C35 : Fy420 : Fy420","71","1071","-128.3","-0.18","-147.8","1.15","1.04","4-#20 + 8-#16","#10 @ 75 + #10 @ 200"))+
+   Tab(Row("Combined Wall : CW1 &nbsp;&nbsp; Column/Wall : C2"),Row("FrameType : Ductile"))+
+   Tab(Row("Level","Size (mm)","Material","LC","Analysis LC No","P (kN)","Mx (kNm)","My (kNm)","Pt (%)","Interaction Ratio","Main Reinforcement","Links"),
+    Row("1 TO 4","175 X 7500","C35 : Fy420 : Fy420","96","1096","-525.05","7395.42","0.65","0.72","0.61","44-#10 + 40-#10 + 44-#10","#10 @ 200"))+"</body></html>";
+  var f1=Rcdc.Read(p,summary,"DESIGN_SUMMARY.html");Check(f1.Kind==RcdcKind.Summary,"summary recognised by its title");
+  Check(p.Combos.Count==2&&p.Combos[1].AnalysisNo=="1002","load combinations read");Check(p.Code=="NSCP C101 - 2015","design code read");
+  Check(p.Groups.Count==2&&p.Groups[0].Columns=="C9,C20"&&p.Groups[0].Rows.Count==2&&Math.Abs(p.Groups[0].Rows[1].Ratio-1.04)<1e-9,"column group with two level ranges");
+  Check(p.Groups[1].Wall=="CW1"&&p.Groups[1].Columns=="C2"&&p.Groups[1].FrameType=="Ductile","combined wall element with &nbsp; between the names");
+  Check(p.Header["Analysis File"]=="F:\\Job\\Structure1.std","header values");
+  /* design calculations: sway table, one column level with a malformed row (no </tr>) and a combined wall element */
+  string calc=Head+Header("COLUMN DESIGN CALCULATIONS")+Tab(Row("Code References:"),Row("Sr.No","Element","","Clause / table"),Row("1","Minimum area of longitudinal reinforcement for column",":","418.7.4"))+
+   Tab(Row("For Global-X Direction"))+Tab(Row("Level","Load Combination Analysis","Storey Height (m)","Gravity Load P (kN)","Relative Displacements (mm)","Storey Shear (kN)","Stability Index (Q)","Sway Condition"),Row("A","B","C","D","B x C / (A x D)"),
+    Row("0 m to 5.1 m","1062","5.1","48891.77","2.78","2905.7","0.009","Non Sway"))+
+   Tab(Row("General Data"),Row("Column No.",":","C9,C20"),Row("Level",":","0 m To 5.1 m",""),Row("Frame Type","=","Lateral",""),Row("Consider Ductile","=","Yes","Type of Frame","=","Special",""),Row("Column B","=","500","mm"),Row("Column D","=","500","mm"),Row("Clear Cover, Cc","=","40","mm"),Row("Clear Floor Height @ lux","=","4835","mm"))+
+   Tab(Row("Flexural Design (Analysis Forces)",""),Row("Analysis Reference No.","=","211028",""),Row("Load Combination","=","[71] : 0.9 (LOAD 5: DL)",""),Row("Critical Location","=","Top Joint",""))+
+   Tab(Row("Final Critical Design Forces",""),Row("Pu","=","-128.3","kN"),Row("Mux","=","-0.18","kNm"),Row("Muy","=","-147.8","kNm"))+
+   Tab(Row("Φ Pn, Max Check",""),Row("Critical Analysis Load Combination","=","1061",""),Row("Pu","=","377.17","kN"),Row("Pt Calculated","=","1.15",""),Row("φ Pn, Max","=","4448.92","kN"),Row("","","Pu &lt; φ Pn, Max","Hence, OK"))+
+   "<table><tr><td>Interaction Principle (Discrete Action)</td><tr><td>Reinforcement Provided</td><td>=</td><td>4-#20 + 8-#16</td><td></td><tr><td>Load Angle</td><td>=</td><td>Tan -1 (Muy/Mux)</td><td></td><tr><td></td><td>=</td><td>89.93</td><td>deg</td>"+
+   "<tr><td>MRes</td><td>=</td><td>147.8</td><td>kNm</td><tr><td>( φ ) MCap</td><td>=</td><td>207.33</td><td>kNm</td><tr><td>Capacity Ratio</td><td>=</td><td>MRes/ MCap</td><td></td><tr><td></td><td>=</td><td>0.713 &lt; 1</td><td></td></table>"+
+   Tab(Row("Beam Capacity At Joint:"),Row("Level","=","5.1 m","Analysis Reference Number","=","C9"))+
+   Tab(Row("Design Of Links"),Row("No of bars along D","=","3",""),Row("No of bars along B","=","5",""),Row("AshD (Max (AshD1, AshD2))","=","247.5","sqmm"),Row("AshD Provided","=","314.16","sqmm"),Row("Provided Links","=","#10@75","c/c"),Row("Zone length","=","500","mm"))+
+   Tab(Row("","Required","Provided"),Row("","Normal Design","Shear Design","Ductile Design","Normal Zone","Ductile Zone"),Row("Link Rebar Number","10","---","10","10","10"),Row("Spacing","200","---","75","200","75"))+
+   Tab(Row("Combined Wall No.","=","CW1",""),Row("Elements","=","C1,C2",""),Row("Level",":","0 m To 5.1 m",""),Row(),Row("General Data"),Row("Column No.",":","C1"))+
+   Tab(Row("Flexural Design (Analysis Forces)",""),Row("Analysis Reference No.","=","213001",""))+
+   Tab(Row("General Data"),Row("Wall No.",":","C2"),Row("Wall B","=","175","mm"),Row("Wall D","=","7500","mm"))+
+   Tab(Row("Flexural Design (Analysis Forces)",""),Row("Analysis Reference No.","=","SWREAR-2",""))+"</body></html>";
+  var f2=Rcdc.Read(p,calc,"DESIGN_CALCULATIONS.html");Check(f2.Kind==RcdcKind.Calculations,"calculations recognised");
+  Check(p.Sway.Count==1&&p.Sway[0].Rows.Count==1&&p.Sway[0].Rows[0][6]=="0.009","stability index storey read (the A-D row skipped)");
+  Check(p.CodeReferences.Count==1&&p.CodeReferences[0][1]=="418.7.4","code references read");
+  Check(p.Designs.Count==3,"three designs: column group, wall column C1, wall C2 ("+p.Designs.Count+")");
+  var d=p.Designs[0];Check(d.Columns=="C9,C20"&&d.Level=="0 m To 5.1 m"&&d.Wall=="","the joint level 5.1 m does not replace the design level ("+d.Level+")");
+  Check(d.Value("MRes")=="147.8 kNm"&&d.Value("Capacity Ratio value")=="0.713 < 1"&&d.Value("Load Angle value")=="89.93","capacity values read from rows without </tr>");
+  Check(d.Value("Type of Frame")=="Special"&&d.Value("Reinforcement Provided")=="4-#20 + 8-#16","second pair on a row and the reinforcement");
+  Check(p.Designs[1].Wall=="CW1"&&p.Designs[1].Columns=="C1"&&p.Designs[1].Level=="0 m To 5.1 m","wall element C1 takes the level of the combined wall");
+  Check(p.Designs[2].Kind=="Wall"&&p.Designs[2].Columns=="C2"&&p.Designs[2].Wall=="CW1","wall C2");
+  /* joint checks and joint flexure for every combination */
+  Func<string,string> joint=title=>Head+Header(title)+Tab(Row("General Data:"))+Tab(Row("Column No.",":","C10",""),Row("Joint at Level",":","0 m",""))+
+   Tab(Row("","Column Below","Column Above"),Row("Member Number","111005","211005"),Row("Column Size (mm)","500 X 500","500 X 500"))+
+   Tab(Row("Beam Size","Beam angle w.r.t. column Ly","Moment Capacity for Top Reinforcement"),Row("(mm)","(deg)","Mu (kNm)"),
+    Row("300 x 500","0","33.6","0.91","436.1","452.4","71.71","0","0.91","436.1","452.4","71.64","71.71","0","71.64","0"),Row("300 x 500","180","33.27","1.05","436.1","452.4","71.71","0","1.05","436.1","452.4","71.64","71.71","0","71.64","0"))+
+   Tab(Row("Effective Moment for Beam"),Row("Mnb (kNm)","MAX(...)","MAX(...)"),Row("143.35","71.71"))+
+   (title.Contains("FLEXURE")?"<table><tr><td>Load Combination</td><td>Top Column</td></tr><tr><td>60</td><td>656.68</td><td>736.36</td><td>633.8</td><td>644.28</b></td><td>1278.08</td><td>8.92</td><td>633.8</td><td>644.28</td><td>1278.08</td><td>17.82</td><tr><td>61</td><td>658.08</td><td>738.11</td><td>633.98</td><td>644.51</td><td>1278.49</td><td>8.92</td><td>633.98</td><td>644.51</td><td>1278.49</td><td>17.83</td></table>":
+    Tab(Row("Check for Column Flexural Capacity"),Row("Critical Load Combination Top","[96] : 0.68 (LOAD 5: DL)","[96] : 0.68 (LOAD 5: DL)"),Row("Mnc (kNm)","1154.81","1154.81"))+Tab(Row("Beams Along D"),Row("Angle w.r.t Column Ly (deg)","Reference Location"),Row("0","Right","300","500","452.4","452.4"))+
+    Tab(Row("Conditions","AST-Total (sqmm)"),Row("Right Top + Left Bottom","904.8","475.02","143.35","331.67","500","500","250000","1508.6","OK","Left Top + Right Bottom","904.8","475.02","143.35","331.67","500","500","250000","1508.6","OK")))+"</body></html>";
+  var f3=Rcdc.Read(p,joint("COLUMN BEAM JOINT CHECKS"),"JOINT_DESIGN_CHECKS.html");var f4=Rcdc.Read(p,joint("JOINT FLEXURE CHECK - FOR ALL COMBINATIONS"),"JOINT_FLEXURE.html");
+  Check(f3.Kind==RcdcKind.JointChecks&&f4.Kind==RcdcKind.JointFlexure,"joint reports recognised");
+  var j=p.Joints.Single();Check(j.Column=="C10"&&j.Level=="0 m"&&j.Below=="111005"&&j.Above=="211005","one joint from both reports");
+  Check(j.Beams.Count==2&&j.Beams[0].Location=="Right"&&Math.Abs(j.Beams[0].TopCap-71.71)<1e-9,"beams read once, side from Beams Along D");
+  Check(Math.Abs(j.MnbD-143.35)<1e-9&&Math.Abs(j.MncD-1154.81)<1e-9&&Math.Abs(j.RatioD-1154.81/143.35)<1e-9,"Mnb and Mnc, ratio for 418.7.3.2");
+  Check(j.Shear.Count==2&&Math.Abs(j.Shear[0].Vj-331.67)<1e-9&&j.Shear[1].Condition=="Left Top + Right Bottom","two shear conditions on one row");
+  Check(j.Flexure.Count==2&&Math.Abs(j.Flexure[1].RatioB-17.83)<1e-9,"joint flexure rows without </tr>");
+  /* design for all combinations, part 1 with the title, part 2 without */
+  string comb1=Head+Header("DESIGN DATA FOR ALL LOAD COMBINATIONS")+Combos+Tab(Row("Column/Wall",":","C9,C20",""),Row("Level",":","0 m To 5.1 m",""),Row("Column B","=","500","mm"),Row("Column D","=","500","mm"),Row("Pt","=","1.15","%"))+
+   Tab(Row("Member","LOC","L/C","Analysis L/C No","Pu","Analysis"),Row("Mx","My"),Row("","","","","(kN)"),Row("211028","BOT","1","1001","347.56","4.00","-7.77","-","-","4.00","-7.77","8.74","306.18","0.029"),Row("211028","TOP","2","1002","100","-13.34","21.51","-","-","-13.34","21.51","25.31","308.31","0.082"));
+  string comb2=Head+Tab(Row("Combined Wall",":","CW1",""),Row("Level",":","0 m To 5.1 m",""),Row("Column B","=","175","mm"),Row("Column D","=","7500","mm"))+
+   Tab(Row("Member","LOC","L/C","Analysis L/C No","Pu","Analysis"),Row("SWREAR-2","BOT","1","1001","216.19","-14.09","1.0","-","-","-14.09","1.0","14.12","9000","0.002"));
+  var f5=Rcdc.Read(p,comb1,"PART_1.html");var f6=Rcdc.Read(p,comb2,"PART_2.html");Check(f5.Kind==RcdcKind.AllCombinations&&f6.Kind==RcdcKind.AllCombinations,"both parts recognised (part 2 has no title)");
+  Check(p.CombSets.Count==2&&p.CombSets[0].Rows.Count==2&&Math.Abs(p.CombSets[0].Rows[1].Ratio-0.082)<1e-9,"all-combination rows");
+  Check(p.CombSetFor(d)==p.CombSets[0],"column group matched by its columns and level");Check(p.CombSetFor(p.Designs[2])==p.CombSets[1],"wall element matched by its analysis member");
+  /* bars, sections and the report */
+  var bars=Rcdc.Bars("4-#20 + 8-#16");Check(bars.Count==2&&bars[0].Key==4&&bars[0].Value==20&&bars[1].Key==8,"bar groups");
+  var sd=ColumnReport.SectionData.From("500 X 500","4-#20 + 8-#16","#10 @ 75",d);Check(sd.Bars.Count==12&&sd.AlongB==3&&sd.AlongD==5&&sd.Cover==40,"section data: the faces along D carry the RCDC \"along B\" bars");
+  var opt=new ColumnReportOptions();var doc=ColumnReport.Build(p,opt).Build();Check(doc.Sheets.Count>=3,"report pages ("+doc.Sheets.Count+")");
+  using(var bmp=new System.Drawing.Bitmap(600,850))using(var g=System.Drawing.Graphics.FromImage(bmp))for(int i=0;i<doc.Sheets.Count;i++)doc.Draw(g,i);
+  var small=ColumnReport.Build(p,new ColumnReportOptions{Steps=false,Joints=false,Governing=false}).Build();Check(small.Sheets.Count<=doc.Sheets.Count,"shorter report without the steps");
+  var empty=ColumnReport.Build(new RcdcProject(),opt).Build();Check(empty.Sheets.Count>=1,"empty project still gives the basis page");
+  Console.WriteLine("StructuralReportTests: "+checks+" checks passed");}
+}
