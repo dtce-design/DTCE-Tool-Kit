@@ -39,16 +39,19 @@ static class FloorDiaphragm {
   return list;}
  /* "1 TO 5 7 9 TO 12" */
  internal static string Ranges(IEnumerable<int> nos){var l=nos.OrderBy(x=>x).ToList();var parts=new List<string>();for(int i=0;i<l.Count;){int j=i;while(j+1<l.Count&&l[j+1]==l[j]+1)j++;parts.Add(j>i+1?l[i]+" TO "+l[j]:j==i+1?l[i]+" "+l[j]:l[i].ToString(Ci));i=j+1;}return string.Join(" ",parts);}
- internal static string Staad(StaadModel m,List<DiaphragmLevel> levels){if(levels.Count==0)return "";double k=m.ToMetre;var b=new StringBuilder();
+ internal static string Staad(StaadModel m,List<DiaphragmLevel> levels){return Staad(m,levels,false);}
+ /* dependent: CONTROL / DEPENDENT lines instead of FLOOR DIAPHRAGM - never both in one STAAD input */
+ internal static string Staad(StaadModel m,List<DiaphragmLevel> levels,bool dependent){if(levels.Count==0)return "";double k=m.ToMetre;var b=new StringBuilder();
   b.AppendLine("* floor diaphragms from the model: centre of mass (CM) of the seismic weight W of each level");b.AppendLine("* (dead reference loads + 0.25 storage live LL3); control node = floor joint nearest to the CM");
   foreach(var d in levels){var j=m.Joints[d.Control];b.AppendLine("* "+d.Name+": W = "+d.W.ToString("0.0",Ci)+" kN, CM x = "+F(d.Cx)+" z = "+F(d.Cz)+" m; control node "+d.Control+" ("+F(m.P1(j)*k)+", "+F(m.P2(j)*k)+"), "+F(d.Distance)+" m from the CM");
    if(d.Parts>1&&d.Block==1)b.AppendLine("*   level "+F(d.Level)+" m has "+d.Parts+" separate blocks (no beams between them): each is its own diaphragm");
    var op=d.Openings;if(op.Count>0){b.AppendLine("* "+d.Name+": "+op.Count+" opening(s), "+d.OpeningArea.ToString("0.0",Ci)+" m2 = "+(100*d.OpeningShare).ToString("0.#",Ci)+" % of the floor "+d.FloorArea.ToString("0.0",Ci)+" m2: "+string.Join(", ",op.Select(o=>"x "+F(o.X1)+" to "+F(o.X2)+" z "+F(o.Z1)+" to "+F(o.Z2))));
     b.AppendLine("*   no floor load on the openings: leave them out of the FLOOR LOAD ranges of the model (STAAD loads every closed panel in a range)");
     if(d.OpeningShare>0.5)b.AppendLine("*   openings over 50 % of the floor area: diaphragm discontinuity (NSCP Table 208-10, type 3) - check whether a rigid diaphragm still applies");}}
-  b.AppendLine("UNIT METER KN");b.AppendLine("FLOOR DIAPHRAGM");int n=0;foreach(var d in levels)b.AppendLine("DIA "+(++n)+" TYPE RIG HEI "+F(d.Level)+(d.Parts>1?" JOINT "+Ranges(d.Joints):""));
-  b.AppendLine("*");b.AppendLine("* or, with the control node as the control joint (CONTROL / DEPENDENT, STAAD.Pro 2026;\n* older STAAD: SLAVE ZX MASTER n JOINT ...) - use one of the two, not both:");
-  /* STAAD.Pro 2026 replaced MASTER / SLAVE with CONTROL / DEPENDENT (owner's STAAD message, 30 November 2026; TR28.1) */foreach(var d in levels)b.AppendLine("DEPENDENT ZX CONTROL "+d.Control+" JOINT "+Ranges(d.Joints.Where(x=>x!=d.Control)));
+  /* one of the two only (owner's STAAD run, 30 November 2026: "DEPENDENT-CONTROL CANNOT BE DEFINED ALONG WITH FLOOR DIAPHRAGM") */
+  if(!dependent){b.AppendLine("UNIT METER KN");b.AppendLine("FLOOR DIAPHRAGM");int n=0;foreach(var d in levels)b.AppendLine("DIA "+(++n)+" TYPE RIG HEI "+F(d.Level)+(d.Parts>1?" JOINT "+Ranges(d.Joints):""));}
+  /* STAAD.Pro 2026 replaced MASTER / SLAVE with CONTROL / DEPENDENT (owner's STAAD message, 30 November 2026; TR28.1; older STAAD: SLAVE ZX MASTER n JOINT ...) */
+  else foreach(var d in levels)b.AppendLine("DEPENDENT ZX CONTROL "+d.Control+" JOINT "+Ranges(d.Joints.Where(x=>x!=d.Control)));
   return StaadLines.Wrap(b.ToString().TrimEnd());}
 }
 }
