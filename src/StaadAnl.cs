@@ -15,6 +15,7 @@ static class StaadAnl {
    if(Regex.IsMatch(raw,@"^\s*\d+\.\s+\S")||Other.IsMatch(raw)){cur=null;continue;}
    if(cur!=null&&raw.Trim()!="")cur.Append(raw.TrimEnd()).Append("\r\n");}
   displacements=d.ToString();forces=f.ToString();}
- internal static string Read(string path){using(var s=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite))using(var r=new StreamReader(s,Encoding.Default,true))return r.ReadToEnd();}
+ internal static string Read(string path){string t;using(var s=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite))using(var r=new StreamReader(s,Encoding.Default,true))t=r.ReadToEnd();
+  /* page breaks and other control characters of the .ANL out (0x05 broke the sheet XML, owner 30 November 2026) */return Regex.Replace(t,@"[\x00-\x08\x0B\x0C\x0E-\x1F]","");}
 }
 }

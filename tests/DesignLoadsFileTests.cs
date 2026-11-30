@@ -41,6 +41,10 @@ static int checks;static void Check(bool ok,string why){checks++;if(!ok)throw ne
     Check(handled&&!System.IO.File.Exists(separate),"Ctrl+S does not write the sheet's separate file");
     Check(work!=null&&System.IO.File.Exists(work)&&System.IO.File.ReadAllText(work).Contains("<DesignLoads")&&System.IO.File.ReadAllText(dtce).Contains("kind=\"design:loads\""),"Ctrl+S saves Design Loads into the project file");SafeDispose(lc5);}
    finally{ProjectPackage.Close();ProjectInfoStore.DirectoryPath=prevInfo;}}
+  /* a control character from a pasted .ANL (0x05) never breaks the sheet XML (owner, 30 November 2026: "hexadecimal value 0x05, is an invalid character") */
+  {var lcx=new LoadCombinationsForm();lcx.Show();Pump();var ins=(System.Collections.IDictionary)typeof(DesignSheetForm).GetField("Inputs",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(lcx);((Control)ins["AnlPeriod"]).Text="TIME PERIOD FOR X 1997 UBC LOADING = 0.5 SEC\u0005\u000c";
+   string snap=lcx.Snapshot();Check(!snap.Contains("\u0005")&&DesignLoadsFile.Bundle().Contains("<DesignLoads"),"0x05 left out of the sheet XML and the Design Loads bundle");
+   string bad=snap.Replace("0.5 SEC","0.5 SEC\u0005");bool ok=true;try{lcx.Restore(bad);}catch(Exception){ok=false;}Check(ok,"an older file holding 0x05 still opens");SafeDispose(lcx);}
   /* occupancy category and structural system shared by Wind and Earthquake (v10.0.25) */
   {var w=new WindDesignForm();Occ(w);w.Show();Pump();var e=new RsaCurveForm();Occ(e);e.Show();Pump();var wi=(System.Collections.IDictionary)typeof(DesignSheetForm).GetField("Inputs",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(w);var ei=(System.Collections.IDictionary)typeof(DesignSheetForm).GetField("Inputs",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(e);
    var eqOcc=(ComboBox)ei["Importance"];var wOcc=(ComboBox)wi["Category"];eqOcc.SelectedIndex=0;Pump();Check(wOcc.Text=="I","Essential facilities in Earthquake sets Wind occupancy I");
