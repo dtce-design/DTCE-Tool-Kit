@@ -62,7 +62,7 @@ static class WindComponentsCladding {
    CalculationDocument.Text(g,"p + = qh (GCp+ + |GCpi|) pushes on the surface; p − = qh (GCp− − |GCpi|) is suction (outward / uplift). Example, first row: p − = "+F(s.Qh,"0.000")+" × ("+F(part[0].GCpNeg)+" − "+F(s.GCpi)+") = "+F(s.Qh*(part[0].GCpNeg-s.GCpi))+" kPa"+(Math.Abs(s.Qh*(part[0].GCpNeg-s.GCpi))<MinPressure?" → minimum −0.77 kPa":"")+". Design each element for both signs in its zone; the corner and edge zones govern near the roof edges and wall corners.",CalculationDocument.L,170+22*(part.Count+1)+10,CalculationDocument.CW,60,8,false,PowTheme.Muted);});}}
  /* roof plan with zones 1-3 and the wall zones 4 / 5 along the outline */
  static void Zones(Graphics g,RectangleF rc,WindBuildingInput b,CcSummary s){
-  using(var f=new Font("Segoe UI",7.5f,FontStyle.Bold,GraphicsUnit.Point))using(var ink=new SolidBrush(PowTheme.Ink)){
+  using(var f=new Font(ReportPaperScope.Font,ReportPaperScope.Body,FontStyle.Bold,GraphicsUnit.Point))using(var ink=new SolidBrush(PowTheme.Ink)){
    double L=b.Length,W=b.Width;float k=(float)Math.Min((rc.Width-80)/L,(rc.Height-50)/W);float w=(float)(L*k),h=(float)(W*k),x0=rc.Left+(rc.Width-w)/2,y0=rc.Top+(rc.Height-h)/2;float a=(float)(s.A*k);
    using(var z1=new SolidBrush(Color.FromArgb(225,236,246)))g.FillRectangle(z1,x0,y0,w,h);
    using(var z2=new SolidBrush(Color.FromArgb(170,205,236))){g.FillRectangle(z2,x0,y0,w,a);g.FillRectangle(z2,x0,y0+h-a,w,a);g.FillRectangle(z2,x0,y0,a,h);g.FillRectangle(z2,x0+w-a,y0,a,h);}
@@ -78,6 +78,6 @@ static class WindComponentsCladding {
     g.DrawLine(z4,x0+a,y0-o,x0+w-a,y0-o);g.DrawLine(z5,x0,y0-o,x0+a,y0-o);g.DrawLine(z5,x0+w-a,y0-o,x0+w,y0-o);
     g.DrawLine(z4,x0-o,y0+a,x0-o,y0+h-a);g.DrawLine(z5,x0-o,y0,x0-o,y0+a);g.DrawLine(z5,x0-o,y0+h-a,x0-o,y0+h);}
    label("wall 4",x0+w/2,y0-18);label("5",x0+a/2,y0-18);label("5",x0+w-a/2,y0-18);
-   using(var mf=new Font("Segoe UI",7f,FontStyle.Regular,GraphicsUnit.Point)){g.DrawString("a = "+F(s.A,"0.00")+" m   ·   "+F(L)+" m × "+F(W)+" m"+(b.Angle>7?"   ·   dashed = ridge":""),mf,ink,x0,y0+h+8);}}}
+   using(var mf=new Font(ReportPaperScope.Font,7f,FontStyle.Regular,GraphicsUnit.Point)){g.DrawString("a = "+F(s.A,"0.00")+" m   ·   "+F(L)+" m × "+F(W)+" m"+(b.Angle>7?"   ·   dashed = ridge":""),mf,ink,x0,y0+h+8);}}}
 }
 }

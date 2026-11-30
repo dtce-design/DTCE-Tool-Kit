@@ -64,7 +64,7 @@ sealed class DiaphragmPlan:Control {
  internal Point ToScreen(double x,double z){return Point.Round(new PointF((float)(ox+x*sc),(float)(oy+z*sc)));}
  protected override void OnMouseClick(MouseEventArgs e){base.OnMouseClick(e);if(e.Button!=MouseButtons.Left||Level==null)return;var q=ToPlan(e.Location);var ev=PanelClicked;if(ev!=null)ev(q[0],q[1]);}
  protected override void OnPaint(PaintEventArgs pe){var g=pe.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;g.Clear(BackColor);
-  using(var font=new Font("Segoe UI",8.5f))using(var bold=new Font("Segoe UI Semibold",9f)){
+  using(var font=new Font(ReportPaperScope.Font,8.5f))using(var bold=new Font("Segoe UI Semibold",9f)){
    if(Model==null||Level==null){g.DrawString("Open the .std file: the plan of each floor level is drawn here.",font,Brushes.DimGray,20,20);return;}double k=Model.ToMetre;
    var segs=new List<PointF[]>();var pts=new List<double[]>();var mine=new List<bool>();
    foreach(var mb in Model.Members.Values){StaadJoint a,b;if(!Model.Joints.TryGetValue(mb.A,out a)||!Model.Joints.TryGetValue(mb.B,out b))continue;if(Math.Abs(Model.H(a)*k-Level.Level)>0.01||Math.Abs(Model.H(b)*k-Level.Level)>0.01)continue;

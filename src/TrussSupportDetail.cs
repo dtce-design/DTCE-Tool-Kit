@@ -13,7 +13,7 @@ static class TrussSupportDetail {
  static void Box(Ctx c,double x0,double y0,double x1,double y1,Brush fill,Pen edge){var a=c.P(Math.Min(x0,x1),Math.Max(y0,y1));float w=(float)(Math.Abs(x1-x0)*c.K),h=(float)(Math.Abs(y1-y0)*c.K);if(fill!=null)c.G.FillRectangle(fill,a.X,a.Y,Math.Max(.6f,w),Math.Max(.6f,h));if(edge!=null)c.G.DrawRectangle(edge,a.X,a.Y,Math.Max(.6f,w),Math.Max(.6f,h));}
  /* unitsPerPaperMm: drawing units (pixels or points) per millimetre of the screen or paper */
  public static void Draw(Graphics g,RectangleF area,TrussSupportInput i,double gussetH,double unitsPerPaperMm,float fontPt,string scaleNote){
-  using(var font=new Font("Segoe UI",fontPt,FontStyle.Regular,GraphicsUnit.Point))using(var bold=new Font("Segoe UI",fontPt+1,FontStyle.Bold,GraphicsUnit.Point)){
+  using(var font=new Font(ReportPaperScope.Font,fontPt,FontStyle.Regular,GraphicsUnit.Point))using(var bold=new Font(ReportPaperScope.Font,fontPt+1,FontStyle.Bold,GraphicsUnit.Point)){
    var left=new RectangleF(area.Left,area.Top,area.Width*.56f,area.Height);var right=new RectangleF(area.Left+area.Width*.56f,area.Top,area.Width*.44f,area.Height);
    using(var line=new Pen(PowTheme.Line))g.DrawLine(line,right.Left,area.Top+6,right.Left,area.Bottom-6);
    Section(g,left,i,gussetH,unitsPerPaperMm,font,bold,scaleNote);Bolt(g,right,i,unitsPerPaperMm,font,bold,scaleNote);}}

@@ -37,9 +37,9 @@ static class ColumnInteraction {
   double cap;var c=Curve(s,fc,fy,major,out cap);var ink=Color.FromArgb(34,40,49);
   CalculationDocument.Text(g,title,r.X,r.Y,r.Width,10,7,true,ink);if(c.Count==0){CalculationDocument.Text(g,"Section, bars or f'c / fy not read.",r.X,r.Y+14,r.Width,10);return;}
   double mmax=Math.Max(c.Max(q=>Math.Abs(q.Mn)),demand.Count>0?demand.Max(q=>Math.Abs(q.Value)):0)*1.08,pmax=c.Max(q=>q.Pn)*1.05,pmin=c.Min(q=>q.Pn)*1.1;if(demand.Count>0){pmax=Math.Max(pmax,demand.Max(q=>q.Key)*1.05);pmin=Math.Min(pmin,demand.Min(q=>q.Key)*1.1);}
-  var plot=new RectangleF(r.X+34,r.Y+19,r.Width-40,r.Height-38);Func<double,double,PointF> P=(m,p)=>new PointF(plot.X+(float)((m+mmax)/(2*mmax))*plot.Width,plot.Bottom-(float)((p-pmin)/(pmax-pmin))*plot.Height);
-  var grid=Color.FromArgb(214,220,228);using(var pen=new Pen(grid,0.6f)){for(int i=0;i<=4;i++){float x=plot.X+plot.Width*i/4;g.DrawLine(pen,x,plot.Y,x,plot.Bottom);CalculationDocument.Text(g,F(-mmax+2*mmax*i/4),x-16,plot.Bottom+1,32,9);}
-   for(int i=0;i<=4;i++){double pv=pmin+(pmax-pmin)*i/4;float y=P(0,pv).Y;g.DrawLine(pen,plot.X,y,plot.Right,y);CalculationDocument.Text(g,F(pv),r.X,y-5,32,9);}}
+  var plot=new RectangleF(r.X+34,r.Y+22,r.Width-42,r.Height-48);Func<double,double,PointF> P=(m,p)=>new PointF(plot.X+(float)((m+mmax)/(2*mmax))*plot.Width,plot.Bottom-(float)((p-pmin)/(pmax-pmin))*plot.Height);
+  var grid=Color.FromArgb(214,220,228);using(var pen=new Pen(grid,0.6f)){for(int i=0;i<=4;i++){float x=plot.X+plot.Width*i/4;g.DrawLine(pen,x,plot.Y,x,plot.Bottom);CalculationDocument.Text(g,F(-mmax+2*mmax*i/4),x-16,plot.Bottom+1,32,10);}
+   for(int i=0;i<=4;i++){double pv=pmin+(pmax-pmin)*i/4;float y=P(0,pv).Y;g.DrawLine(pen,plot.X,y,plot.Right,y);CalculationDocument.Text(g,F(pv),r.X,y-9,32,9);}}
   using(var axis=new Pen(Color.Gray,0.8f)){var o=P(0,0);g.DrawLine(axis,plot.X,o.Y,plot.Right,o.Y);g.DrawLine(axis,o.X,plot.Y,o.X,plot.Bottom);}
   var design=c.Select(q=>P(q.PhiMn,Math.Min(q.PhiPn,cap))).ToArray();var nominal=c.Select(q=>P(q.Mn,q.Pn)).ToArray();
   using(var f=new SolidBrush(Color.FromArgb(60,32,128,96)))g.FillPolygon(f,design);using(var pen=new Pen(Color.FromArgb(32,128,96),1.3f))g.DrawPolygon(pen,design);
@@ -47,6 +47,6 @@ static class ColumnInteraction {
   using(var dem=new SolidBrush(Color.FromArgb(190,40,110,160)))foreach(var q in demand){var pt=P(q.Value,q.Key);g.FillEllipse(dem,pt.X-1.3f,pt.Y-1.3f,2.6f,2.6f);}
   if(governing.HasValue){var pt=P(governing.Value.Value,governing.Value.Key);using(var b=new SolidBrush(Color.FromArgb(192,48,40)))g.FillEllipse(b,pt.X-3,pt.Y-3,6,6);}
   using(var pen=new Pen(ink,0.8f))g.DrawRectangle(pen,plot.X,plot.Y,plot.Width,plot.Height);
-  CalculationDocument.Text(g,"φMn"+(major?"x":"y")+" (kNm)",plot.X,r.Bottom-10,plot.Width,9,7,true,ink);}
+  CalculationDocument.Text(g,"φMn"+(major?"x":"y")+" (kNm)",plot.X,r.Bottom-12,plot.Width,11,7,true,ink);}
 }
 }

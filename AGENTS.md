@@ -839,3 +839,6 @@ Owner ("HINDI MO BA KAYANG PAIKSIIN YUNG PAGE", v14.0.1): keep the report compac
 design, joint plans four to a row, joint flexure per combination off by default. Owner ("DAPAT YUNG P-M DIAGRAM DAPAT PARANG YUNG STANDARD", v14.0.2):
 standard P-M interaction diagrams per axis computed in the app (src/ColumnInteraction.cs) with RCDC's combination points; ("YUNG RCDC REPORT FILE
 HUWAG MO NA ISAMA") the RCDC file list is not printed.
+Report type (owner, 30 November 2026, v14.0.3: "LAHAT NG REPORT BODY 7PT, GUMAMIT DIN NG MEDYO SLIM NA TEXT FONT BAHNSCHRIFT"; "AVOID NAG OVERLAP YUNG
+TEXT AT MAY NAHIHIDE"): every report's body text is 7 pt in Bahnschrift SemiCondensed (fallback Bahnschrift, Segoe UI) through ReportPaperScope.Font /
+Body - create report fonts with ReportPaperScope.Font, never a fixed family; captions wrap; figure labels must not overlap or be cut.

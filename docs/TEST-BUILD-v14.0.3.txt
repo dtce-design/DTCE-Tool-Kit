@@ -1,0 +1,14 @@
+DTCE Tool Kit v14.0.3 (30 November 2026) - PATCH
+
+Report type - owner: "GAWIN YUNG 7PT YUNG SIZE NG IBANG REPORT TAPOS IRESCALE MO NA LAHAT"; chose "LAHAT NG REPORT BODY 7PT, GUMAMIT DIN NG MEDYO SLIM NA
+TEXT FONT BAHNSCHRIFT"; then "AVOID NAG OVERLAP YUNG TEXT AT MAY NAHIHIDE SA VIEW".
+- Every report's body text is 7 pt (RichReport body / bold / mono 7 pt; the older reports' 7.5 pt fonts are 7 pt on paper).
+- Report pages use Bahnschrift SemiCondensed (Windows 10 / 11), else Bahnschrift, else Segoe UI: ReportPaperScope.Font / ReportPaperScope.Body,
+  active while a report is laid out (RichReport.Build) and drawn (CalculationDocument.Draw); every report font goes through it. The app's windows
+  keep Segoe UI.
+- No cut or overlapping text: figure captions wrap to the lines they need (no longer one cut line); column section notes on two lines; P-M
+  diagram tick labels and axis titles clear of each other; joint plan beam sizes at the beam ends, clear of the column.
+
+Tests (Linux/Mono): StructuralReportTests 33, OffcutReuseReportTests 7, ProfessionalReportTests 7, RoofLiveReportTabTests 3, MemberBbsTests 12,
+StaadPeriodTests 16, FloorDiaphragmTests 35. Linux has no Bahnschrift (the fallback is drawn), so the slim type is to be checked on Windows.
+Windows CI not run yet for this build.

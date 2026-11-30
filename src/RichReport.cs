@@ -14,16 +14,19 @@ sealed class RichReport {
  public RichReport(string title,bool a3Landscape=false){this.title=title;a3=a3Landscape;Frame(a3);}
  /* compact type for long quantity reports: 7 pt and tighter rows (owner: reports save paper; 7 pt minimum) */
  internal bool Compact;static bool compactNow;
- static Font Body{get{return new Font("Segoe UI",compactNow?7f:7.5f,FontStyle.Regular,GraphicsUnit.Point);}}
- static Font Bold{get{return new Font("Segoe UI",compactNow?7f:7.5f,FontStyle.Bold,GraphicsUnit.Point);}}
- static Font Mono{get{return new Font("Consolas",7.5f,FontStyle.Regular,GraphicsUnit.Point);}}
+ static Font Body{get{return new Font(ReportPaperScope.Font,7f,FontStyle.Regular,GraphicsUnit.Point);}}
+ static Font Bold{get{return new Font(ReportPaperScope.Font,7f,FontStyle.Bold,GraphicsUnit.Point);}}
+ static Font Mono{get{return new Font("Consolas",7f,FontStyle.Regular,GraphicsUnit.Point);}}
  static float Measure(Graphics g,string text,Font f,float width){return g.MeasureString(text??"",f,(int)Math.Max(10,width)).Height;}
  /* ---- blocks ---- */
  sealed class HeadingBlock:Block {internal string Text;internal override float Height(Graphics g){return 34;}internal override void Draw(Graphics g,float y){CalculationDocument.Section(g,Text,y+4,Width);}}
  sealed class ParagraphBlock:Block {internal string Text;internal bool Muted,Strong;internal override float Height(Graphics g){using(var f=Strong?Bold:Body)return Measure(g,Text,f,Width)+6;}internal override void Draw(Graphics g,float y){using(var f=Strong?Bold:Body)using(var b=new SolidBrush(Muted?PowTheme.Muted:PowTheme.Ink))g.DrawString(Text,f,b,new RectangleF(Left,y,Width,2000));}}
- sealed class FigureBlock:Block {internal float H;internal Action<Graphics,RectangleF> Paint;internal string Caption;internal override float Height(Graphics g){return H+(Caption==null?6:22);}
+ sealed class FigureBlock:Block {internal float H;internal Action<Graphics,RectangleF> Paint;internal string Caption;
+  /* the caption wraps to as many lines as it needs (owner: "AVOID NAG OVERLAP YUNG TEXT AT MAY NAHIHIDE"), never cut to one line */
+  float CaptionHeight(Graphics g){if(Caption==null)return 0;using(var f=new Font(ReportPaperScope.Font,7f,FontStyle.Italic,GraphicsUnit.Point))return (float)Math.Ceiling(g.MeasureString(Caption,f,(int)Width).Height)+2;}
+  internal override float Height(Graphics g){return H+(Caption==null?6:CaptionHeight(g)+6);}
   internal override void Draw(Graphics g,float y){var rect=new RectangleF(Left,y,Width,H);using(var b=new SolidBrush(Color.White))g.FillRectangle(b,rect);var state=g.Save();try{g.SetClip(rect);Paint(g,rect);}finally{g.Restore(state);}using(var pen=new Pen(PowTheme.Line))g.DrawRectangle(pen,rect.X,rect.Y,rect.Width,rect.Height);
-   if(Caption!=null)using(var f=new Font("Segoe UI",7.5f,FontStyle.Italic,GraphicsUnit.Point))using(var b=new SolidBrush(PowTheme.Muted))g.DrawString(Caption,f,b,new RectangleF(Left,y+H+3,Width,16));}}
+   if(Caption!=null)using(var f=new Font(ReportPaperScope.Font,7f,FontStyle.Italic,GraphicsUnit.Point))using(var b=new SolidBrush(PowTheme.Muted))g.DrawString(Caption,f,b,new RectangleF(Left,y+H+3,Width,CaptionHeight(g)));}}
  sealed class TableBlock:Block {internal string[] Headers;internal List<string[]> Rows;internal float[] Widths;internal Func<string[],Color?> RowColor;internal int Start,Count=-1;internal int PaintCol=-1;internal float MinRow;internal Action<Graphics,RectangleF,int> Painter;
   internal override bool Splittable{get{return true;}}
   /* a row of one cell spans the table: a shaded group title (member / pay item) */
@@ -82,7 +85,8 @@ sealed class RichReport {
  public RichReport Signatures(params string[] roles){blocks.Add(new SignatureBlock{Roles=roles});return this;}
  /* ---- layout into pages ---- */
  public CalculationDocument Build(){Frame(a3);compactNow=Compact;var doc=new CalculationDocument(title);if(a3)doc.UseA3Landscape();var pages=new List<List<KeyValuePair<Block,float>>>();var page=new List<KeyValuePair<Block,float>>();float y=Top;
-  using(var bmp=new Bitmap(10,10))using(var g=Graphics.FromImage(bmp)){g.PageUnit=GraphicsUnit.Point;
+  /* measured with the report type (ReportPaperScope.Font) so the page breaks match the drawn pages */
+  using(var paperType=new ReportPaperScope())using(var bmp=new Bitmap(10,10))using(var g=Graphics.FromImage(bmp)){g.PageUnit=GraphicsUnit.Point;
    Action newPage=()=>{pages.Add(page);page=new List<KeyValuePair<Block,float>>();y=Top;};
    for(int bi=0;bi<blocks.Count;bi++){var block=blocks[bi];var table=block as TableBlock;if(block is PageBreakBlock){if(page.Count>0)newPage();continue;}
     /* a heading stays with the start of what follows it */bool keepNext=block is HeadingBlock||block is ParagraphBlock&&((ParagraphBlock)block).Strong&&bi+1<blocks.Count&&blocks[bi+1] is TableBlock;

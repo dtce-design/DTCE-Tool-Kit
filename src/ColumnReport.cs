@@ -163,7 +163,7 @@ static class ColumnReport {
  internal static double BarDia(SectionData s,int i,bool wall){var big=s.Bars.OrderByDescending(x=>x).ToList();if(wall)return s.Bars[Math.Min(s.Bars.Count-1,i)];if(i<4)return big[Math.Min(i,big.Count-1)];var rest=big.Skip(4).ToList();return rest.Count>0?rest[Math.Min(rest.Count-1,i-4)]:big[0];}
  internal static void DrawSection(Graphics g,RectangleF r,SectionData s){if(double.IsNaN(s.B)||double.IsNaN(s.D)||s.B<=0||s.D<=0){T(g,"Section not read",r.X+8,r.Y+8,r.Width-16,14);return;}
   /* the long side is drawn across; a wall too long for the figure is drawn with its two ends and a break in the middle (bars at their real places) */
-  bool rotate=s.D>s.B*1.6;double L=rotate?s.D:s.B,t=rotate?s.B:s.D;float avW=r.Width-60,avH=r.Height-50;float sc=(float)Math.Min(avW/L,avH/t);
+  bool rotate=s.D>s.B*1.6;double L=rotate?s.D:s.B,t=rotate?s.B:s.D;float avW=r.Width-60,avH=r.Height-72;float sc=(float)Math.Min(avW/L,avH/t);
   bool broken=false;double end=L;const float gap=16;if(t*sc<26&&L/t>5){sc=(float)Math.Min(avH/t,Math.Max(26/t,avW/L));if(L*sc>avW){broken=true;end=(avW-gap)/2/sc;}}
   float drawnL=broken?avW:(float)(L*sc);float ox=r.X+(r.Width-drawnL)/2+4,oy=r.Y+18+(avH+14-(float)t*sc)/2;
   Func<double,float> U=u=>!broken?ox+(float)u*sc:u<=end?ox+(float)u*sc:ox+(float)end*sc+gap+(float)(u-(L-end))*sc;
@@ -181,7 +181,8 @@ static class ColumnReport {
   for(int i=0;i<pts.Count;i++){double dia;if(wall)dia=s.Bars[Math.Min(s.Bars.Count-1,i)];else if(i<4)dia=big[Math.Min(i,big.Count-1)];else{var rest=big.Skip(4).ToList();dia=rest.Count>0?rest[Math.Min(rest.Count-1,i-4)]:big[0];}
    double u=rotate?pts[i].Y:pts[i].X;if(!shown(u)){hidden++;continue;}var q=P(pts[i].X,pts[i].Y);float rr=Math.Max(1.4f,(float)dia*sc/2);using(var b=new SolidBrush(Color.FromArgb(150,40,40)))g.FillEllipse(b,q.X-rr,q.Y-rr,2*rr,2*rr);}
   T(g,(rotate?"D":"B")+" = "+F(L,"0")+(broken?" (drawn with a break)":""),ox,oy-13,drawnL,12,7,false,Ink);T(g,(rotate?"B":"D")+" = "+F(t,"0"),U(L)+3,oy+(float)t*sc/2-6,60,12,7,false,Ink);
-  T(g,s.Main+(s.Links!=""?"  ·  links "+s.Links:"")+"  ·  cover "+F(s.Cover,"0")+(hidden>0?"  ·  "+hidden+" bars in the break":""),r.X+4,r.Bottom-14,r.Width-8,12,7,false,Color.FromArgb(90,98,110));}
+  /* two lines under the section so nothing is cut: bars, then links and cover */
+  T(g,s.Main+(hidden>0?" ("+hidden+" in the break)":""),r.X+4,r.Bottom-34,r.Width-8,11,7,false,Color.FromArgb(90,98,110));T(g,(s.Links!=""?"links "+s.Links+", ":"")+"cover "+F(s.Cover,"0"),r.X+4,r.Bottom-23,r.Width-8,22,7,false,Color.FromArgb(90,98,110));}
  /* column elevation: clear height, confinement zones lo at both ends with their spacing, the middle spacing */
  static void DrawElevation(Graphics g,RectangleF r,RcdcDesign d,Links l){double h=d.Number("Clear Floor Height @ lux");if(double.IsNaN(h)||h<=0)h=d.Number("Clear Floor Height @ D");if(double.IsNaN(h)||h<=0)h=3000;double zone=l.Zone>0?l.Zone:Math.Max(450,h/6);
   float top=r.Y+16,bot=r.Bottom-22,x=r.X+r.Width*0.28f,w=Math.Min(26,r.Width*0.2f);using(var fill=new SolidBrush(Color.FromArgb(236,238,241)))g.FillRectangle(fill,x,top,w,bot-top);
@@ -224,11 +225,12 @@ static class ColumnReport {
   using(var dem=new SolidBrush(Color.FromArgb(170,40,110,160)))foreach(var x in rows){var q=P(Math.Abs(x.MuRes),x.Pu);g.FillEllipse(dem,q.X-1.4f,q.Y-1.4f,2.8f,2.8f);}
   var gq=P(Math.Abs(gov.MuRes),gov.Pu);using(var b=new SolidBrush(Bad))g.FillEllipse(b,gq.X-3,gq.Y-3,6,6);var gc=P(gov.Mcap,gov.Pu);using(var pen=new Pen(Bad,1.2f)){g.DrawEllipse(pen,gc.X-3,gc.Y-3,6,6);g.DrawLine(pen,gq.X,gq.Y,gc.X,gc.Y);}
   T(g,"Governing "+gov.Member+" "+gov.Loc+", L/C "+gov.AnalysisLc+": ratio "+F(gov.Ratio,"0.00"),r.X+2,r.Y+2,r.Width-4,10,7,true,Bad);}
- static void DrawJointPlan(Graphics g,RectangleF r,RcdcJoint j){var st=g.Save();g.SetClip(r);float cx=r.X+r.Width/2,cy=r.Y+(r.Height-22)/2+2,cs=16,len=Math.Min(r.Width,r.Height-22)/2-4;
-  foreach(var b in j.Beams){double a=b.Angle*Math.PI/180;float dx=(float)Math.Cos(a),dy=-(float)Math.Sin(a);float half=4;
+ static void DrawJointPlan(Graphics g,RectangleF r,RcdcJoint j){var st=g.Save();g.SetClip(r);float cx=r.X+r.Width/2,cy=r.Y+(r.Height-22)/2+2,cs=16,lenH=r.Width/2-5,lenV=(r.Height-22)/2-4;
+  foreach(var b in j.Beams){double a=b.Angle*Math.PI/180;float dx=(float)Math.Cos(a),dy=-(float)Math.Sin(a);float half=4;float len=(float)Math.Sqrt(dx*dx*lenH*lenH+dy*dy*lenV*lenV);
    var pts=new[]{new PointF(cx-dy*half,cy+dx*half),new PointF(cx+dx*len-dy*half,cy+dy*len+dx*half),new PointF(cx+dx*len+dy*half,cy+dy*len-dx*half),new PointF(cx+dy*half,cy-dx*half)};
    using(var f=new SolidBrush(Color.FromArgb(214,226,236)))g.FillPolygon(f,pts);using(var pen=new Pen(Color.FromArgb(40,110,160),0.7f))g.DrawPolygon(pen,pts);
-   float tx=cx+dx*(len*0.66f),ty=cy+dy*(len*0.66f);bool vert=Math.Abs(dy)>0.5;T(g,b.Size.Replace(" ",""),vert?tx+6:tx-26,vert?ty-4:ty-14,54,9,7,false,Ink);}
+   /* the size at the outer end of each beam, clear of the column and of the other beams */
+   bool vert=Math.Abs(dy)>0.5;float ex=cx+dx*len,ey=cy+dy*len;if(vert)T(g,b.Size.Replace(" ",""),ex+6,dy<0?ey:ey-10,54,10,7,false,Ink);else T(g,b.Size.Replace(" ",""),dx>0?ex-42:ex,ey-16,42,10,7,false,Ink);}
   using(var f=new SolidBrush(Color.FromArgb(120,128,140)))g.FillRectangle(f,cx-cs/2,cy-cs/2,cs,cs);
   double rd=j.Flexure.Count>0?j.Flexure.Select(x=>x.RatioD).Where(x=>!double.IsNaN(x)).DefaultIfEmpty(j.RatioD).Min():j.RatioD,rb=j.Flexure.Count>0?j.Flexure.Select(x=>x.RatioB).Where(x=>!double.IsNaN(x)).DefaultIfEmpty(j.RatioB).Min():j.RatioB;
   T(g,j.Column+" @ "+j.Level,r.X+2,r.Bottom-21,r.Width-4,10,7,true,Ink);T(g,"Mnc/Mnb  D "+F(rd)+"  B "+F(rb),r.X+2,r.Bottom-11,r.Width-4,10,7,false,(rd<1.2||rb<1.2)?Bad:Ok);

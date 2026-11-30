@@ -123,7 +123,7 @@ partial class LoadCombinationsForm {
  static void DrawRhoStories(Graphics g,RectangleF rc,List<RhoStory> stories,RhoResult res){g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
   double top=stories.Max(s=>s.Top),bot=stories.Min(s=>s.Bottom);if(top<=bot)return;double vmax=stories.Max(s=>s.Shear);float left=rc.Left+70,right=rc.Right-150,y0=rc.Bottom-18,y1=rc.Top+8;
   Func<double,float> Y=h=>(float)(y0-(h-bot)/(top-bot)*(y0-y1));Func<double,float> X=v=>(float)(left+v/vmax*(right-left));
-  using(var f=new Font("Segoe UI",7.5f))using(var fb=new Font("Segoe UI",7.5f,FontStyle.Bold))using(var grey=new SolidBrush(Color.FromArgb(214,221,228)))using(var teal=new SolidBrush(Color.FromArgb(28,128,118)))using(var red=new SolidBrush(Color.FromArgb(190,50,40)))using(var line=new Pen(Color.FromArgb(120,130,140),1f)){
+  using(var f=new Font(ReportPaperScope.Font,ReportPaperScope.Body))using(var fb=new Font(ReportPaperScope.Font,ReportPaperScope.Body,FontStyle.Bold))using(var grey=new SolidBrush(Color.FromArgb(214,221,228)))using(var teal=new SolidBrush(Color.FromArgb(28,128,118)))using(var red=new SolidBrush(Color.FromArgb(190,50,40)))using(var line=new Pen(Color.FromArgb(120,130,140),1f)){
    var gov=stories.Where(s=>s.Counted).OrderByDescending(s=>s.Ratio).FirstOrDefault();
    foreach(var s in stories){float ya=Y(s.Top)+3,yb=Y(s.Bottom)-3;if(yb-ya<6){ya-=2;yb+=2;}g.FillRectangle(grey,left,ya,X(s.Shear)-left,yb-ya);g.FillRectangle(teal,left,ya,Math.Max(1,X(Math.Min(s.Shear,s.Element))-left),yb-ya);
     if(s==gov)using(var pg=new Pen(Color.FromArgb(190,50,40),2f))g.DrawRectangle(pg,left,ya,X(s.Shear)-left,yb-ya);

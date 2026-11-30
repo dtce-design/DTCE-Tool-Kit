@@ -12,7 +12,7 @@ static class PileFigures {
   if(inp.Length>0&&!list.Any(x=>Math.Abs(x-inp.Length)<1e-6))list.Add(inp.Length);list.Sort();return list;}
  static Color SoilColor(PileLayer l,int i){return l.Clay?(i%2==0?Color.FromArgb(214,190,160):Color.FromArgb(200,172,140)):(i%2==0?Color.FromArgb(240,226,170):Color.FromArgb(232,214,150));}
  internal static void Profile(Graphics g,RectangleF r,PileInput inp,float fs){g.SmoothingMode=SmoothingMode.AntiAlias;if(inp.Layers.Count==0)return;double bottom=inp.Layers.Last().Bottom;
-  using(var font=new Font("Segoe UI",fs))using(var small=new Font("Segoe UI",fs*0.9f))using(var bold=new Font("Segoe UI",fs,FontStyle.Bold))using(var ink=new SolidBrush(Color.FromArgb(32,40,48)))using(var pen=new Pen(Color.FromArgb(90,90,90),1f)){
+  using(var font=new Font(ReportPaperScope.Font,fs))using(var small=new Font(ReportPaperScope.Font,fs*0.9f))using(var bold=new Font(ReportPaperScope.Font,fs,FontStyle.Bold))using(var ink=new SolidBrush(Color.FromArgb(32,40,48)))using(var pen=new Pen(Color.FromArgb(90,90,90),1f)){
    float top=r.Top+fs*3.6f,h=r.Bottom-top-fs*1.8f,left=r.Left+fs*4.5f,colW=r.Width*0.40f;Func<double,float> y=z=>top+(float)(z/bottom)*h;
    g.DrawString("Soil profile and pile (not to horizontal scale)",bold,ink,r.Left,r.Top);g.DrawString("Depth (m)",small,ink,r.Left,r.Top+fs*1.8f);
    for(int i=0;i<inp.Layers.Count;i++){var l=inp.Layers[i];var band=new RectangleF(left,y(l.Top),colW,y(l.Bottom)-y(l.Top));using(var b=new SolidBrush(SoilColor(l,i)))g.FillRectangle(b,band);g.DrawRectangle(pen,band.X,band.Y,band.Width,band.Height);
@@ -30,7 +30,7 @@ static class PileFigures {
  static readonly Color[] Palette={Color.FromArgb(31,119,180),Color.FromArgb(255,127,14),Color.FromArgb(44,160,44),Color.FromArgb(214,39,40),Color.FromArgb(148,103,189),Color.FromArgb(140,86,75),Color.FromArgb(227,119,194),Color.FromArgb(127,127,127),Color.FromArgb(188,189,34),Color.FromArgb(23,190,207)};
  internal static void Curves(Graphics g,RectangleF r,PileInput inp,float fs){g.SmoothingMode=SmoothingMode.AntiAlias;var lengths=Lengths(inp);if(lengths.Count==0||inp.Diameters.Count==0)return;
   var data=inp.Diameters.Select(d=>lengths.Select(L=>PileCapacity.Single(WithLength(inp,L),d).Qa).ToList()).ToList();double qmax=Math.Max(1,data.SelectMany(x=>x).Max());double top=inp.CutOff+lengths.First(),bot=inp.CutOff+lengths.Last();
-  using(var font=new Font("Segoe UI",fs))using(var small=new Font("Segoe UI",fs*0.9f))using(var bold=new Font("Segoe UI",fs,FontStyle.Bold))using(var ink=new SolidBrush(Color.FromArgb(32,40,48)))using(var grid=new Pen(Color.FromArgb(220,224,228),1f))using(var axis=new Pen(Color.FromArgb(90,90,90),1f)){
+  using(var font=new Font(ReportPaperScope.Font,fs))using(var small=new Font(ReportPaperScope.Font,fs*0.9f))using(var bold=new Font(ReportPaperScope.Font,fs,FontStyle.Bold))using(var ink=new SolidBrush(Color.FromArgb(32,40,48)))using(var grid=new Pen(Color.FromArgb(220,224,228),1f))using(var axis=new Pen(Color.FromArgb(90,90,90),1f)){
    float L0=r.Left+fs*4.5f,T0=r.Top+fs*2.4f,W=r.Width-fs*4.5f-fs*9,H=r.Bottom-T0-fs*2.6f;double niceMax=Nice(qmax);Func<double,float> x=q=>L0+(float)(q/niceMax)*W;Func<double,float> y=z=>T0+(float)((z-top)/Math.Max(1e-6,bot-top))*H;
    g.DrawString("Allowable compression Qa (kN) against the pile tip depth (m)",bold,ink,L0,r.Top);
    for(int i=0;i<=5;i++){double q=niceMax*i/5;g.DrawLine(grid,x(q),T0,x(q),T0+H);var s=F(q);var sz=g.MeasureString(s,small);g.DrawString(s,small,ink,x(q)-sz.Width/2,T0+H+fs*0.2f);}
@@ -42,7 +42,7 @@ static class PileFigures {
     float ly=T0+k*fs*1.5f;using(var p=new Pen(c,2.4f))g.DrawLine(p,L0+W+fs*0.8f,ly+fs*0.6f,L0+W+fs*2.4f,ly+fs*0.6f);g.DrawString("Ø "+F(inp.Diameters[k])+" mm",small,ink,L0+W+fs*2.7f,ly);}}}
  /* one pile: unit skin friction per layer along the shaft and the end bearing at the tip */
  internal static void Friction(Graphics g,RectangleF r,PileResult res,float fs){g.SmoothingMode=SmoothingMode.AntiAlias;if(res.Layers.Count==0)return;double top=res.Layers.First().From,bot=res.Layers.Last().To,fmax=Nice(Math.Max(1,res.Layers.Max(l=>l.Fs))*1.15);
-  using(var small=new Font("Segoe UI",fs*0.9f))using(var bold=new Font("Segoe UI",fs,FontStyle.Bold))using(var ink=new SolidBrush(Color.FromArgb(32,40,48)))using(var grid=new Pen(Color.FromArgb(220,224,228),1f))using(var axis=new Pen(Color.FromArgb(90,90,90),1f)){
+  using(var small=new Font(ReportPaperScope.Font,fs*0.9f))using(var bold=new Font(ReportPaperScope.Font,fs,FontStyle.Bold))using(var ink=new SolidBrush(Color.FromArgb(32,40,48)))using(var grid=new Pen(Color.FromArgb(220,224,228),1f))using(var axis=new Pen(Color.FromArgb(90,90,90),1f)){
    float L0=r.Left+fs*4.5f,T0=r.Top+fs*2.2f,W=r.Width*0.5f,H=r.Bottom-T0-fs*4.4f;Func<double,float> x=q=>L0+(float)(q/fmax)*W;Func<double,float> y=z=>T0+(float)((z-top)/Math.Max(1e-6,bot-top))*H;
    g.DrawString("Ø "+F(res.D)+" mm: unit skin friction fs (kPa) along the pile and the end bearing",bold,ink,L0,r.Top);
    for(int i=0;i<=4;i++){double q=fmax*i/4;g.DrawLine(grid,x(q),T0,x(q),T0+H);var s=F(q);var sz=g.MeasureString(s,small);g.DrawString(s,small,ink,x(q)-sz.Width/2,T0+H+fs*0.2f);}

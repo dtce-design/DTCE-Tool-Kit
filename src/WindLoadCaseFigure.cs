@@ -8,7 +8,7 @@ sealed class WindLoadCaseFigure {
  static readonly CultureInfo Ci=CultureInfo.InvariantCulture;
  public string Key="",Title="",Text="";public WindPlanLevel Plan;/* the other levels whose outline differs (upper storeys, penthouses), drawn dashed over the main plan */public List<WindPlanLevel> Others=new List<WindPlanLevel>();public StaadModel Model;/* the largest plan height (the report keeps two or three cases per page) */public float MaxPlan=float.MaxValue;
  static string F(double v){return Math.Round(v,3).ToString("0.###",Ci);}
- static Font Font(float size,bool bold){return new Font("Segoe UI",size,bold?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Pixel);}
+ static Font Font(float size,bool bold){return new Font(ReportPaperScope.Font,size,bold?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Pixel);}
  static readonly Color Purple=Color.FromArgb(110,60,150),Roof=Color.FromArgb(60,120,110);
  /* one figure per case key of the case texts, in the order of the load cases; the plan is the typical floor (the outline shared by most levels) */
  internal static List<WindLoadCaseFigure> Build(StaadModel model,Dictionary<string,string> texts,Dictionary<string,string> titles,double top,double baseY=0){var list=new List<WindLoadCaseFigure>();if(model==null||texts==null||texts.Count==0)return list;

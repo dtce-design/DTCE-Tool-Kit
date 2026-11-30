@@ -54,7 +54,7 @@ static class TrussConnectionReport {
  static readonly Color Ink=Color.FromArgb(40,52,66),Member=Color.FromArgb(200,214,230),Gusset=Color.FromArgb(228,228,222),Force=Color.FromArgb(190,45,45);
  /* member, connection and gusset with the force arrows */
  static void LoadPath(Graphics g,RectangleF rc,ConnectionInput i){g.SmoothingMode=SmoothingMode.AntiAlias;float cy=rc.Y+rc.Height/2,x0=rc.X+30,gw=rc.Width*0.28f,mx=x0+gw*0.55f,mw=rc.Width*0.55f;
-  using(var gb=new SolidBrush(Gusset))using(var mb=new SolidBrush(Member))using(var pen=new Pen(Ink,1.2f))using(var f=new Font("Segoe UI",8f))using(var fb=new Font("Segoe UI",9f,FontStyle.Bold))using(var ink=new SolidBrush(Ink))using(var red=new SolidBrush(Force)){
+  using(var gb=new SolidBrush(Gusset))using(var mb=new SolidBrush(Member))using(var pen=new Pen(Ink,1.2f))using(var f=new Font(ReportPaperScope.Font,8f))using(var fb=new Font(ReportPaperScope.Font,9f,FontStyle.Bold))using(var ink=new SolidBrush(Ink))using(var red=new SolidBrush(Force)){
    var gp=new[]{new PointF(x0,cy-55),new PointF(x0+gw,cy-30),new PointF(x0+gw,cy+30),new PointF(x0,cy+55)};g.FillPolygon(gb,gp);g.DrawPolygon(pen,gp);g.DrawString("gusset plate",f,ink,x0+4,cy+58);
    var m=new RectangleF(mx,cy-14,mw,28);g.FillRectangle(mb,m);g.DrawRectangle(pen,m.X,m.Y,m.Width,m.Height);g.DrawString(i.Family+" member",f,ink,mx+gw*0.6f,cy-30);
    if(i.Connection=="Weld")using(var w=new Pen(Color.SteelBlue,4)){g.DrawLine(w,mx,cy-14,x0+gw,cy-14);g.DrawLine(w,mx,cy+14,x0+gw,cy+14);}
@@ -63,15 +63,15 @@ static class TrussConnectionReport {
    g.DrawString(i.Connection=="Weld"?"welds carry P into the gusset":i.Bolts+" bolts carry P into the gusset",f,ink,mx,cy+22);}}
  /* shear lag: the connected leg, the outstanding leg, x̄ and L */
  static void ShearLag(Graphics g,RectangleF rc,ConnectionInput i,ConnectionResult r,double L){g.SmoothingMode=SmoothingMode.AntiAlias;float x=rc.X+40,y=rc.Y+28,w=rc.Width*0.5f;
-  using(var mb=new SolidBrush(Member))using(var pen=new Pen(Ink,1.2f))using(var f=new Font("Segoe UI",8f))using(var ink=new SolidBrush(Ink))using(var dim=new Pen(Ink,1)){
+  using(var mb=new SolidBrush(Member))using(var pen=new Pen(Ink,1.2f))using(var f=new Font(ReportPaperScope.Font,8f))using(var ink=new SolidBrush(Ink))using(var dim=new Pen(Ink,1)){
    g.FillRectangle(mb,x,y,w,40);g.DrawRectangle(pen,x,y,w,40);g.DrawString("connected leg (on the gusset)",f,ink,x+6,y+12);
    using(var c=new Pen(Color.SteelBlue,4))g.DrawLine(c,x,y+40,x+w*0.45f,y+40);g.DrawString("L = "+N(L,"0")+" mm",f,ink,x,y+46);
    float sx=x+w+60;g.FillRectangle(mb,sx,y,10,60);g.FillRectangle(mb,sx,y+50,60,10);g.DrawRectangle(pen,sx,y,10,60);g.DrawRectangle(pen,sx,y+50,60,10);
    float xb=Math.Min(55,(float)(i.Offset*0.6));using(var d=new Pen(Force,1.2f){DashStyle=DashStyle.Dash})g.DrawLine(d,sx+xb,y-6,sx+xb,y+70);g.DrawString("x̄ = "+N(i.Offset,"0.#"),f,ink,sx+xb+4,y-8);
-   using(var fb=new Font("Segoe UI",10f,FontStyle.Bold))g.DrawString("U = "+N(r.U,"0.###"),fb,ink,sx+90,y+20);}}
+   using(var fb=new Font(ReportPaperScope.Font,10f,FontStyle.Bold))g.DrawString("U = "+N(r.U,"0.###"),fb,ink,sx+90,y+20);}}
  /* gusset tear-out around the weld outline */
  static void WeldBlock(Graphics g,RectangleF rc,ConnectionInput i){g.SmoothingMode=SmoothingMode.AntiAlias;double len=Math.Max(i.LL1,i.LL2),wd=Math.Max(20,i.ConnectedWidth);float s=(float)Math.Min((rc.Width-200)/(len+150),(rc.Height-50)/(wd+60));float x0=rc.X+40,y0=rc.Y+25;
-  using(var gb=new SolidBrush(Gusset))using(var mb=new SolidBrush(Color.FromArgb(150,Member)))using(var pen=new Pen(Ink,1.2f))using(var f=new Font("Segoe UI",8f))using(var ink=new SolidBrush(Ink)){
+  using(var gb=new SolidBrush(Gusset))using(var mb=new SolidBrush(Color.FromArgb(150,Member)))using(var pen=new Pen(Ink,1.2f))using(var f=new Font(ReportPaperScope.Font,8f))using(var ink=new SolidBrush(Ink)){
    g.FillRectangle(gb,x0,y0,(float)((len+60)*s),(float)((wd+30)*s));g.DrawRectangle(pen,x0,y0,(float)((len+60)*s),(float)((wd+30)*s));float mx=x0+(float)(60*s),my=y0+(float)(15*s);
    g.FillRectangle(mb,mx,my,(float)((len+90)*s),(float)(wd*s));g.DrawRectangle(pen,mx,my,(float)((len+90)*s),(float)(wd*s));
    using(var w=new Pen(Color.SteelBlue,4)){g.DrawLine(w,mx,my,mx+(float)(i.LL1*s),my);g.DrawLine(w,mx,my+(float)(wd*s),mx+(float)(i.LL2*s),my+(float)(wd*s));}
@@ -79,7 +79,7 @@ static class TrussConnectionReport {
    g.DrawString("shear Agv = (LL1 + LL2) tg",f,ink,mx+(float)(len*s)+10,my-4);g.DrawString("tension Ant = width "+N(wd,"0")+" × tg",f,ink,x0+2,my+(float)(wd*s)+8);}}
  /* horizontal bars of P / available strength */
  static void Utilisation(Graphics g,RectangleF rc,List<ConnectionCheck> checks){g.SmoothingMode=SmoothingMode.AntiAlias;float label=rc.Width*0.42f,x0=rc.X+label,w=rc.Width-label-60,y=rc.Y+10;double max=Math.Max(1.2,checks.Count==0?1:checks.Max(c=>c.Demand/c.Capacity));
-  using(var f=new Font("Segoe UI",7.5f))using(var ink=new SolidBrush(Ink))using(var ok=new SolidBrush(Color.FromArgb(60,150,110)))using(var ng=new SolidBrush(Force)){
+  using(var f=new Font(ReportPaperScope.Font,ReportPaperScope.Body))using(var ink=new SolidBrush(Ink))using(var ok=new SolidBrush(Color.FromArgb(60,150,110)))using(var ng=new SolidBrush(Force)){
    foreach(var c in checks){double ratio=c.Demand/c.Capacity;g.DrawString(c.Name,f,ink,new RectangleF(rc.X+6,y,label-10,16));g.FillRectangle(ratio<=1?ok:ng,x0,y+3,(float)(w*Math.Min(ratio,max)/max),10);g.DrawString(N(ratio,"0.00"),f,ink,x0+(float)(w*Math.Min(ratio,max)/max)+4,y);y+=18;}
    float one=x0+(float)(w/max);using(var lim=new Pen(Ink,1.2f){DashStyle=DashStyle.Dash})g.DrawLine(lim,one,rc.Y+4,one,y+2);g.DrawString("1.00",f,ink,one-10,y+2);}}
 }

@@ -13,7 +13,7 @@ static class StrapDrawing {
   float ox=(float)(area.Left+padL+(area.Width-padL-padR)/2-(minX+maxX)/2*k),oy=area.Top+padT+(area.Height-padT-padB)/2;double midQ=(minQ+maxQ)/2;
   var map=new PlanMap{Ox=ox,Oy=oy,K=k,MidQ=midQ,ZUp=zUp};Func<double,double,PointF> P=map.P;
   Func<double,double,double,double,RectangleF> Rect=(cx,cq,w,h)=>{var a=P(cx-w/2,cq-h/2);var b=P(cx+w/2,cq+h/2);return RectangleF.FromLTRB(Math.Min(a.X,b.X),Math.Min(a.Y,b.Y),Math.Max(a.X,b.X),Math.Max(a.Y,b.Y));};
-  using(var font=new Font("Segoe UI",fontPt,FontStyle.Regular,GraphicsUnit.Point))using(var bold=new Font("Segoe UI",fontPt,FontStyle.Bold,GraphicsUnit.Point))using(var ink=new SolidBrush(PowTheme.Ink))using(var muted=new SolidBrush(PowTheme.Muted)){
+  using(var font=new Font(ReportPaperScope.Font,fontPt,FontStyle.Regular,GraphicsUnit.Point))using(var bold=new Font(ReportPaperScope.Font,fontPt,FontStyle.Bold,GraphicsUnit.Point))using(var ink=new SolidBrush(PowTheme.Ink))using(var muted=new SolidBrush(PowTheme.Muted)){
    /* grid lines through the columns with bubbles (X lines 1, 2, 3 ..., plan-q lines A, B, C ...) and dimension chains */
    {var xs=inp.Nodes.Select(n=>Math.Round(n.X,3)).Distinct().OrderBy(v=>v).ToList();var qs=inp.Nodes.Select(n=>Math.Round(n.Z,3)).Distinct().OrderBy(v=>zUp?-v:v).ToList();float top=area.Top+padT*.45f,left=area.Left+padL*.45f,r0=fontPt*1.1f;
     using(var gl=new Pen(Color.FromArgb(150,120,120,120),.6f){DashStyle=DashStyle.DashDot})using(var dimPen=new Pen(PowTheme.Muted,.6f)){
@@ -44,7 +44,7 @@ static class StrapDrawing {
   /* footing extents along the strap: projection of each footing on the strap axis */
   Func<StrapNode,double,double[]> ext=(n,s0)=>{double c=(n.X+n.Ex-a.X)*ux+(n.Z+n.Ez-a.Z)*uq;double half=(Math.Abs(ux)*n.B+Math.Abs(uq)*n.L)/2;return new[]{c-half,c+half};};var ea=ext(a,0);var eb=ext(b,0);double x0=Math.Min(ea[0],0)-.3,x1=Math.Max(eb[1],L)+.3;
   float left=area.Left+50,width=area.Width-70;Func<double,float> X=x=>(float)(left+(x-x0)/(x1-x0)*width);
-  using(var font=new Font("Segoe UI",fontPt,FontStyle.Regular,GraphicsUnit.Point))using(var bold=new Font("Segoe UI",fontPt,FontStyle.Bold,GraphicsUnit.Point))using(var ink=new SolidBrush(PowTheme.Ink))using(var muted=new SolidBrush(PowTheme.Muted))using(var dim=new Pen(PowTheme.Muted,.6f)){
+  using(var font=new Font(ReportPaperScope.Font,fontPt,FontStyle.Regular,GraphicsUnit.Point))using(var bold=new Font(ReportPaperScope.Font,fontPt,FontStyle.Bold,GraphicsUnit.Point))using(var ink=new SolidBrush(PowTheme.Ink))using(var muted=new SolidBrush(PowTheme.Muted))using(var dim=new Pen(PowTheme.Muted,.6f)){
    g.DrawString("STRAP "+st.From+" - "+st.To+"  ("+F(st.Width*1000,"0")+" x "+F(st.Depth*1000,"0")+")",bold,ink,area.Left+6,area.Top+4);
    float ground=area.Top+46,elevH=area.Height*.36f;double maxDepth=Math.Max(inp.Df,Math.Max(a.T,b.T)+st.Depth)+.2;float vk=(float)(elevH/maxDepth);Func<double,float> Y=d=>ground+(float)(d*vk);
    using(var gp=new Pen(Color.FromArgb(120,90,60),1f){DashStyle=DashStyle.Dash})g.DrawLine(gp,X(x0),ground,X(x1),ground);g.DrawString("grade",font,muted,X(x0),ground-fontPt*1.6f);

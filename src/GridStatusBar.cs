@@ -12,8 +12,8 @@ static class GridStatusBar {
   Panel bar=null;ListBox list=null;Label title=null;Timer timer=null;
   Action place=()=>{var parent=g.Parent;if(bar!=null||parent==null||g.Dock!=DockStyle.Fill||StatusColumn(g)<0||g.ReadOnly&&!g.Columns.Cast<DataGridViewColumn>().Any(c=>!c.ReadOnly))return;
    bar=new Panel{Dock=DockStyle.Bottom,Height=30,Visible=false,Padding=new Padding(8,4,8,4),BackColor=Color.FromArgb(253,243,232),Tag="grid-status-bar"};
-   title=new Label{Dock=DockStyle.Top,Height=22,ForeColor=Color.FromArgb(150,62,0),Font=new Font("Segoe UI",9f,FontStyle.Bold),TextAlign=ContentAlignment.MiddleLeft,AutoEllipsis=true,BackColor=Color.Transparent};
-   list=new ListBox{Dock=DockStyle.Fill,BorderStyle=BorderStyle.None,IntegralHeight=false,Font=new Font("Segoe UI",9f),BackColor=Color.FromArgb(253,243,232),ForeColor=Color.FromArgb(70,40,20),Cursor=Cursors.Hand};
+   title=new Label{Dock=DockStyle.Top,Height=22,ForeColor=Color.FromArgb(150,62,0),Font=new Font(ReportPaperScope.Font,9f,FontStyle.Bold),TextAlign=ContentAlignment.MiddleLeft,AutoEllipsis=true,BackColor=Color.Transparent};
+   list=new ListBox{Dock=DockStyle.Fill,BorderStyle=BorderStyle.None,IntegralHeight=false,Font=new Font(ReportPaperScope.Font,9f),BackColor=Color.FromArgb(253,243,232),ForeColor=Color.FromArgb(70,40,20),Cursor=Cursors.Hand};
    list.Click+=(s,e)=>{var row=list.SelectedItem as RowIssue;if(row==null||row.Row.DataGridView!=g||row.Row.Index<0)return;try{int col=StatusColumn(g);var firstVisible=g.Columns.Cast<DataGridViewColumn>().Where(c=>c.Visible).OrderBy(c=>c.DisplayIndex).FirstOrDefault();g.CurrentCell=row.Row.Cells[firstVisible!=null?firstVisible.Index:col];g.Focus();}catch(InvalidOperationException){}};
    bar.Controls.Add(list);bar.Controls.Add(title);parent.Controls.Add(bar);};
   Action refresh=()=>{if(g.IsDisposed)return;place();if(bar==null||bar.IsDisposed)return;int col=StatusColumn(g);if(col<0)return;var issues=new List<RowIssue>();

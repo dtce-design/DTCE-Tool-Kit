@@ -101,7 +101,7 @@ partial class RsaCurveForm {
   else rep.Calc("14","Additional scale factor for STAAD","enter the dynamic base shear from the STAAD response spectrum run to compute it (factor = required / dynamic when the dynamic value is smaller)","-");}
  /* storey forces (arrows) and the storey shear profile */
  static void StoreyForces(Graphics g,RectangleF rc,List<LateralLevel> levels,double ft,double hn,double v){
-  using(var f=new Font("Segoe UI",7f,FontStyle.Regular,GraphicsUnit.Point))using(var ink=new SolidBrush(PowTheme.Ink))using(var axis=new Pen(PowTheme.Ink,1f))using(var force=new Pen(Color.FromArgb(190,40,40),1.6f))using(var shear=new Pen(Color.FromArgb(60,150,110),1.6f))using(var grid=new Pen(Color.FromArgb(220,224,230),.6f)){
+  using(var f=new Font(ReportPaperScope.Font,7f,FontStyle.Regular,GraphicsUnit.Point))using(var ink=new SolidBrush(PowTheme.Ink))using(var axis=new Pen(PowTheme.Ink,1f))using(var force=new Pen(Color.FromArgb(190,40,40),1.6f))using(var shear=new Pen(Color.FromArgb(60,150,110),1.6f))using(var grid=new Pen(Color.FromArgb(220,224,230),.6f)){
    float top=rc.Top+14,bottom=rc.Bottom-16;Func<double,float> Y=h=>bottom-(float)(h/Math.Max(hn,1e-9))*(bottom-top);
    /* left: building line with force arrows */
    float bx=rc.Left+70,maxLen=rc.Width*.32f;double fmax=Math.Max(1e-9,levels.Max(l=>l.F)+ft);g.DrawLine(axis,bx,Y(0),bx,Y(hn));g.DrawLine(axis,bx-30,Y(0),bx+30,Y(0));
@@ -117,19 +117,19 @@ partial class RsaCurveForm {
   if(km<=at[0])return name+" = "+F(value,"0.###")+" (distance ≤ 2 km).";if(km>=at[at.Length-1])return name+" = "+F(value,"0.###")+" (distance ≥ "+F(at[at.Length-1],"0")+" km).";
   for(int i=1;i<at.Length;i++)if(km<=at[i])return name+" = "+F(f(at[i-1]),"0.##")+" + ("+F(f(at[i]),"0.##")+" - "+F(f(at[i-1]),"0.##")+") × ("+F(km,"0.##")+" - "+F(at[i-1],"0")+") / ("+F(at[i],"0")+" - "+F(at[i-1],"0")+") = "+F(value,"0.###");return name+" = "+F(value,"0.###");}
  static readonly Color Ink=Color.FromArgb(40,52,66),Grid=Color.FromArgb(220,225,230);
- static void Axes(Graphics g,RectangleF plot,double xMax,double yMax,string xLabel,string yLabel,string xf,string yf){using(var f=new Font("Segoe UI",7.5f))using(var ink=new SolidBrush(Ink))using(var grid=new Pen(Grid)){
+ static void Axes(Graphics g,RectangleF plot,double xMax,double yMax,string xLabel,string yLabel,string xf,string yf){using(var f=new Font(ReportPaperScope.Font,ReportPaperScope.Body))using(var ink=new SolidBrush(Ink))using(var grid=new Pen(Grid)){
   for(int i=0;i<=5;i++){float x=plot.Left+plot.Width*i/5,y=plot.Bottom-plot.Height*i/5;g.DrawLine(grid,x,plot.Top,x,plot.Bottom);g.DrawLine(grid,plot.Left,y,plot.Right,y);g.DrawString((xMax*i/5).ToString(xf,Ci),f,ink,x-8,plot.Bottom+3);g.DrawString((yMax*i/5).ToString(yf,Ci),f,ink,plot.Left-30,y-6);}
   g.DrawString(xLabel,f,ink,plot.Left+plot.Width/2-40,plot.Bottom+16);g.DrawString(yLabel,f,ink,plot.Left-30,plot.Top-16);using(var axis=new Pen(Ink,1))g.DrawRectangle(axis,plot.X,plot.Y,plot.Width,plot.Height);}}
  static void MagnitudeDistance(Graphics g,RectangleF rc,List<QuakeEvent> qs,double faultKm){g.SmoothingMode=SmoothingMode.AntiAlias;var plot=new RectangleF(rc.X+50,rc.Y+24,rc.Width-80,rc.Height-58);
   double xMax=Math.Max(10,Math.Ceiling(qs.Max(q=>q.DistanceKm)/10)*10),yMin=Math.Floor(qs.Min(q=>q.Magnitude)),yTop=Math.Ceiling(qs.Max(q=>q.Magnitude))+0.5;double ySpan=Math.Max(1,yTop-yMin);
   Axes(g,plot,xMax,ySpan,"Distance from the site (km)","M - "+F(yMin,"0"),"0","0.0");
   foreach(var q in qs){float x=plot.Left+(float)(q.DistanceKm/xMax)*plot.Width,y=plot.Bottom-(float)((q.Magnitude-yMin)/ySpan)*plot.Height;float r=Math.Min(9,EarthquakeMapView.Radius(q.Magnitude)*0.6f);using(var b=new SolidBrush(Color.FromArgb(170,EarthquakeMapView.DepthColor(q.DepthKm))))g.FillEllipse(b,x-r,y-r,2*r,2*r);}
-  if(faultKm>=0&&faultKm<=xMax){float fx=plot.Left+(float)(faultKm/xMax)*plot.Width;using(var p=new Pen(Color.FromArgb(25,70,210),1.4f){DashStyle=DashStyle.Dash})g.DrawLine(p,fx,plot.Top,fx,plot.Bottom);using(var f=new Font("Segoe UI",7.5f))g.DrawString("site's fault "+F(faultKm,"0.#")+" km",f,Brushes.MidnightBlue,fx+3,plot.Top+2);}}
+  if(faultKm>=0&&faultKm<=xMax){float fx=plot.Left+(float)(faultKm/xMax)*plot.Width;using(var p=new Pen(Color.FromArgb(25,70,210),1.4f){DashStyle=DashStyle.Dash})g.DrawLine(p,fx,plot.Top,fx,plot.Bottom);using(var f=new Font(ReportPaperScope.Font,ReportPaperScope.Body))g.DrawString("site's fault "+F(faultKm,"0.#")+" km",f,Brushes.MidnightBlue,fx+3,plot.Top+2);}}
  static void NearSource(Graphics g,RectangleF rc,string source,double km,double na,double nv){g.SmoothingMode=SmoothingMode.AntiAlias;var plot=new RectangleF(rc.X+50,rc.Y+22,rc.Width-180,rc.Height-54);double xMax=20,yMax=2.2;
   Axes(g,plot,xMax,yMax,"Distance to the seismic source (km)","factor","0","0.0#");Func<double,float> X=d=>plot.Left+(float)(d/xMax)*plot.Width;Func<double,float> Y=v=>plot.Bottom-(float)(v/yMax)*plot.Height;
   foreach(var s in new[]{new{N="Na",C=Color.FromArgb(39,110,160),F=(Func<double,double>)(d=>NscpSpectrum.Na(source,d)),V=na},new{N="Nv",C=Color.FromArgb(200,90,40),F=(Func<double,double>)(d=>NscpSpectrum.Nv(source,d)),V=nv}}){
    var pts=Enumerable.Range(0,201).Select(i=>i*xMax/200).Select(d=>new PointF(X(d),Y(s.F(d)))).ToArray();using(var p=new Pen(s.C,2))g.DrawLines(p,pts);
-   if(km<=xMax){var at=new PointF(X(km),Y(s.V));using(var b=new SolidBrush(s.C))g.FillEllipse(b,at.X-4,at.Y-4,8,8);using(var f=new Font("Segoe UI",7.5f,FontStyle.Bold))using(var b=new SolidBrush(s.C))g.DrawString(s.N+" = "+F(s.V,"0.###"),f,b,at.X+6,at.Y-14);}
-   using(var f=new Font("Segoe UI",8f,FontStyle.Bold))using(var b=new SolidBrush(s.C))g.DrawString(s.N+" (source "+source+")",f,b,plot.Right+12,s.N=="Na"?plot.Top+10:plot.Top+30);}}
+   if(km<=xMax){var at=new PointF(X(km),Y(s.V));using(var b=new SolidBrush(s.C))g.FillEllipse(b,at.X-4,at.Y-4,8,8);using(var f=new Font(ReportPaperScope.Font,ReportPaperScope.Body,FontStyle.Bold))using(var b=new SolidBrush(s.C))g.DrawString(s.N+" = "+F(s.V,"0.###"),f,b,at.X+6,at.Y-14);}
+   using(var f=new Font(ReportPaperScope.Font,8f,FontStyle.Bold))using(var b=new SolidBrush(s.C))g.DrawString(s.N+" (source "+source+")",f,b,plot.Right+12,s.N=="Na"?plot.Top+10:plot.Top+30);}}
 }
 }

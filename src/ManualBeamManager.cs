@@ -7,7 +7,7 @@ namespace BeamScheduleFormatter {
 partial class EstimatorForm {
  ScheduleSource ManualSource(){return sources.FirstOrDefault(x=>x.Name==ManualBeamSchedule.FileName);}
  void ManageManualSchedules(){if(!Allowed())return;beams.EndEdit();
-  using(var form=new Form{Text="Manual beam schedules",Width=1100,Height=560,MinimumSize=new Size(760,420),StartPosition=FormStartPosition.CenterParent,Font=new Font("Segoe UI",10)}){AppBrand.Apply(form);
+  using(var form=new Form{Text="Manual beam schedules",Width=1100,Height=560,MinimumSize=new Size(760,420),StartPosition=FormStartPosition.CenterParent,Font=new Font(ReportPaperScope.Font,10)}){AppBrand.Apply(form);
    var list=new ListView{Dock=DockStyle.Fill,View=View.Details,FullRowSelect=true,MultiSelect=false,HideSelection=false,GridLines=true};
    foreach(var h in new[]{"Beam mark","B x D mm","Bottom left / mid / right","Top left / mid / right","SFR","Stirrups","Takeoff rows using schedule"})list.Columns.Add(h,Math.Max(h=="Stirrups"?300:h.Contains("/")?210:110,TextRenderer.MeasureText(h,list.Font).Width+18));
    Action fill=()=>{string keep=list.SelectedItems.Count>0?list.SelectedItems[0].Text:null;list.BeginUpdate();list.Items.Clear();var source=ManualSource();if(source!=null)foreach(var r in source.Catalog.Source){Func<int,string> j=n=>string.Join(" + ",r.Cells[n]);int uses=beams.Rows.Cast<DataGridViewRow>().Count(x=>!x.IsNewRow&&string.Equals(Cell(x,1),r.Mark,StringComparison.OrdinalIgnoreCase));
