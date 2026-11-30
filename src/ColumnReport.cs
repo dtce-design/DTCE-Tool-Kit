@@ -253,9 +253,9 @@ static class ColumnReport {
       double[] A,Bc,e,n;if(parallelB){A=new[]{xa,v};Bc=new[]{xb,v};e=new[]{1.0,0};n=new[]{0,-1.0};}else{A=new[]{v,ya};Bc=new[]{v,yb};e=new[]{0,1.0};n=new[]{-1.0,0};}
       /* the 135° and 90° ends alternate from tie to tie (owner: "IALTERNANTE MO DIN YUNG TIES") */
       if((turn++)%2==1){var tmp=A;A=Bc;Bc=tmp;e=new[]{-e[0],-e[1]};}
-      /* the hooks are drawn on a radius a little smaller than the hoop's, so the crosstie and its 90° leg stand just inside the closed tie
-         instead of on it, in the same colour and without a casing (owner: "HUWAG MO LAGYAN NG WHITE BORDER, ILABAS MO NG KONTI SA CLOSED TIES") */
-      double Rh=Math.Max(mb*0.25,Rm-1.8*s.TieDia);
+      /* the hooks are drawn on a radius a little larger than the hoop's, so the crosstie hooks and the 90° leg stand just outside the closed
+         tie instead of on it, in the same colour and without a casing (owner: "ILABAS MO NG KONTI SA CLOSED TIES"; "ILABAS MO HUWAG PALOOB") */
+      double Rh=Rm+1.2*s.TieDia;
       Func<double[],double,double,double[]> at2=(c,a,b2)=>new[]{c[0]+Rh*(n[0]*a+e[0]*b2),c[1]+Rh*(n[1]*a+e[1]*b2)};
       var l=new List<double[]>();
       /* 135° hook at A: tip, then around the outside of the bar, then along the tie */

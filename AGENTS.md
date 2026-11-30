@@ -886,3 +886,4 @@ as the hoop with their 90° legs just inside it, 135° / 90° ends alternating; 
 Owner ("YUNG MGA ORIGINAL NA NASA RCDC REPORT ISAMA MO", v14.0.28): the RCDC steps keep every original block (General Data, Final Critical Design
 Forces, Beam Capacity At Joint, legends); only notes the app added are left out. Wide RCDC grids stay on A4.
 Owner (v14.0.29, "HUWAG MO LAGYAN NG WHITE BORDER, ILABAS MO NG KONTI SA CLOSED TIES"): crossties without casing, their hook legs drawn just inside the hoop.
+Owner (v14.0.30, "ILABAS MO HUWAG PALOOB", supersedes v14.0.29): crosstie hooks and 90° legs drawn just outside the closed tie (radius + 1.2 tie).
