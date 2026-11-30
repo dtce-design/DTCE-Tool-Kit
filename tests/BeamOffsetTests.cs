@@ -19,6 +19,16 @@ static class BeamOffsetTests {
   /* both sides (owner: "pwede kasi sa magkabilang side"): beam 1 along +X, side +1 = +Z side, side -1 = -Z side */
   Check(BeamOffsets.SideName(m,b1,1)=="+Z side"&&BeamOffsets.SideName(m,b1,-1)=="-Z side"&&BeamOffsets.SideName(m,b3,1)=="-X side","sides named by the axis");
   b1.Side=1;BeamOffsets.Compute(beams,m,new OffsetOptions());Check(BeamOffsets.F(b1.Start[2])=="0.05","beam 1 made eccentric to the +Z side (inside face)");
+  /* crossing at a joint with no column, both lines running through (owner, 30 November 2026: "mali yung rigid end zones ng ibang beam"): the
+     girders along Z (columns at z = 0 and 8) carry the secondary line along X at z = 4; the secondary is cut at the girder faces on both sides */
+  {string xs="STAAD SPACE\nUNIT METER KN\nJOINT COORDINATES\n1 0 0 0; 2 6 0 0; 3 12 0 0; 4 0 0 8; 5 6 0 8; 6 12 0 8;\n11 0 4 0; 12 6 4 0; 13 12 4 0; 14 0 4 8; 15 6 4 8; 16 12 4 8; 21 0 4 4; 22 6 4 4; 23 12 4 4;\n"+
+    "MEMBER INCIDENCES\n101 11 21; 102 21 14; 103 12 22; 104 22 15; 105 13 23; 106 23 16; 201 21 22; 202 22 23;\n1 1 11; 2 2 12; 3 3 13; 4 4 14; 5 5 15; 6 6 16;\n"+
+    "MEMBER PROPERTY\n101 TO 106 PRIS YD 0.6 ZD 0.3\n201 202 PRIS YD 0.4 ZD 0.25\n1 TO 6 PRIS YD 0.4 ZD 0.4\nFINISH\n";
+   StaadModel xm;List<string> xn;var xb=BeamOffsets.Beams(xs,out xm,out xn);BeamOffsets.Compute(xb,xm,new OffsetOptions());Func<int,OffsetBeam> B=no=>xb.First(x=>x.No==no);
+   Check(BeamOffsets.F(B(201).End[0])=="-0.15"&&BeamOffsets.F(B(202).Start[0])=="0.15","secondary cut at the face of the girder it crosses ("+BeamOffsets.F(B(201).End[0])+", "+BeamOffsets.F(B(202).Start[0])+")");
+   Check(BeamOffsets.F(B(201).Start[0])=="0.15"&&BeamOffsets.F(B(202).End[0])=="-0.15","and at the end girders");
+   Check(BeamOffsets.F(B(103).End[2])=="0"&&BeamOffsets.F(B(104).Start[2])=="0","the girder through the crossing is not cut");
+   Check(BeamOffsets.F(B(103).Start[2])=="0.2"&&BeamOffsets.F(B(104).End[2])=="-0.2","girder rigid ends at the column faces");}
   /* the window */
   var f=new BeamOffsetForm();f.Show();for(int i=0;i<10;i++)Application.DoEvents();f.ModelBox.Text=Std;f.Read();f.SetEccentric(new[]{1,2},-1);Check(f.OutputText.Contains("MEMBER OFFSET")&&f.OutputText.Contains("-0.05"),"window: read, eccentric beams, MEMBER OFFSET text");
   /* plan layout (owner: "mas okay if naka diagram or naka layout"): the top level drawn, a box selects its beams, the side buttons use the plan selection */

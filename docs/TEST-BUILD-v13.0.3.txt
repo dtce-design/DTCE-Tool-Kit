@@ -1,0 +1,12 @@
+DTCE Tool Kit v13.0.3 (30 November 2026) - PATCH
+
+Beam Offsets rigid ends at beam crossings - owner: "mali yung rigid end zones ng ibang beam" (plan with girders 321100 / 321101 crossing the
+secondary line 322026 - 322029 at joints with no column).
+- Where two beam lines cross at a joint with no column and both run on through it, the girder is the line carried by more columns along it
+  (then the deeper one). The other line, the secondary beam, is now cut at the girder face on both sides of the joint (rigid end = half the
+  girder width, following the girder when it is eccentric). Before, neither line was cut there, so the secondary beams ran to the girder
+  centre line.
+- The girder through the crossing is not cut; beam ends on a joint where the beam stops keep the earlier rule.
+
+Tests (Linux/Mono): BeamOffsetTests 33 (crossing: secondary cut at +-0.15 on both sides of a 0.30 m girder, girder not cut, girder rigid ends
+0.20 at 0.40 m columns). Windows CI not run yet for this build.
