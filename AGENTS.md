@@ -892,3 +892,6 @@ beam capacities note, "(load angle, NA angle by RCDC)"); keep them.
 Owner (v14.0.33, "YUNG BAGO KO PINAALIS YUNG UNNECESSARY YUN ANG IBALIK MO NA TEXT"): the report notes use the v14.0.27 text word for word.
 Done 30 November 2026 (owner: "PUSH"): v14.0.33 merged to main (PR #50, Windows CI green); GitHub release v14.0.33-build-452 (User / Admin zip and MSIX).
 No Microsoft Store upload was asked for or run.
+New owner request (30 November 2026, "UPLOAD SA STORE"; chose "Replace v13.0.18"): publish v14.0.33 (User and Admin; already on main, GitHub release
+v14.0.33-build-452) with publish_microsoft_store=true and replace_pending_store_submission=true for this release only; User visibility stays Public.
+Later versions again need a new explicit request.
