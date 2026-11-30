@@ -494,6 +494,11 @@ PR packages: build job 34 s, release about 1 min after the merge). Store run 463
 (visibility Public) created and committed, "accepted for processing". Admin refused: the v13.0.6 Admin submission 1152921505702545846 is already in
 Publishing (HTTP 409 "A published submission cannot be deleted"); nothing else changed. Re-run the failed store-admin-upload job of run 46369197073 once
 v13.0.6 Admin is Published. Certification is not guaranteed. v13.0.8 and later need a new explicit request.
+New owner request (30 November 2026, "ilabas mo na admin zip tapos upload sa store"): release v13.0.18 (User and Admin; v13.0.8 to v13.0.18: diaphragm per
+block, Project details file location, Beam Offsets L corners / eccentric runs, FLOOR DIAPHRAGM with BASE / CHECK SOFT STORY or DEPENDENT, CHECK IRREGULARITIES after
+the analysis, wall plates and wall shears in rho, step-by-step rho) after its Windows CI passes (PR to main for the GitHub release and the Admin zip, then
+publish_microsoft_store=true with replace_pending_store_submission=true for this release only; User visibility stays Public). Later versions again need a new
+explicit request.
 Faster releases (owner, 30 November 2026, "pakipabilisin sa susunod"): on main (the release push and the Store workflow_dispatch) the build job first
 tries to reuse the packages of the merged pull request (step "Reuse the build of the merged pull request" in .github/workflows/build.yml): when the
 merge commit has exactly the tree of the pull request head and that head has a successful pull_request run of this repository, its
