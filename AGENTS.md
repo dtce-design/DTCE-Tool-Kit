@@ -846,3 +846,5 @@ Owner (30 November 2026, v14.0.4, supersedes the 7 pt minimum of 14 / 16 Novembe
 headings in proportion) through ReportPaperScope.MakeFont; reports may mix A3 landscape pages for what does not fit A4 (RichReport.WideTable,
 CalculationDocument.A3Pages); every report page has a rule under its header. Column report flow: contents, basis, summary of results, criteria, schedule,
 design by group then level, joints, appendices (load combinations, governing cases). Sections draw the extra tie legs from RCDC's leg counts.
+Owner (30 November 2026, v14.0.5): calculation steps are a calculation sheet (RichReport.Sheet: underlined block titles, "label = value", notes in
+italics), not one continuous grid; report pages may carry a side tab on the right edge naming the part / column group (RichReport.SideTab).
