@@ -11,7 +11,7 @@ sealed class LinkActivityIndicator:Control {
   var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;g.Clear(BackColor);
   float h=Math.Min(ClientSize.Height-4,20f),y=(ClientSize.Height-h)/2f,boxW=38f;
   var left=new RectangleF(2,y,boxW,h);var right=new RectangleF(ClientSize.Width-boxW-2,y,boxW,h);
-  using(var font=new Font(ReportPaperScope.Font,7f,FontStyle.Bold))using(var pow=new SolidBrush(PowTheme.Teal))using(var excel=new SolidBrush(Color.FromArgb(33,115,70)))using(var white=new SolidBrush(Color.White)){
+  using(var font=ReportPaperScope.MakeFont(7f,FontStyle.Bold))using(var pow=new SolidBrush(PowTheme.Teal))using(var excel=new SolidBrush(Color.FromArgb(33,115,70)))using(var white=new SolidBrush(Color.White)){
    g.FillRectangle(pow,left);g.FillRectangle(excel,right);
    var center=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center};
    g.DrawString("POW",font,white,left,center);g.DrawString("Excel",font,white,right,center);}

@@ -5,7 +5,7 @@ namespace BeamScheduleFormatter {
 // adjustment than measured area) is drawn in orange to the left of the zero line.
 sealed class FinishGroupChart:Control {
  List<KeyValuePair<string,double>> data=new List<KeyValuePair<string,double>>();
- internal FinishGroupChart(){DoubleBuffered=true;ResizeRedraw=true;BackColor=Color.White;Font=new Font(ReportPaperScope.Font,9f);}
+ internal FinishGroupChart(){DoubleBuffered=true;ResizeRedraw=true;BackColor=Color.White;Font=ReportPaperScope.MakeFont(9f);}
  internal void SetData(IEnumerable<KeyValuePair<string,double>> values){data=values.OrderByDescending(v=>Math.Abs(v.Value)).ToList();Invalidate();}
  protected override void OnPaint(PaintEventArgs e){/* drawings stay paper-white with dark ink in dark mode (owner, 21 November 2026: "pangit ng dark mode") */if(DesktopAppearance.Palette.Dark)e.Graphics.Clear(Color.White);using(new ReportPaperScope())PaintPaper(e);}
  void PaintPaper(PaintEventArgs e){var g=e.Graphics;g.Clear(BackColor);g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;

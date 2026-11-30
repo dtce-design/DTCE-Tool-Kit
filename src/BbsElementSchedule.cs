@@ -43,12 +43,12 @@ static partial class BbsReport {
   rep.Paragraph(number+"."+(n+1)+"  PROJECT SUMMARY BY ELEMENT TYPE AND BAR SIZE",false,true).Table(new[]{"ELEMENT TYPE"}.Concat(all.Select(d=>"Ø"+d)).Concat(new[]{"TOTAL"}).ToArray(),table,new float[]{30}.Concat(all.Select(d=>10f)).Concat(new float[]{12}).ToArray(),row=>row[0].StartsWith("TOTAL")||row[0]=="No. of pieces"?(Color?)Color.FromArgb(232,236,240):null);}
  /* bar sketch with the length of each leg written on it (long straight legs drawn shortened, the values stay true) */
  internal static void DrawLabelled(Graphics g,RectangleF cell,CutPiece p){var q=BarShapes.Sketch(p);
-  using(var f=new Font(ReportPaperScope.Font,7f,FontStyle.Regular,GraphicsUnit.Point))BarShapes.Draw(g,new RectangleF(cell.X+6,cell.Y+2,cell.Width-12,cell.Height-4),q,true,Color.FromArgb(25,90,160),f,true,1.4f);}
+  using(var f=ReportPaperScope.MakeFont(7f,FontStyle.Regular,GraphicsUnit.Point))BarShapes.Draw(g,new RectangleF(cell.X+6,cell.Y+2,cell.Width-12,cell.Height-4),q,true,Color.FromArgb(25,90,160),f,true,1.4f);}
  /* column cross-section: main bars along the faces and the hoop */
  static void DrawColumnSketch(Graphics g,RectangleF rect,List<CutPiece> pieces){g.SmoothingMode=SmoothingMode.AntiAlias;var hoop=pieces.FirstOrDefault(p=>p.ShapeCode=="HOOP")??pieces.FirstOrDefault(p=>p.SecB>0);double b=hoop!=null&&hoop.SecB>0?hoop.SecB:400,h=hoop!=null&&hoop.SecH>0?hoop.SecH:400;
   var mains=pieces.Where(p=>p.ShapeCode=="STRAIGHT"||p.ShapeCode.StartsWith("CRANK")||p.ShapeCode.StartsWith("HOOK")).Where(p=>p.Location==null||!p.Location.Contains("crosstie")).OrderByDescending(p=>p.Length).ToList();var main=mains.FirstOrDefault();int count=main==null?4:Math.Max(4,main.PerLine);
   float scale=(float)Math.Min((rect.Height-34)/h,(rect.Width*0.45f)/b);float w=(float)(b*scale),hh=(float)(h*scale),x=rect.Left+20,y=rect.Top+10;
-  using(var ink=new Pen(Color.FromArgb(40,40,40),1.2f))using(var tie=new Pen(Color.FromArgb(25,90,160),1.4f))using(var bar=new SolidBrush(Color.FromArgb(200,40,40)))using(var f=new Font(ReportPaperScope.Font,ReportPaperScope.Body,GraphicsUnit.Point))using(var t=new SolidBrush(Color.FromArgb(40,40,40))){
+  using(var ink=new Pen(Color.FromArgb(40,40,40),1.2f))using(var tie=new Pen(Color.FromArgb(25,90,160),1.4f))using(var bar=new SolidBrush(Color.FromArgb(200,40,40)))using(var f=ReportPaperScope.MakeFont(ReportPaperScope.Body,GraphicsUnit.Point))using(var t=new SolidBrush(Color.FromArgb(40,40,40))){
    g.DrawRectangle(ink,x,y,w,hh);float c=Math.Max(6,40*scale);g.DrawRectangle(tie,x+c,y+c,w-2*c,hh-2*c);
    /* bars around the perimeter: corners first, the rest shared along the faces */
    int perSide=Math.Max(2,(int)Math.Ceiling(count/4.0)+1);var pts=new List<PointF>();float r0=Math.Max(2.2f,(float)((main==null?16:main.Diameter)*scale/2));float x0=x+c+r0,x1=x+w-c-r0,y0=y+c+r0,y1=y+hh-c-r0;
@@ -59,7 +59,7 @@ static partial class BbsReport {
  /* footing plan and section with the bars both ways */
  static void DrawFootingSketch(Graphics g,RectangleF rect,List<CutPiece> pieces,double cover){g.SmoothingMode=SmoothingMode.AntiAlias;var bars=pieces.OrderByDescending(p=>p.Length).ToList();var a=bars.FirstOrDefault();var bb=bars.Skip(1).FirstOrDefault()??a;
   double L=(a==null?2:a.Length)*1000+2*cover,W=(bb==null?2:bb.Length)*1000+2*cover;float scale=(float)Math.Min((rect.Height-40)/W,(rect.Width*0.32f)/L);float w=(float)(L*scale),h=(float)(W*scale),x=rect.Left+20,y=rect.Top+12;
-  using(var ink=new Pen(Color.FromArgb(40,40,40),1.2f))using(var dash=new Pen(Color.FromArgb(120,120,120),0.8f){DashStyle=DashStyle.Dash})using(var barPen=new Pen(Color.FromArgb(200,40,40),1.1f))using(var f=new Font(ReportPaperScope.Font,ReportPaperScope.Body,GraphicsUnit.Point))using(var t=new SolidBrush(Color.FromArgb(40,40,40))){
+  using(var ink=new Pen(Color.FromArgb(40,40,40),1.2f))using(var dash=new Pen(Color.FromArgb(120,120,120),0.8f){DashStyle=DashStyle.Dash})using(var barPen=new Pen(Color.FromArgb(200,40,40),1.1f))using(var f=ReportPaperScope.MakeFont(ReportPaperScope.Body,GraphicsUnit.Point))using(var t=new SolidBrush(Color.FromArgb(40,40,40))){
    g.DrawRectangle(ink,x,y,w,h);g.DrawRectangle(dash,x-6,y-6,w+12,h+12);float cw=w*0.22f,ch=h*0.22f;g.DrawRectangle(ink,x+w/2-cw/2,y+h/2-ch/2,cw,ch);
    float c=(float)(cover*scale);int nx=Math.Min(14,a==null?6:(int)Math.Max(3,a.PerLine)),ny=Math.Min(14,bb==null?6:(int)Math.Max(3,bb.PerLine));
    for(int i=0;i<ny;i++){float yy=y+c+(h-2*c)*i/(ny-1f);g.DrawLine(barPen,x+c,yy,x+w-c,yy);}for(int i=0;i<nx;i++){float xx=x+c+(w-2*c)*i/(nx-1f);g.DrawLine(barPen,xx,y+c,xx,y+h-c);}

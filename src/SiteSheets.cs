@@ -11,7 +11,7 @@ static class SiteSheets {
  internal static Color SizeColor(int dia){switch(dia){case 8:return Color.FromArgb(120,120,120);case 10:return Color.FromArgb(110,110,125);case 12:return Color.FromArgb(215,130,20);case 16:return Color.FromArgb(30,100,190);case 20:return Color.FromArgb(200,45,45);case 25:return Color.FromArgb(30,140,70);case 28:return Color.FromArgb(130,60,160);case 32:return Color.FromArgb(140,90,40);default:return Color.FromArgb(40,40,40);}}
  static Color Light(Color c,int a=60){return Color.FromArgb(a,c);}
  static string Mm(double m){return (m*1000).ToString("#,0",Inv);}
- static Font F(float pt,bool bold=false){return new Font(ReportPaperScope.Font,pt,bold?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Point);}
+ static Font F(float pt,bool bold=false){return ReportPaperScope.MakeFont(pt,bold?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Point);}
  static void Boxes(Graphics g,float x,float y,int count,int max,Font f,Brush ink){using(var pen=new Pen(PowTheme.Ink,.7f)){int n=Math.Min(count,max);for(int k=0;k<n;k++)g.DrawRectangle(pen,x+(k%10)*11,y+(k/10)*11,8,8);if(count>max)g.DrawString("+"+(count-max)+" more",f,ink,x,y+((n+9)/10)*11);}}
  public static CalculationDocument Build(CutResult r,CutSettings s,BbsInfo info){if(r==null)throw new Exception("Nothing to print yet: load a schedule and enter the beam lines.");
   var rep=new RichReport("Rebar Site Sheets - Beams (cutting, bending, placing)",true);AddCrew(rep,r,s,info,true);return rep.Build();}

@@ -842,3 +842,7 @@ HUWAG MO NA ISAMA") the RCDC file list is not printed.
 Report type (owner, 30 November 2026, v14.0.3: "LAHAT NG REPORT BODY 7PT, GUMAMIT DIN NG MEDYO SLIM NA TEXT FONT BAHNSCHRIFT"; "AVOID NAG OVERLAP YUNG
 TEXT AT MAY NAHIHIDE"): every report's body text is 7 pt in Bahnschrift SemiCondensed (fallback Bahnschrift, Segoe UI) through ReportPaperScope.Font /
 Body - create report fonts with ReportPaperScope.Font, never a fixed family; captions wrap; figure labels must not overlap or be cut.
+Owner (30 November 2026, v14.0.4, supersedes the 7 pt minimum of 14 / 16 November and 30 November): every report font is scaled by 6/7 on paper (body 6 pt,
+headings in proportion) through ReportPaperScope.MakeFont; reports may mix A3 landscape pages for what does not fit A4 (RichReport.WideTable,
+CalculationDocument.A3Pages); every report page has a rule under its header. Column report flow: contents, basis, summary of results, criteria, schedule,
+design by group then level, joints, appendices (load combinations, governing cases). Sections draw the extra tie legs from RCDC's leg counts.

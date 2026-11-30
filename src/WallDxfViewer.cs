@@ -49,10 +49,10 @@ sealed class WallDxfViewer:Form {
  /* the Wall ID at a point: a measured wall (its line or label), else an ID-like text in the drawing */
  internal string WallIdAt(double x,double y,double reach){var seg=HitTest(x,y,reach);if(seg!=null){var hit=pickedSeg.FirstOrDefault(p=>p.Value==seg);if(hit.Key!=null)return hit.Key.Id;}
   var label=Picked.Select(w=>new{w.Id,D=Math.Sqrt(Math.Pow(w.X-x,2)+Math.Pow(w.Y-y,2))}).Concat(drawing.Texts.Select(t=>new{Id=WallDxfImport.AsId(t.Text),D=Math.Sqrt(Math.Pow(t.X-x,2)+Math.Pow(t.Y-y,2))})).Where(c=>c.Id!=null&&c.D<=reach*3).OrderBy(c=>c.D).FirstOrDefault();
-  return label==null?null:label.Id;}readonly Label target=new Label{AutoSize=true,Padding=new Padding(12,7,12,7),Margin=new Padding(12,4,0,0),Font=new Font(ReportPaperScope.Font,10f,FontStyle.Bold),ForeColor=Color.White,BackColor=Color.FromArgb(46,111,104)};
+  return label==null?null:label.Id;}readonly Label target=new Label{AutoSize=true,Padding=new Padding(12,7,12,7),Margin=new Padding(12,4,0,0),Font=ReportPaperScope.MakeFont(10f,FontStyle.Bold),ForeColor=Color.White,BackColor=Color.FromArgb(46,111,104)};
  internal void RefreshTarget(){if(TargetText==null){target.Visible=false;return;}target.Visible=true;target.Text=(ChooseWall!=null?"Wall ID for:  ":"Measuring for:  ")+TargetText();}
  internal WallDxfViewer(DxfDrawing drawing,string sourceName,ISet<string> usedIds,double defaultThickness){this.drawing=drawing;this.usedIds=usedIds;this.defaultThickness=defaultThickness;SourceName=sourceName;
-  AppBrand.Apply(this);Text="DXF viewer - "+sourceName;Width=1300;Height=820;MinimumSize=new Size(900,560);StartPosition=FormStartPosition.CenterParent;Font=new Font(ReportPaperScope.Font,9.5f);BackColor=Color.FromArgb(245,247,248);
+  AppBrand.Apply(this);Text="DXF viewer - "+sourceName;Width=1300;Height=820;MinimumSize=new Size(900,560);StartPosition=FormStartPosition.CenterParent;Font=ReportPaperScope.MakeFont(9.5f);BackColor=Color.FromArgb(245,247,248);
   canvas=new Canvas(this){Dock=DockStyle.Fill};
   var heading=new WorksheetHeading{Text="DXF viewer",Subtitle=sourceName+"  ·  "+drawing.Segs.Count(x=>x.Dimension)+" dimension(s), "+drawing.Segs.Count(x=>!x.Dimension)+" line(s)  ·  units: "+(drawing.Units==4?"mm":drawing.Units==6?"m":drawing.Units==5?"cm":"auto"),Dock=DockStyle.Top};
   heading.SetGuide("Select a row on CHB Estimate, then click that wall's dimension (or wall line) here: the width goes to the row and its Wall ID is written on the drawing. Measure 2 points measures a wall without a dimension (it snaps to line ends). Mouse wheel = zoom, right or middle drag = pan.");
@@ -71,7 +71,7 @@ sealed class WallDxfViewer:Form {
   var side=new Panel{Dock=DockStyle.Right,Width=360,Padding=new Padding(10,8,10,8),BackColor=Color.White};var sideBar=new FlowLayoutPanel{Dock=DockStyle.Bottom,AutoSize=true,FlowDirection=FlowDirection.RightToLeft,Padding=new Padding(0,8,0,0)};
   var add=addButton;add.Height=32;add.Click+=(s,e)=>{list.EndEdit();ReadList();if(Picked.Count==0){MessageBox.Show(this,"Click the walls on the drawing first.",Text);return;}DialogResult=DialogResult.OK;};
   var cancel=closeButton;cancel.Height=32;CancelButton=cancel;cancel.Click+=(s,e)=>{if(Assign!=null)Close();};sideBar.Controls.Add(cancel);sideBar.Controls.Add(add);sideBar.Controls.Add(remove);
-  side.Controls.Add(list);side.Controls.Add(sideBar);side.Controls.Add(new Label{Dock=DockStyle.Top,Height=30,Text="Walls measured",Font=new Font(ReportPaperScope.Font,11f,FontStyle.Bold),ForeColor=Color.FromArgb(30,45,60)});
+  side.Controls.Add(list);side.Controls.Add(sideBar);side.Controls.Add(new Label{Dock=DockStyle.Top,Height=30,Text="Walls measured",Font=ReportPaperScope.MakeFont(11f,FontStyle.Bold),ForeColor=Color.FromArgb(30,45,60)});
   status.BackColor=Color.FromArgb(232,238,242);status.ForeColor=Color.FromArgb(40,55,70);status.Height=34;status.TextAlign=ContentAlignment.MiddleLeft;
   var body=new Panel{Dock=DockStyle.Fill,Padding=new Padding(10,0,0,10)};body.Controls.Add(canvas);
   Controls.Add(body);Controls.Add(side);Controls.Add(tools);Controls.Add(heading);Controls.Add(status);RefreshTarget();Status();Shown+=(s,e)=>canvas.Fit();}
@@ -128,10 +128,10 @@ sealed class WallDxfViewer:Form {
     using(var pen=new Pen(c,width)){if(s.Dimension)pen.DashStyle=DashStyle.Dash;g.DrawLine(pen,a,b);}
     if(s.Dimension&&s.Measured>0){var tp=ToScreen(s.TextX,s.TextY);using(var br=new SolidBrush(c))g.DrawString((s.OwnId!=null?s.OwnId+"  ":"")+s.Measured.ToString("0.###",CultureInfo.InvariantCulture),Font,br,tp);}}
    using(var br=new SolidBrush(Color.FromArgb(200,200,200)))foreach(var t in owner.drawing.Texts)g.DrawString(t.Text,Font,br,ToScreen(t.X,t.Y));
-   using(var big=new Font(ReportPaperScope.Font,11f,FontStyle.Bold))using(var tag=new SolidBrush(Color.FromArgb(255,143,171)))using(var back=new SolidBrush(Color.FromArgb(200,30,30,30)))
+   using(var big=ReportPaperScope.MakeFont(11f,FontStyle.Bold))using(var tag=new SolidBrush(Color.FromArgb(255,143,171)))using(var back=new SolidBrush(Color.FromArgb(200,30,30,30)))
     foreach(var w in owner.Picked){var p=ToScreen(w.X,w.Y);string label=w.Id+" = "+w.LengthM.ToString("0.###",CultureInfo.InvariantCulture)+" m";var size=g.MeasureString(label,big);var r=new RectangleF(p.X-size.Width/2,p.Y-size.Height-4,size.Width,size.Height);g.FillRectangle(back,r);g.DrawString(label,big,tag,r.Location);}
    /* legend */
-   using(var lf=new Font(ReportPaperScope.Font,8.5f))using(var lb=new SolidBrush(Color.FromArgb(220,230,236))){float y=Height-24;float x=12;
+   using(var lf=ReportPaperScope.MakeFont(8.5f))using(var lb=new SolidBrush(Color.FromArgb(220,230,236))){float y=Height-24;float x=12;
     foreach(var item in new[]{new KeyValuePair<string,Color>("CHB 150",Color.FromArgb(92,200,255)),new KeyValuePair<string,Color>("CHB 100",Color.FromArgb(255,209,102)),new KeyValuePair<string,Color>("Dimension",Color.FromArgb(150,229,155)),new KeyValuePair<string,Color>("Measured",Color.FromArgb(255,140,60)),new KeyValuePair<string,Color>("Wall ID",Color.FromArgb(255,143,171))}){
      using(var br=new SolidBrush(item.Value))g.FillRectangle(br,x,y+4,14,8);g.DrawString(item.Key,lf,lb,x+18,y);x+=18+g.MeasureString(item.Key,lf).Width+14;}}
    if(owner.firstX!=null){var p=ToScreen(owner.firstX.Value,owner.firstY.Value);using(var pen=new Pen(Color.Orange,2))g.DrawEllipse(pen,p.X-5,p.Y-5,10,10);}}

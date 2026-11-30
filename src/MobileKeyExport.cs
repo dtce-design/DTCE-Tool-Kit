@@ -50,7 +50,7 @@ static class KeyFileImport {
 }
 class KeyFilePasswordForm:Form {
  readonly TextBox password=new TextBox{UseSystemPasswordChar=true,MaxLength=256};internal string Password{get{return password.Text;}}
- public KeyFilePasswordForm(){AppBrand.Apply(this);Text="Import key file";ClientSize=new Size(460,200);StartPosition=FormStartPosition.CenterParent;FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=false;MinimizeBox=false;Font=new Font(ReportPaperScope.Font,9.25f);
+ public KeyFilePasswordForm(){AppBrand.Apply(this);Text="Import key file";ClientSize=new Size(460,200);StartPosition=FormStartPosition.CenterParent;FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=false;MinimizeBox=false;Font=ReportPaperScope.MakeFont(9.25f);
   Controls.Add(new Label{Text="Password of the key file (the one used for \"Export key for iPhone\" on the original computer):",Location=new Point(20,18),Size=new Size(420,45)});
   password.Location=new Point(20,70);password.Size=new Size(420,28);Controls.Add(password);
   var ok=new Button{Text="Import",DialogResult=DialogResult.OK,Location=new Point(20,130),Size=new Size(200,40)};Controls.Add(ok);AcceptButton=ok;var cancel=new Button{Text="Cancel",DialogResult=DialogResult.Cancel,Location=new Point(240,130),Size=new Size(200,40)};Controls.Add(cancel);CancelButton=cancel;}
@@ -60,7 +60,7 @@ class MobileExportPasswordForm:Form {
  TextBox password,confirm;
  public string ExportPassword {get;private set;}
  public MobileExportPasswordForm(){
-  AppBrand.Apply(this);Text="Export key for iPhone";ClientSize=new Size(460,305);StartPosition=FormStartPosition.CenterParent;FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=false;MinimizeBox=false;Font=new Font(ReportPaperScope.Font,9.25f);
+  AppBrand.Apply(this);Text="Export key for iPhone";ClientSize=new Size(460,305);StartPosition=FormStartPosition.CenterParent;FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=false;MinimizeBox=false;Font=ReportPaperScope.MakeFont(9.25f);
   Controls.Add(new Label{Text="Protect the mobile signing key with a strong password. Keep the exported file and password private.",Location=new Point(20,18),Size=new Size(420,55)});
   Controls.Add(new Label{Text="Password (at least 12 characters)",Location=new Point(20,82),Size=new Size(420,23)});
   password=new TextBox{UseSystemPasswordChar=true,Location=new Point(20,109),Size=new Size(420,28),MaxLength=256};Controls.Add(password);

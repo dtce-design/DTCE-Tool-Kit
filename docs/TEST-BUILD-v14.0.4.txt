@@ -1,0 +1,18 @@
+DTCE Tool Kit v14.0.4 (30 November 2026) - PATCH
+
+Owner: "IF DI KAYA NG A4 IMIX MO SA A3. BAT DI NAKIKITA YUNG EXTRA TIES SA SECTION?"; "GAWIN PT 6 LAHAT NG BODY NG REPORT TO SAVE SPACE. AT
+ISUNOD LAHAT NG FONT SIZE DITO"; "SA LAHAT NG REPORT LAGYAN MO NG SEPARATOR YUNG HEADER"; "MASMAGANDANG PRESENTATION, AT AYUSIN MO YUNG FLOW NG REPORT".
+- Mixed A4 / A3 reports: RichReport.WideTable puts a table too wide for A4 (with its title) on A3 landscape pages between the A4 pages;
+  CalculationDocument.A3Pages / WidthOf / HeightOf give each page its own size in the view, the print (QueryPageSettings) and the PDF (MediaBox).
+  Column report: the joint checks table and RCDC grids over 10 columns go on A3.
+- Column sections draw the extra tie legs (crossties with 135° hooks) from RCDC's "Numbers of legs provided along D / B" beyond the two legs of
+  the perimeter hoop, on the middle bars of opposite faces.
+- Every report font is scaled by 6/7 on paper: body 7 -> 6 pt, headings and titles in proportion (ReportPaperScope.MakeFont / Size;
+  supersedes the 7 pt minimum). The app's windows keep their sizes.
+- Every report page has a rule under the header (title, project, location), apart from the contents.
+- Column report flow: contents; 1 project and basis (with the method); 2 summary of results (each group's governing ratio and status, the ratio
+  overview in parts, the joints in one line); 3 design criteria (materials, code references, sway); 4 schedule; 5 design calculations by
+  column group, then by level; 6 beam-column joints; appendix A load combinations; appendix B governing cases.
+
+Tests (Linux/Mono): StructuralReportTests 33, OffcutReuseReportTests 7, ProfessionalReportTests 7, RoofLiveReportTabTests 3, MemberBbsTests 12,
+EngineeringQuantityPdfTests 8. Owner's files: 304 pages with 4 on A3. Windows CI not run yet for this build.

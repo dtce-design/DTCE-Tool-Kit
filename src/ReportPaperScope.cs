@@ -10,6 +10,14 @@ sealed class ReportPaperScope:IDisposable {
  internal static string ReportFamily{get{if(family==null){family="Segoe UI";foreach(var name in new[]{"Bahnschrift SemiCondensed","Bahnschrift"}){try{using(var f=new System.Drawing.FontFamily(name)){if(f.Name==name){family=name;break;}}}catch(Exception){}}}return family;}}
  internal static string Font{get{return Active?ReportFamily:"Segoe UI";}}
  /* the 7.5 pt body size of the older reports is 7 pt on paper */
- internal static float Body{get{return Active?7f:7.5f;}}public void Dispose(){if(disposed)return;disposed=true;depth--;}
+ internal static float Body{get{return Active?7f:7.5f;}}
+ /* every report font is scaled by 6/7 on paper (owner, 30 November 2026: "GAWIN PT 6 LAHAT NG BODY NG REPORT TO SAVE SPACE. AT ISUNOD LAHAT NG FONT
+    SIZE DITO"; supersedes the 7 pt minimum): 7 pt body -> 6 pt, headings and titles in the same proportion */
+ internal const float Ratio=6f/7f;
+ internal static float Size(float size){return Active?size*Ratio:size;}
+ internal static System.Drawing.Font MakeFont(float size){return new System.Drawing.Font(Font,Size(size));}
+ internal static System.Drawing.Font MakeFont(float size,System.Drawing.FontStyle style){return new System.Drawing.Font(Font,Size(size),style);}
+ internal static System.Drawing.Font MakeFont(float size,System.Drawing.GraphicsUnit unit){return new System.Drawing.Font(Font,Size(size),unit);}
+ internal static System.Drawing.Font MakeFont(float size,System.Drawing.FontStyle style,System.Drawing.GraphicsUnit unit){return new System.Drawing.Font(Font,Size(size),style,unit);}public void Dispose(){if(disposed)return;disposed=true;depth--;}
 }
 }

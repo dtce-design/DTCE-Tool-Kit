@@ -24,7 +24,7 @@ namespace BeamScheduleFormatter
 			base.ClientSize = new Size(980, 760);
 			MinimumSize = new Size(780, 600);
 			base.StartPosition = FormStartPosition.CenterParent;
-			Font = new Font(ReportPaperScope.Font, 10f);
+			Font = ReportPaperScope.MakeFont( 10f);
 			AppBrand.Apply(this);
 			FlowLayoutPanel flowLayoutPanel = new FlowLayoutPanel
 			{

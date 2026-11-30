@@ -72,7 +72,7 @@ static class ScheduleManpower {
    cx=x;for(int i=0;i<=w.Length;i++){g.DrawLine(grid,cx,y0,cx,y);if(i<w.Length)cx+=w[i];}g.DrawLine(grid,x,y0,x+w.Sum(),y0);}}
  internal const string Basis="Workers per item = DUPA crew (Output per Hour Summary) without its foreman x number of crews, on every working day of the levelled schedule; daily manpower = workers of the items working that day + 1 foreman per 15 workers (or part). LS items and items without a DUPA crew are not counted.";
 }
-sealed class ManpowerView:Control {internal List<ScheduleRow> Rows=new List<ScheduleRow>();internal ManpowerView(){DoubleBuffered=true;BackColor=Color.White;Font=new Font(ReportPaperScope.Font,8f);}
+sealed class ManpowerView:Control {internal List<ScheduleRow> Rows=new List<ScheduleRow>();internal ManpowerView(){DoubleBuffered=true;BackColor=Color.White;Font=ReportPaperScope.MakeFont(8f);}
  internal void Fit(){Width=Math.Max(1000,(int)ScheduleManpower.ItemWidths.Sum()+40);Height=(int)(30+280+20+(ScheduleManpower.Trades(Rows).Count+2)*16+30+ScheduleManpower.ItemHead+(Rows.Count+1)*ScheduleManpower.ItemRow+40);Invalidate();}
  protected override void OnPaint(PaintEventArgs e){/* drawings stay paper-white with dark ink in dark mode (owner, 21 November 2026: "pangit ng dark mode") */if(DesktopAppearance.Palette.Dark)e.Graphics.Clear(Color.White);using(new ReportPaperScope())PaintPaper(e);}
  void PaintPaper(PaintEventArgs e){var g=e.Graphics;g.Clear(BackColor);using(var bold=new Font(Font,FontStyle.Bold)){

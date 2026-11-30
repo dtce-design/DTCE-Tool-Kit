@@ -31,7 +31,7 @@ namespace BeamScheduleFormatter {
   protected override void OnPaint(PaintEventArgs e){e.Graphics.Clear(Paper);using(new ReportPaperScope())Draw(e.Graphics);}
   void Draw(Graphics g){
    g.SmoothingMode=SmoothingMode.AntiAlias;targets.Clear();
-   using(var font=new Font(ReportPaperScope.Font,8.5f))using(var bold=new Font(ReportPaperScope.Font,10,FontStyle.Bold)){
+   using(var font=ReportPaperScope.MakeFont(8.5f))using(var bold=ReportPaperScope.MakeFont(10,FontStyle.Bold)){
     string family=inputs["Family"].Text;var p=SteelCatalog.Find(inputs["Profile"].Text);
     Text(g,"BOLT LAYOUT  |  "+family+(p!=null?"  |  "+p.Name:""),bold,InkC,12,8);
     Text(g,"Click a dimension to edit it. Drawn to scale; dimensions in mm.",font,Color.DimGray,12,30);

@@ -51,7 +51,7 @@ static class WindLoadCasesReport {
   });}}
  /* plan view, north up: the building turned to the ridge, the wind arrow, and an arrow with the external pressure on each face */
  static void Plan(Graphics g,RectangleF rc,WindBuildingInput b,Case c){
-  using(var f=new Font(ReportPaperScope.Font,ReportPaperScope.Body,FontStyle.Regular,GraphicsUnit.Point))using(var bf=new Font(ReportPaperScope.Font,ReportPaperScope.Body,FontStyle.Bold,GraphicsUnit.Point))using(var ink=new SolidBrush(PowTheme.Ink)){
+  using(var f=ReportPaperScope.MakeFont(ReportPaperScope.Body,FontStyle.Regular,GraphicsUnit.Point))using(var bf=ReportPaperScope.MakeFont(ReportPaperScope.Body,FontStyle.Bold,GraphicsUnit.Point))using(var ink=new SolidBrush(PowTheme.Ink)){
    var cen=new PointF(rc.Left+rc.Width/2,rc.Top+rc.Height/2+6);double th=b.Ridge*Math.PI/180;double k=Math.Min(rc.Width*.36,rc.Height*.52)/Math.Max(b.Width,b.Length);
    Func<double,double,PointF> P=(x,y)=>new PointF(cen.X+(float)((x*Math.Cos(th)+y*Math.Sin(th))*k),cen.Y-(float)((-x*Math.Sin(th)+y*Math.Cos(th))*k));
    double w=b.Width/2,l=b.Length/2;var poly=new[]{P(-w,-l),P(w,-l),P(w,l),P(-w,l)};

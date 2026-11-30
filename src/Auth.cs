@@ -10,8 +10,8 @@ namespace BeamScheduleFormatter {
 class LoginForm:Form {
  readonly string request=AccessCodes.GetRequest();TextBox response;Label message;int failures;Timer delay;
  public LoginForm(){AppBrand.Apply(this);
-  Text="DTCE Tool Kit - Access code";ClientSize=new Size(620,440);StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=false;Font=new Font(ReportPaperScope.Font,9.25f);BackColor=Color.FromArgb(245,248,251);
-  Controls.Add(new Label{Text="DTCE TOOL KIT",Location=new Point(25,22),Size=new Size(570,35),Font=new Font(ReportPaperScope.Font,14,FontStyle.Bold)});
+  Text="DTCE Tool Kit - Access code";ClientSize=new Size(620,440);StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=false;Font=ReportPaperScope.MakeFont(9.25f);BackColor=Color.FromArgb(245,248,251);
+  Controls.Add(new Label{Text="DTCE TOOL KIT",Location=new Point(25,22),Size=new Size(570,35),Font=ReportPaperScope.MakeFont(14,FontStyle.Bold)});
   Controls.Add(new Label{Text="Send this request to the owner for a new access code.",Location=new Point(25,75),Size=new Size(565,25)});
   var req=new TextBox{Text=request,ReadOnly=true,Location=new Point(25,105),Size=new Size(445,58),Multiline=true};Controls.Add(req);
   var copy=new Button{Text="Copy request",Location=new Point(480,105),Size=new Size(115,58)};copy.Click+=(o,e)=>Copy(request);Controls.Add(copy);
@@ -39,8 +39,8 @@ class AccessRenewal:IDisposable {
   timer.Stop();AccessCodes.Granted=false;originalDrop=form.AllowDrop;form.AllowDrop=false;
   states.Clear();foreach(Control c in form.Controls){states[c]=c.Enabled;c.Enabled=false;}
   locked=new Panel{Bounds=form.ClientRectangle,Anchor=AnchorStyles.Top|AnchorStyles.Bottom|AnchorStyles.Left|AnchorStyles.Right,BackColor=Color.FromArgb(245,248,251)};
-  var title=new Label{Text="Access has expired",Location=new Point(40,50),Size=new Size(650,45),Font=new Font(ReportPaperScope.Font,20,FontStyle.Bold)};
-  var note=new Label{Text="Your loaded drawing and settings are preserved.\nGet a new access code from the admin to continue.",Location=new Point(42,110),Size=new Size(650,70),Font=new Font(ReportPaperScope.Font,11)};
+  var title=new Label{Text="Access has expired",Location=new Point(40,50),Size=new Size(650,45),Font=ReportPaperScope.MakeFont(20,FontStyle.Bold)};
+  var note=new Label{Text="Your loaded drawing and settings are preserved.\nGet a new access code from the admin to continue.",Location=new Point(42,110),Size=new Size(650,70),Font=ReportPaperScope.MakeFont(11)};
   var button=new Button{Text="Renew access",Location=new Point(42,200),Size=new Size(250,45)};button.Click+=(o,e)=>Renew();
   locked.Controls.Add(title);locked.Controls.Add(note);locked.Controls.Add(button);form.Controls.Add(locked);locked.BringToFront();
   form.BeginInvoke((Action)(()=>Renew()));
@@ -70,12 +70,12 @@ partial class CodeGeneratorForm:Form {
  internal static int SelectedPrograms(CheckedListBox apps){int selected=0;for(int n=0;n<ProgramAccess.Choices.Length;n++)if(apps.GetItemChecked(n))selected|=ProgramAccess.Choices[n];return selected;}
  TextBox request,output;Label message;string privateKey;
  public CodeGeneratorForm(){AppBrand.Apply(this);
-  Text="DTCE Tool Kit Admin - Code Generator";ClientSize=new Size(940,640);/* one screen, no scrolling (owner, 20 November 2026: "gawin 1 screen kasya sa lahat") */StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=false;Font=new Font(ReportPaperScope.Font,9.25f);BackColor=Color.FromArgb(245,248,251);
-  Controls.Add(new Label{Text="DTCE TOOL KIT - ACCESS ADMIN",Location=new Point(25,12),Size=new Size(890,34),Font=new Font(ReportPaperScope.Font,16,FontStyle.Bold)});
+  Text="DTCE Tool Kit Admin - Code Generator";ClientSize=new Size(940,640);/* one screen, no scrolling (owner, 20 November 2026: "gawin 1 screen kasya sa lahat") */StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=false;Font=ReportPaperScope.MakeFont(9.25f);BackColor=Color.FromArgb(245,248,251);
+  Controls.Add(new Label{Text="DTCE TOOL KIT - ACCESS ADMIN",Location=new Point(25,12),Size=new Size(890,34),Font=ReportPaperScope.MakeFont(16,FontStyle.Bold)});
   Controls.Add(new Label{Text="Paste the request from the user's currently open app.",Location=new Point(345,58),Size=new Size(565,24)});
   request=new TextBox{Location=new Point(345,84),Size=new Size(565,60),Multiline=true,MaxLength=200};Controls.Add(request);
-  Controls.Add(new Label{Text="APPS ALLOWED",Location=new Point(25,58),Size=new Size(300,24),Font=new Font(ReportPaperScope.Font,11,FontStyle.Bold)});Controls.Add(new Label{Text="GENERATED ACCESS CODE",Location=new Point(345,154),Size=new Size(565,24),Font=new Font(ReportPaperScope.Font,11,FontStyle.Bold)});
-  var apps=new CheckedListBox{Location=new Point(25,84),Size=new Size(300,272),CheckOnClick=true,BorderStyle=BorderStyle.FixedSingle,BackColor=Color.White,Font=new Font(ReportPaperScope.Font,11),IntegralHeight=false,HorizontalScrollbar=true};apps.Items.AddRange(ProgramAccess.ChoiceNames);Controls.Add(apps);Controls.Add(new Label{Text="Project Information is included automatically with valid access.",Location=new Point(25,360),Size=new Size(300,36)});apps.ItemCheck+=(o,e)=>output.Clear();
+  Controls.Add(new Label{Text="APPS ALLOWED",Location=new Point(25,58),Size=new Size(300,24),Font=ReportPaperScope.MakeFont(11,FontStyle.Bold)});Controls.Add(new Label{Text="GENERATED ACCESS CODE",Location=new Point(345,154),Size=new Size(565,24),Font=ReportPaperScope.MakeFont(11,FontStyle.Bold)});
+  var apps=new CheckedListBox{Location=new Point(25,84),Size=new Size(300,272),CheckOnClick=true,BorderStyle=BorderStyle.FixedSingle,BackColor=Color.White,Font=ReportPaperScope.MakeFont(11),IntegralHeight=false,HorizontalScrollbar=true};apps.Items.AddRange(ProgramAccess.ChoiceNames);Controls.Add(apps);Controls.Add(new Label{Text="Project Information is included automatically with valid access.",Location=new Point(25,360),Size=new Size(300,36)});apps.ItemCheck+=(o,e)=>output.Clear();
   var generate=new Button{Text="Generate selected app access",Location=new Point(25,400),Size=new Size(300,40)};Controls.Add(generate);
   output=new TextBox{Location=new Point(345,180),Size=new Size(565,150),Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical,Font=new Font("Consolas",10),BackColor=Color.White};Controls.Add(output);
   var copy=new Button{Text="Copy access code",Location=new Point(345,338),Size=new Size(277,36)};copy.Click+=(o,e)=>{if(output.Text!="")LoginForm.Copy(output.Text);};Controls.Add(copy);

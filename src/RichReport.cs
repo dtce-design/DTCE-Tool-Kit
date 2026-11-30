@@ -9,24 +9,24 @@ sealed class RichReport {
  static float Left=CalculationDocument.L,Width=CalculationDocument.CW,Top=128,Bottom=792;readonly bool a3;
  static void Frame(bool a3){Left=CalculationDocument.L;Top=128;Width=a3?1190.55f-CalculationDocument.L-36:CalculationDocument.CW;Bottom=a3?841.89f-50:792;}
  public static float ContentWidth(bool a3){return a3?1190.55f-CalculationDocument.L-36:CalculationDocument.CW;}
- abstract class Block {internal abstract float Height(Graphics g);internal virtual bool Splittable{get{return false;}}internal abstract void Draw(Graphics g,float y);}
+ abstract class Block {/* laid out on an A3 landscape page in an A4 report (owner, 30 November 2026: "IF DI KAYA NG A4 IMIX MO SA A3") */internal bool Wide;internal abstract float Height(Graphics g);internal virtual bool Splittable{get{return false;}}internal abstract void Draw(Graphics g,float y);}
  readonly string title;readonly List<Block> blocks=new List<Block>();
  public RichReport(string title,bool a3Landscape=false){this.title=title;a3=a3Landscape;Frame(a3);}
  /* compact type for long quantity reports: 7 pt and tighter rows (owner: reports save paper; 7 pt minimum) */
  internal bool Compact;static bool compactNow;
- static Font Body{get{return new Font(ReportPaperScope.Font,7f,FontStyle.Regular,GraphicsUnit.Point);}}
- static Font Bold{get{return new Font(ReportPaperScope.Font,7f,FontStyle.Bold,GraphicsUnit.Point);}}
- static Font Mono{get{return new Font("Consolas",7f,FontStyle.Regular,GraphicsUnit.Point);}}
+ static Font Body{get{return ReportPaperScope.MakeFont(7f,FontStyle.Regular,GraphicsUnit.Point);}}
+ static Font Bold{get{return ReportPaperScope.MakeFont(7f,FontStyle.Bold,GraphicsUnit.Point);}}
+ static Font Mono{get{return new Font("Consolas",ReportPaperScope.Size(7f),FontStyle.Regular,GraphicsUnit.Point);}}
  static float Measure(Graphics g,string text,Font f,float width){return g.MeasureString(text??"",f,(int)Math.Max(10,width)).Height;}
  /* ---- blocks ---- */
  sealed class HeadingBlock:Block {internal string Text;internal override float Height(Graphics g){return 34;}internal override void Draw(Graphics g,float y){CalculationDocument.Section(g,Text,y+4,Width);}}
  sealed class ParagraphBlock:Block {internal string Text;internal bool Muted,Strong;internal override float Height(Graphics g){using(var f=Strong?Bold:Body)return Measure(g,Text,f,Width)+6;}internal override void Draw(Graphics g,float y){using(var f=Strong?Bold:Body)using(var b=new SolidBrush(Muted?PowTheme.Muted:PowTheme.Ink))g.DrawString(Text,f,b,new RectangleF(Left,y,Width,2000));}}
  sealed class FigureBlock:Block {internal float H;internal Action<Graphics,RectangleF> Paint;internal string Caption;
   /* the caption wraps to as many lines as it needs (owner: "AVOID NAG OVERLAP YUNG TEXT AT MAY NAHIHIDE"), never cut to one line */
-  float CaptionHeight(Graphics g){if(Caption==null)return 0;using(var f=new Font(ReportPaperScope.Font,7f,FontStyle.Italic,GraphicsUnit.Point))return (float)Math.Ceiling(g.MeasureString(Caption,f,(int)Width).Height)+2;}
+  float CaptionHeight(Graphics g){if(Caption==null)return 0;using(var f=ReportPaperScope.MakeFont(7f,FontStyle.Italic,GraphicsUnit.Point))return (float)Math.Ceiling(g.MeasureString(Caption,f,(int)Width).Height)+2;}
   internal override float Height(Graphics g){return H+(Caption==null?6:CaptionHeight(g)+6);}
   internal override void Draw(Graphics g,float y){var rect=new RectangleF(Left,y,Width,H);using(var b=new SolidBrush(Color.White))g.FillRectangle(b,rect);var state=g.Save();try{g.SetClip(rect);Paint(g,rect);}finally{g.Restore(state);}using(var pen=new Pen(PowTheme.Line))g.DrawRectangle(pen,rect.X,rect.Y,rect.Width,rect.Height);
-   if(Caption!=null)using(var f=new Font(ReportPaperScope.Font,7f,FontStyle.Italic,GraphicsUnit.Point))using(var b=new SolidBrush(PowTheme.Muted))g.DrawString(Caption,f,b,new RectangleF(Left,y+H+3,Width,CaptionHeight(g)));}}
+   if(Caption!=null)using(var f=ReportPaperScope.MakeFont(7f,FontStyle.Italic,GraphicsUnit.Point))using(var b=new SolidBrush(PowTheme.Muted))g.DrawString(Caption,f,b,new RectangleF(Left,y+H+3,Width,CaptionHeight(g)));}}
  sealed class TableBlock:Block {internal string[] Headers;internal List<string[]> Rows;internal float[] Widths;internal Func<string[],Color?> RowColor;internal int Start,Count=-1;internal int PaintCol=-1;internal float MinRow;internal Action<Graphics,RectangleF,int> Painter;
   internal override bool Splittable{get{return true;}}
   /* a row of one cell spans the table: a shaded group title (member / pay item) */
@@ -79,22 +79,26 @@ sealed class RichReport {
  /* a table with one drawn column (a bar sketch in each row of a bar bending schedule) */
  public RichReport Table(string[] headers,IEnumerable<string[]> rows,float[] widths,int paintColumn,float minRowHeight,Action<Graphics,RectangleF,int> painter,Func<string[],Color?> rowColor=null){float sum=widths.Sum();var w=widths.Select(x=>x/sum*Width).ToArray();blocks.Add(new TableBlock{Headers=headers,Rows=rows.ToList(),Widths=w,RowColor=rowColor,PaintCol=paintColumn,MinRow=minRowHeight,Painter=painter});return this;}
  public RichReport Calc(string no,string label,string text,string result,bool total=false){blocks.Add(new CalcBlock{No=no,Label=label,Text=text,Result=result,Total=total});return this;}
+ /* a table too wide for A4: it goes on A3 landscape pages between the A4 pages, with its title (widths over the A3 line) */
+ public RichReport WideTable(string title,string[] headers,IEnumerable<string[]> rows,float[] widths,Func<string[],Color?> rowColor=null){if(a3)return (title==null?this:Paragraph(title,false,true)).Table(headers,rows,widths,rowColor);
+  float sum=widths.Sum(),aw=ContentWidth(true);if(title!=null){Paragraph(title,false,true);blocks[blocks.Count-1].Wide=true;}blocks.Add(new TableBlock{Headers=headers,Rows=rows.ToList(),Widths=widths.Select(x=>x/sum*aw).ToArray(),RowColor=rowColor,Wide=true});return this;}
  public RichReport KeyValues(IEnumerable<string[]> pairs){return Table(new[]{"Item","Value"},pairs,new float[]{38,62});}
  public RichReport Check(string name,string clause,IEnumerable<string> lines,string governing,double demand,double capacity,string unit,bool ok){blocks.Add(new CheckBlock{Name=name,Clause=clause,Lines=lines.ToList(),Governing=governing,Demand=demand,Capacity=capacity,Ratio=capacity<=0?double.PositiveInfinity:demand/capacity,Unit=unit,Ok=ok});return this;}
  public RichReport PageBreak(){blocks.Add(new PageBreakBlock());return this;}
  public RichReport Signatures(params string[] roles){blocks.Add(new SignatureBlock{Roles=roles});return this;}
  /* ---- layout into pages ---- */
- public CalculationDocument Build(){Frame(a3);compactNow=Compact;var doc=new CalculationDocument(title);if(a3)doc.UseA3Landscape();var pages=new List<List<KeyValuePair<Block,float>>>();var page=new List<KeyValuePair<Block,float>>();float y=Top;
+ public CalculationDocument Build(){Frame(a3);compactNow=Compact;var doc=new CalculationDocument(title);if(a3)doc.UseA3Landscape();var pages=new List<List<KeyValuePair<Block,float>>>();var wideOf=new List<bool>();bool wide=false;var page=new List<KeyValuePair<Block,float>>();float y=Top;
   /* measured with the report type (ReportPaperScope.Font) so the page breaks match the drawn pages */
   using(var paperType=new ReportPaperScope())using(var bmp=new Bitmap(10,10))using(var g=Graphics.FromImage(bmp)){g.PageUnit=GraphicsUnit.Point;
-   Action newPage=()=>{pages.Add(page);page=new List<KeyValuePair<Block,float>>();y=Top;};
+   Action newPage=()=>{pages.Add(page);wideOf.Add(wide);page=new List<KeyValuePair<Block,float>>();y=Top;};
    for(int bi=0;bi<blocks.Count;bi++){var block=blocks[bi];var table=block as TableBlock;if(block is PageBreakBlock){if(page.Count>0)newPage();continue;}
+    /* A3 blocks start their own page and the A4 blocks after them a new A4 page */if(block.Wide!=wide){if(page.Count>0)newPage();wide=block.Wide;Frame(a3||wide);y=Top;}
     /* a heading stays with the start of what follows it */bool keepNext=block is HeadingBlock||block is ParagraphBlock&&((ParagraphBlock)block).Strong&&bi+1<blocks.Count&&blocks[bi+1] is TableBlock;
     /* a heading or a bold table title stays with the start of what follows it (its header and first row) */if(keepNext&&bi+1<blocks.Count&&page.Count>0){var next=blocks[bi+1];var nt=next as TableBlock;float need=block.Height(g)+(nt!=null?new TableBlock{Headers=nt.Headers,Rows=nt.Rows,Widths=nt.Widths,RowColor=nt.RowColor,PaintCol=nt.PaintCol,MinRow=nt.MinRow,Painter=nt.Painter,Start=0,Count=Math.Min(1,nt.Rows.Count)}.Height(g):next.Height(g));if(block is HeadingBlock&&next is ParagraphBlock&&((ParagraphBlock)next).Strong&&bi+2<blocks.Count&&blocks[bi+2] is TableBlock){var t2=(TableBlock)blocks[bi+2];need+=new TableBlock{Headers=t2.Headers,Rows=t2.Rows,Widths=t2.Widths,RowColor=t2.RowColor,PaintCol=t2.PaintCol,MinRow=t2.MinRow,Painter=t2.Painter,Start=0,Count=Math.Min(1,t2.Rows.Count)}.Height(g);}if(y+need>Bottom)newPage();}
-    if(table!=null){int start=0;while(start<table.Rows.Count||start==0){var part=new TableBlock{Headers=table.Headers,Rows=table.Rows,Widths=table.Widths,RowColor=table.RowColor,Start=start,PaintCol=table.PaintCol,MinRow=table.MinRow,Painter=table.Painter};int fit=part.Fit(g,Bottom-y);if(fit==0&&page.Count>0){newPage();fit=part.Fit(g,Bottom-y);}fit=Math.Max(1,fit);part.Count=fit;page.Add(new KeyValuePair<Block,float>(part,y));y+=part.Height(g);start+=fit;if(start>=table.Rows.Count)break;newPage();}continue;}
+    if(table!=null){int start=0;while(start<table.Rows.Count||start==0){var part=new TableBlock{Wide=table.Wide,Headers=table.Headers,Rows=table.Rows,Widths=table.Widths,RowColor=table.RowColor,Start=start,PaintCol=table.PaintCol,MinRow=table.MinRow,Painter=table.Painter};int fit=part.Fit(g,Bottom-y);if(fit==0&&page.Count>0){newPage();fit=part.Fit(g,Bottom-y);}fit=Math.Max(1,fit);part.Count=fit;page.Add(new KeyValuePair<Block,float>(part,y));y+=part.Height(g);start+=fit;if(start>=table.Rows.Count)break;newPage();}continue;}
     float h=block.Height(g);if(y+h>Bottom&&page.Count>0){/* signatures take the paragraph before them along */KeyValuePair<Block,float>? carry=null;if(block is SignatureBlock&&page.Count>1&&page[page.Count-1].Key is ParagraphBlock){carry=page[page.Count-1];page.RemoveAt(page.Count-1);}newPage();if(carry.HasValue){page.Add(new KeyValuePair<Block,float>(carry.Value.Key,y));y+=carry.Value.Key.Height(g);}}page.Add(new KeyValuePair<Block,float>(block,y));y+=h;}
-   if(page.Count>0)pages.Add(page);}
-  bool big=a3,cmp=Compact;compactNow=false;foreach(var p in pages){var items=p;doc.Sheets.Add(g=>{Frame(big);compactNow=cmp;foreach(var item in items)item.Key.Draw(g,item.Value);compactNow=false;});}
+   if(page.Count>0){pages.Add(page);wideOf.Add(wide);}}
+  bool big=a3,cmp=Compact;compactNow=false;Frame(a3);for(int pi=0;pi<pages.Count;pi++){var items=pages[pi];bool w=wideOf[pi]&&!big;if(w)doc.A3Pages.Add(doc.Sheets.Count);doc.Sheets.Add(g=>{Frame(big||w);compactNow=cmp;foreach(var item in items)item.Key.Draw(g,item.Value);compactNow=false;Frame(big);});}
   if(doc.Sheets.Count==0)doc.Sheets.Add(g=>{});return doc;}
 }
 }

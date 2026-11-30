@@ -1656,7 +1656,7 @@ namespace BeamScheduleFormatter
 				Text = "REINFORCED CONCRETE WORKS | SETTINGS",
 				Width = 1100,
 				Height = 52,
-				Font = new Font(ReportPaperScope.Font, 19f, FontStyle.Bold),
+				Font = ReportPaperScope.MakeFont( 19f, FontStyle.Bold),
 				ForeColor = PowTheme.Ink
 			});
 			start.Controls.Add(new Label
@@ -1678,7 +1678,7 @@ namespace BeamScheduleFormatter
 				Top = 12,
 				Width = 900,
 				Height = 26,
-				Font = new Font(ReportPaperScope.Font, 11f, FontStyle.Bold)
+				Font = ReportPaperScope.MakeFont( 11f, FontStyle.Bold)
 			};
 			card.Controls.Add(value);
 			FlowLayoutPanel flowLayoutPanel = new FlowLayoutPanel
@@ -2909,7 +2909,7 @@ namespace BeamScheduleFormatter
 				Text = "Earthworks | Defaults and quantities",
 				Width = 1100,
 				Height = 38,
-				Font = new Font(ReportPaperScope.Font, 16f, FontStyle.Bold),
+				Font = ReportPaperScope.MakeFont( 16f, FontStyle.Bold),
 				ForeColor = PowTheme.Ink
 			});
 			start.Controls.Add(new Label
@@ -4549,7 +4549,7 @@ namespace BeamScheduleFormatter
 			base.Width = 1500;
 			base.Height = 960;
 			MinimumSize = new Size(1100, 740);
-			Font = new Font(ReportPaperScope.Font, 9f);
+			Font = ReportPaperScope.MakeFont( 9f);
 			base.StartPosition = FormStartPosition.CenterScreen;
 #if !ADMIN_APP
 var userRenewal=new AccessRenewal(this);FormClosed+=(sender,args)=>userRenewal.Dispose();
@@ -4988,7 +4988,7 @@ worksExcelTimer.Tick += async delegate
 					ReadOnly = true,
 					Multiline = true,
 					ScrollBars = ScrollBars.Both,
-					Font = new Font(ReportPaperScope.Font, 10f),
+					Font = ReportPaperScope.MakeFont( 10f),
 					Text = ((list.Count == 0) ? "No input issues found." : ("Use Save Bill of Quantities to retain incomplete inputs. Partial sync/export includes the valid quantities and lists these issues:\r\n\r\n" + string.Join("\r\n\r\n", list)))
 				});
 				form.ShowDialog(this);
@@ -5885,7 +5885,7 @@ worksExcelTimer.Tick += async delegate
 				Width = 950,
 				Height = 250,
 				StartPosition = FormStartPosition.CenterParent,
-				Font = new Font(ReportPaperScope.Font, 10f)
+				Font = ReportPaperScope.MakeFont( 10f)
 			};
 			try
 			{
@@ -6174,7 +6174,7 @@ worksExcelTimer.Tick += async delegate
 				Height = 560,
 				MinimumSize = new Size(1020, 480),
 				StartPosition = FormStartPosition.CenterParent,
-				Font = new Font(ReportPaperScope.Font, 10f)
+				Font = ReportPaperScope.MakeFont( 10f)
 			};
 			try
 			{
@@ -8379,7 +8379,7 @@ boqStatus.ForeColor = list.Count>0?Color.Firebrick:PowTheme.Teal;
 				Text = "GRAVEL REQUIRED QUANTITIES & SOURCES",
 				Width = 1100,
 				Height = 38,
-				Font = new Font(ReportPaperScope.Font, 12f, FontStyle.Bold),
+				Font = ReportPaperScope.MakeFont( 12f, FontStyle.Bold),
 				ForeColor = PowTheme.Ink
 			});
 			gravelSummaryGrid = Grid(new string[2] { "Gravel quantity", "Quantity m3" }, 0);
@@ -8714,7 +8714,7 @@ boqStatus.ForeColor = list.Count>0?Color.Firebrick:PowTheme.Teal;
 				Dock = DockStyle.Top,
 				Height = 42,
 				Padding = new Padding(10),
-				Font = new Font(ReportPaperScope.Font, 11f, FontStyle.Bold)
+				Font = ReportPaperScope.MakeFont( 11f, FontStyle.Bold)
 			};
 			FlowLayoutPanel flowLayoutPanel = new FlowLayoutPanel
 			{
@@ -8778,7 +8778,7 @@ boqStatus.ForeColor = list.Count>0?Color.Firebrick:PowTheme.Teal;
 				Dock = DockStyle.Top,
 				Height = 42,
 				Padding = new Padding(10),
-				Font = new Font(ReportPaperScope.Font, 11f, FontStyle.Bold)
+				Font = ReportPaperScope.MakeFont( 11f, FontStyle.Bold)
 			});
 			tabPage.Controls.Add(splitContainer);
 			DataGridView[] array2 = new DataGridView[4] { wallFinishes, ceilingFinishes, floorFinishes, otherFinishes };
@@ -10293,7 +10293,7 @@ void SetupBackupBillEditing(){boqGrid.ReadOnly=false;foreach(DataGridViewColumn 
 				Text = "Select BACKUP pay item",
 				ClientSize = new Size(1000, 160),
 				StartPosition = FormStartPosition.CenterParent,
-				Font = new Font(ReportPaperScope.Font, 10f)
+				Font = ReportPaperScope.MakeFont( 10f)
 			})
 			{
 				ComboBox comboBox = new ComboBox
@@ -10547,7 +10547,7 @@ void SetupBackupBillEditing(){boqGrid.ReadOnly=false;foreach(DataGridViewColumn 
 				Text = "Save structure profile",
 				ClientSize = new Size(640, 170),
 				StartPosition = FormStartPosition.CenterParent,
-				Font = new Font(ReportPaperScope.Font, 10f)
+				Font = ReportPaperScope.MakeFont( 10f)
 			})
 			{
 				form.Controls.Add(new Label
@@ -10603,7 +10603,7 @@ void SetupBackupBillEditing(){boqGrid.ReadOnly=false;foreach(DataGridViewColumn 
 				Text = "Load structure profile",
 				ClientSize = new Size(850, 175),
 				StartPosition = FormStartPosition.CenterParent,
-				Font = new Font(ReportPaperScope.Font, 10f)
+				Font = ReportPaperScope.MakeFont( 10f)
 			})
 			{
 				ComboBox comboBox = new ComboBox

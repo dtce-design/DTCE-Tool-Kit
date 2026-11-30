@@ -25,7 +25,7 @@ sealed class ScheduleChart:Control {
     hour, no. of days, tapos yung bar chart"; "printable, tapos ilagay lahat ng working days"): the item columns on the
     left and one numbered column per working day on the right. The same drawing is used on screen and on paper. */
  internal List<ScheduleRow> Rows=new List<ScheduleRow>();internal int Total;
- internal ScheduleChart(){DoubleBuffered=true;BackColor=Color.White;Font=new Font(ReportPaperScope.Font,8.5f);}
+ internal ScheduleChart(){DoubleBuffered=true;BackColor=Color.White;Font=ReportPaperScope.MakeFont(8.5f);}
  /* owner (19 November 2026, "hindi ba pwede paiksiin yung working days"): double-click an item to set its crews / output */
  internal Action<ScheduleRow> RowDoubleClicked;
  internal ScheduleRow RowAt(Point p){var lines=Lines(Rows);using(var g=CreateGraphics()){float head=HeaderHeight(g,Font,ScreenDay,Math.Max(1,Total),ScreenHead);var hs=Heights(g,lines,Font,ScreenWidths[1],ScreenRow);float y=head;for(int i=0;i<lines.Count;i++){if(p.Y>=y&&p.Y<y+hs[i])return lines[i].Item;y+=hs[i];}}return null;}
@@ -108,7 +108,7 @@ partial class ProgramOfWorksForm {
  void AddConstructionSchedule(){var page=new TabPage("Construction Schedule");
   /* owner (19 November 2026, "ayusin itong sa taas"): one command row - print buttons and the summary - and one short hint; the long
      explanation opens from "How the schedule is computed" */
-  scheduleSummary=new Label{AutoSize=true,Padding=new Padding(14,9,8,0),Font=new Font(ReportPaperScope.Font,10f,FontStyle.Bold),ForeColor=PowTheme.Ink};
+  scheduleSummary=new Label{AutoSize=true,Padding=new Padding(14,9,8,0),Font=ReportPaperScope.MakeFont(10f,FontStyle.Bold),ForeColor=PowTheme.Ink};
   const string explanation="No. of days = quantity / (output per hour x 8 hours x crews), rounded up; working days only. The output per hour is fixed at the DUPA value; double-click an item in the Bar Chart to add crews and shorten it.\r\n\r\nItems keep the Bill of Quantities order. Construction logic: each item follows the trades it depends on (FS / SS / FF with lags, e.g. formworks overlap the rebar, trusses 7 days after the frame is poured); when an item is missing it follows the next work it stands on. Non-critical items are started within their float so the daily manpower stays level. LS items are listed without a duration.\r\n\r\nPrint / Print preview: the complete set for issue - summary, bar chart with manpower per day, manpower loading and schedule, PDM, PERT table and PERT-CPM network (A3 landscape, title block). Red = critical path.";
 scheduleChart=new ScheduleChart{Height=200,Width=1200,Cursor=Cursors.Hand};scheduleChart.RowDoubleClicked=EditScheduleItem;var host=new Panel{Dock=DockStyle.Fill,AutoScroll=true,BackColor=Color.White};host.Controls.Add(scheduleChart);var dayScroll=new HScrollBar{Dock=DockStyle.Bottom,Height=SystemInformation.HorizontalScrollBarHeight};scheduleChart.DayScroll=dayScroll;dayScroll.Scroll+=(s,e)=>scheduleChart.ScrollDays(dayScroll.Value);host.Scroll+=(s,e)=>scheduleChart.Invalidate();host.MouseWheel+=(s,e)=>scheduleChart.Invalidate();scheduleChart.MouseWheel+=(s,e)=>host.BeginInvoke((Action)scheduleChart.Invalidate);host.Resize+=(s,e)=>{if(scheduleChart.Rows!=null&&!scheduleChart.IsDisposed&&!host.Disposing&&!IsDisposed&&Math.Abs(scheduleChart.Width-(host.Width-SystemInformation.VerticalScrollBarWidth-6))>1)scheduleChart.Fit();};
   var bar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,Padding=new Padding(10,4,10,0),WrapContents=false};

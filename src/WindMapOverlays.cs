@@ -22,7 +22,7 @@ partial class WindSiteMap {
  /* the radius written on its circle, at bearing 112.5° (between the E and SE sector lines) */
  void RingLabel(Graphics g,double radius,string text){var p=WindAssessment.Destination(terrain.Lat,terrain.Lon,112.5,radius);var at=Pixel(p[0],p[1]);var size=System.Windows.Forms.TextRenderer.MeasureText(text,LegendFont);var box=new Rectangle((int)at.X-size.Width/2,(int)at.Y-size.Height/2,size.Width+6,size.Height+2);
   using(var fill=new SolidBrush(Color.FromArgb(235,255,255,255)))g.FillRectangle(fill,box);using(var pen=new Pen(Color.FromArgb(160,52,68,83)))g.DrawRectangle(pen,box);System.Windows.Forms.TextRenderer.DrawText(g,text,LegendFont,box,Color.FromArgb(32,43,53),System.Windows.Forms.TextFormatFlags.HorizontalCenter|System.Windows.Forms.TextFormatFlags.VerticalCenter);}
- static readonly Font LegendFont=new Font(ReportPaperScope.Font,9f,FontStyle.Bold);
+ static readonly Font LegendFont=ReportPaperScope.MakeFont(9f,FontStyle.Bold);
  /* legend drawn on the map, bottom left: roughness colours and what the circles mean */
  void DrawLegend(Graphics g){if(terrain==null)return;var items=new[]{new KeyValuePair<string,Color>("B - trees / built-up",WindColors.Roughness("B")),new KeyValuePair<string,Color>("C - open terrain",WindColors.Roughness("C")),new KeyValuePair<string,Color>("D - water",WindColors.Roughness("D")),new KeyValuePair<string,Color>("? - no data",WindColors.Roughness("?"))};
   int w=250,h=26+items.Length*22+44,x=10,y=VH-h-34;var box=new Rectangle(x,y,w,h);using(var fill=new SolidBrush(Color.FromArgb(240,255,255,255)))g.FillRectangle(fill,box);using(var pen=new Pen(Color.FromArgb(52,68,83)))g.DrawRectangle(pen,box);

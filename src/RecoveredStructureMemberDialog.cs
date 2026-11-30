@@ -24,7 +24,7 @@ namespace BeamScheduleFormatter
 			base.ClientSize = new Size(1050, 780);
 			MinimumSize = new Size(850, 650);
 			base.StartPosition = FormStartPosition.CenterParent;
-			Font = new Font(ReportPaperScope.Font, 10f);
+			Font = ReportPaperScope.MakeFont( 10f);
 			TableLayoutPanel tableLayoutPanel = new TableLayoutPanel
 			{
 				Dock = DockStyle.Fill,
