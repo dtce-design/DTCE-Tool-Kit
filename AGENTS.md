@@ -868,3 +868,5 @@ Owner (30 November 2026, v14.0.20, supersedes the continuous tabs of v14.0.11): 
 round, one round filling the whole page height, split into equal rounds when the full names would not fit. Report text is measured 4 % narrower than drawn.
 Owner (30 November 2026, v14.0.21, supersedes v14.0.20): side tabs continuous in the order of the parts (length by text), each round stretched to fill the
 whole page height - no blank at the bottom of a round.
+Owner (30 November 2026, v14.0.22, "ISANG SIZE LANG YUNG TABS KUNIN MO YUNG PINAKAMALAKI", supersedes v14.0.21): every side tab has one length from the
+longest name; continuous in part order, a round = as many as fit, stretched equally to the full page height.

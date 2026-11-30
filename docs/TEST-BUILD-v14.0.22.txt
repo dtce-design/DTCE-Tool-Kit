@@ -1,0 +1,6 @@
+DTCE Tool Kit v14.0.22 (30 November 2026) - PATCH
+
+Owner: "ISANG SIZE LANG YUNG TABS KUNIN MO YUNG PINAKAMALAKI".
+- Report side tabs all have one length, taken from the longest tab name (plus the 18 pt edge allowance). They still run in
+  the order of the parts; as many as fit go down the page per round, stretched equally so each round fills the page height.
+- Supersedes the text-length tabs of v14.0.21.

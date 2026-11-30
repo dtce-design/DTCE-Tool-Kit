@@ -148,10 +148,10 @@ sealed class RichReport {
      HEIGHT NG A4 HINDI YUNG NAGIGING BLANGKO YUNG DULO"); the end tabs of a round keep 18 pt for the paper edge */
   var spans=new Dictionary<string,PointF>();var order=new List<string>();foreach(var list in tabsOf)foreach(var t in list)if(!order.Contains(t))order.Add(t);
   if(order.Count>0)using(var paperType=new ReportPaperScope())using(var mb=new Bitmap(10,10))using(var mg=Graphics.FromImage(mb))using(var tf=ReportPaperScope.MakeFont(7f,FontStyle.Bold,GraphicsUnit.Point)){mg.PageUnit=GraphicsUnit.Point;const float H=841.89f;
-   var natural=order.Select(t=>mg.MeasureString(t,tf).Width+12).ToList();var rounds=new List<List<int>>();var cur=new List<int>();float sum=36;
-   for(int k=0;k<order.Count;k++){if(cur.Count>0&&sum+natural[k]>H){rounds.Add(cur);cur=new List<int>();sum=36;}cur.Add(k);sum+=natural[k];}if(cur.Count>0)rounds.Add(cur);
-   foreach(var rd in rounds){var lens=rd.Select((k,n)=>natural[k]+(n==0?18:0)+(n==rd.Count-1?18:0)).ToList();float f=H/lens.Sum(),y0=0;
-    for(int n=0;n<rd.Count;n++){float len=lens[n]*f;spans[order[rd[n]]]=new PointF(y0,len);y0+=len;}}}
+   /* one size for every tab, from the longest name (owner: "ISANG SIZE LANG YUNG TABS KUNIN MO YUNG PINAKAMALAKI"): as many as fit down the page with
+      that name and the 18 pt edge allowance, then stretched equally so a round fills the page height */
+   float need=order.Max(t=>mg.MeasureString(t,tf).Width)+12+18;int per=Math.Max(1,(int)Math.Floor(H/need));float len=H/per;
+   for(int k=0;k<order.Count;k++)spans[order[k]]=new PointF((k%per)*len,len);}
   for(int pi=0;pi<pages.Count;pi++){var items=pages[pi];bool w=wideOf[pi]&&!big;if(w)doc.A3Pages.Add(doc.Sheets.Count);
    if(tabsOf[pi].Count>0){if(doc.PageTabs==null)doc.PageTabs=new Dictionary<int,List<KeyValuePair<string,PointF>>>();doc.PageTabs[doc.Sheets.Count]=tabsOf[pi].Select(t=>new KeyValuePair<string,PointF>(t,spans[t])).ToList();}doc.Sheets.Add(g=>{Frame(big||w);compactNow=cmp;foreach(var item in items)item.Key.Draw(g,item.Value);compactNow=false;Frame(big);});}
   if(doc.Sheets.Count==0)doc.Sheets.Add(g=>{});return doc;}
