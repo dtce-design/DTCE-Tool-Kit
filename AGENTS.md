@@ -866,3 +866,5 @@ Owner (30 November 2026, v14.0.19): title sizes fall with the level - section 12
 A., A.1 ... so they never read as section numbers.
 Owner (30 November 2026, v14.0.20, supersedes the continuous tabs of v14.0.11): side tabs come in rounds (sections; column groups), equal size within a
 round, one round filling the whole page height, split into equal rounds when the full names would not fit. Report text is measured 4 % narrower than drawn.
+Owner (30 November 2026, v14.0.21, supersedes v14.0.20): side tabs continuous in the order of the parts (length by text), each round stretched to fill the
+whole page height - no blank at the bottom of a round.

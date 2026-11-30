@@ -1,0 +1,8 @@
+DTCE Tool Kit v14.0.21 (30 November 2026) - PATCH
+
+Owner: "HINDI GANIYAN"; then "IBALIK MO SA DATI, PERO ISAGAD MO YUNG WIDTH DAPAT MAGKASYA SA HEIGHT NG A4 HINDI YUNG NAGIGING BLANGKO YUNG DULO".
+- Side tabs as in v14.0.11 (in the order of the parts, each as long as its text, wrapping to the top), with every round stretched so it fills the
+  whole page height: consecutive tabs form a round while their full names fit (18 pt kept at each paper edge), then their lengths grow in
+  proportion to end exactly at the bottom of the page. No rounds by kind (the v14.0.20 rounds are gone); APPENDIX A / B spelled out again.
+
+Tests (Linux/Mono): StructuralReportTests 33, ProfessionalReportTests 7. Windows CI not run yet.

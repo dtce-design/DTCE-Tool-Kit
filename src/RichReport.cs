@@ -123,7 +123,6 @@ sealed class RichReport {
  public RichReport Sheet(IEnumerable<string[]> rows,float[] widths){float sum=widths.Sum();blocks.Add(new TableBlock{Sheet=true,Headers=new string[widths.Length],Rows=rows.ToList(),Widths=widths.Select(x=>x/sum*Width).ToArray()});return this;}
  public RichReport KeyValues(IEnumerable<string[]> pairs){return Table(new[]{"Item","Value"},pairs,new float[]{38,62});}
  public RichReport Check(string name,string clause,IEnumerable<string> lines,string governing,double demand,double capacity,string unit,bool ok){blocks.Add(new CheckBlock{Name=name,Clause=clause,Lines=lines.ToList(),Governing=governing,Demand=demand,Capacity=capacity,Ratio=capacity<=0?double.PositiveInfinity:demand/capacity,Unit=unit,Ok=ok});return this;}
- /* the share of its text length each side tab got (below 1: the names are squeezed) */internal static float TabScale=1;
  public RichReport SideTab(string text,string round=""){blocks.Add(new TabBlock{Text=text,Round=round??""});if(!tabRound.ContainsKey(text))tabRound[text]=round??"";return this;}
  readonly Dictionary<string,string> tabRound=new Dictionary<string,string>();
  public RichReport GroupTitle(string text){blocks.Add(new TitleBlock{Text=text,Group=true});return this;}
@@ -144,15 +143,15 @@ sealed class RichReport {
     float h=block.Height(g);if(y+h>Bottom&&page.Count>0){/* signatures take the paragraph before them along */KeyValuePair<Block,float>? carry=null;if(block is SignatureBlock&&page.Count>1&&page[page.Count-1].Key is ParagraphBlock){carry=page[page.Count-1];page.RemoveAt(page.Count-1);}newPage();if(carry.HasValue){page.Add(new KeyValuePair<Block,float>(carry.Value.Key,y));y+=carry.Value.Key.Height(g);}}page.Add(new KeyValuePair<Block,float>(block,y));y+=h;}
    if(page.Count>0){pages.Add(page);wideOf.Add(wide);tabsOf.Add(tabs);}}
   bool big=a3,cmp=Compact;compactNow=false;Frame(a3);
-  /* side tabs (owner, 30 November 2026: "SARILING IKOT, PAGPAREPAREHASIN YUNG SIZE, PERO IFILL YUNG ISANG ROUND NG BUONG HEIGHT NG A4 OR WIDTH NG A3";
-     "IDISTRIBUTE MO YUNG WIDTH NIYA SA ISANG PAGE"): each round (the sections, the column groups ...) runs down the page edge on its own; its tabs are
-     all one size and one round fills the whole page height; a round with more tabs than fit with their full names (18 pt kept at the paper edges) is
-     split into equal rounds */
+  /* side tabs run on down the edge in the order of the parts, each as long as its text, and wrap to the top (v14.0.11); every round is then stretched
+     to the full page height so no blank is left at the bottom (owner, 30 November 2026: "IBALIK MO SA DATI, PERO ISAGAD MO YUNG WIDTH DAPAT MAGKASYA SA
+     HEIGHT NG A4 HINDI YUNG NAGIGING BLANGKO YUNG DULO"); the end tabs of a round keep 18 pt for the paper edge */
   var spans=new Dictionary<string,PointF>();var order=new List<string>();foreach(var list in tabsOf)foreach(var t in list)if(!order.Contains(t))order.Add(t);
   if(order.Count>0)using(var paperType=new ReportPaperScope())using(var mb=new Bitmap(10,10))using(var mg=Graphics.FromImage(mb))using(var tf=ReportPaperScope.MakeFont(7f,FontStyle.Bold,GraphicsUnit.Point)){mg.PageUnit=GraphicsUnit.Point;const float H=841.89f;
-   foreach(var round in order.GroupBy(t=>{string r;return tabRound.TryGetValue(t,out r)?r:"";})){var names=round.ToList();float text=names.Max(t=>mg.MeasureString(t,tf).Width)+6;
-    int per=Math.Max(1,(int)Math.Floor(H/(text+18)));int rounds=(int)Math.Ceiling(names.Count/(double)per);per=(int)Math.Ceiling(names.Count/(double)rounds);float len=H/per;
-    for(int k=0;k<names.Count;k++)spans[names[k]]=new PointF((k%per)*len,len);}}
+   var natural=order.Select(t=>mg.MeasureString(t,tf).Width+12).ToList();var rounds=new List<List<int>>();var cur=new List<int>();float sum=36;
+   for(int k=0;k<order.Count;k++){if(cur.Count>0&&sum+natural[k]>H){rounds.Add(cur);cur=new List<int>();sum=36;}cur.Add(k);sum+=natural[k];}if(cur.Count>0)rounds.Add(cur);
+   foreach(var rd in rounds){var lens=rd.Select((k,n)=>natural[k]+(n==0?18:0)+(n==rd.Count-1?18:0)).ToList();float f=H/lens.Sum(),y0=0;
+    for(int n=0;n<rd.Count;n++){float len=lens[n]*f;spans[order[rd[n]]]=new PointF(y0,len);y0+=len;}}}
   for(int pi=0;pi<pages.Count;pi++){var items=pages[pi];bool w=wideOf[pi]&&!big;if(w)doc.A3Pages.Add(doc.Sheets.Count);
    if(tabsOf[pi].Count>0){if(doc.PageTabs==null)doc.PageTabs=new Dictionary<int,List<KeyValuePair<string,PointF>>>();doc.PageTabs[doc.Sheets.Count]=tabsOf[pi].Select(t=>new KeyValuePair<string,PointF>(t,spans[t])).ToList();}doc.Sheets.Add(g=>{Frame(big||w);compactNow=cmp;foreach(var item in items)item.Key.Draw(g,item.Value);compactNow=false;Frame(big);});}
   if(doc.Sheets.Count==0)doc.Sheets.Add(g=>{});return doc;}
