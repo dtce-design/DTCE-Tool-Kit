@@ -1,0 +1,9 @@
+DTCE Tool Kit v13.0.9 (30 November 2026) - PATCH
+
+Project details - owner: "pagsave ko ng save project information, pipiliin kung saan ko ito isasave".
+- "Project details" (Workspaces window) > Save project information: when the project has no project file yet, the app asks where to save the
+  project file (*.dtce) right away and saves the open workspaces in it (ProjectSave.DetailsAndFile). A project whose file is already open saves
+  into that file. Cancelling the file dialog keeps the details and says the project file was not saved. A notice shows the result.
+
+Tests (Linux/Mono): DesignLoadsFileTests 26; project-file detection checked (no file -> file after New -> another project has none).
+Windows CI not run yet for this build.
