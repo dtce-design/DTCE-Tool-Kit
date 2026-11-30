@@ -15,7 +15,8 @@ partial class LoadCombinationsForm {
   box.TextChanged+=(s,e)=>{if(Restoring)return;axTimer.Stop();axTimer.Start();};axTimer.Tick+=(s,e)=>{axTimer.Stop();if(!IsDisposed)ComputeAx();};Disposed+=(s,e)=>axTimer.Dispose();}
  internal void ComputeAx(){axGrid.Rows.Clear();if(Value("AxDisplacements")==""){axStatus.ForeColor=PowTheme.Ink;axStatus.Text="Ax = 1.0 until the joint displacements are pasted.";return;}
   string text;double ax=ComputeAx(out text);axStatus.ForeColor=double.IsNaN(ax)?Color.Firebrick:PowTheme.Teal;foreach(var r in axRows)axGrid.Rows.Add(r);
-  if(!double.IsNaN(ax)){string v=ax.ToString("0.0##",CultureInfo.InvariantCulture);if(Value("Ax")!=v)Inputs["Ax"].Text=v;text+="\nAx = "+v+" is used: ACC = 0.05 x "+v+" = "+(0.05*ax).ToString("0.0###",CultureInfo.InvariantCulture)+" (Primary loads).";}axStatus.Text=text;}
+  if(!double.IsNaN(ax)){string v=ax.ToString("0.0##",CultureInfo.InvariantCulture);if(Value("Ax")!=v)Inputs["Ax"].Text=v;text+="\nAx = "+v+" is used: ACC = 0.05 x "+v+" = "+(0.05*ax).ToString("0.0###",CultureInfo.InvariantCulture)+" (Primary loads).";}
+  /* Ax only enters the seismic load cases B (owner, 30 November 2026: "di naman need yung Ax kasi ortho ang ginamit") */if(!Value("Structure").StartsWith("B"))text="Not used by the combinations: Ax only scales the accidental torsion ACC of the seismic load cases B; the cases "+Value("Structure").Substring(0,1)+" have no ACC.\n"+text;axStatus.Text=text;}
  /* the governing Ax (NaN on error) */
  internal double ComputeAx(out string summary){summary="";axRows=new List<string[]>();axResults=new List<AxResult>();try{
    string dispText=Value("AxDisplacements");string modelText;if(RedundancyFactor.HasModel(dispText))modelText=dispText;else{string f;RhoTexts(out modelText,out f);}
@@ -38,6 +39,7 @@ partial class LoadCombinationsForm {
   catch(Exception ex){summary=ex.Message;return double.NaN;}}
  void AxReport(RichReport rep,int no){if(Value("AxDisplacements").Trim()=="")return;string text;double ax=ComputeAx(out text);
   rep.Heading(no+"  TORSIONAL AMPLIFICATION FACTOR Ax").Paragraph("Ax applies only where the torsional irregularity of Table 208-10 type 1 exists (storey drift at one end over 1.2 times the average of the two ends; NSCP 2015 208.5.7.6). Ax = (dmax / 1.2 davg)^2 from the floor displacements, not less than 1.0 nor more than 3.0; the accidental torsion of case B is applied as ACC = 0.05 Ax. dmax is the larger and davg the average of the displacements in the load direction at the two extreme edges of the level, from the STAAD analysis with Ax = 1.0.");
+  if(!Value("Structure").StartsWith("B"))rep.Paragraph("Not used by the combinations of this sheet: Ax only scales the accidental torsion ACC of the seismic load cases B; the cases "+Value("Structure").Substring(0,1)+" have no ACC. Shown for information.",false,true);
   rep.Paragraph(text);if(axRows.Count>0)rep.Table(new[]{"Load case","Level (m)","d edge 1","d edge 2","dmax","davg","dmax/davg","Ax"},axRows,new float[]{20,10,10,10,10,10,12,8});
   if(!double.IsNaN(ax))rep.Paragraph("Ax = "+ax.ToString("0.0##",CultureInfo.InvariantCulture)+"; ACC = 0.05 × "+ax.ToString("0.0##",CultureInfo.InvariantCulture)+" = "+(0.05*ax).ToString("0.0###",CultureInfo.InvariantCulture)+".");}
 }
