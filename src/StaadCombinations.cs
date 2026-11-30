@@ -68,6 +68,13 @@ static class StaadCombinations {
   return list;}
  static string F1d(double v){return v.ToString("0.0##",Ci);}
  /* the REPEAT LOAD cases made for the orthogonal effects (class C) */
+ /* the orthogonal seismic cases written into each combination as their primary EQ cases (owner, 30 November 2026: "sa rcdc kapag nag add
+    ako ng load combo from analysis file di naisasama yung ortho na repeat loads"): RCDC reads only primary cases in a LOAD COMBINATION, so
+    1.2D + 1.0[1.0(EQ+X)+0.3(EQ+Z)] is written 1.2 D, 1.0 EQ+X, 0.3 EQ+Z - the same result in a linear analysis */
+ internal static List<KeyValuePair<StaadPrimary,double>> Expand(IEnumerable<KeyValuePair<StaadPrimary,double>> terms){var d=new Dictionary<StaadPrimary,double>();var order=new List<StaadPrimary>();
+  Action<StaadPrimary,double> add=(p,v)=>{if(!d.ContainsKey(p)){d[p]=0;order.Add(p);}d[p]+=v;};
+  foreach(var t in terms){if(t.Key.Repeat!=null)foreach(var r in t.Key.Repeat)add(r.Key,t.Value*r.Value);else add(t.Key,t.Value);}
+  return order.Where(p=>Math.Abs(d[p])>1e-12).Select(p=>new KeyValuePair<StaadPrimary,double>(p,d[p])).ToList();}
  internal static List<StaadPrimary> RepeatCases(List<StaadCombo> combos){return combos.SelectMany(c=>c.Terms.Select(t=>t.Key)).Where(p=>p.Repeat!=null).Distinct().OrderBy(p=>p.No).ToList();}
  internal static List<StaadCombo> Build(List<StaadPrimary> cases,StaadCombinationSettings s){
   var d=cases.Where(p=>p.Kind=="D").ToList();var l=cases.Where(p=>p.Kind=="L").ToList();var lr=cases.Where(p=>p.Kind=="Lr").ToList();var w=cases.Where(p=>p.Kind=="W").ToList();var ev=cases.Where(p=>p.Kind=="Ev").ToList();
@@ -135,7 +142,7 @@ static class StaadCombinations {
  static string Paren(StaadPrimary p){string n=Short(p.Title).Replace(" ","");return p.Repeat==null&&Regex.IsMatch(n,@".[+\-]")?"("+n+")":n;}
  static int Order(string k){return k=="D"?0:k=="L"?1:k=="Lr"?2:k=="W"?3:k=="E"?4:5;}
  /* the primary load cases of the structure class, earthquake cases first: A EQ +X -X +Z -Z; B the same with accidental torsion
-    +E / -E (8 cases); C EQ +X -X +Z -Z with Load Type None (the orthogonal REPEAT LOAD cases are seismic); then DL, LL1..n, LLR, WL */
+    +E / -E (8 cases); C EQ +X -X +Z -Z (Seismic-H; the orthogonal sets are written in the combinations, v13.0.5); then DL, LL1..n, LLR, WL */
  internal static string AutoPrimary(string structure,int liveCases,bool roofLive,bool wind){return AutoPrimary(structure,liveCases,roofLive,wind,false,true);}
  internal static string AutoPrimary(string structure,int liveCases,bool roofLive,bool wind,bool allWind,bool torsion){return AutoPrimary(structure,liveCases,roofLive,wind,allWind,torsion,false);}
  /* with allWind the design wind load cases of NSCP 2015 Figure 207B.4-8 (directional procedure) follow Case 1: Case 2 WL2+X+T / WL2+X-T ...,
@@ -143,7 +150,7 @@ static class StaadCombinations {
  /* with roofWind each Case 1 direction is two cases: WL+X with the roof uplift (+GCpi, Cp branch 1) and WL1B+X with the roof pressure
     of -GCpi / Cp branch 2 (NSCP 2015 Figure 207B.4-1: both GCpi signs and both Cp values) */
  internal static string AutoPrimary(string structure,int liveCases,bool roofLive,bool wind,bool allWind,bool torsion,bool roofWind){var lines=new List<string>();int n=0;
-  string type=structure=="C"?"NONE":"SEISMIC-H";
+  /* every EQ case Seismic-H, also for class C: the orthogonal sets are in the combinations, no REPEAT LOAD (owner, 30 November 2026, RCDC) */string type="SEISMIC-H";
   foreach(var d in new[]{"+X","-X","+Z","-Z"}){if(structure=="B"){lines.Add("LOAD "+(++n)+" LOADTYPE "+type+" TITLE EQ"+d+"+E");lines.Add("LOAD "+(++n)+" LOADTYPE "+type+" TITLE EQ"+d+"-E");}else lines.Add("LOAD "+(++n)+" LOADTYPE "+type+" TITLE EQ"+d);}
   lines.Add("LOAD "+(++n)+" LOADTYPE DEAD TITLE DL");for(int k=1;k<=Math.Max(1,liveCases);k++)lines.Add("LOAD "+(++n)+" LOADTYPE LIVE TITLE "+(liveCases<=1?"LL":"LL"+k));
   if(roofLive)lines.Add("LOAD "+(++n)+" LOADTYPE ROOF LIVE TITLE LLR");/* the case of NSCP 2015 Figure 207B.4-8 in the title (owner, 27 November 2026: "sa load cases ilagay mo if anong case yun") */
@@ -176,7 +183,7 @@ static class StaadCombinations {
  internal static string PrimarySection(List<StaadPrimary> cases,StaadCombinationSettings s){var b=new StringBuilder("* ---- PRIMARY LOAD CASES (earthquake cases first) ----");b.Append("\n* Before them: DEFINE UBC LOAD (or the seismic definition of your STAAD)\n* with the zone / I / R / soil data and the seismic weights.");
   /* case B (owner: "apply also natural torsion kapag case b"): natural torsion from the centre of mass / centre of rigidity offset, accidental torsion through ACC = 0.05 Ax */
   if(s.Structure=="B"){b.Append("\n* Natural torsion: seismic weights at their true positions and\n* rigid floor diaphragms (FLOOR DIAPHRAGM ... TYPE RIG); DEC 1 = the\n* natural torsion from the offset of the centre of mass from the centre\n* of rigidity (STAAD ignores the torsion unless DEC and ACC are both\n* given).\n* Accidental torsion: ACC = 0.05 x Ax = ").Append(F(s.Acc*s.Ax)).Append(",\n* Ax = (dmax / 1.2 davg)^2, 1.0 to 3.0 (torsional irregularity).");}
-  foreach(var p in cases){string type=p.Kind=="E"?(s.Structure=="C"?"NONE":"SEISMIC-H"):p.Kind=="D"?"DEAD":p.Kind=="L"?"LIVE":p.Kind=="Lr"?"ROOF LIVE":p.Kind=="W"?"WIND":p.Kind=="Ev"?"SEISMIC-V":"NONE";
+  foreach(var p in cases){string type=p.Kind=="E"?"SEISMIC-H":p.Kind=="D"?"DEAD":p.Kind=="L"?"LIVE":p.Kind=="Lr"?"ROOF LIVE":p.Kind=="W"?"WIND":p.Kind=="Ev"?"SEISMIC-V":"NONE";
    b.Append("\nLOAD ").Append(p.No).Append(" LOADTYPE ").Append(type).Append(" TITLE ").Append(p.Title);
    if(p.Kind=="E"){if(s.EqCommand!="None"&&p.Axis!=""){b.Append("\n").Append(s.EqCommand).Append(" ").Append(p.Axis).Append(" ").Append(p.Sign<0?"-1":"1");
       if(s.Structure=="B"){bool minus=System.Text.RegularExpressions.Regex.IsMatch(p.Title,@"-E$",System.Text.RegularExpressions.RegexOptions.IgnoreCase);/* DEC with ACC (owner's STAAD run, 27 November 2026: "PROVIDE BOTH DEC AND ACC FACTORS. TORSION IS IGNORED."): STAAD takes the
@@ -196,8 +203,8 @@ static class StaadCombinations {
     defined"; right after the last combination, before the analysis, STAAD stops with "DEFINE COMMANDS FOR LOAD GENERATION SHOULD BE
     PROVIDED BEFORE SPECIFYING PRIMARY LOAD CASES" - v10.0.53 tried that). PERFORM ANALYSIS without PRINT LOAD DATA (owner: "bat kasi
     perform analysis print load data"). Design then uses LOAD LIST ENV 1 3. */
- /* the seismic drift cases: the primary EQ cases at 1.0 Eh (dS, 208.6.4), or the orthogonal REPEAT LOAD cases of class C */
- internal static List<int> SeismicDriftCases(List<StaadCombo> combos,List<StaadPrimary> cases){var rpt=RepeatCases(combos);return (rpt.Count>0?rpt:cases.Where(p=>p.Kind=="E").ToList()).Select(p=>p.No).OrderBy(x=>x).ToList();}
+ /* the seismic drift cases: the primary EQ cases at 1.0 Eh (dS, 208.6.4); class C too: its orthogonal sets are written in the combinations (v13.0.5) */
+ internal static List<int> SeismicDriftCases(List<StaadCombo> combos,List<StaadPrimary> cases){return cases.Where(p=>p.Kind=="E").Select(p=>p.No).OrderBy(x=>x).ToList();}
  static string Envelopes(List<StaadCombo> combos,List<int> drift){if(combos.Count==0&&drift.Count==0)return "";var b=new StringBuilder("\n* envelopes: combinations, and the EQ cases for the seismic drift\nDEFINE ENVELOPE");int env=0;
   foreach(var g in combos.GroupBy(c=>c.Group)){var nos=g.Select(c=>c.No).OrderBy(x=>x).ToList();string type=g.Key.StartsWith("Strength")||g.Key.StartsWith("Special")?"STRENGTH":"SERVICEABILITY";
    b.Append("\n* ").Append(g.Key).Append("\n").Append(Ranges(nos)).Append(" ENVELOPE ").Append(++env).Append(" TYPE ").Append(type);}
@@ -213,12 +220,11 @@ static class StaadCombinations {
   if(s.Special)b.Append("\n* Special seismic: Omega0 = ").Append(F(s.Omega0)).Append(", no rho / Ev in Em.");
   if(s.Drift)b.Append("\n* Drift: wind D + 0.5L + ").Append(F(s.DriftWind)).Append("W; seismic: the primary EQ cases 1.0 Eh, no combinations\n* (dS, Section 208.6.4; dM = 0.7 R dS).");
   b.Append(s.Structure=="C"?"\n* Seismic: irregular and unsymmetrical - orthogonal effects, 100 % of one direction + 30 % of the other.":s.Structure=="B"?"\n* Seismic: regular and unsymmetrical - natural torsion (centre of mass offset)\n* plus accidental torsion (+E / -E) in each EQ case.":"\n* Seismic: regular and symmetrical - each EQ direction alone.");
-  var rpt=RepeatCases(combos);if(rpt.Count>0){b.Append("\n* ---- ORTHOGONAL SEISMIC LOAD CASES (paste after the primary loads; the EQ cases are Load Type None) ----");
-   foreach(var r in rpt){b.Append("\nLOAD ").Append(r.No).Append(" LOADTYPE SEISMIC-H TITLE ").Append(r.Title).Append("\nREPEAT LOAD\n").Append(string.Join(" ",r.Repeat.Select(t=>t.Key.No.ToString(Ci)+" "+F(t.Value))));}}
+  var rpt=RepeatCases(combos);if(rpt.Count>0)b.Append("\n* Orthogonal effects (100 % + 30 %) written in each combination with the primary EQ cases\n* (no repeat-load cases: RCDC reads only primary cases in a combination).");
   string group="";foreach(var c in combos){if(c.Group!=group){group=c.Group;b.Append("\n* ---- ").Append(group.ToUpperInvariant()).Append(" ----");}
    if(c.Eq!=""&&(combos.IndexOf(c)==0||combos[combos.IndexOf(c)-1].Eq!=c.Eq))b.Append("\n* ").Append(c.Eq.StartsWith("203-")?"Eq. "+c.Eq:c.Eq);
    b.Append("\nLOAD COMBINATION ").Append(c.No).Append(" ").Append(c.Title);
-   b.Append("\n").Append(string.Join(" ",c.Terms.OrderBy(t=>t.Key.No).Select(t=>t.Key.No.ToString(Ci)+" "+F(t.Value))));}
+   b.Append("\n").Append(string.Join(" ",Expand(c.Terms).OrderBy(t=>t.Key.No).Select(t=>t.Key.No.ToString(Ci)+" "+(Math.Abs(Math.Round(t.Value,3)-t.Value)>1e-9?Math.Round(t.Value,4).ToString("0.####",Ci):F(t.Value)))));}
   /* analysis and the reports to print (owner: "include also the reports needed to print like print story drift, load list, print dia cr, print
      story stiffness etc."): the drift cases for the story drift, the EQ cases for the displacements (Ax) and member forces (rho) */
   if(s.PrintReports){var eqNos=cases.Where(p=>p.Kind=="E").Select(p=>p.No).OrderBy(x=>x).ToList();var drift=s.Drift?SeismicDriftCases(combos,cases):new List<int>();

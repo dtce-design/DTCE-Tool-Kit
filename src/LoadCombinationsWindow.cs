@@ -48,7 +48,7 @@ partial class LoadCombinationsForm:DesignSheetForm {
   Action<string> group=t=>set.Controls.Add(new Label{Text=t.ToUpperInvariant(),Height=30,TextAlign=ContentAlignment.BottomLeft,Font=new Font("Segoe UI Semibold",9f),ForeColor=PowTheme.Teal,UseMnemonic=false});
   group("1  Structure and seismic factors");
   /* the seismic cases as in the owner's STAAD notes: A regular / symmetrical, B regular / unsymmetrical (accidental torsion), C irregular /
-     unsymmetrical (orthogonal effects as REPEAT LOAD cases) */
+     unsymmetrical (orthogonal effects written in the combinations) */
   Choice(set,"Structure","Seismic load cases",new[]{"C - Irregular and unsymmetrical: orthogonal 1.0(EQ+X)+0.3(EQ+Z) ...","B - Regular and unsymmetrical: EQ +X +E, EQ +X -E ... (accidental torsion)","A - Regular and symmetrical: EQ +X, -X, +Z, -Z"});
   {var st=(ComboBox)Inputs["Structure"];foreach(var it in st.Items)eqPick.Items.Add(it);eqPick.SelectedIndex=st.SelectedIndex;
    st.SelectedIndexChanged+=(s9,e9)=>{if(eqSync)return;eqSync=true;try{eqPick.SelectedIndex=st.SelectedIndex;}finally{eqSync=false;}};
@@ -164,7 +164,7 @@ partial class LoadCombinationsForm:DesignSheetForm {
   SettingsValues();
   if(!settingsWindow.Visible)settingsWindow.Show(TopLevelControl as Form??FindForm());settingsWindow.Activate();}
  void StructureHelp(){if(structureHelp==null)return;string v=Value("Structure");
-  structureHelp.Text=v.StartsWith("A")?"A - regular and symmetrical: four EQ cases, EQ +X, -X, +Z, -Z.":v.StartsWith("B")?"B - regular but unsymmetrical: eight EQ cases with the accidental torsion, +E / -E (ACC = 0.05 Ax).":"C - irregular and unsymmetrical: orthogonal effects, 1.0 of one direction + 0.3 of the other (REPEAT LOAD cases).";
+  structureHelp.Text=v.StartsWith("A")?"A - regular and symmetrical: four EQ cases, EQ +X, -X, +Z, -Z.":v.StartsWith("B")?"B - regular but unsymmetrical: eight EQ cases with the accidental torsion, +E / -E (ACC = 0.05 Ax).":"C - irregular and unsymmetrical: orthogonal effects, 1.0 of one direction + 0.3 of the other, written in each load combination (no REPEAT LOAD, so RCDC reads them).";
   structureHelp.Text+="\nThe Structural irregularities tab suggests the class; the choice is yours.";}
  void SettingsValues(){if(settingsValues==null)return;Func<string,string> v=k=>{var t=Value(k);return t.Length==0?"-":t;};
   string rhoFrom=double.IsNaN(rhoFound)?"typed below - the Redundancy factor ρ tab has no STAAD result yet":"computed on the Redundancy factor ρ tab";
@@ -253,7 +253,7 @@ partial class LoadCombinationsForm:DesignSheetForm {
    {var wc=new Dictionary<string,string>();foreach(var p in list.Where(x=>x.Kind=="W")){string key=StaadCombinations.WindKey(p.Title);if(key==""||wc.ContainsKey(key))continue;string body;s.WindText.TryGetValue(key,out body);wc[key]="LOAD "+p.No+" LOADTYPE WIND TITLE "+p.Title+(string.IsNullOrEmpty(body)?"":"\n"+body);}if(wc.Count>0)DesignLoadsLink.Set("wind-cases",wc);
     UpdateRoofLivePage();
     var titles=new Dictionary<string,string>();foreach(var p in list.Where(x=>x.Kind=="W")){string key=StaadCombinations.WindKey(p.Title);if(key!=""&&!titles.ContainsKey(key))titles[key]="LOAD "+p.No+" "+p.Title;}UpdateWindFigures(titles);}
-   var all=StaadCombinations.Build(list,s);foreach(var r in StaadCombinations.RepeatCases(all))combos.Rows.Add(r.No,"Orthogonal seismic load case (REPEAT LOAD)",r.Title);foreach(var c in all)combos.Rows.Add(c.No,c.Group+(c.Eq!=""?"  ·  "+c.Eq:""),c.Title);output.Text=StaadCombinations.Staad(all,list,s).Replace("\n","\r\n");
+   var all=StaadCombinations.Build(list,s);foreach(var r in StaadCombinations.RepeatCases(all))combos.Rows.Add("-","Orthogonal seismic set (written in the combinations)",r.Title);foreach(var c in all)combos.Rows.Add(c.No,c.Group+(c.Eq!=""?"  ·  "+c.Eq:""),c.Title);output.Text=StaadCombinations.Staad(all,list,s).Replace("\n","\r\n");
    /* the storage live load (LL3) for the Earthquake sheet's DEFINE UBC LOAD weights: its reference load at 0.25 */
    {string ref3="";if(On("StorageLL3")&&s.RefLoads!=null){var lives=s.RefLoads.Where(r=>r[1]=="LIVE").ToList();var t=lives.FirstOrDefault(r=>System.Text.RegularExpressions.Regex.Replace(r[2]??"",@"\s","").ToUpperInvariant()=="LL3");if(t==null&&lives.Count>=3)t=lives[2];if(t!=null)ref3=t[0];}
     bool swIn;var deadRefs=StoreyWeights.DeadReferences(Value("StaadInput"),out swIn);
@@ -274,7 +274,7 @@ partial class LoadCombinationsForm:DesignSheetForm {
    new[]{"Seismic drift","envelope of the primary EQ cases (1.0 Eh), no combinations"},new[]{"Roof live load (LLR)",On("RoofLive")?"NSCP 2015 205.4 / Table 205-3 on the STAAD model: "+(roofLiveNote==""?"-":roofLiveNote):"not used"},new[]{"Wind load cases","NSCP 2015 Fig. 207B.4-8 Cases 1-4 (directional procedure); "+(TorsionExempt()?"":"")+torsionWhy},new[]{"Ca, I, Ω0",On("EqLinked")?(eqLinkNote==""?"from the Earthquake Load sheet":eqLinkNote):"typed"}});
   bool hasRho=Value("RhoForces").Trim()!=""||Value("RhoModel").Trim()!=""||Value("RhoWalls").Trim()!="";int sec=2;
   rep.Heading(sec+++"  PRIMARY LOAD CASES").Table(new[]{"No.","Title (STAAD)","Used as"},list.Select(p=>new[]{p.No.ToString(),p.Title,Used(p.Kind)+(p.Kind=="L"?", f1 = "+StaadCombinations.F(s.F1(p)):"")}),new float[]{12,40,48});
-  var rpt=StaadCombinations.RepeatCases(all);if(rpt.Count>0)rep.Paragraph("Orthogonal seismic load cases (REPEAT LOAD, Load Type Seismic-H)",false,true).Table(new[]{"No.","Title","Repeat load"},rpt.Select(r=>new[]{r.No.ToString(),r.Title,string.Join("  ",r.Repeat.Select(t=>t.Key.No+" x "+StaadCombinations.F(t.Value)))}),new float[]{12,44,44});
+  var rpt=StaadCombinations.RepeatCases(all);if(rpt.Count>0)rep.Paragraph("Orthogonal seismic sets (100 % + 30 %), written in each combination with the primary EQ cases (no REPEAT LOAD, so RCDC reads them)",false,true).Table(new[]{"Set","Title","Primary EQ cases"},rpt.Select((r,k)=>new[]{(k+1).ToString(),r.Title,string.Join("  ",r.Repeat.Select(t=>t.Key.No+" x "+StaadCombinations.F(t.Value)))}),new float[]{12,44,44});
   if(hasRho){RhoReport(rep,sec,s.Rho);sec++;}
   if(Value("AxDisplacements").Trim()!=""){AxReport(rep,sec);sec++;}
   if(On("Drift")){PeriodReport(rep,sec);sec++;}
