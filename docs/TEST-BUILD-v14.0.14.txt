@@ -1,0 +1,7 @@
+DTCE Tool Kit v14.0.14 (30 November 2026) - PATCH
+
+Owner: "NOPE MAS SUBTLE".
+- Calculation-sheet heading 1: body-size bold teal text with a hairline light rule; heading 2: a hairline light underline.
+- Report table headers (all reports): very light gray band (240, 244, 245), dark bold text, thin gray rule (no teal).
+
+Tests (Linux/Mono): StructuralReportTests 33, ProfessionalReportTests 7, EngineeringQuantityPdfTests 8. Windows CI not run yet.
