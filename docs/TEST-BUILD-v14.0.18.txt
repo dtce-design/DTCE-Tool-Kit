@@ -1,0 +1,7 @@
+DTCE Tool Kit v14.0.18 (30 November 2026) - PATCH
+
+Owner: "KALA KO BA BAGONG PAGE KADA GROUP?" - v14.0.17 had read "DERETSO MO CG1 TO CG2" as "no page break between groups".
+- Back to v14.0.16: every column group of the design calculations starts its own page (large title, description, rule); the first group follows
+  the section heading on its new page.
+
+Tests (Linux/Mono): StructuralReportTests 33. Owner's report: 312 pages. Windows CI not run yet.
