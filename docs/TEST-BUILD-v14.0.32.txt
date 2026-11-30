@@ -1,0 +1,7 @@
+DTCE Tool Kit v14.0.32 (30 November 2026) - PATCH
+
+Owner: "YUNG NOTES LANG NA INALIS MO"; chose all four groups of notes removed in v14.0.28. They are back:
+- the bar / link lines under every section drawing;
+- the captions under the design figure and the schedule figures;
+- the "Design calculations" intro paragraph (now naming the 3D interaction surface);
+- "Beam capacities at the joints: see the beam-column joints section." in the steps and "(load angle, NA angle by RCDC)" in the check table.

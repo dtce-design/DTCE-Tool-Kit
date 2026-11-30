@@ -887,3 +887,5 @@ Owner (v14.0.31, "HINDI IBIG SABIHIN NA YUNG MGA DATI NANG NASA REPORT ILAGAY MO
 every RCDC block): General Data, Final Critical Design Forces, Beam Capacity At Joint and the A / B / C legends stay out of the steps. Wide RCDC grids stay on A4.
 Owner (v14.0.29, "HUWAG MO LAGYAN NG WHITE BORDER, ILABAS MO NG KONTI SA CLOSED TIES"): crossties without casing, their hook legs drawn just inside the hoop.
 Owner (v14.0.30, "ILABAS MO HUWAG PALOOB", supersedes v14.0.29): crosstie hooks and 90° legs drawn just outside the closed tie (radius + 1.8 tie, owner "MAS BETTER TO").
+Owner (v14.0.32, "YUNG NOTES LANG NA INALIS MO"): the notes removed in v14.0.28 are back (lines under sections, figure captions, design calculations intro,
+beam capacities note, "(load angle, NA angle by RCDC)"); keep them.
