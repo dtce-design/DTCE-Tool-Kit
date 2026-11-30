@@ -1,0 +1,8 @@
+DTCE Tool Kit v14.0.11 (30 November 2026) - PATCH
+
+Owner: "DAPAT KUNG SAAN NAG END DOON DIN MAGSTART YUNG TAB".
+- Side tabs run on down the edge: each part's tab starts where the previous part's tab ended; its length follows its text (70-400 pt); past the
+  bottom of the page the next tab starts again at the top (RichReport.Build lays out the spans, CalculationDocument.PageTabs holds text, start
+  and length; a page with two parts draws both tabs at their places). Text stays 18 pt clear of the top / bottom and 14 pt of the side edge.
+
+Tests (Linux/Mono): StructuralReportTests 33; the edges of the owner's column report checked. Windows CI not run yet.

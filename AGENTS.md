@@ -851,3 +851,5 @@ italics), not one continuous grid; report pages may carry a side tab on the righ
 Owner (30 November 2026, v14.0.8 / v14.0.9): calculation-sheet headings in four levels (main block numbered (n) on a teal band, parts n.m underlined,
 named cases, directions); side tabs staggered per part from the top of the page, bleeding to the edge with the text 16-18 pt inside; column groups are
 marked CG1, CG2 ... (walls CW1-C2) and named by mark everywhere, the column numbers listed once in the summary.
+Owner (30 November 2026, v14.0.10 / v14.0.11): side tabs are 26 pt wide and continuous - each part's tab starts where the previous one ended (length by
+its text, back to the top past the bottom); text 14 pt from the side edge and 18 pt from the top / bottom edge.
