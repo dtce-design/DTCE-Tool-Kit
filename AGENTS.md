@@ -925,3 +925,7 @@ New owner request (30 November 2026, "Push and uploas"; chose "Replace v14.1.1")
 row heights; v14.1.3 slab groups and column group names; v14.1.4 Export PDF) after its Windows CI passes (PR to main for the GitHub release, then
 publish_microsoft_store=true with replace_pending_store_submission=true for this release only; User visibility stays Public). Later versions again need a
 new explicit request.
+Done 30 November 2026: v14.1.4 merged to main (PR #52, Windows CI green; GitHub release v14.1.4-build-461). Store run 46512356688 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702554596; visibility Public) and Admin (1152921505702554597; visibility Private) submissions were
+created and committed, replacing the v14.1.1 submissions; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed.
+v14.1.5 and later need a new explicit request.
