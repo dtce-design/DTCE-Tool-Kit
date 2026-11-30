@@ -51,7 +51,7 @@ static class ColumnReport {
   /* schedule */
   if(p.Groups.Count>0){rep.SideTab("SCHEDULE");rep.Heading(++sec+"  COLUMN AND WALL SCHEDULE").Paragraph("Each column group (and each element of a combined wall) with its section, reinforcement and governing design values per level range (RCDC design summary). The section drawings are to scale within each figure.");
    int gi=0;foreach(var g0 in p.Groups){gi++;var grp=g0;var first=grp.Rows.FirstOrDefault();var design=p.Designs.FirstOrDefault(d=>Rcdc.Ids(d.Columns).SetEquals(Rcdc.Ids(grp.Columns)));
-    rep.Paragraph(sec+"."+gi+"  "+Mark(grp.Wall,grp.Columns)+"  -  "+(grp.Wall!=""?"combined wall "+grp.Wall+", element ":"columns ")+grp.Columns.Replace(",",", ")+"  (frame type: "+grp.FrameType+")",false,true);
+    rep.SubTitle(sec+"."+gi+"  "+Mark(grp.Wall,grp.Columns)+"  -  "+(grp.Wall!=""?"combined wall "+grp.Wall+", element ":"columns ")+grp.Columns.Replace(",",", ")+"  (frame type: "+grp.FrameType+")");
     if(first!=null){var sd=SectionData.From(first.Size,first.Main,first.Links,design);rep.Figure(118,(g,r)=>{var left=new RectangleF(r.X,r.Y,r.Width*0.42f,r.Height);DrawSection(g,left,sd);DrawRatioLevels(g,new RectangleF(r.X+r.Width*0.44f,r.Y+6,r.Width*0.54f,r.Height-12),grp.Rows.Select(x=>new KeyValuePair<string,double>(x.Level,x.Ratio)).ToList());},
      "Section "+first.Size+" mm, "+first.Main+", links "+first.Links+" (left); interaction ratio of each level range (right).");}
     rep.Table(new[]{"Level","Size (mm)","Material","L/C","P (kN)","Mx (kNm)","My (kNm)","Pt %","Ratio","Main bars","Links"},grp.Rows.Select(x=>new[]{x.Level,x.Size,x.Material,x.AnalysisLc,F(x.P),F(x.Mx),F(x.My),F(x.Pt),F(x.Ratio,"0.00"),x.Main,x.Links}),new float[]{9,9,13,6,8,8,8,5,6,15,13},x=>Rcdc.Num(x[8])>1?Color.FromArgb(255,230,226):(Color?)null);}
@@ -59,7 +59,7 @@ static class ColumnReport {
   /* designs */
   if(p.Designs.Count>0){rep.Heading(++sec+"  DESIGN CALCULATIONS").Paragraph("By column group (or wall element), then by level: the key data, the section with its confinement and the P-M interaction diagrams with every combination, the checks, then the RCDC calculation steps.",true);
    int gi=0;foreach(var grpD in p.Designs.GroupBy(d=>d.Wall+"|"+d.Columns)){gi++;var first=grpD.First();var g0=p.GroupFor(first.Columns);
-    rep.SideTab(Mark(first.Wall,first.Columns));rep.Paragraph(sec+"."+gi+"  "+Mark(first.Wall,first.Columns)+"  -  "+(first.Kind=="Wall"?"Wall ":first.Columns.Contains(",")?"Columns ":"Column ")+first.Columns+(first.Wall!=""?" (combined wall "+first.Wall+")":"")+(g0!=null&&g0.FrameType!=""?"  ·  "+g0.FrameType+" frame":"")+"  ·  "+grpD.Count()+" level(s)",false,true);
+    rep.SideTab(Mark(first.Wall,first.Columns));rep.GroupTitle(sec+"."+gi+"  "+Mark(first.Wall,first.Columns)+"  -  "+(first.Kind=="Wall"?"Wall ":first.Columns.Contains(",")?"Columns ":"Column ")+first.Columns.Replace(",",", ")+(first.Wall!=""?" (combined wall "+first.Wall+")":"")+(g0!=null&&g0.FrameType!=""?"  ·  "+g0.FrameType+" frame":"")+"  ·  "+grpD.Count()+" level(s)");
     int li=0;foreach(var d in grpD){li++;DesignSection(rep,p,d,sec+"."+gi+"."+li,o);}}}
   /* joints */
   if(p.Joints.Count>0){rep.SideTab("JOINTS");rep.Heading(++sec+"  BEAM-COLUMN JOINTS").Paragraph("NSCP 2015 418.7.3.2: at every joint of a special moment frame ΣMnc ≥ (6/5) ΣMnb (strong column - weak beam); 418.8.4: joint shear Vj ≤ φVn. Mnb = the beam flexural strengths framing into the joint (RCDC), Mnc = the column strengths above and below at the axial force of the critical combination.");
@@ -97,7 +97,7 @@ static class ColumnReport {
  static string KindName(RcdcKind k){switch(k){case RcdcKind.Summary:return "Column design summary";case RcdcKind.Calculations:return "Column design calculations";case RcdcKind.JointChecks:return "Column-beam joint checks";case RcdcKind.JointFlexure:return "Joint flexure, all combinations";case RcdcKind.AllCombinations:return "Design for all load combinations";}return "Not recognised";}
  /* one design (group + level) */
  static void DesignSection(RichReport rep,RcdcProject p,RcdcDesign d,string no,ColumnReportOptions o){
-  /* the group is named in its heading above; each level is a sub-section */string title=no+"  "+Mark(d.Wall,d.Columns)+"  ·  level "+d.Level;rep.Paragraph(title,false,true);
+  /* the group is named in its heading above; each level is a sub-section */string title=no+"  "+Mark(d.Wall,d.Columns)+"  ·  level "+d.Level;rep.SubTitle(title);
   double b=d.Number(d.Kind=="Wall"?"Wall B":"Column B"),dd=d.Number(d.Kind=="Wall"?"Wall D":"Column D");string main=d.Value("Reinforcement Provided");
   var grp=p.GroupFor(d.Columns);var srow=grp==null?null:grp.Rows.FirstOrDefault();string size=!double.IsNaN(b)&&!double.IsNaN(dd)?F(b,"0")+" X "+F(dd,"0"):srow!=null?srow.Size:"";
   var sd=SectionData.From(size,main!=""?main:srow!=null?srow.Main:"",srow!=null?srow.Links:"",d);
