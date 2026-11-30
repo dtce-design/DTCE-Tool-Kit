@@ -895,3 +895,6 @@ No Microsoft Store upload was asked for or run.
 New owner request (30 November 2026, "UPLOAD SA STORE"; chose "Replace v13.0.18"): publish v14.0.33 (User and Admin; already on main, GitHub release
 v14.0.33-build-452) with publish_microsoft_store=true and replace_pending_store_submission=true for this release only; User visibility stays Public.
 Later versions again need a new explicit request.
+Done 30 November 2026: Store run 46434659378 (first attempt, replace_pending_store_submission=true): new User (1152921505702550797; visibility Public) and
+Admin (1152921505702549424; visibility Private) submissions of v14.0.33 were created and committed; Partner Center reported "accepted for processing"
+(PreProcessing). Certification is not guaranteed. v14.0.34 and later need a new explicit request.
