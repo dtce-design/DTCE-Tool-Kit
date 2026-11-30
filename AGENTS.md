@@ -878,3 +878,6 @@ Owner (30 November 2026, v14.0.25, "LAKIHAN MO ... PATI YUNG ELEVATION AT SECTIO
 confinement elevation large (section about a third of the width), the 3D surface beside them.
 Owner (30 November 2026, v14.0.26, "YUNG 3D DIAGRAM ANG LAKIHAN, PINATABA MO NAMAN YUNG COLUMN", supersedes v14.0.25): the 3D surface is the large part of
 the design figure; the section and the elevation keep their usual size (do not widen the column elevation).
+Owner (30 November 2026, v14.0.27, "AYUSIN MO NAMAN YUNG DRAWING NG TIES"): column sections draw the hoop bent around the corner bars with two 135° hooks
+(6 db >= 75 mm) and crossties beside the bars with a 135° and a 90° hook (NSCP 418.7.5.2).
+Crossties in their own colour over the hoop so the 90° hooks show; bar sizes shown as Ø20 (Rcdc.Dia), not #20 (owner: "YUNG DIAMETER SYMBOL PALITAN MO").

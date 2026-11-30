@@ -115,7 +115,7 @@ static class ColumnReport {
     if(!pm){double pu0=d.Number("Pu"),mx0=d.Number("Mux"),my0=d.Number("Muy");if(!double.IsNaN(pu0))rows=new List<RcdcCombRow>{new RcdcCombRow{Pu=pu0,Mux=mx0,Muy=my0,Ratio=ratio}};gov=rows.FirstOrDefault();}
     /* one 3D interaction surface in place of the two axis diagrams (owner: "ISANG 3D NA LANG ILAGAY MO, KAPALIT NUNG NAUNA") */
     ColumnInteraction.DrawSurface(g,new RectangleF(r.X+r.Width*0.37f,r.Y+2,r.Width*0.63f,r.Height-4),sd,fc,fy,rows.Select(x=>new[]{x.Pu,double.IsNaN(x.Mux)?0:x.Mux,double.IsNaN(x.Muy)?0:x.Muy}).ToList(),gov==null?null:new[]{gov.Pu,double.IsNaN(gov.Mux)?0:gov.Mux,double.IsNaN(gov.Muy)?0:gov.Muy},"3D interaction surface: φPn - φMnx - φMny");},
-   "Section, confinement, 3D design interaction surface; dots "+(pm?set.Rows.Count+" combinations":"critical forces")+", red governing");
+   "Section (hoop with 135° hooks; crossties 135° / 90°, the 90° ends alternating along the height), confinement, 3D interaction surface; dots "+(pm?set.Rows.Count+" combinations":"critical forces")+", red governing");
   /* the checks in one table: demand, capacity, ratio */
   var checks=Checks(d,ratio);if(checks.Count>0)rep.Table(new[]{"Check","Demand","Capacity","Ratio","Result"},checks.Select(c=>{double q=c.Capacity>0?Math.Abs(c.Demand)/c.Capacity:double.NaN;return new[]{CheckName(c.Name),F(c.Demand),F(c.Capacity),F(q,"0.000"),q<=1?"OK":"NOT OK"};}),new float[]{46,14,14,12,14},x=>x[4]!="OK"?Color.FromArgb(255,230,226):(Color?)null);
   if(o.Steps)Steps(rep,d.Tables);}
@@ -195,7 +195,7 @@ static class ColumnReport {
     double nd=d.Number("No of bars along D"),nb=d.Number("No of bars along B");if(nd>=2)s.AlongB=(int)nd;if(nb>=2)s.AlongD=(int)nb;
     /* tie legs: "along D" legs run parallel to D and tie the bars of the B faces, "along B" legs run parallel to B (owner: "BAT DI NAKIKITA YUNG EXTRA TIES SA SECTION?") */
     double ld=d.Number("Numbers of legs provided along D"),lb=d.Number("Numbers of legs provided along B");if(ld>=2)s.LegsD=(int)ld;if(lb>=2)s.LegsB=(int)lb;}
-   var m=Regex.Match(s.Links,@"#(\d+)");if(m.Success&&(d==null||d.Number("Provided Diameter of link")<=0))s.TieDia=double.Parse(m.Groups[1].Value,Ci);
+   var m=Regex.Match(s.Links,@"[#Ø](\d+)");if(m.Success&&(d==null||d.Number("Provided Diameter of link")<=0))s.TieDia=double.Parse(m.Groups[1].Value,Ci);
    foreach(var g in Rcdc.Bars(s.Main))for(int i=0;i<g.Key;i++)s.Bars.Add(g.Value);return s;}}
  /* bar positions around the core: corners first, then the faces (B faces with AlongB bars each, D faces with AlongD) */
  internal static List<PointF> BarPoints(SectionData s,out bool wall){var pts=new List<PointF>();int n=s.Bars.Count;wall=s.D>4*s.B||s.B>4*s.D;if(n==0||double.IsNaN(s.B)||double.IsNaN(s.D))return pts;
@@ -208,6 +208,7 @@ static class ColumnReport {
   while(pts.Count>n)pts.RemoveAt(pts.Count-1);return pts;}
  /* the bar size at position i of BarPoints: corners take the largest bars, faces the rest (walls in the listed order) */
  internal static double BarDia(SectionData s,int i,bool wall){var big=s.Bars.OrderByDescending(x=>x).ToList();if(wall)return s.Bars[Math.Min(s.Bars.Count-1,i)];if(i<4)return big[Math.Min(i,big.Count-1)];var rest=big.Skip(4).ToList();return rest.Count>0?rest[Math.Min(rest.Count-1,i-4)]:big[0];}
+ static readonly Color CrossInk=Color.FromArgb(214,110,24);
  internal static void DrawSection(Graphics g,RectangleF r,SectionData s){if(double.IsNaN(s.B)||double.IsNaN(s.D)||s.B<=0||s.D<=0){T(g,"Section not read",r.X+8,r.Y+8,r.Width-16,14);return;}
   /* the long side is drawn across; a wall too long for the figure is drawn with its two ends and a break in the middle (bars at their real places) */
   bool rotate=s.D>s.B*1.6;double L=rotate?s.D:s.B,t=rotate?s.B:s.D;float avW=r.Width-60,avH=r.Height-72;float sc=(float)Math.Min(avW/L,avH/t);
@@ -222,15 +223,41 @@ static class ColumnReport {
   using(var pen=new Pen(Ink,1.2f)){float top=oy,bot=oy+(float)t*sc;if(!broken)g.DrawRectangle(pen,U(0),top,(float)L*sc,bot-top);
    else{float a=U(end),b=U(L-end);g.DrawLine(pen,U(0),top,a,top);g.DrawLine(pen,U(0),bot,a,bot);g.DrawLine(pen,b,top,U(L),top);g.DrawLine(pen,b,bot,U(L),bot);g.DrawLine(pen,U(0),top,U(0),bot);g.DrawLine(pen,U(L),top,U(L),bot);
     using(var brk=new Pen(Color.FromArgb(90,98,110),0.8f))foreach(var x in new[]{a,b}){float h=bot-top;g.DrawLines(brk,new[]{new PointF(x,top-4),new PointF(x,top+h*0.35f),new PointF(x-3,top+h*0.45f),new PointF(x+3,top+h*0.55f),new PointF(x,top+h*0.65f),new PointF(x,bot+4)});}}}
-  double ti=s.Cover+s.TieDia/2;using(var pen=new Pen(Color.FromArgb(40,110,160),Math.Max(0.8f,(float)s.TieDia*sc))){float v0=oy+(float)ti*sc,v1=oy+(float)(t-ti)*sc;
-   if(!broken)g.DrawRectangle(pen,U(ti),v0,U(L-ti)-U(ti),v1-v0);else{g.DrawLine(pen,U(ti),v0,U(end),v0);g.DrawLine(pen,U(ti),v1,U(end),v1);g.DrawLine(pen,U(L-end),v0,U(L-ti),v0);g.DrawLine(pen,U(L-end),v1,U(L-ti),v1);g.DrawLine(pen,U(ti),v0,U(ti),v1);g.DrawLine(pen,U(L-ti),v0,U(L-ti),v1);}}
-  bool wall;var pts=BarPoints(s,out wall);var big=s.Bars.OrderByDescending(x=>x).ToList();int hidden=0;
+  double ti=s.Cover+s.TieDia/2;bool wall;var pts=BarPoints(s,out wall);var big=s.Bars.OrderByDescending(x=>x).ToList();int hidden=0;
+  var tieInk=Color.FromArgb(40,110,160);double ext=Math.Max(6*s.TieDia,75);
+  /* a tie path in section coordinates: arcs around the bars it wraps, then straight runs (drawn as one polyline) */
+  Func<double,double,double,double,double,List<double[]>> arc=(cx,cy,rad,a0,a1)=>{var l=new List<double[]>();int n=Math.Max(4,(int)(Math.Abs(a1-a0)/10));for(int k=0;k<=n;k++){double a=(a0+(a1-a0)*k/n)*Math.PI/180;l.Add(new[]{cx+rad*Math.Cos(a),cy+rad*Math.Sin(a)});}return l;};
+  Action<Pen,List<double[]>> path=(pen,l)=>{if(l.Count>1)g.DrawLines(pen,l.Select(q=>P(q[0],q[1])).ToArray());};
+  using(var pen=new Pen(tieInk,Math.Max(0.8f,(float)s.TieDia*sc)){LineJoin=LineJoin.Round,StartCap=LineCap.Round,EndCap=LineCap.Round}){
+   if(broken||wall||pts.Count<4){float v0=oy+(float)ti*sc,v1=oy+(float)(t-ti)*sc;
+    if(!broken)g.DrawRectangle(pen,U(ti),v0,U(L-ti)-U(ti),v1-v0);else{g.DrawLine(pen,U(ti),v0,U(end),v0);g.DrawLine(pen,U(ti),v1,U(end),v1);g.DrawLine(pen,U(L-end),v0,U(L-ti),v0);g.DrawLine(pen,U(L-end),v1,U(L-ti),v1);g.DrawLine(pen,U(ti),v0,U(ti),v1);g.DrawLine(pen,U(L-ti),v0,U(L-ti),v1);}}
+   else{/* perimeter hoop: centre line at cover + tie / 2, bent around the corner bars (radius = bar / 2 + tie / 2), closed at the top-left corner
+       with two 135° seismic hooks of 6 db (>= 75 mm) running parallel into the core (NSCP 418.7.5.2 / 425.3.4) */
+    double cb=big[0],R=cb/2+s.TieDia/2,x0=pts.Min(q=>q.X),x1=pts.Max(q=>q.X),y0=pts.Min(q=>q.Y),y1=pts.Max(q=>q.Y);
+    /* angles in drawing coordinates (y down): 0 right, 90 down, -90 up, 180 left. The hoop starts with a hook at the top-left bar (tip, wrap
+       from its upper right over the top to its left), runs round the four corner bars and ends with the second hook wrapping the same bar */
+    var tl=arc(x0,y0,R,-45,-180);var h=new List<double[]>{new[]{tl[0][0]+ext*0.7071,tl[0][1]+ext*0.7071}};h.AddRange(tl);
+    h.AddRange(arc(x0,y1,R,180,90));h.AddRange(arc(x1,y1,R,90,0));h.AddRange(arc(x1,y0,R,0,-90));h.AddRange(arc(x0,y0,R,-90,-225));
+    var e1=h[h.Count-1];h.Add(new[]{e1[0]+ext*0.7071,e1[1]+ext*0.7071});path(pen,h);}}
   /* extra tie legs (crossties) beyond the two legs of the perimeter hoop, hooked on the middle bars of opposite faces */
   if(!wall&&pts.Count>4){double tol=1;double xa=pts[0].X,xb=pts[1].X,ya=pts[0].Y,yb=pts[2].Y;
+   /* each crosstie runs beside the middle bars it holds, a 135° hook (6 db, >= 75 mm) around the bar on the top / left face and a 90° hook
+      around the other (NSCP 418.7.5.2; consecutive crossties along the height alternate their 90° ends, noted under the section) */
+   double mb=big.Count>4?big.Skip(4).First():big[0];double Rm=mb/2+s.TieDia/2;
    Action<List<double>,int,bool> legs=(at,count,parallelB)=>{int extra=Math.Max(0,count-2);if(extra==0||at.Count==0)return;var pick=new List<double>();
      if(extra>=at.Count)pick.AddRange(at);else for(int k=0;k<extra;k++)pick.Add(at[(int)Math.Round((k+0.5)*at.Count/extra-0.5)]);
-     using(var pen=new Pen(Color.FromArgb(40,110,160),Math.Max(0.7f,(float)s.TieDia*sc*0.8f)))foreach(var v in pick.Distinct()){PointF a,b;if(parallelB){a=P(xa,v);b=P(xb,v);}else{a=P(v,ya);b=P(v,yb);}g.DrawLine(pen,a,b);
-      /* 135° hooks */float hl=Math.Max(3,(float)(6*s.TieDia)*sc*0.5f);float ux=b.X-a.X,uy=b.Y-a.Y,ul=(float)Math.Sqrt(ux*ux+uy*uy);if(ul<1)continue;ux/=ul;uy/=ul;g.DrawLine(pen,a.X,a.Y,a.X+(ux-uy)*hl*0.7f,a.Y+(uy+ux)*hl*0.7f);g.DrawLine(pen,b.X,b.Y,b.X-(ux+uy)*hl*0.7f,b.Y-(uy-ux)*hl*0.7f);}};
+     /* drawn in their own colour over the hoop so the inner ties and their 90° hooks along the hoop stay visible (owner: "GAWIN MONG KITA YUNG INNER
+        TIES LALO NA YUNG 90 DEGREES") */
+     using(var pen=new Pen(CrossInk,Math.Max(0.9f,(float)s.TieDia*sc*0.9f)){LineJoin=LineJoin.Round,StartCap=LineCap.Round,EndCap=LineCap.Round})foreach(var v in pick.Distinct()){
+      double[] A,Bc,e,n;if(parallelB){A=new[]{xa,v};Bc=new[]{xb,v};e=new[]{1.0,0};n=new[]{0,-1.0};}else{A=new[]{v,ya};Bc=new[]{v,yb};e=new[]{0,1.0};n=new[]{-1.0,0};}
+      Func<double[],double,double,double[]> at2=(c,a,b2)=>new[]{c[0]+Rm*(n[0]*a+e[0]*b2),c[1]+Rm*(n[1]*a+e[1]*b2)};
+      var l=new List<double[]>();
+      /* 135° hook at A: tip, then around the outside of the bar, then along the tie */
+      var hookA=new List<double[]>();for(int k=0;k<=12;k++){double f=(135-135.0*k/12)*Math.PI/180;hookA.Add(at2(A,Math.Cos(f),-Math.Sin(f)));}
+      var a0=hookA[0];double tx=0.7071*(e[0]-n[0]),ty=0.7071*(e[1]-n[1]);l.Add(new[]{a0[0]+ext*tx,a0[1]+ext*ty});l.AddRange(hookA);
+      /* 90° hook at B: around the outside, then straight 6 db */
+      for(int k=0;k<=8;k++){double f=90.0*k/8*Math.PI/180;l.Add(at2(Bc,Math.Cos(f),Math.Sin(f)));}var b0=l[l.Count-1];double ext90=Math.Max(ext,0.12*Math.Min(s.B,s.D));l.Add(new[]{b0[0]-ext90*n[0],b0[1]-ext90*n[1]});
+      path(pen,l);}};
    var dFace=pts.Skip(4).Where(q=>Math.Abs(q.X-xa)<tol).Select(q=>(double)q.Y).OrderBy(v=>v).ToList();var bFace=pts.Skip(4).Where(q=>Math.Abs(q.Y-ya)<tol).Select(q=>(double)q.X).OrderBy(v=>v).ToList();
    legs(dFace,s.LegsB,true);legs(bFace,s.LegsD,false);}
   for(int i=0;i<pts.Count;i++){double dia;if(wall)dia=s.Bars[Math.Min(s.Bars.Count-1,i)];else if(i<4)dia=big[Math.Min(i,big.Count-1)];else{var rest=big.Skip(4).ToList();dia=rest.Count>0?rest[Math.Min(rest.Count-1,i-4)]:big[0];}

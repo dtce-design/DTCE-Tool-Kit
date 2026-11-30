@@ -1,4 +1,4 @@
-using System;using System.Collections.Generic;using System.Globalization;using System.IO;using System.Linq;using System.Net;using System.Text;using System.Text.RegularExpressions;
+﻿using System;using System.Collections.Generic;using System.Globalization;using System.IO;using System.Linq;using System.Net;using System.Text;using System.Text.RegularExpressions;
 namespace BeamScheduleFormatter {
 /* Structural Report workspace, columns (owner, 30 November 2026: "ANOTHER WORKSPACE STRUCTURAL REPORT. THIS IS FOR COLUMN REPORT GENERATOR ALL ARE
    INPUTS FROM STAAD. BASED DITO SA MGA FILES GUMAWA NG REPORT NA MAAYOS DETAILED, MAY ILLUSTRATIONS"): the HTML reports that RCDC (STAAD's RC design)
@@ -69,7 +69,9 @@ static class Rcdc {
    else if(name=="br"||name=="p"||name=="div"){if(cell!=null)cell.Append(' ');}
    i=gt+1;}
   endRow();return tables;}
- static string Clean(string s){s=WebUtility.HtmlDecode(s).Replace(' ',' ');return Regex.Replace(s,@"\s+"," ").Trim();}
+ /* bar sizes are shown with the diameter sign: RCDC "#20" becomes "Ø20" (owner: "YUNG DIAMETER SYMBOL PALITAN MO") */
+ internal static string Dia(string s){return Regex.Replace(s??"",@"#(?=\d)","Ø");}
+ static string Clean(string s){s=WebUtility.HtmlDecode(s).Replace(' ',' ');return Dia(Regex.Replace(s,@"\s+"," ").Trim());}
  static string Text(string html){var t=Regex.Replace(html,@"<(style|script)\b.*?</\1>","",RegexOptions.Singleline|RegexOptions.IgnoreCase);t=Regex.Replace(t,"<[^>]+>"," ");return Clean(t);}
  internal static RcdcKind KindOf(string title){var t=(title??"").ToUpperInvariant();
   if(t.Contains("DESIGN DATA FOR ALL LOAD COMBINATIONS"))return RcdcKind.AllCombinations;if(t.Contains("JOINT FLEXURE CHECK"))return RcdcKind.JointFlexure;
@@ -157,7 +159,7 @@ static class Rcdc {
     s.Rows.Add(new RcdcCombRow{Member=c0,Loc=r[1],Lc=r[2],AnalysisLc=r[3],Pu=Num(r[4]),Mx=Num(r[5]),My=Num(r[6]),Mux=Num(r[9]),Muy=Num(r[10]),MuRes=Num(r[11]),Mcap=Num(r[12]),Ratio=Num(r[13])});}
   p.CombSets.RemoveAll(x=>x.Rows.Count==0&&x.Level=="");}
  /* reinforcement text "4-#20 + 8-#16" or "12-#32": the bar count and the bar sizes in mm (#n = n mm in the metric RCDC bar names) */
- internal static List<KeyValuePair<int,double>> Bars(string main){var list=new List<KeyValuePair<int,double>>();foreach(Match m in Regex.Matches(main??"",@"(\d+)\s*-\s*#?(\d+)")){list.Add(new KeyValuePair<int,double>(int.Parse(m.Groups[1].Value,Ci),double.Parse(m.Groups[2].Value,Ci)));}return list;}
+ internal static List<KeyValuePair<int,double>> Bars(string main){var list=new List<KeyValuePair<int,double>>();foreach(Match m in Regex.Matches(main??"",@"(\d+)\s*-\s*[#Ø]?(\d+)")){list.Add(new KeyValuePair<int,double>(int.Parse(m.Groups[1].Value,Ci),double.Parse(m.Groups[2].Value,Ci)));}return list;}
  internal static double Size(string size,int index){var m=Regex.Matches(size??"",@"\d+(?:\.\d+)?");return m.Count>index?double.Parse(m[index].Value,Ci):double.NaN;}
 }
 }

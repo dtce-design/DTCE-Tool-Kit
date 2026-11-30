@@ -48,7 +48,7 @@ static class StructuralReportTests {
   Check(p.Designs.Count==3,"three designs: column group, wall column C1, wall C2 ("+p.Designs.Count+")");
   var d=p.Designs[0];Check(d.Columns=="C9,C20"&&d.Level=="0 m To 5.1 m"&&d.Wall=="","the joint level 5.1 m does not replace the design level ("+d.Level+")");
   Check(d.Value("MRes")=="147.8 kNm"&&d.Value("Capacity Ratio value")=="0.713 < 1"&&d.Value("Load Angle value")=="89.93","capacity values read from rows without </tr>");
-  Check(d.Value("Type of Frame")=="Special"&&d.Value("Reinforcement Provided")=="4-#20 + 8-#16","second pair on a row and the reinforcement");
+  Check(d.Value("Type of Frame")=="Special"&&d.Value("Reinforcement Provided")=="4-Ø20 + 8-Ø16","second pair on a row and the reinforcement");
   Check(p.Designs[1].Wall=="CW1"&&p.Designs[1].Columns=="C1"&&p.Designs[1].Level=="0 m To 5.1 m","wall element C1 takes the level of the combined wall");
   Check(p.Designs[2].Kind=="Wall"&&p.Designs[2].Columns=="C2"&&p.Designs[2].Wall=="CW1","wall C2");
   /* joint checks and joint flexure for every combination */
