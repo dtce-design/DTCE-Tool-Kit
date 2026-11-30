@@ -906,3 +906,7 @@ after its Windows CI passes (PR to main for the GitHub release, then publish_mic
 release only; User visibility stays Public). Later versions again need a new explicit request.
 Version rule (owner, 30 November 2026, "Patch lang ito hindi minor?"; "Minor yun e"): a new main tab that adds a new kind of report / member type to an
 existing workspace (e.g. Structural Report Slabs (RCDC)) raises MINOR: v14.0.34 (the Slabs tab) is v14.1.0 and v14.0.35 (page per slab) is v14.1.1; fixes and adjustments of it raise PATCH.
+Done 30 November 2026: v14.1.1 merged to main (PR #51, Windows CI green; GitHub release v14.1.1-build-458). Store run 46453840433 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702551974; visibility Public) and Admin (1152921505702552280; visibility Private) submissions were
+created and committed, replacing the v14.0.33 submissions; Partner Center reported "accepted for processing". Certification is not guaranteed. v14.1.2 and
+later need a new explicit request.
