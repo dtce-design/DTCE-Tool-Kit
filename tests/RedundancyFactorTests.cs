@@ -62,5 +62,9 @@ class RedundancyFactorTests {
    string anl6="MEMBER END FORCES    STRUCTURE TYPE = SPACE\n ALL UNITS ARE -- KN  METE\n MEMBER  LOAD  JT     AXIAL   SHEAR-Y  SHEAR-Z   TORSION     MOM-Y      MOM-Z\n\n 111001    1200001    -26.61      4.44     16.94     -2.49     34.40     -6.61\n            100000     26.61     -4.44    -16.94      2.49    -59.81     13.27\n          2200001     26.61     -4.44    -16.94      2.49    -34.40      6.61\n            100000    -26.61      4.44     16.94     -2.49     59.81    -13.27\n";
    var f6=RedundancyFactor.ReadForces(anl6,m6);Check(f6.Count==4&&f6.ContainsKey("111001|1|200001")&&f6.ContainsKey("111001|1|100000")&&f6.ContainsKey("111001|2|200001")&&f6.ContainsKey("111001|2|100000"),"run-together LOAD / JT read: "+string.Join(",",f6.Keys));
    Check(Math.Abs(f6["111001|2|200001"][2]+16.94)<1e-9,"forces of the split row");}
+  /* plate elements: slab plates are floors, only vertical plates are walls (owner's rho, 30 November 2026: "dual system" from slab plates) */
+  {string pb="STAAD SPACE\nUNIT METER KN\nJOINT COORDINATES\n1 0 0 0; 2 6 0 0; 3 0 0 6; 4 6 0 6; 11 0 4 0; 12 6 4 0; 13 0 4 6; 14 6 4 6;\nMEMBER INCIDENCES\n1 11 12; 2 13 14; 3 11 13; 4 12 14; 11 1 11; 12 2 12; 13 3 13; 14 4 14;\n";
+   var slab=RedundancyFactor.ReadModel(pb+"ELEMENT INCIDENCES SHELL\n101 11 12 14 13;\nFINISH\n");Check(!slab.Plates&&slab.SlabPlates==1&&slab.WallPlates==0,"a slab plate is not a wall");
+   var wall=RedundancyFactor.ReadModel(pb+"ELEMENT INCIDENCES SHELL\n201 1 2 12 11;\nFINISH\n");Check(wall.Plates&&wall.WallPlates==1,"a vertical plate is a wall");}
   Console.WriteLine("RedundancyFactorTests passed: "+checks+" checks");}
 }
