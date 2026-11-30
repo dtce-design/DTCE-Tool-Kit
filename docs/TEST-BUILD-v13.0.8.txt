@@ -1,0 +1,15 @@
+DTCE Tool Kit v13.0.8 (30 November 2026) - PATCH
+
+Floor Diaphragm with separate blocks at one level - owner's plan screenshot (two blocks, the centre of mass at (40.00, 4.00) in the empty space
+between them, the control node on one block): "pano if ganito?"
+- Blocks of a level that no beam connects are separate diaphragms. Each block now gets its own seismic weight, centre of mass and control
+  node (the floor joint of that block nearest to its centre of mass): every placed part of the weight (floor load panel by panel, member
+  and joint loads, self weight) goes to the block it lies on (or the nearest block).
+- STAAD text: one "DIA n TYPE RIG HEI h JOINT <joints of the block>" per block when a level has several blocks, and one SLAVE ZX MASTER line
+  per block; comments name "level h m block b of n".
+- Levels tab: one row per block ("Block" column); the Plan tab lists "Level h m, block b of n", draws the other blocks in grey.
+- StoreyWeights: floor loads are now added panel by panel (same total and centre of mass for a level) and every placed part is kept
+  (StoreyWeight.Parts).
+
+Tests (Linux/Mono): FloorDiaphragmTests 33 (two blocks: W 180 / 360 kN, CM (3, 3) / (34.5, 3), control nodes in their own block, two DIA ...
+JOINT and two SLAVE lines), StoreyWeightsTests 26, StructuralIrregularityTests 15, DesignLoadsFileTests 26. Windows CI not run yet for this build.

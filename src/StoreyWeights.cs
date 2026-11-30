@@ -7,7 +7,8 @@ namespace BeamScheduleFormatter {
    levels at its ends; what sits at the base goes to the foundation. */
 sealed class StoreyWeight {public double Level,Height,Dead,Storage;public double W{get{return Dead+0.25*Storage;}}
  /* first moments of the dead and storage weights about the plan axes (kN·m): the centre of mass of the level (owner, 29 November 2026: "pwede na ikaw magbibigay ng control node? based sa std file ko") */
- public double DeadX,DeadZ,StorX,StorZ,Unplaced;public double Cx{get{return W>0?(DeadX+0.25*StorX)/W:double.NaN;}}public double Cz{get{return W>0?(DeadZ+0.25*StorZ)/W:double.NaN;}}}
+ public double DeadX,DeadZ,StorX,StorZ,Unplaced;
+ /* every placed part of W as {x, z, weight} in metres / kN (storage at 0.25): the weight of each separate block of a level (owner, 30 November 2026: "pano if ganito?") */public List<double[]> Parts=new List<double[]>();public double Cx{get{return W>0?(DeadX+0.25*StorX)/W:double.NaN;}}public double Cz{get{return W>0?(DeadZ+0.25*StorZ)/W:double.NaN;}}}
 static class StoreyWeights {
  static readonly CultureInfo Ci=CultureInfo.InvariantCulture;
  static double Num(string s){double v;return double.TryParse(s,NumberStyles.Float,Ci,out v)?v:double.NaN;}
@@ -32,7 +33,7 @@ static class StoreyWeights {
  internal static List<StoreyWeight> Compute(string text,StaadModel m,bool storage,out List<string> notes){notes=new List<string>();var result=new List<StoreyWeight>();if(m==null||m.ZUp){notes.Add("needs the STAAD model with Y up");return result;}
   double k=m.ToMetre;var levels=StructuralIrregularity.StoreyLevels(m);if(levels.Count<2){notes.Add("no storey levels found in the model");return result;}double baseH=levels[0];
   foreach(var h in levels.Skip(1))result.Add(new StoreyWeight{Level=h*k,Height=(h-baseH)*k});
-  Action<double,double,bool,double,double> add=(hModel,kn,isStorage,xm,zm)=>{if(kn==0||double.IsNaN(kn))return;if(hModel<baseH+(levels[1]-baseH)*0.5)return;var lv=result.OrderBy(r=>Math.Abs(r.Level-hModel*k)).First();if(double.IsNaN(xm)||double.IsNaN(zm)||double.IsInfinity(xm)||double.IsInfinity(zm)){xm=0;zm=0;lv.Unplaced+=kn;}if(isStorage){lv.Storage+=kn;lv.StorX+=kn*xm;lv.StorZ+=kn*zm;}else{lv.Dead+=kn;lv.DeadX+=kn*xm;lv.DeadZ+=kn*zm;}};
+  Action<double,double,bool,double,double> add=(hModel,kn,isStorage,xm,zm)=>{if(kn==0||double.IsNaN(kn))return;if(hModel<baseH+(levels[1]-baseH)*0.5)return;var lv=result.OrderBy(r=>Math.Abs(r.Level-hModel*k)).First();if(double.IsNaN(xm)||double.IsNaN(zm)||double.IsInfinity(xm)||double.IsInfinity(zm)){xm=0;zm=0;lv.Unplaced+=kn;}else lv.Parts.Add(new[]{xm,zm,isStorage?0.25*kn:kn});if(isStorage){lv.Storage+=kn;lv.StorX+=kn*xm;lv.StorZ+=kn*zm;}else{lv.Dead+=kn;lv.DeadX+=kn*xm;lv.DeadZ+=kn*zm;}};
   Func<StaadJoint,double> PX=j=>m.P1(j)*k,PZ=j=>m.P2(j)*k;
   /* elements (plates) */
   var elements=new Dictionary<int,int[]>();var memberArea=new Dictionary<int,double>();var plateT=new Dictionary<int,double>();var density=new Dictionary<int,double>();var plateDensity=new Dictionary<int,double>();
@@ -77,7 +78,7 @@ static class StoreyWeights {
    /* a floor group: "_FLR1 FLOAD -3 GY" - the closed panels inside the box of its members at their level */
    var fg=Regex.Match(u,@"^(_\S+)\s+FLOAD\s+(-?[\d.Ee+-]+)");
    if(fg.Success&&groups!=null&&groups.ContainsKey(fg.Groups[1].Value)){double p=Math.Abs(Num(fg.Groups[2].Value))*force/(len*len);var js=groups[fg.Groups[1].Value].Where(m.Members.ContainsKey).SelectMany(no=>new[]{m.Members[no].A,m.Members[no].B}).Where(m.Joints.ContainsKey).Select(j=>m.Joints[j]).ToList();
-     if(js.Count>0){double hm=js.Average(j=>m.H(j));double gx,gz;double ga=FloorArea(m,hm*k,js.Min(j=>j.X)*k-0.01,js.Max(j=>j.X)*k+0.01,js.Min(j=>j.Z)*k-0.01,js.Max(j=>j.Z)*k+0.01,out gx,out gz);add(hm,p*ga,storageCase,gx,gz);}continue;}
+     if(js.Count>0){double hm=js.Average(j=>m.H(j));/* panel by panel, so each block of the level gets its own floor weight */foreach(var c in FloorCells(m,hm*k,js.Min(j=>j.X)*k-0.01,js.Max(j=>j.X)*k+0.01,js.Min(j=>j.Z)*k-0.01,js.Max(j=>j.Z)*k+0.01))add(hm,p*c[2],storageCase,c[0],c[1]);}continue;}
    /* linear / trapezoidal member loads in the gravity direction: the average of the two ends over the loaded length */
    var tl=Regex.Match(u,@"^(.*?)\s*(LIN|TRAP)\s+(GY|Y|PY)\s+(-?[\d.Ee+-]+)\s+(-?[\d.Ee+-]+)\s*(-?[\d.Ee+-]+)?\s*(-?[\d.Ee+-]+)?");
    if(tl.Success){double w1=Math.Abs(Num(tl.Groups[4].Value))*force/len,w2=Math.Abs(Num(tl.Groups[5].Value))*force/len;foreach(var no in List(tl.Groups[1].Value,m.Members.Keys)){StaadMember mb;if(!m.Members.TryGetValue(no,out mb)||!m.Joints.ContainsKey(mb.A)||!m.Joints.ContainsKey(mb.B))continue;var ja=m.Joints[mb.A];var jb=m.Joints[mb.B];double l=Dist(ja,jb)*k;
@@ -86,7 +87,7 @@ static class StoreyWeights {
    var fl=Regex.Match(u,@"YRANGE\s+(-?[\d.Ee+-]+)\s+(-?[\d.Ee+-]+)\s+(?:FLOAD|F?Y)\s+(-?[\d.Ee+-]+)(.*)$");
    if(fl.Success){double y1=Num(fl.Groups[1].Value),y2=Num(fl.Groups[2].Value),p=Math.Abs(Num(fl.Groups[3].Value))*force/(len*len);var rest=fl.Groups[4].Value;var xr=Regex.Match(rest,@"XRANGE\s+(-?[\d.Ee+-]+)\s+(-?[\d.Ee+-]+)");var zr=Regex.Match(rest,@"ZRANGE\s+(-?[\d.Ee+-]+)\s+(-?[\d.Ee+-]+)");
      double x1=xr.Success?Num(xr.Groups[1].Value)*len/k:double.MinValue,x2=xr.Success?Num(xr.Groups[2].Value)*len/k:double.MaxValue,z1=zr.Success?Num(zr.Groups[1].Value)*len/k:double.MinValue,z2=zr.Success?Num(zr.Groups[2].Value)*len/k:double.MaxValue;
-     foreach(var lv in result){double hm=lv.Level/k;if(hm<y1*len/k-1e-6||hm>y2*len/k+1e-6)continue;double fx,fz;double fa=FloorArea(m,lv.Level,x1*k,x2*k,z1*k,z2*k,out fx,out fz);add(hm,p*fa,storageCase,fx,fz);}continue;}
+     foreach(var lv in result){double hm=lv.Level/k;if(hm<y1*len/k-1e-6||hm>y2*len/k+1e-6)continue;foreach(var c in FloorCells(m,lv.Level,x1*k,x2*k,z1*k,z2*k))add(hm,p*c[2],storageCase,c[0],c[1]);}continue;}
    var ml=Regex.Match(u,@"^(.*?)\s*(UNI|CON)\s+(GY|Y|PY)\s+(-?[\d.Ee+-]+)\s*(-?[\d.Ee+-]+)?\s*(-?[\d.Ee+-]+)?");
    if(ml.Success&&Regex.IsMatch(ml.Groups[1].Value,@"^[\d\s_]|^ALL|TO")){double w=Math.Abs(Num(ml.Groups[4].Value))*force;bool uni=ml.Groups[2].Value=="UNI";
      foreach(var no in List(ml.Groups[1].Value,m.Members.Keys)){StaadMember mb;if(!m.Members.TryGetValue(no,out mb)||!m.Joints.ContainsKey(mb.A)||!m.Joints.ContainsKey(mb.B))continue;var ja=m.Joints[mb.A];var jb=m.Joints[mb.B];double l=Dist(ja,jb)*k;
@@ -107,6 +108,9 @@ static class StoreyWeights {
  static double PlateArea(StaadModel m,int[] js){var p=js.Where(m.Joints.ContainsKey).Select(j=>m.Joints[j]).ToList();if(p.Count<3)return 0;double ax=0,ay=0,az=0;for(int i=0;i<p.Count;i++){var a=p[i];var b=p[(i+1)%p.Count];ax+=a.Y*b.Z-a.Z*b.Y;ay+=a.Z*b.X-a.X*b.Z;az+=a.X*b.Y-a.Y*b.X;}return 0.5*Math.Sqrt(ax*ax+ay*ay+az*az);}
  /* floor area at a level (metres) inside the X / Z ranges: the closed beam panels of the plan (STAAD spreads a FLOOR LOAD over them) */
  static double FloorArea(StaadModel m,double levelM,double x1,double x2,double z1,double z2){double cx,cz;return FloorArea(m,levelM,x1,x2,z1,z2,out cx,out cz);}
+ /* the closed panel cells of the floor inside the ranges: {x, z, area} in metres */
+ static List<double[]> FloorCells(StaadModel m,double levelM,double x1,double x2,double z1,double z2){var list=new List<double[]>();string note;var plans=WindEdgeLoads.Plans(m,0,1e9,out note,true);var p=plans.OrderBy(q=>Math.Abs(q.Y-levelM)).FirstOrDefault();if(p==null||Math.Abs(p.Y-levelM)>0.05)return list;
+  foreach(var pn in WindEdgeLoads.Panels(p)){if(!pn.Closed||pn.Opening)continue;foreach(var c in pn.Cells){double cx=(p.Xs[c[0]]+p.Xs[c[0]+1])/2,cz=(p.Zs[c[1]]+p.Zs[c[1]+1])/2;if(cx<x1||cx>x2||cz<z1||cz>z2)continue;list.Add(new[]{cx,cz,(p.Xs[c[0]+1]-p.Xs[c[0]])*(p.Zs[c[1]+1]-p.Zs[c[1]])});}}return list;}
  static double FloorArea(StaadModel m,double levelM,double x1,double x2,double z1,double z2,out double gx,out double gz){gx=double.NaN;gz=double.NaN;double sx=0,sz=0;string note;var plans=WindEdgeLoads.Plans(m,0,1e9,out note,true);var p=plans.OrderBy(q=>Math.Abs(q.Y-levelM)).FirstOrDefault();if(p==null||Math.Abs(p.Y-levelM)>0.05)return 0;double a=0;
   foreach(var pn in WindEdgeLoads.Panels(p)){if(!pn.Closed||pn.Opening)continue;foreach(var c in pn.Cells){double cx=(p.Xs[c[0]]+p.Xs[c[0]+1])/2,cz=(p.Zs[c[1]]+p.Zs[c[1]+1])/2;if(cx<x1||cx>x2||cz<z1||cz>z2)continue;double da=(p.Xs[c[0]+1]-p.Xs[c[0]])*(p.Zs[c[1]+1]-p.Zs[c[1]]);a+=da;sx+=da*cx;sz+=da*cz;}}if(a>0){gx=sx/a;gz=sz/a;}return a;}
  /* the Dead reference loads of the model and whether one of them already has SELFWEIGHT (owner, 29 November 2026: "dapat kasama ang DL sa reference load") */

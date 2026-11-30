@@ -19,7 +19,7 @@ sealed class FloorDiaphragmForm:Form {
   Action<string,Action> btn=(t,a)=>{var b=new Button{Text=t,AutoSize=true,Height=32};b.Click+=(s,e)=>{try{a();}catch(Exception ex){status.ForeColor=Color.Firebrick;status.Text=ex.Message;}};bar.Controls.Add(b);};
   btn("Open .std file…",OpenStd);btn("Read the pasted model",()=>Read());btn("Copy FLOOR DIAPHRAGM",()=>{if(output.Text.Length>0){Clipboard.SetText(output.Text);status.ForeColor=PowTheme.Teal;status.Text="Copied: paste it into the STAAD input after the supports (use FLOOR DIAPHRAGM or the SLAVE lines, not both).";}});
   bar.Controls.Add(storage);storage.CheckedChanged+=(s,e)=>{if(staad!=null)Read();};
-  foreach(var h in new[]{"Level (m)","Seismic weight W (kN)","CM x (m)","CM z (m)","Control node","Node x, z (m)","Distance to CM (m)","Floor joints","Separate blocks","Openings (m2, % of floor)"})grid.Columns.Add(h,h);GridAppearance.Apply(grid);
+  foreach(var h in new[]{"Level (m)","Seismic weight W (kN)","CM x (m)","CM z (m)","Control node","Node x, z (m)","Distance to CM (m)","Floor joints","Block","Openings (m2, % of floor)"})grid.Columns.Add(h,h);GridAppearance.Apply(grid);
   Tabs=new NavigationTabs{Dock=DockStyle.Fill};var p1=new TabPage("STAAD model (.std)");p1.Controls.Add(model);
   planPage=new TabPage("Plan (centre of mass, control node)");var pbar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=40,Padding=new Padding(8,6,8,0),WrapContents=false};pbar.Controls.Add(new Label{Text="Floor level:",AutoSize=true,Margin=new Padding(0,6,6,0)});pbar.Controls.Add(levelBox);
   var clear=new Button{Text="Clear picked openings",AutoSize=true,Height=28,Margin=new Padding(10,0,0,0)};clear.Click+=(s,e)=>{if(plan.Level==null)return;Picked.RemoveAll(q=>Math.Abs(q[0]-plan.Level.Level)<0.06);Recompute();};pbar.Controls.Add(clear);
@@ -37,10 +37,10 @@ sealed class FloorDiaphragmForm:Form {
  void Recompute(){Read(false,true);}
  void Read(bool announce,bool keep){string text=model.Text;int shown=levelBox.SelectedIndex;staad=RedundancyFactor.ReadModel(text);staad.OpeningPoints=Picked.Select(q=>(double[])q.Clone()).ToList();List<string> notes;var w=StoreyWeights.Compute(text,staad,storage.Checked,out notes);Levels=FloorDiaphragm.Levels(staad,w);
   grid.Rows.Clear();double k=staad.ToMetre;Func<double,string> F=v=>v.ToString("0.###",System.Globalization.CultureInfo.InvariantCulture);
-  foreach(var d in Levels){var j=staad.Joints[d.Control];grid.Rows.Add(F(d.Level),d.W.ToString("0.0",System.Globalization.CultureInfo.InvariantCulture),F(d.Cx),F(d.Cz),d.Control,F(staad.P1(j)*k)+", "+F(staad.P2(j)*k),F(d.Distance),d.Joints.Count,d.Parts>1?d.Parts+" (split the diaphragm)":"1",
+  foreach(var d in Levels){var j=staad.Joints[d.Control];grid.Rows.Add(F(d.Level),d.W.ToString("0.0",System.Globalization.CultureInfo.InvariantCulture),F(d.Cx),F(d.Cz),d.Control,F(staad.P1(j)*k)+", "+F(staad.P2(j)*k),F(d.Distance),d.Joints.Count,d.Parts>1?"block "+d.Block+" of "+d.Parts:"1",
    d.Openings.Count==0?"none":d.Openings.Count+": "+d.OpeningArea.ToString("0.0",System.Globalization.CultureInfo.InvariantCulture)+" m2, "+(100*d.OpeningShare).ToString("0.#",System.Globalization.CultureInfo.InvariantCulture)+" %"+(d.OpeningShare>0.5?" (over 50 %: discontinuity)":""));}
   output.Text=FloorDiaphragm.Staad(staad,Levels).Replace("\r\n","\n").Replace("\n","\r\n");
-  plan.Model=staad;levelBox.Items.Clear();foreach(var d in Levels)levelBox.Items.Add("Level "+F(d.Level)+" m");if(Levels.Count>0){levelBox.SelectedIndex=keep&&shown>=0&&shown<Levels.Count?shown:0;if(!keep)Tabs.SelectedTab=planPage;}else plan.Level=null;plan.Invalidate();
+  plan.Model=staad;levelBox.Items.Clear();foreach(var d in Levels)levelBox.Items.Add(d.Parts>1?"Level "+F(d.Level)+" m, block "+d.Block+" of "+d.Parts:"Level "+F(d.Level)+" m");if(Levels.Count>0){levelBox.SelectedIndex=keep&&shown>=0&&shown<Levels.Count?shown:0;if(!keep)Tabs.SelectedTab=planPage;}else plan.Level=null;plan.Invalidate();
   var unplaced=w.Where(x=>x.Unplaced>0).ToList();if(unplaced.Count>0)notes.Add("part of the weight has no position (counted at x = z = 0): "+string.Join(", ",unplaced.Select(x=>F(x.Level)+" m: "+x.Unplaced.ToString("0.0")+" kN")));
   status.ForeColor=Levels.Count==0||notes.Count>0?Color.DarkGoldenrod:PowTheme.Teal;int nOpen=Levels.Sum(d=>d.Openings.Count);string ns=notes.Count>0?" Notes: "+string.Join("; ",notes)+".":"";
   status.Text=Levels.Count==0?"No levels with seismic weight were found: check the dead reference loads of the model."+ns:Levels.Count+" levels: control nodes found"+(nOpen>0?", "+nOpen+" opening(s) left out of the floor weight":"")+"."+ns;
@@ -64,9 +64,9 @@ sealed class DiaphragmPlan:Control {
  protected override void OnPaint(PaintEventArgs pe){var g=pe.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;g.Clear(BackColor);
   using(var font=new Font("Segoe UI",8.5f))using(var bold=new Font("Segoe UI Semibold",9f)){
    if(Model==null||Level==null){g.DrawString("Open the .std file: the plan of each floor level is drawn here.",font,Brushes.DimGray,20,20);return;}double k=Model.ToMetre;
-   var segs=new List<PointF[]>();var pts=new List<double[]>();
+   var segs=new List<PointF[]>();var pts=new List<double[]>();var mine=new List<bool>();
    foreach(var mb in Model.Members.Values){StaadJoint a,b;if(!Model.Joints.TryGetValue(mb.A,out a)||!Model.Joints.TryGetValue(mb.B,out b))continue;if(Math.Abs(Model.H(a)*k-Level.Level)>0.01||Math.Abs(Model.H(b)*k-Level.Level)>0.01)continue;
-    pts.Add(new[]{Model.P1(a)*k,Model.P2(a)*k});pts.Add(new[]{Model.P1(b)*k,Model.P2(b)*k});}
+    pts.Add(new[]{Model.P1(a)*k,Model.P2(a)*k});pts.Add(new[]{Model.P1(b)*k,Model.P2(b)*k});mine.Add(Level.Parts==1||Level.Joints.Contains(mb.A));}
    if(pts.Count==0)return;double minX=pts.Min(p=>p[0]),maxX=pts.Max(p=>p[0]),minZ=pts.Min(p=>p[1]),maxZ=pts.Max(p=>p[1]);float pad=60;
    sc=(float)Math.Min((Width-2*pad)/Math.Max(1e-6,maxX-minX),(Height-2*pad-30)/Math.Max(1e-6,maxZ-minZ));ox=(float)(Width/2-(minX+maxX)/2*sc);oy=(float)((Height-30)/2-(minZ+maxZ)/2*sc);
    Func<double,double,PointF> S=(x,z)=>new PointF((float)(ox+x*sc),(float)(oy+z*sc));
@@ -74,14 +74,14 @@ sealed class DiaphragmPlan:Control {
    if(Level.Plan!=null){var pl=Level.Plan;using(var hb=new HatchBrush(HatchStyle.BackwardDiagonal,Color.FromArgb(200,120,60),Color.FromArgb(255,244,232)))
     foreach(var pn in Level.Openings){foreach(var c in pn.Cells){var a=S(pl.Xs[c[0]],pl.Zs[c[1]]);var b2=S(pl.Xs[c[0]+1],pl.Zs[c[1]+1]);g.FillRectangle(hb,Math.Min(a.X,b2.X),Math.Min(a.Y,b2.Y),Math.Abs(b2.X-a.X),Math.Abs(b2.Y-a.Y));}
      var m0=S((pn.X1+pn.X2)/2,(pn.Z1+pn.Z2)/2);string t="OPENING";var sz=g.MeasureString(t,font);g.FillRectangle(Brushes.White,m0.X-sz.Width/2-2,m0.Y-sz.Height/2,sz.Width+4,sz.Height);g.DrawString(t,font,new SolidBrush(Color.FromArgb(170,80,20)),m0.X-sz.Width/2,m0.Y-sz.Height/2);}}
-   using(var bp=new Pen(Color.FromArgb(70,110,160),1.6f))for(int i=0;i+1<pts.Count;i+=2)g.DrawLine(bp,S(pts[i][0],pts[i][1]),S(pts[i+1][0],pts[i+1][1]));
+   /* the other blocks of the level in light grey */using(var bp=new Pen(Color.FromArgb(70,110,160),1.6f))using(var op=new Pen(Color.FromArgb(200,205,212),1.2f))for(int i=0;i+1<pts.Count;i+=2)g.DrawLine(mine[i/2]?bp:op,S(pts[i][0],pts[i][1]),S(pts[i+1][0],pts[i+1][1]));
    var cm=S(Level.Cx,Level.Cz);using(var rp=new Pen(Color.Firebrick,2.4f)){g.DrawLine(rp,cm.X-10,cm.Y-10,cm.X+10,cm.Y+10);g.DrawLine(rp,cm.X-10,cm.Y+10,cm.X+10,cm.Y-10);}
    g.DrawString("CM ("+Level.Cx.ToString("0.00")+", "+Level.Cz.ToString("0.00")+")",bold,Brushes.Firebrick,cm.X+12,cm.Y-22);
    var cj=Model.Joints[Level.Control];var cn=S(Model.P1(cj)*k,Model.P2(cj)*k);using(var cp=new Pen(Color.FromArgb(0,90,200),2.6f))g.DrawEllipse(cp,cn.X-9,cn.Y-9,18,18);
    g.DrawString("node "+Level.Control,bold,new SolidBrush(Color.FromArgb(0,90,200)),cn.X+11,cn.Y+6);
    var o=new PointF(24,Height-40);using(var ap=new Pen(Color.Black,1.4f){CustomEndCap=new AdjustableArrowCap(4,4)}){g.DrawLine(ap,o,new PointF(o.X+40,o.Y));g.DrawLine(ap,o,new PointF(o.X,o.Y+26));}
    g.DrawString("+X",font,Brushes.Black,o.X+42,o.Y-7);g.DrawString("+Z",font,Brushes.Black,o.X+4,o.Y+20);
-   g.DrawString("Level "+Level.Level.ToString("0.###")+" m   W = "+Level.W.ToString("0.0")+" kN   control node "+Level.Control+", "+Level.Distance.ToString("0.00")+" m from the CM"+(Level.Parts>1?"   - "+Level.Parts+" separate blocks: split the diaphragm":"")+(Level.Openings.Count>0?"   openings "+Level.OpeningArea.ToString("0.0")+" m2 ("+(100*Level.OpeningShare).ToString("0.#")+" % of the floor)":""),bold,Brushes.Black,90,Height-26);}}
+   g.DrawString("Level "+Level.Level.ToString("0.###")+" m   W = "+Level.W.ToString("0.0")+" kN   control node "+Level.Control+", "+Level.Distance.ToString("0.00")+" m from the CM"+(Level.Parts>1?"   block "+Level.Block+" of "+Level.Parts+" (its own diaphragm; other blocks in grey)":"")+(Level.Openings.Count>0?"   openings "+Level.OpeningArea.ToString("0.0")+" m2 ("+(100*Level.OpeningShare).ToString("0.#")+" % of the floor)":""),bold,Brushes.Black,90,Height-26);}}
 }
 /* the STAAD workspace: one .std for both tools */
 sealed class StaadToolsForm:Form {
