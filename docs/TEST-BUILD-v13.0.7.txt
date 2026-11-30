@@ -1,0 +1,13 @@
+DTCE Tool Kit v13.0.7 (30 November 2026) - PATCH
+
+Design Loads file would not open in v13.0.6 - owner's Details: XmlException "hexadecimal value 0x05, is an invalid character. Line 3560,
+position 4" at XmlTextReaderImpl.ParseNumericCharRefInline in DesignLoadsFile.Open (Export > Open a separate Design Loads file).
+- On Windows the file saved by v13.0.5 holds the 0x05 of the pasted .ANL as a character reference "&#x5;", not as the raw character; v13.0.6
+  removed only raw characters. Every design sheet / Design Loads text is now cleaned of both before it is parsed
+  (DesignLoadsLink.XmlTextSafe: invalid raw characters and invalid character references; valid references such as &#233; stay).
+- The same cleaning is applied to the other workspaces that read XML text: Bar Bending Schedule, Beam / Slab Estimate, manual slab schedules
+  and the Bill of Quantities open state ("pakicheck lahat").
+- Opening a file that still cannot be read shows a message instead of the unhandled-exception dialog.
+
+Tests (Linux/Mono): DesignLoadsFileTests 26 (a file with "&#x5;" / "&#5;" opens; valid references kept), BeamOffsetTests 33,
+FloorDiaphragmTests 24. Windows CI not run yet for this build.
