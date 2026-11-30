@@ -29,6 +29,25 @@ static class BeamOffsetTests {
    Check(BeamOffsets.F(B(201).Start[0])=="0.15"&&BeamOffsets.F(B(202).End[0])=="-0.15","and at the end girders");
    Check(BeamOffsets.F(B(103).End[2])=="0"&&BeamOffsets.F(B(104).Start[2])=="0","the girder through the crossing is not cut");
    Check(BeamOffsets.F(B(103).Start[2])=="0.2"&&BeamOffsets.F(B(104).End[2])=="-0.2","girder rigid ends at the column faces");}
+  /* an L corner with no column (owner's plan, 30 November 2026): the cantilever 201 (from the column line) carries the edge beam 301 at joint 31;
+     only the edge beam is cut at the cantilever face, the cantilever runs on to the joint */
+  {string ls="STAAD SPACE\nUNIT METER KN\nJOINT COORDINATES\n1 0 0 0; 2 6 0 0; 11 0 4 0; 12 6 4 0; 31 -2 4 0; 32 -2 4 4; 3 0 0 4; 13 0 4 4;\n"+
+    "MEMBER INCIDENCES\n101 11 12; 201 31 11; 301 31 32; 202 32 13; 102 11 13;\n1 1 11; 2 2 12; 3 3 13;\n"+
+    "MEMBER PROPERTY\n101 102 PRIS YD 0.6 ZD 0.3\n201 202 PRIS YD 0.5 ZD 0.25\n301 PRIS YD 0.4 ZD 0.2\n1 TO 3 PRIS YD 0.4 ZD 0.4\nFINISH\n";
+   StaadModel lm;List<string> ln;var lb=BeamOffsets.Beams(ls,out lm,out ln);BeamOffsets.Compute(lb,lm,new OffsetOptions());Func<int,OffsetBeam> L=no=>lb.First(x=>x.No==no);
+   Check(BeamOffsets.F(L(201).Start[0])=="0"&&BeamOffsets.F(L(201).Start[2])=="0","the cantilever is not cut at the L corner ("+BeamOffsets.F(L(201).Start[0])+", "+BeamOffsets.F(L(201).Start[2])+")");
+   Check(BeamOffsets.F(L(301).Start[2])=="0.125","the edge beam starts at the cantilever face (half of 0.25)");}
+  /* eccentric straight runs (owner, 30 November 2026): two spans of one line with columns 0.50 and 0.40 at their outer ends, joined at a beam joint
+     with no column; both eccentric to the same side - one offset for the run: smallest column (default), largest, each, or a chosen column */
+  {string rs="STAAD SPACE\nUNIT METER KN\nJOINT COORDINATES\n1 0 0 0; 2 0 0 8; 11 0 4 0; 12 0 4 8; 21 0 4 4; 22 6 4 4;\n"+
+    "MEMBER INCIDENCES\n101 11 21; 102 21 12; 201 21 22;\n1 1 11; 2 2 12;\nMEMBER PROPERTY\n101 102 PRIS YD 0.6 ZD 0.3\n201 PRIS YD 0.4 ZD 0.25\n1 PRIS YD 0.5 ZD 0.5\n2 PRIS YD 0.4 ZD 0.4\nFINISH\n";
+   StaadModel rm;List<string> rn;var rb=BeamOffsets.Beams(rs,out rm,out rn);Func<int,OffsetBeam> R=no=>rb.First(x=>x.No==no);
+   R(101).Eccentric=true;R(101).Side=1;R(102).Eccentric=true;R(102).Side=1;
+   BeamOffsets.Compute(rb,rm,new OffsetOptions());Check(Math.Abs(Math.Abs(R(101).Sx)-0.05)<1e-9&&Math.Abs(R(101).Sx-R(102).Sx)<1e-9,"run flush with the smallest column: both 0.20 - 0.15 = 0.05 ("+R(101).Sx+", "+R(102).Sx+")");
+   BeamOffsets.Compute(rb,rm,new OffsetOptions{Run="Largest"});Check(Math.Abs(Math.Abs(R(101).Sx)-0.10)<1e-9&&Math.Abs(R(101).Sx-R(102).Sx)<1e-9,"run flush with the largest column: 0.10");
+   BeamOffsets.Compute(rb,rm,new OffsetOptions{Run="Each"});Check(Math.Abs(Math.Abs(R(101).Sx)-0.10)<1e-9&&Math.Abs(Math.Abs(R(102).Sx)-0.05)<1e-9,"each span with its own column");
+   R(101).FlushColumn=2;R(102).FlushColumn=2;BeamOffsets.Compute(rb,rm,new OffsetOptions{Run="Largest"});Check(Math.Abs(Math.Abs(R(101).Sx)-0.05)<1e-9&&Math.Abs(R(102).Sx-R(101).Sx)<1e-9&&R(101).Note.Contains("column 2"),"run flushed with the chosen column 2 (0.40)");
+   Check(BeamOffsets.Runs(rb,rm).Count==1,"one straight run");}
   /* the window */
   var f=new BeamOffsetForm();f.Show();for(int i=0;i<10;i++)Application.DoEvents();f.ModelBox.Text=Std;f.Read();f.SetEccentric(new[]{1,2},-1);Check(f.OutputText.Contains("MEMBER OFFSET")&&f.OutputText.Contains("-0.05"),"window: read, eccentric beams, MEMBER OFFSET text");
   /* plan layout (owner: "mas okay if naka diagram or naka layout"): the top level drawn, a box selects its beams, the side buttons use the plan selection */

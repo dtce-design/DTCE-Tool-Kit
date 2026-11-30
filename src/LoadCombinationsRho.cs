@@ -7,6 +7,8 @@ partial class LoadCombinationsForm {
  readonly DataGridView rhoGrid=new DataGridView{Dock=DockStyle.Fill,ReadOnly=true,AllowUserToAddRows=false,AllowUserToDeleteRows=false,RowHeadersVisible=false,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill};
  readonly Label rhoStatus=new Label{Dock=DockStyle.Top,Height=92,Padding=new Padding(8),ForeColor=PowTheme.Teal,Font=ModernUi.Strong};
  readonly Timer rhoTimer=new Timer{Interval=700};double rhoFound=double.NaN;List<string[]> rhoRows=new List<string[]>();
+ /* the last computation, for the step-by-step calculation (owner, 30 November 2026: "clear and detailed computation explanation visualization ng computation ng redundancy factor") */
+ List<RhoResult> rhoResults=new List<RhoResult>();double rhoArea=double.NaN;string rhoKind="";bool rhoZone2,rhoAreaTyped;readonly CalculationReportView rhoCalcView=new CalculationReportView{Dock=DockStyle.Fill};
  internal static readonly string[] RhoSystems={"Automatic (braces: braced; walls: dual; else SMRF in Zone 4)","Moment-resisting frame","Special moment-resisting frame (SMRF, ρ ≤ 1.25)","Braced frame","Dual system (80 % of r_i)","Shear walls (typed below)"};
  void AddRhoPage(){var sec=Section("Redundancy factor ρ","NSCP 2015 Eq. 208-20: ρ = 2 − 6.1 / (r_max √A_B). Paste the STAAD input and the member end forces; the rest is automatic and ρ goes into Factors.");var tab=sec.Parent.Parent as TabPage;
   var bar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=96,Padding=new Padding(8),WrapContents=true};Func<string,Control,Control> pair=(t,c)=>{var p=new FlowLayoutPanel{AutoSize=true,Margin=new Padding(0,0,18,6)};p.Controls.Add(new Label{Text=t,AutoSize=true,Padding=new Padding(0,6,4,0),Font=ModernUi.Strong});p.Controls.Add(c);return p;};
@@ -14,7 +16,7 @@ partial class LoadCombinationsForm {
   var area=new TextBox{Width=110};var go=new Button{Text="Recompute ρ",AutoSize=true};
   bar.Controls.Add(pair("Lateral system",system));bar.Controls.Add(pair("Seismic zone",zone));bar.Controls.Add(pair("A_B (m²), blank = from the base joints",area));bar.Controls.Add(go);var anl=new Button{Text="Open .ANL file…",AutoSize=true};anl.Click+=(s9,e9)=>OpenAnl();bar.Controls.Add(anl);
   Func<string,string,TextBox> box=(key,hint)=>{var t=new TextBox{MaxLength=int.MaxValue,Multiline=true,ScrollBars=ScrollBars.Both,WordWrap=false,Dock=DockStyle.Fill,Font=new Font("Consolas",9f),AcceptsReturn=true};Inputs.Add(key,t);return t;};
-  var model=box("RhoModel","");var forces=box("RhoForces","");var walls=box("RhoWalls","");Inputs.Add("RhoSystem",system);Inputs.Add("RhoZone",zone);Inputs.Add("RhoArea",area);
+  var model=box("RhoModel","");var forces=box("RhoForces","");var walls=box("RhoWalls","");/* the plate corner forces of the .ANL (walls), kept with the sheet, not shown */var plateBox=new TextBox{MaxLength=int.MaxValue,Multiline=true};Inputs.Add("RhoElements",plateBox);Inputs.Add("RhoSystem",system);Inputs.Add("RhoZone",zone);Inputs.Add("RhoArea",area);
   Func<string,Control,Control> titled=(t,c)=>{var p=new Panel{Dock=DockStyle.Fill,Padding=new Padding(4)};p.Controls.Add(c);p.Controls.Add(new Label{Text=t,Dock=DockStyle.Top,Height=34,ForeColor=PowTheme.Ink});return p;};
   var pastes=new TableLayoutPanel{Dock=DockStyle.Top,Height=260,ColumnCount=3};for(int k=0;k<3;k++)pastes.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,k==2?20:40));
   /* one model for the whole sheet (owner, 27 November 2026: "bat kailangan kong magpaste ng multiple std file?"): the model of the Primary
@@ -23,7 +25,9 @@ partial class LoadCombinationsForm {
   Action showModel=()=>{bool on=model.Text.Trim()!="";modelPanel.Visible=on;pastes.ColumnStyles[0].Width=on?40:0;pastes.ColumnStyles[1].Width=on?40:80;};model.TextChanged+=(s0,e0)=>showModel();showModel();
   pastes.Controls.Add(titled("Shear walls only (lateral system Shear walls): bottom m; story shear kN; wall shear kN; lw m",walls),2,0);
   foreach(var h in new[]{"Load case","Story from (m)","to (m)","Story shear","Governing element","Element shear","r_i","≤ 2/3 h"})rhoGrid.Columns.Add(h,h);rhoGrid.Columns[4].FillWeight=330;GridAppearance.Apply(rhoGrid);
-  var body=new Panel{Dock=DockStyle.Fill};body.Controls.Add(rhoGrid);body.Controls.Add(rhoStatus);body.Controls.Add(pastes);body.Controls.Add(bar);if(tab!=null){tab.Controls.Clear();tab.Controls.Add(body);}
+  var rhoTabs=new NavigationTabs{Dock=DockStyle.Fill};var tTable=new TabPage("Table"){BackColor=Color.White};tTable.Controls.Add(rhoGrid);var tCalc=new TabPage("Step-by-step calculation"){BackColor=Color.White};tCalc.Controls.Add(rhoCalcView);rhoTabs.TabPages.Add(tCalc);rhoTabs.TabPages.Add(tTable);
+  tCalc.VisibleChanged+=(s9,e9)=>{if(tCalc.Visible)ShowRhoCalc();};
+  var body=new Panel{Dock=DockStyle.Fill};body.Controls.Add(rhoTabs);body.Controls.Add(rhoStatus);body.Controls.Add(pastes);body.Controls.Add(bar);if(tab!=null){tab.Controls.Clear();tab.Controls.Add(body);}
   go.Click+=(s,e)=>ComputeRho();rhoTimer.Tick+=(s,e)=>{rhoTimer.Stop();if(!IsDisposed)ComputeRho();};
   foreach(Control c in new Control[]{model,forces,walls,system,zone,area})c.TextChanged+=(s,e)=>{if(Restoring)return;rhoTimer.Stop();rhoTimer.Start();};Disposed+=(s,e)=>rhoTimer.Dispose();
   /* automatic also from the model of the Primary loads tab and whenever the ρ tab is shown (owner, 28 November 2026: "automatic ba ito?" -
@@ -33,18 +37,18 @@ partial class LoadCombinationsForm {
  /* the STAAD output file instead of copy and paste (owner, 28 November 2026: "i open ko na lang yung ANL file tapos bahala na yung app";
     "para di ko na copy paste"): its JOINT DISPLACEMENT blocks go to the Ax tab and its MEMBER END FORCES blocks to the ρ tab */
  internal void OpenAnl(){using(var d=new OpenFileDialog{Title="STAAD output file (after the run)",Filter="STAAD output (*.anl)|*.anl|All files (*.*)|*.*"}){if(d.ShowDialog(this)!=DialogResult.OK)return;
-   try{string disp,forces,all=StaadAnl.Read(d.FileName);StaadAnl.Split(all,out disp,out forces);string period=StaadPeriod.Keep(all);if(period!="")Inputs["AnlPeriod"].Text=period;ComputePeriod();
+   try{string disp,forces,elems,all=StaadAnl.Read(d.FileName);StaadAnl.Split(all,out disp,out forces,out elems);Inputs["RhoElements"].Text=elems;string period=StaadPeriod.Keep(all);if(period!="")Inputs["AnlPeriod"].Text=period;ComputePeriod();
     if(disp==""&&forces==""&&period=="")throw new Exception("The file has no JOINT DISPLACEMENT or MEMBER END FORCES output. Keep the PRINT JOINT DISPLACEMENTS / PRINT MEMBER FORCES commands of the generated STAAD input (ANALYSIS AND REPORTS) and run STAAD again.");
     if(forces!="")Inputs["RhoForces"].Text=forces;if(disp!="")Inputs["AxDisplacements"].Text=disp;
     ComputeRho();ComputeAx();
-    MessageBox.Show(this,System.IO.Path.GetFileName(d.FileName)+" read:\r\n- member end forces: "+(forces!=""?"yes - Redundancy factor ρ computed":"not in the file")+"\r\n- joint displacements: "+(disp!=""?"yes - Torsional amplification Ax computed":"not in the file")+"\r\n- period: "+(period!=""?"yes - compared with Method A (Period and drift tab)":"not in the file"),"Open .ANL file",MessageBoxButtons.OK,MessageBoxIcon.Information);}
+    MessageBox.Show(this,System.IO.Path.GetFileName(d.FileName)+" read:\r\n- member end forces: "+(forces!=""?"yes - Redundancy factor ρ computed":"not in the file")+"\r\n- joint displacements: "+(disp!=""?"yes - Torsional amplification Ax computed":"not in the file")+"\r\n- plate (wall) forces: "+(elems!=""?"yes - wall shears in ρ":"not in the file")+"\r\n- period: "+(period!=""?"yes - compared with Method A (Period and drift tab)":"not in the file"),"Open .ANL file",MessageBoxButtons.OK,MessageBoxIcon.Information);}
    catch(Exception ex){MessageBox.Show(this,ex.Message,"Open .ANL file",MessageBoxButtons.OK,MessageBoxIcon.Warning);}}}
  static readonly CultureInfo Ci=CultureInfo.InvariantCulture;
  static string Fr(double v,string f="0.###"){return v.ToString(f,Ci);}
  internal void ComputeRho(){rhoGrid.Rows.Clear();rhoFound=double.NaN;bool walls=Value("RhoSystem").StartsWith("Shear");if(walls?Value("RhoWalls").Trim()=="":Value("RhoForces").Trim()==""){rhoStatus.ForeColor=PowTheme.Ink;rhoStatus.Text="After the STAAD run, paste the member end forces; ρ is computed with the model of the Primary loads tab and put into Factors automatically (ρ = 1.0 until then).";return;}
   /* the primary loads follow the pasted model while they are still the example (or empty) */string mt,ft;RhoTexts(out mt,out ft);var heads=PrimaryLines(mt);string prim=Value("Primary").Replace("\r","").Trim();if(heads!=""&&(prim==""||prim==StaadCombinations.Example.Trim()))Inputs["Primary"].Text=heads.Replace("\n","\r\n");
   string text;rhoFound=ComputeRho(out text,true);rhoStatus.ForeColor=double.IsNaN(rhoFound)?Color.Firebrick:PowTheme.Teal;
-  /* the computed ρ goes straight into the combinations */if(!double.IsNaN(rhoFound)){string v=Fr(rhoFound,"0.0##");if(Value("Rho")!=v)Inputs["Rho"].Text=v;text+="\nρ = "+v+" is used in the combinations (Factors).";}rhoStatus.Text=text;}
+  /* the computed ρ goes straight into the combinations */if(!double.IsNaN(rhoFound)){string v=Fr(rhoFound,"0.0##");if(Value("Rho")!=v)Inputs["Rho"].Text=v;text+="\nρ = "+v+" is used in the combinations (Factors).";}rhoStatus.Text=text;if(rhoCalcView.Visible&&IsHandleCreated)BeginInvoke((Action)ShowRhoCalc);}
  /* the LOAD n ... lines (primary load cases) of a STAAD input */
  internal static string PrimaryLines(string text){var lines=new List<string>();foreach(var raw in (text??"").Replace("\r","").Split('\n')){string line=System.Text.RegularExpressions.Regex.Replace(raw.Trim(),@"^\d+\.\s+","");if(System.Text.RegularExpressions.Regex.IsMatch(line,@"^LOAD\s+\d+",System.Text.RegularExpressions.RegexOptions.IgnoreCase)&&!System.Text.RegularExpressions.Regex.IsMatch(line,@"\bCOMB",System.Text.RegularExpressions.RegexOptions.IgnoreCase))lines.Add(line);}return string.Join("\n",lines);}
  /* which box holds the model and which the end forces, whatever the order they were pasted in (an .ANL holds both) */
@@ -57,7 +61,7 @@ partial class LoadCombinationsForm {
   var b=new System.Text.StringBuilder("STAAD SPACE\nUNIT METER KN\nJOINT COORDINATES\n");foreach(var j in m.Joints.Values.OrderBy(j=>j.No))b.Append(j.No).Append(" ").Append(j.X.ToString("R",ci)).Append(" ").Append(j.Y.ToString("R",ci)).Append(" ").Append(j.Z.ToString("R",ci)).Append(";\n");
   b.Append("MEMBER INCIDENCES\n");foreach(var mm in m.Members.Values.OrderBy(x=>x.No))b.Append(mm.No).Append(" ").Append(mm.A).Append(" ").Append(mm.B).Append(";\n");b.Append(Value("Primary").Replace("\r","")).Append("\nFINISH\n");return b.ToString();}
  /* the governing ρ (NaN on error); fills the grid when asked */
- internal double ComputeRho(out string summary,bool fill){summary="";rhoRows=new List<string[]>();try{
+ internal double ComputeRho(out string summary,bool fill){summary="";rhoRows=new List<string[]>();rhoResults=new List<RhoResult>();rhoArea=double.NaN;try{
    string sys=Value("RhoSystem");string kind=sys.StartsWith("Automatic")?"Auto":sys.StartsWith("Special")?"Moment SMRF":sys.StartsWith("Moment")?"Moment":sys.StartsWith("Braced")?"Braced":sys.StartsWith("Dual")?"Dual":"Walls";bool zone2=Value("RhoZone")=="Zone 2";
    /* the zone of the Earthquake Load sheet wins (Zone 2: Palawan, Sulu, Tawi-Tawi; Zone 4 elsewhere) */var eqz=EarthquakeLink.Load();if(eqz!=null&&(eqz.Zone==2||eqz.Zone==4))zone2=eqz.Zone==2;
    var results=new List<RhoResult>();double area=double.NaN,typed;
@@ -66,20 +70,21 @@ partial class LoadCombinationsForm {
      r.Stories.Add(new RhoStory{Bottom=b,Top=double.NaN,Shear=v,Element=vw*3.05/lw,Element0="wall "+Fr(vw)+" kN x 3.05 / "+Fr(lw)+" m",Ratio=vw*3.05/lw/v,Counted=true});}
     if(r.Stories.Count==0)throw new Exception("Shear walls: type one line per story (bottom m; story shear kN; wall shear kN; lw m), for the stories at or below two-thirds of the height.");
     var g=r.Stories.OrderByDescending(x=>x.Ratio).First();r.RMax=g.Ratio;r.Governing="r_max = "+Fr(g.Ratio)+" at "+Fr(g.Bottom,"0.##")+" m";results.Add(r);}
-   else{string modelText,forceText;RhoTexts(out modelText,out forceText);var model=RedundancyFactor.ReadModel(modelText);var forces=RedundancyFactor.ReadForces(forceText,model);area=RedundancyFactor.BaseArea(model);
+   else{string modelText,forceText;RhoTexts(out modelText,out forceText);var model=RedundancyFactor.ReadModel(modelText);var forces=RedundancyFactor.ReadForces(forceText,model);var plates=RedundancyFactor.ReadElementForces(Value("RhoElements"));area=RedundancyFactor.BaseArea(model);
     /* the lateral system from the model (owner, 28 November 2026: "di ba madetermine yung frame type based sa inputs?"; "SMRF lang naman ang
        tinatanggap sa ph e zone 4"): braces -> braced frame; plate walls with the frames -> dual (80 %); otherwise a moment frame, special (SMRF,
        rho <= 1.25) in Zone 4 where only SMRF is accepted for concrete moment frames, ordinary in Zone 2 */
     if(kind=="Auto"){bool br=RedundancyFactor.HasBraces(model);kind=br?"Braced":model.Plates?"Dual":zone2?"Moment":"Moment SMRF";
-     summary+="Lateral system (automatic, Seismic Zone "+(zone2?"2":"4")+(eqz!=null?" from the Earthquake Load sheet":"")+"): "+(br?"braced frame - the model has braces":model.Plates?"dual system - shear walls (plate elements) with the moment frames; ρ = 80 % of the value (the wall shears are not in the member end forces: type them under Shear walls to check the walls' r_i)":zone2?"moment-resisting frame":"special moment-resisting frame (SMRF) - the only moment frame accepted in Zone 4; ρ shall not exceed 1.25")+".\n";}
+     summary+="Lateral system (automatic, Seismic Zone "+(zone2?"2":"4")+(eqz!=null?" from the Earthquake Load sheet":"")+"): "+(br?"braced frame - the model has braces":model.Plates?"dual system - shear walls ("+model.WallPlates+" vertical plate elements) with the moment frames; ρ = 80 % of the value "+(plates.Count>0?"(the wall shears from the plate forces of the .ANL)":"(the wall shears are not in the member end forces: run STAAD with the generated PRINT ELEMENT FORCE and open the .ANL, or type them under Shear walls)")+"":zone2?"moment-resisting frame":"special moment-resisting frame (SMRF) - the only moment frame accepted in Zone 4; ρ shall not exceed 1.25")+(model.SlabPlates>0?" The "+model.SlabPlates+" horizontal plate elements are floor slabs, not walls.":"")+".\n";}
     /* the EQ cases and their directions: the LOAD cases of the STAAD input, else the Primary loads, else the titles of the force table */
     var eq=RedundancyFactor.SeismicCases(modelText).Where(p=>p.Axis!="").ToList();if(eq.Count==0)eq=StaadCombinations.Parse(Value("Primary")).Where(p=>p.Kind=="E"&&p.Axis!="").ToList();if(eq.Count==0)eq=RedundancyFactor.TableCases(forceText).Where(p=>p.Axis!="").ToList();
     if(eq.Count==0)throw new Exception("No seismic load case with an X or Z direction was found (LOAD n LOADTYPE SEISMIC TITLE EQ+X, or UBC / IBC LOAD X): paste the whole STAAD input.");
-    foreach(var p in eq){if(!forces.Keys.Any(k=>k.Split('|')[1]==p.No.ToString(Ci)))continue;var r=RedundancyFactor.Compute(model,forces,p.No,p.No+" "+p.Title,p.Axis,kind);results.Add(r);}
+    foreach(var p in eq){if(!forces.Keys.Any(k=>k.Split('|')[1]==p.No.ToString(Ci)))continue;var r=RedundancyFactor.Compute(model,forces,p.No,p.No+" "+p.Title,p.Axis,kind,plates);results.Add(r);}
     if(results.Count==0)throw new Exception("The pasted end forces have none of the EQ load cases ("+string.Join(", ",eq.Select(p=>p.No+" "+p.Title))+").");
     if(model.Notes.Count>0)summary+=string.Join(" ",model.Notes.Distinct())+"\n";}
    if(double.TryParse(Value("RhoArea"),NumberStyles.Float,Ci,out typed)&&typed>0)area=typed;if(!(area>0))throw new Exception("Enter the ground floor area A_B (m²).");
    rhoRows=results.SelectMany(r=>r.Stories.Select(st=>new[]{r.Case,Fr(st.Bottom,"0.##"),double.IsNaN(st.Top)?"":Fr(st.Top,"0.##"),Fr(st.Shear,"0.##"),st.Element0,Fr(st.Element,"0.##"),Fr(st.Ratio),st.Counted?"yes":"no"})).ToList();
+   rhoResults=results;rhoArea=area;rhoKind=kind;rhoZone2=zone2;rhoAreaTyped=typed>0;
    if(fill)foreach(var row in rhoRows)rhoGrid.Rows.Add(row);
    var lines=new List<string>();double governing=1;
    foreach(var g in results.GroupBy(r=>r.Axis)){var worst=g.OrderByDescending(r=>r.RMax).First();double raw;string note;double rho=RedundancyFactor.Rho(worst.RMax,area,kind,zone2,out raw,out note);governing=Math.Max(governing,rho);
@@ -89,9 +94,42 @@ partial class LoadCombinationsForm {
   catch(Exception ex){summary=ex.Message;return double.NaN;}}
  /* report: section "Redundancy factor" when the STAAD model / forces (or the typed walls) were given */
  void RhoReport(RichReport rep,int no,double rhoUsed){bool walls=Value("RhoSystem").StartsWith("Shear");if(walls?Value("RhoWalls").Trim()=="":Value("RhoForces").Trim()==""&&Value("RhoModel").Trim()=="")return;string text;double rho=ComputeRho(out text,false);
-  rep.Heading(no+"  REDUNDANCY FACTOR ρ (Section 208.5.1.1)").Paragraph("ρ = 2 − 6.1 / (r_max √A_B) (Eq. 208-20), 1.0 ≤ ρ ≤ 1.5; a special moment-resisting frame shall have ρ ≤ 1.25; ρ = 1.0 for drift and in Seismic Zone 2. r_i is the ratio of the design story shear resisted by the single element carrying the most shear to the total story shear, for each story at or below two-thirds of the height: for moment frames the shear of the two adjacent columns of a bay (70 % of a column with bays on both sides), for braced frames the horizontal component of the most loaded brace, for shear walls the wall shear × 3.05 / lw; a dual system takes 80 % of the value. Lateral system: "+Value("RhoSystem")+".");
-  foreach(var line in text.Split('\n'))if(line.Trim()!="")rep.Paragraph(line);
-  if(rhoRows.Count>0)rep.Table(new[]{"Load case","Story from (m)","to (m)","Story shear","Governing element","Element shear","r_i","≤ 2/3 h"},rhoRows,new float[]{12,9,7,10,30,10,8,8});
+  RhoSteps(rep,no,text,rho);
   if(!double.IsNaN(rho)&&Math.Abs(rho-rhoUsed)>0.0005)rep.Paragraph("Note: the combinations use ρ = "+Fr(rhoUsed,"0.0##")+" (Factors), not the computed "+Fr(rho,"0.0##")+".");}
+ void ShowRhoCalc(){try{string text;double rho=ComputeRho(out text,false);var rep=new RichReport("Redundancy Factor - NSCP 2015");RhoSteps(rep,1,text,rho);rhoCalcView.SetDocument(rep.Build());}catch(Exception){}}
+ /* the calculation step by step, with a story diagram per direction */
+ void RhoSteps(RichReport rep,int no,string text,double rho){
+  rep.Heading(no+"  REDUNDANCY FACTOR ρ (NSCP 2015 Section 208.5.1.1)");
+  rep.Paragraph("ρ = 2 − 6.1 / (r_max √A_B)   (Eq. 208-20),   1.0 ≤ ρ ≤ 1.5;   SMRF: ρ ≤ 1.25;   ρ = 1.0 for drift and in Seismic Zone 2.",false,true);
+  rep.Paragraph("r_i = the share of the story shear carried by the single element that carries the most: moment frame - the two columns of one bay (70 % of a column with bays on both sides); braced frame - the horizontal component of the most loaded brace; shear wall - V_wall × 3.05 / l_w (l_w in m). r_max = the largest r_i of the stories in the lower two-thirds of the height. A dual system takes 80 % of r_i. A_B = ground floor area (m²).");
+  if(double.IsNaN(rho)||rhoResults.Count==0){foreach(var line in text.Split('\n'))if(line.Trim()!="")rep.Paragraph(line);return;}
+  bool dual=rhoKind=="Dual";int step=1;
+  rep.Calc(no+"."+step++,"Lateral system",rhoKind=="Auto"?"automatic":rhoKind=="Moment SMRF"?"special moment-resisting frame (SMRF), Zone 4":rhoKind=="Moment"?"moment-resisting frame":rhoKind=="Braced"?"braced frame":rhoKind=="Dual"?"dual system: walls / braces with moment frames - 80 % of r_i":"shear walls (typed)",dual?"× 0.8":"× 1.0");
+  rep.Calc(no+"."+step++,"Ground floor area A_B",rhoAreaTyped?"typed":"ground floor plan of the model",Fr(rhoArea,"0.#")+" m²   √A_B = "+Fr(Math.Sqrt(rhoArea),"0.##"));
+  double governing=1;
+  foreach(var g in rhoResults.GroupBy(x=>x.Axis)){var worst=g.OrderByDescending(x=>x.RMax).First();string dir=g.Key==""?"":"direction "+g.Key+", ";
+   rep.Heading(no+"."+step+"  "+(g.Key==""?"Shear walls":"Direction "+g.Key)+" - governing load case "+worst.Case);int sub=1;
+   var stories=worst.Stories.Where(x=>x.Shear>1e-9).ToList();
+   if(stories.Count>0&&!double.IsNaN(stories[0].Top))rep.Figure(Math.Min(300,70+stories.Count*46),(gr,rc)=>DrawRhoStories(gr,rc,stories,worst),"Story shears and the share of the governing element (r_i) - "+worst.Case+"; dashed line: two-thirds of the height");
+   foreach(var st in stories){string label="Story "+Fr(st.Bottom,"0.##")+(double.IsNaN(st.Top)?"":" – "+Fr(st.Top,"0.##"))+" m"+(st.Counted?"":" (above 2/3 h, not counted)");
+    bool wall=st.Element0.StartsWith("wall");double raw=dual?st.Ratio/0.8:st.Ratio;
+    string formula=wall?"r_i = V_wall × 3.05 / l_w / V_story = ("+st.Element0.Substring(st.Element0.IndexOf(':')+1).Trim()+") / "+Fr(st.Shear,"0.##")+" kN":"r_i = V_element / V_story = "+Fr(st.Element,"0.##")+" / "+Fr(st.Shear,"0.##")+" kN";
+    rep.Calc(no+"."+step+"."+sub++,label,(wall?"":st.Element0+": ")+formula+(dual?" = "+Fr(raw)+" × 0.8":""),"r_i = "+Fr(st.Ratio));}
+   rep.Calc(no+"."+step+"."+sub++,"r_max","largest r_i at or below two-thirds of the height: "+worst.Governing.Substring(Math.Max(0,worst.Governing.IndexOf("r_max"))),"r_max = "+Fr(worst.RMax),true);
+   double rawRho;string note;double rd=RedundancyFactor.Rho(worst.RMax,rhoArea,rhoKind,rhoZone2,out rawRho,out note);governing=Math.Max(governing,rd);
+   rep.Calc(no+"."+step+"."+sub++,"ρ "+(g.Key==""?"":"("+g.Key+")"),"2 − 6.1 / ("+Fr(worst.RMax)+" × "+Fr(Math.Sqrt(rhoArea),"0.##")+") = 2 − "+Fr(6.1/(worst.RMax*Math.Sqrt(rhoArea)))+" = "+Fr(rawRho)+(note!=""?";  "+note:""),"ρ = "+Fr(rd),true);step++;}
+  rep.Calc(no+"."+step,"ρ used","the larger of the directions (ρ = 1.0 for drift)","ρ = "+Fr(governing,"0.0##"),true);}
+ /* storys as bands: total story shear (grey), the governing element's share (teal), r_i at the right; the 2/3 height line dashed */
+ static void DrawRhoStories(Graphics g,RectangleF rc,List<RhoStory> stories,RhoResult res){g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+  double top=stories.Max(s=>s.Top),bot=stories.Min(s=>s.Bottom);if(top<=bot)return;double vmax=stories.Max(s=>s.Shear);float left=rc.Left+70,right=rc.Right-150,y0=rc.Bottom-18,y1=rc.Top+8;
+  Func<double,float> Y=h=>(float)(y0-(h-bot)/(top-bot)*(y0-y1));Func<double,float> X=v=>(float)(left+v/vmax*(right-left));
+  using(var f=new Font("Segoe UI",7.5f))using(var fb=new Font("Segoe UI",7.5f,FontStyle.Bold))using(var grey=new SolidBrush(Color.FromArgb(214,221,228)))using(var teal=new SolidBrush(Color.FromArgb(28,128,118)))using(var red=new SolidBrush(Color.FromArgb(190,50,40)))using(var line=new Pen(Color.FromArgb(120,130,140),1f)){
+   var gov=stories.Where(s=>s.Counted).OrderByDescending(s=>s.Ratio).FirstOrDefault();
+   foreach(var s in stories){float ya=Y(s.Top)+3,yb=Y(s.Bottom)-3;if(yb-ya<6){ya-=2;yb+=2;}g.FillRectangle(grey,left,ya,X(s.Shear)-left,yb-ya);g.FillRectangle(teal,left,ya,Math.Max(1,X(Math.Min(s.Shear,s.Element))-left),yb-ya);
+    if(s==gov)using(var pg=new Pen(Color.FromArgb(190,50,40),2f))g.DrawRectangle(pg,left,ya,X(s.Shear)-left,yb-ya);
+    g.DrawString("V = "+s.Shear.ToString("0.#",Ci)+" kN",f,Brushes.Black,X(s.Shear)+4,(ya+yb)/2-12);g.DrawString("r_i = "+s.Ratio.ToString("0.000",Ci)+(s.Counted?"":" (not counted)"),s==gov?fb:f,s==gov?(Brush)red:Brushes.Black,X(s.Shear)+4,(ya+yb)/2);}
+   foreach(var h in stories.Select(s=>s.Bottom).Concat(new[]{top}).Distinct()){float y=Y(h);g.DrawLine(line,left-6,y,right,y);g.DrawString(h.ToString("0.##",Ci)+" m",f,Brushes.Black,rc.Left,y-6);}
+   float yl=Y(bot+2.0/3*(top-bot));using(var dash=new Pen(Color.FromArgb(190,50,40),1.2f){DashStyle=System.Drawing.Drawing2D.DashStyle.Dash})g.DrawLine(dash,left-6,yl,right+140,yl);g.DrawString("2/3 h",f,red,rc.Left+30,yl-12);
+   g.FillRectangle(grey,left,rc.Bottom-12,10,8);g.DrawString("story shear",f,Brushes.Black,left+12,rc.Bottom-14);g.FillRectangle(teal,left+90,rc.Bottom-12,10,8);g.DrawString("governing element",f,Brushes.Black,left+102,rc.Bottom-14);}}
 }
 }

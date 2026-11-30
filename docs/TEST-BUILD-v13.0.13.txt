@@ -1,0 +1,9 @@
+DTCE Tool Kit v13.0.13 (30 November 2026) - PATCH
+
+Floor Diaphragm - owner's STAAD run: "ERROR: DEPENDENT-CONTROL CANNOT BE DEFINED ALONG WITH FLOOR DIAPHRAGM."
+- The STAAD text held both FLOOR DIAPHRAGM and the CONTROL / DEPENDENT lines (only a comment line between them), so copying it gave both.
+  Now it holds one of them, chosen on the toolbar: "STAAD: FLOOR DIAPHRAGM (STAAD finds the centre of mass)" (default) or
+  "STAAD: DEPENDENT ZX CONTROL (the control node)". The choice is for the whole model: STAAD does not accept the two together, also not on
+  different levels (owner: "ayy di pwede magkaiba per level?"). With FLOOR DIAPHRAGM a level may be left out by deleting its DIA line.
+
+Tests (Linux/Mono): FloorDiaphragmTests 33 (FLOOR DIAPHRAGM text has no DEPENDENT line and the other way round). Windows CI not run yet.

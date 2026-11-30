@@ -1,0 +1,15 @@
+DTCE Tool Kit v13.0.16 (30 November 2026) - PATCH
+
+CONTROL / DEPENDENT without warnings - owner: "ee kung gusto ko nga gamitin yung dependent control".
+- Floor Diaphragm toolbar choice again: "STAAD: FLOOR DIAPHRAGM (with BASE and CHECK SOFT STORY)" (default) or "STAAD: DEPENDENT ZX CONTROL (the
+  control nodes)". The DEPENDENT text has only the DEPENDENT lines (no FLOOR DIAPHRAGM, BASE or CHECK SOFT STORY, which need a FLOOR DIAPHRAGM).
+- Load Combinations reads the model of its Primary loads tab: with DEPENDENT / SLAVE lines and no FLOOR DIAPHRAGM it leaves out CHECK IRREGULARITIES
+  and PRINT DIAPHRAGM CR (StaadCombinations.UsesDependentFloors), so STAAD gives no "RIGID DIAPHRAGMS ARE NOT DEFINED" warning for them.
+
+Plate elements: walls only when vertical.
+- The model reader now reads ELEMENT INCIDENCES: plates whose corners are at different heights are walls, plates with all corners at one level are
+  floor slabs. The automatic lateral system for rho is "dual" only with wall plates; slab plates are named in the rho summary. (Owner's model:
+  "wala akong plate, puro walls" - its plates are walls, so it stays a dual system.)
+
+Tests (Linux/Mono): RedundancyFactorTests 28, StaadCombinationsTests 40, FloorDiaphragmTests 35, StructuralIrregularityTests 15, StoreyWeightsTests 26,
+WindEdgeLoadsTests 45. Windows CI not run yet for this build.

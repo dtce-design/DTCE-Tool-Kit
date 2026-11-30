@@ -23,6 +23,8 @@ static class ProjectPackage {
  /* a workspace's own path belongs to the open project when it is one of its working copies */
  /* the working copy only while the current project has its file open (no question asked) */
  internal static string PathIfOpen(string kind){return SameProject()&&FileName(kind)!=null?Path.Combine(working,FileName(kind)):null;}
+ /* the current project has its project file open */
+ internal static bool HasFile{get{return SameProject();}}
  internal static bool IsWorking(string path){try{return working!=null&&path!=null&&string.Equals(Path.GetDirectoryName(Path.GetFullPath(path)),working,StringComparison.OrdinalIgnoreCase);}catch(Exception){return false;}}
  internal static bool Create(IWin32Window owner){var p=ProjectInfoStore.Read();if(p==null||!p.Complete){/* a new project: its details are asked now */if(!ProjectSave.AskDetails(owner))return false;p=ProjectInfoStore.Read();}
   string name=new string((p.Name.Length>60?p.Name.Substring(0,60):p.Name).Select(c=>Path.GetInvalidFileNameChars().Contains(c)||c=='\n'||c=='\r'?' ':c).ToArray()).Trim();if(name=="")name="Project";

@@ -8,9 +8,9 @@ namespace BeamScheduleFormatter {
      (column PRIS YD along global X, ZD along global Z for a vertical member with BETA 0; a rotated column swaps them).
    - Eccentric beam: the beam moves sideways in plan so its outer face is flush with the outer face of the column: (column half width across the beam
      - beam half width), away from the centre of its floor. */
-sealed class OffsetBeam {public int No,A,B;public double Level,Length,Yd,Zd;public bool HasSection;public double StartCol,EndCol,StartColAcross,EndColAcross;public bool Eccentric;public int Side;/* sideways shift in plan when eccentric (x, z) */public double Sx,Sz;/* +1 / -1 / 0 = automatic */
+sealed class OffsetBeam {public int No,A,B;public double Level,Length,Yd,Zd;public bool HasSection;public double StartCol,EndCol,StartColAcross,EndColAcross;/* the columns at the ends (0 = none) and the column a straight eccentric run is flushed with (owner, 30 November 2026: "yung pwede lahat ifluflush sa isang column seselect") */public int StartColNo,EndColNo,FlushColumn;public bool Eccentric;public int Side;/* sideways shift in plan when eccentric (x, z) */public double Sx,Sz;/* +1 / -1 / 0 = automatic */
  public double[] Start=new double[3],End=new double[3];public string Note="";}
-sealed class OffsetOptions {public bool TopFlush=true,RigidEnds=true;}
+sealed class OffsetOptions {public bool TopFlush=true,RigidEnds=true;/* eccentric straight runs (owner, 30 November 2026: "or lagyan ng option"): "Smallest" one offset flush with the smallest column (default), "Largest" flush with the largest column, "Each" every span flush with its own column */public string Run="Smallest";}
 static class BeamOffsets {
  static readonly CultureInfo Ci=CultureInfo.InvariantCulture;
  /* the two sides of a beam named by the global axis (owner, 29 November 2026: "yung sa eccentric pwede kasi sa magkabilang side e"): side +1 moves
@@ -44,20 +44,39 @@ static class BeamOffsets {
    var ob=new OffsetBeam{No=mb.No,A=mb.A,B=mb.B,Level=m.H(a),Length=Math.Sqrt(Math.Pow(a.X-b.X,2)+Math.Pow(a.Y-b.Y,2)+Math.Pow(a.Z-b.Z,2))};double[] s;if(sec.TryGetValue(mb.No,out s)){ob.Yd=s[0];ob.Zd=s[1];ob.HasSection=true;}
    double ux=(b.X-a.X)/ob.Length,uz=(m.ZUp?(b.Y-a.Y):(b.Z-a.Z))/ob.Length;
    Func<int,double[]> col=j=>{/* the column below (or above) the joint: half its dimension along the beam and across it */foreach(var c in cols){if(c.A!=j&&c.B!=j)continue;double[] cs;if(!sec.TryGetValue(c.No,out cs))continue;double bt;beta.TryGetValue(c.No,out bt);
-     double hx=cs[0]/2,hz=cs[1]/2;if(Math.Abs(Math.Abs(bt)%180-90)<1e-6){var t=hx;hx=hz;hz=t;}double along=Math.Abs(ux)*hx+Math.Abs(uz)*hz,across=Math.Abs(uz)*hx+Math.Abs(ux)*hz;return new[]{along,across};}return null;};
-   var ca=col(mb.A);var cb=col(mb.B);if(ca!=null){ob.StartCol=ca[0];ob.StartColAcross=ca[1];}if(cb!=null){ob.EndCol=cb[0];ob.EndColAcross=cb[1];}list.Add(ob);}
+     double hx=cs[0]/2,hz=cs[1]/2;if(Math.Abs(Math.Abs(bt)%180-90)<1e-6){var t=hx;hx=hz;hz=t;}double along=Math.Abs(ux)*hx+Math.Abs(uz)*hz,across=Math.Abs(uz)*hx+Math.Abs(ux)*hz;return new[]{along,across,c.No};}return null;};
+   var ca=col(mb.A);var cb=col(mb.B);if(ca!=null){ob.StartCol=ca[0];ob.StartColAcross=ca[1];ob.StartColNo=(int)ca[2];}if(cb!=null){ob.EndCol=cb[0];ob.EndColAcross=cb[1];ob.EndColNo=(int)cb[2];}list.Add(ob);}
   if(sec.Count==0)notes.Add("No PRIS sections were read from MEMBER PROPERTY: the depths and column sizes are unknown.");
   else{var noSec=cols.Where(c=>!sec.ContainsKey(c.No)).Select(c=>c.No).OrderBy(x=>x).ToList();if(noSec.Count>0)notes.Add(noSec.Count+" columns have no PRIS YD / ZD (e.g. "+string.Join(", ",noSec.Take(5))+"): drawn dashed; their rigid ends and eccentric offsets are not computed.");
    var noBeam=list.Where(b=>!b.HasSection).Count();if(noBeam>0)notes.Add(noBeam+" beams have no PRIS YD / ZD: no top-of-beam offset for them.");}
   return list;}
+ /* the straight runs of eccentric beams: collinear beams joined end to end, eccentric to the same side (the side is always chosen by the engineer,
+    owner 29 November 2026: "eccentric side huwag gawin automatic") */
+ internal static List<List<OffsetBeam>> Runs(List<OffsetBeam> beams,StaadModel m){Func<OffsetBeam,double[]> dir=x=>{var a=m.Joints[x.A];var e=m.Joints[x.B];return new[]{(e.X-a.X)/x.Length,((m.ZUp?e.Y:e.Z)-(m.ZUp?a.Y:a.Z))/x.Length};};
+  var ecc=beams.Where(b=>b.Eccentric&&b.Side!=0).ToList();var sv=ecc.ToDictionary(b=>b,b=>{var d=dir(b);return new[]{b.Side*-d[1],b.Side*d[0]};});var runs=new List<List<OffsetBeam>>();var done=new HashSet<OffsetBeam>();
+  foreach(var b0 in ecc){if(done.Contains(b0))continue;var run=new List<OffsetBeam>{b0};done.Add(b0);var q=new Queue<OffsetBeam>();q.Enqueue(b0);
+   while(q.Count>0){var c=q.Dequeue();var dc=dir(c);foreach(var y in ecc){if(done.Contains(y)||!(y.A==c.A||y.A==c.B||y.B==c.A||y.B==c.B))continue;if(sv[y][0]*sv[c][0]+sv[y][1]*sv[c][1]<0.99)continue;var dy=dir(y);if(Math.Abs(Math.Abs(dy[0]*dc[0]+dy[1]*dc[1])-1)>1e-3)continue;done.Add(y);run.Add(y);q.Enqueue(y);}}
+   runs.Add(run);}
+  return runs;}
  /* the offsets of every beam */
  internal static void Compute(List<OffsetBeam> beams,StaadModel m,OffsetOptions o){var byLevel=beams.GroupBy(b=>Math.Round(b.Level,3)).ToDictionary(g=>g.Key,g=>{var js=g.SelectMany(b=>new[]{m.Joints[b.A],m.Joints[b.B]}).ToList();return new[]{js.Average(j=>j.X),js.Average(j=>m.ZUp?j.Y:j.Z)};});
   foreach(var b in beams){b.Start=new double[3];b.End=new double[3];b.Note="";b.Sx=0;b.Sz=0;var a=m.Joints[b.A];var e=m.Joints[b.B];double ux=(e.X-a.X)/b.Length,uz=(m.ZUp?(e.Y-a.Y):(e.Z-a.Z))/b.Length;
    if(o.TopFlush&&b.HasSection){b.Start[1]-=b.Yd/2;b.End[1]-=b.Yd/2;}
    if(o.RigidEnds){if(b.StartCol>0){b.Start[0]+=ux*b.StartCol;b.Start[2]+=uz*b.StartCol;}if(b.EndCol>0){b.End[0]-=ux*b.EndCol;b.End[2]-=uz*b.EndCol;}}
-   if(b.Eccentric){double across=Math.Max(b.StartColAcross,b.EndColAcross);if(across<=0||!b.HasSection){b.Note="no column size: not made eccentric";continue;}double shift=across-b.Zd/2;if(shift<=0){b.Note="beam as wide as the column: no eccentricity";continue;}
-    /* sideways unit vector in plan: (-uz, ux); the side is always chosen by the engineer (owner, 29 November 2026: "eccentric side huwag gawin automatic") */double nx=-uz,nz=ux;int side=b.Side;if(side==0){b.Note="eccentric: choose the side (+X / -X / +Z / -Z)";continue;}
-    b.Start[0]+=side*nx*shift;b.Start[2]+=side*nz*shift;b.End[0]+=side*nx*shift;b.End[2]+=side*nz*shift;b.Sx=side*nx*shift;b.Sz=side*nz*shift;b.Note="eccentric "+F(shift)+" to the "+(side>0?"left":"right")+" of A→B";}}
+   }
+  /* eccentric beams: one offset for a whole straight run (owner, 30 November 2026: 321082 / 321083 stepped at the joint of 322023 because their
+     columns differ; chose "Tuwid, flush sa mas maliit na column"): the collinear eccentric beams of a line on the same side share the smallest
+     offset of the run (the face flush with the smallest column); a span with no column of its own takes the run's offset */
+  foreach(var run in Runs(beams,m)){
+   /* the face of the run measured from the node line: from its columns (across = half the column across the beam) */
+   var faces=run.SelectMany(x=>new[]{x.StartColAcross,x.EndColAcross}).Where(v=>v>0).ToList();int fc=run.Select(x=>x.FlushColumn).FirstOrDefault(x=>x>0);double chosen=double.NaN;
+   if(fc>0)foreach(var x in run){if(x.StartColNo==fc&&x.StartColAcross>0)chosen=x.StartColAcross;if(x.EndColNo==fc&&x.EndColAcross>0)chosen=x.EndColAcross;}
+   foreach(var b in run){double face=!double.IsNaN(chosen)?chosen:o.Run=="Each"&&Math.Max(b.StartColAcross,b.EndColAcross)>0?Math.Max(b.StartColAcross,b.EndColAcross):faces.Count==0?double.NaN:o.Run=="Largest"?faces.Max():faces.Min();
+    if(double.IsNaN(face)||!b.HasSection){b.Note=b.HasSection?"no column size: not made eccentric":"no PRIS section: not made eccentric";continue;}double shift=face-b.Zd/2;if(shift<=0){b.Note="beam as wide as the column: no eccentricity";continue;}
+    var a=m.Joints[b.A];var e=m.Joints[b.B];double ux=(e.X-a.X)/b.Length,uz=(m.ZUp?(e.Y-a.Y):(e.Z-a.Z))/b.Length;double vx=b.Side*-uz,vz=b.Side*ux;
+    b.Start[0]+=vx*shift;b.Start[2]+=vz*shift;b.End[0]+=vx*shift;b.End[2]+=vz*shift;b.Sx=vx*shift;b.Sz=vz*shift;
+    b.Note="eccentric "+F(shift)+" to the "+(b.Side>0?"left":"right")+" of A→B"+(!double.IsNaN(chosen)?" (run flush with column "+fc+")":run.Count>1&&faces.Count>1&&faces.Max()-faces.Min()>1e-6&&o.Run!="Each"?" (one offset for the straight run, flush with its "+(o.Run=="Largest"?"largest":"smallest")+" column)":"");}}
+  foreach(var b in beams)if(b.Eccentric&&b.Side==0)b.Note="eccentric: choose the side (+X / -X / +Z / -Z)";
   /* a beam framing into a girder (its end on a joint with no column) follows the girder when the girder is made eccentric (owner, 29 November 2026:
      "kapag yung beam is naka connect sa girder automatic na susunod ang dulo nito, kapag nag offset yung girder susunod yung beam dito") */
   Func<OffsetBeam,double[]> dir=x=>{var a=m.Joints[x.A];var e=m.Joints[x.B];return new[]{(e.X-a.X)/x.Length,((m.ZUp?e.Y:e.Z)-(m.ZUp?a.Y:a.Z))/x.Length};};
@@ -78,6 +97,9 @@ static class BeamOffsets {
     var cross=beams.Where(x=>x!=b&&(x.A==j||x.B==j)&&Math.Abs(u[0]*dir(x)[0]+u[1]*dir(x)[1])<0.7).ToList();
     OffsetBeam g=thru?cross.Where(x=>through(x,j)&&carries(x,b)).OrderByDescending(lineScore).ThenByDescending(x=>x.Yd).FirstOrDefault()
      :cross.OrderByDescending(x=>through(x,j)).ThenByDescending(lineScore).ThenByDescending(x=>x.Sx!=0||x.Sz!=0).ThenByDescending(x=>x.Yd).FirstOrDefault();if(g==null)continue;
+    /* an L corner with no column where both beams end (owner's plan, 30 November 2026: 322016 / 322040 cut at each other's faces left a gap): only the
+       supported beam is cut - the beam carried by more columns along its line (then the deeper) runs on to the joint */
+    if(!thru&&!through(g,j)&&carries(b,g))continue;
     var d=dir(g);double nx=-d[1],nz=d[0];double ix=end==0?u[0]:-u[0],iz=end==0?u[1]:-u[1];if(nx*ix+nz*iz<0){nx=-nx;nz=-nz;}
     double un=u[0]*nx+u[1]*nz;if(Math.Abs(un)<1e-9)continue;double w=o.RigidEnds&&g.HasSection?g.Zd/2:0;double t=((g.Sx-b.Sx)*nx+(g.Sz-b.Sz)*nz+w)/un;if(Math.Abs(t)<5e-7)continue;
     var v=end==0?b.Start:b.End;v[0]=b.Sx+u[0]*t;v[2]=b.Sz+u[1]*t;

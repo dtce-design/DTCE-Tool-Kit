@@ -26,6 +26,7 @@ sealed class StaadCombinationSettings {/* automatic primary loads and their STAA
     service-level wind of the NSCP 2015 ultimate wind speeds), 8000 seismic drift 1.0 Eh of every seismic case (Section 208.6.4: the
     design-level displacement of the design seismic forces, then dM = 0.7 R dS against 0.025h / 0.020h) */public bool Drift=true,DriftGravity=false;public double DriftWind=0.6;
  /* the factors after PRINT STORY DRIFT (owner, 30 November 2026): EQ cases limit / (0.7 R), NaN = none; wind drift h/400 or h/500 */public double SeismicDriftFactor=double.NaN,WindDriftFactor=0.0025;public string SeismicDriftNote="";
+ /* the rigid floors of the model are CONTROL / DEPENDENT (or SLAVE / MASTER) lines, not FLOOR DIAPHRAGM (owner, 30 November 2026: "kung gusto ko nga gamitin yung dependent control"; "gusto ko walang warning"): the commands that need a FLOOR DIAPHRAGM are left out */public bool DependentFloors;/* the model has plate walls: their corner forces are printed for the EQ cases (wall shears in rho) */public bool WallPlates;
  /* owner (25 November 2026: "diba may basic at alternative tapos may additional loads sa eq?"): 9000 the alternative basic ASD
     combinations (NSCP 2015 203.4.2: D + L + Lr; D + L + 0.6 omega W; D + L + E/1.4; 0.9D + E/1.4 - allowable stresses may then be
     increased by one-third for wind or seismic), 10000 the special seismic combinations (203.5: 1.2D + f1L + 1.0Em; 0.9D + 1.0Em,
@@ -75,6 +76,8 @@ static class StaadCombinations {
   Action<StaadPrimary,double> add=(p,v)=>{if(!d.ContainsKey(p)){d[p]=0;order.Add(p);}d[p]+=v;};
   foreach(var t in terms){if(t.Key.Repeat!=null)foreach(var r in t.Key.Repeat)add(r.Key,t.Value*r.Value);else add(t.Key,t.Value);}
   return order.Where(p=>Math.Abs(d[p])>1e-12).Select(p=>new KeyValuePair<StaadPrimary,double>(p,d[p])).ToList();}
+ /* CONTROL / DEPENDENT (or SLAVE / MASTER) rigid floors and no FLOOR DIAPHRAGM in the model text */
+ internal static bool UsesDependentFloors(string text){if(string.IsNullOrEmpty(text))return false;bool dep=false,fd=false;foreach(var raw in text.Replace("\r","").Split('\n')){string u=Regex.Replace(raw.Trim(),@"^\d+\.\s+","").ToUpperInvariant();if(u.StartsWith("*"))continue;if(u.StartsWith("FLOOR DIAPHRAGM"))fd=true;if(Regex.IsMatch(u,@"^(DEPENDENT|SLAVE)\s"))dep=true;}return dep&&!fd;}
  internal static List<StaadPrimary> RepeatCases(List<StaadCombo> combos){return combos.SelectMany(c=>c.Terms.Select(t=>t.Key)).Where(p=>p.Repeat!=null).Distinct().OrderBy(p=>p.No).ToList();}
  internal static List<StaadCombo> Build(List<StaadPrimary> cases,StaadCombinationSettings s){
   var d=cases.Where(p=>p.Kind=="D").ToList();var l=cases.Where(p=>p.Kind=="L").ToList();var lr=cases.Where(p=>p.Kind=="Lr").ToList();var w=cases.Where(p=>p.Kind=="W").ToList();var ev=cases.Where(p=>p.Kind=="Ev").ToList();
@@ -228,11 +231,14 @@ static class StaadCombinations {
   /* analysis and the reports to print (owner: "include also the reports needed to print like print story drift, load list, print dia cr, print
      story stiffness etc."): the drift cases for the story drift, the EQ cases for the displacements (Ax) and member forces (rho) */
   if(s.PrintReports){var eqNos=cases.Where(p=>p.Kind=="E").Select(p=>p.No).OrderBy(x=>x).ToList();var drift=s.Drift?SeismicDriftCases(combos,cases):new List<int>();
-   b.Append("\n* ---- ANALYSIS AND REPORTS ----\nPERFORM ANALYSIS").Append(Envelopes(combos,drift)).Append("\n* centre of mass, centre of rigidity, story stiffness (soft story)\nPRINT CG\nPRINT DIAPHRAGM CR\nPRINT STORY STIFFNESS");
+   b.Append("\n* ---- ANALYSIS AND REPORTS ----\nPERFORM ANALYSIS").Append(Envelopes(combos,drift))
+    /* STAAD's irregularity check needs the analysis results (owner's run, 30 November 2026: before the loads it gave "COMMAND REQUIRES SECTION
+       FORCES, HOWEVER NO CASES ARE SOLVED YET"; "gusto ko walang warning") - with the FLOOR DIAPHRAGM of the Floor Diaphragm tool */
+    .Append(s.DependentFloors?"\n* the floors are CONTROL / DEPENDENT: no CHECK IRREGULARITIES / PRINT DIAPHRAGM CR\n* (they need FLOOR DIAPHRAGM)":"\n* STAAD irregularity check (after the analysis; needs FLOOR DIAPHRAGM)\nCHECK IRREGULARITIES CODE ASCE7").Append("\n* centre of mass"+(s.DependentFloors?"":", centre of rigidity")+", story stiffness (soft story)\nPRINT CG"+(s.DependentFloors?"":"\nPRINT DIAPHRAGM CR")+"\nPRINT STORY STIFFNESS");
    if(drift.Count>0){b.Append("\n* story drift of the EQ cases (dS; dM = 0.7 R dS, 208.6.4.2)");if(s.SeismicDriftNote!="")b.Append("\n* ").Append(s.SeismicDriftNote);b.Append("\nLOAD LIST ").Append(Ranges(drift)).Append("\nPRINT STORY DRIFT");if(!double.IsNaN(s.SeismicDriftFactor)&&s.SeismicDriftFactor>0)b.Append(" ").Append(s.SeismicDriftFactor.ToString("0.#####",Ci));}
    /* wind drift combinations: serviceability h/400 or h/500 (NSCP 2015 gives no wind drift limit) */
    var wd=combos.Where(c=>c.Group=="Wind drift").Select(c=>c.No).OrderBy(x=>x).ToList();if(wd.Count>0)b.Append("\n* story drift of the wind drift combinations (D + 0.5L + 0.6W), allowable h/").Append(Math.Round(1/s.WindDriftFactor).ToString("0",Ci)).Append("\nLOAD LIST ").Append(Ranges(wd)).Append("\nPRINT STORY DRIFT ").Append(s.WindDriftFactor.ToString("0.#####",Ci));
-   if(eqNos.Count>0)b.Append("\n* EQ cases: joint displacements (Ax) and member forces (rho)\nLOAD LIST ").Append(Ranges(eqNos)).Append("\nPRINT JOINT DISPLACEMENTS ALL\nPRINT MEMBER FORCES ALL");
+   if(eqNos.Count>0)b.Append("\n* EQ cases: joint displacements (Ax) and member forces (rho)"+(s.WallPlates?", plate forces (walls in rho)":"")+"\nLOAD LIST ").Append(Ranges(eqNos)).Append("\nPRINT JOINT DISPLACEMENTS ALL\nPRINT MEMBER FORCES ALL").Append(s.WallPlates?"\nPRINT ELEMENT FORCE":"");
    b.Append("\n* all cases: support reactions (foundations)\nLOAD LIST ALL\nPRINT SUPPORT REACTION ALL");}
   else b.Append("\n* ---- ANALYSIS ----\nPERFORM ANALYSIS").Append(Envelopes(combos,s.Drift?SeismicDriftCases(combos,cases):new List<int>()));
   return StaadLines.Wrap(b.ToString());}

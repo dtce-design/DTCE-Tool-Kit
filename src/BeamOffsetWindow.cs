@@ -8,6 +8,8 @@ sealed class BeamOffsetForm:Form {
  readonly TextBox output=new TextBox{Multiline=true,ScrollBars=ScrollBars.Both,WordWrap=false,Font=new Font("Consolas",9.5f),MaxLength=0,ReadOnly=true,Dock=DockStyle.Fill,BackColor=Color.White};
  readonly DataGridView grid=new DataGridView{Dock=DockStyle.Fill,AllowUserToAddRows=false,AllowUserToDeleteRows=false,RowHeadersVisible=false,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill,SelectionMode=DataGridViewSelectionMode.FullRowSelect,MultiSelect=true};
  readonly CheckBox top=new CheckBox{Text="Top of beam = floor level (drop by half the depth)",AutoSize=true,Checked=true},rigid=new CheckBox{Text="Rigid ends at the column faces",AutoSize=true,Checked=true};
+ /* eccentric straight runs (owner, 30 November 2026: "or lagyan ng option") */
+ internal readonly ComboBox RunBox=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Width=300,Items={"Eccentric runs: flush with the smallest column","Eccentric runs: flush with the largest column","Eccentric runs: each span with its own column"},SelectedIndex=0};
  readonly Label status=new Label{Dock=DockStyle.Bottom,Height=40,Padding=new Padding(10,6,10,4),ForeColor=PowTheme.Muted};
  List<OffsetBeam> beams=new List<OffsetBeam>();StaadModel staad;bool filling,syncing;
  /* plan layout of each floor level (owner, 29 November 2026: "mas okay if naka diagram or naka layout masmadaling tignan") */
@@ -18,6 +20,7 @@ sealed class BeamOffsetForm:Form {
   btn("Open .std file…",OpenStd);btn("Read the pasted model",Read);foreach(var ax in new[]{"+X","-X","+Z","-Z"}){var name=ax+" side";btn("Selected → "+name,()=>SetEccentricSide(name));}btn("Not eccentric",()=>SetEccentric(false,0));
   btn("Copy MEMBER OFFSET",()=>{if(output.Text.Length>0){Clipboard.SetText(output.Text);status.ForeColor=PowTheme.Teal;status.Text="MEMBER OFFSET copied: paste it into the STAAD input after MEMBER PROPERTY.";}});
   bar.Controls.Add(top);bar.Controls.Add(rigid);top.CheckedChanged+=(s,e)=>Generate();rigid.CheckedChanged+=(s,e)=>Generate();
+  RunBox.Margin=new Padding(8,4,0,0);bar.Controls.Add(RunBox);RunBox.SelectedIndexChanged+=(s,e)=>{Fill();Generate();};btn("Flush with column…",FlushWithColumn);
   foreach(var h in new[]{"Eccentric","Beam","Node A","Node B","Level","Length","b × h","Column at A (along / across)","Column at B (along / across)","Side","START offset (x y z)","END offset (x y z)","Note"})
    grid.Columns.Add(h=="Eccentric"?(DataGridViewColumn)new DataGridViewCheckBoxColumn{Name=h,HeaderText=h,FillWeight=45}:h=="Side"?(DataGridViewColumn)new DataGridViewComboBoxColumn{Name=h,HeaderText="Eccentric side",FlatStyle=FlatStyle.Flat,DisplayStyleForCurrentCellOnly=false,FillWeight=120}:new DataGridViewTextBoxColumn{Name=h,HeaderText=h,ReadOnly=true});
   grid.DataError+=(s,e)=>{e.ThrowException=false;};GridAppearance.Apply(grid);grid.CellValueChanged+=(s,e)=>{if(filling||e.RowIndex<0)return;var b=beams[e.RowIndex];if(e.ColumnIndex==0){b.Eccentric=Convert.ToBoolean(grid.Rows[e.RowIndex].Cells[0].Value);}else if(grid.Columns[e.ColumnIndex].Name=="Side"){string v=Convert.ToString(grid.Rows[e.RowIndex].Cells[e.ColumnIndex].Value);b.Side=v==BeamOffsets.SideName(staad,b,1)?1:v==BeamOffsets.SideName(staad,b,-1)?-1:0;b.Eccentric=true;}else return;Fill();Generate();};
@@ -37,6 +40,19 @@ sealed class BeamOffsetForm:Form {
  internal void UseModel(string text){if(text==model.Text)return;model.Text=text;ReadModel(false);}
  internal void Read(){ReadModel(true);}
  void ReadModel(bool announce){List<string> notes;beams=BeamOffsets.Beams(model.Text,out staad,out notes);plan.Selected.Clear();Levels();Fill();Generate();if(beams.Count>0)tabs.SelectedTab=planPage;status.ForeColor=notes.Count>0?Color.DarkGoldenrod:PowTheme.Teal;status.Text=beams.Count+" beams read."+(notes.Count>0?" "+string.Join(" ",notes):"");if(announce){var ev=ModelRead;if(ev!=null)ev(model.Text);}}
+ /* the straight runs of the selected eccentric beams are flushed with one chosen column (owner, 30 November 2026: "yung pwede lahat ifluflush sa
+    isang column seselect") */
+ void FlushWithColumn(){if(staad==null)return;var rows=Chosen();var picked=new HashSet<OffsetBeam>(rows.Select(i=>beams[i]));var runs=BeamOffsets.Runs(beams,staad).Where(r=>r.Any(picked.Contains)).ToList();
+  if(runs.Count==0)throw new Exception("Select eccentric beams with their side first (Selected → +X / -X / +Z / -Z side), then Flush with column.");
+  var cols=new SortedDictionary<int,double>();foreach(var r in runs)foreach(var b in r){if(b.StartColNo>0&&b.StartColAcross>0)cols[b.StartColNo]=b.StartColAcross;if(b.EndColNo>0&&b.EndColAcross>0)cols[b.EndColNo]=b.EndColAcross;}
+  if(cols.Count==0)throw new Exception("The selected runs have no column with a PRIS size.");
+  using(var f=new Form{Text="Flush with column",FormBorderStyle=FormBorderStyle.FixedDialog,StartPosition=FormStartPosition.CenterParent,ClientSize=new Size(460,150),MinimizeBox=false,MaximizeBox=false,ShowInTaskbar=false}){AppBrand.Apply(f);
+   var lbl=new Label{Text="The face of every beam in the selected straight run(s) is made flush with the face of this column:",Left=14,Top=12,Width=430,Height=36};
+   var box=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Left=14,Top=52,Width=430};box.Items.Add("None (use the Eccentric runs setting)");foreach(var c in cols)box.Items.Add("Column "+c.Key+": face "+BeamOffsets.F(c.Value)+" from the node line");box.SelectedIndex=Math.Min(1,box.Items.Count-1);
+   var ok=new Button{Text="OK",DialogResult=DialogResult.OK,Left=264,Top=100,Width=86,Height=32};var cancel=new Button{Text="Cancel",DialogResult=DialogResult.Cancel,Left=358,Top=100,Width=86,Height=32};
+   f.Controls.AddRange(new Control[]{lbl,box,ok,cancel});f.AcceptButton=ok;f.CancelButton=cancel;if(f.ShowDialog(this)!=DialogResult.OK)return;
+   int col=box.SelectedIndex<=0?0:cols.Keys.ElementAt(box.SelectedIndex-1);foreach(var r in runs)foreach(var b in r)b.FlushColumn=col;}
+  Fill();Generate();status.ForeColor=PowTheme.Teal;status.Text="Eccentric run(s) "+(runs.Sum(r=>r.Count))+" beams: "+(runs[0][0].FlushColumn>0?"flush with column "+runs[0][0].FlushColumn:"Eccentric runs setting")+".";}
  internal void SetEccentric(bool on,int side){var rows=Chosen();foreach(var i in rows){beams[i].Eccentric=on;beams[i].Side=on?side:0;}Fill();Generate();}
  /* many beams to one global side at once; beams that run along that axis are left as they are */
  internal void SetEccentricSide(string name){var rows=Chosen();int n=0;
@@ -53,7 +69,7 @@ sealed class BeamOffsetForm:Form {
    foreach(var b in beams){int r=grid.Rows.Add(b.Eccentric,b.No,b.A,b.B,F(b.Level),F(b.Length),b.HasSection?F(b.Zd)+" × "+F(b.Yd):"-",b.StartCol>0?F(b.StartCol)+" / "+F(b.StartColAcross):"-",b.EndCol>0?F(b.EndCol)+" / "+F(b.EndColAcross):"-",null,"","",b.Note);
     var cell=(DataGridViewComboBoxCell)grid.Rows[r].Cells["Side"];foreach(var k in new[]{0,1,-1})cell.Items.Add(BeamOffsets.SideName(staad,b,k));cell.Value=BeamOffsets.SideName(staad,b,b.Side);}
    if(keep>=0&&keep<grid.RowCount)grid.FirstDisplayedScrollingRowIndex=keep;}finally{filling=false;}PlanToGrid();}
- internal void Generate(){if(staad==null||beams.Count==0){output.Text="";return;}BeamOffsets.Compute(beams,staad,new OffsetOptions{TopFlush=top.Checked,RigidEnds=rigid.Checked});Func<double[],string> f=v=>BeamOffsets.F(v[0])+" "+BeamOffsets.F(v[1])+" "+BeamOffsets.F(v[2]);
+ internal void Generate(){if(staad==null||beams.Count==0){output.Text="";return;}BeamOffsets.Compute(beams,staad,new OffsetOptions{TopFlush=top.Checked,RigidEnds=rigid.Checked,Run=RunBox.SelectedIndex==1?"Largest":RunBox.SelectedIndex==2?"Each":"Smallest"});Func<double[],string> f=v=>BeamOffsets.F(v[0])+" "+BeamOffsets.F(v[1])+" "+BeamOffsets.F(v[2]);
   filling=true;try{for(int i=0;i<beams.Count&&i<grid.RowCount;i++){grid.Rows[i].Cells[10].Value=f(beams[i].Start);grid.Rows[i].Cells[11].Value=f(beams[i].End);grid.Rows[i].Cells[12].Value=beams[i].Note;}}finally{filling=false;}
   output.Text=BeamOffsets.Staad(beams).Replace("\r\n","\n").Replace("\n","\r\n");plan.Invalidate();}
  internal string OutputText{get{return output.Text;}}internal TextBox ModelBox{get{return model;}}

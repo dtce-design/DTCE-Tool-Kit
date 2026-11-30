@@ -1,0 +1,13 @@
+DTCE Tool Kit v13.0.11 (30 November 2026) - PATCH
+
+Beam Offsets: eccentric straight runs - owner's plan screenshot (321082 / 321083 stepped at the joint of 322023 because their columns differ);
+chose "Tuwid, flush sa mas maliit na column"; then "or lagyan ng option"; "tapos yung pwede lahat ifluflush sa isang column seselect".
+- Collinear eccentric beams joined end to end on the same side form a straight run (BeamOffsets.Runs) with one offset, so the line no longer steps.
+- Option on the toolbar, "Eccentric runs": flush with the smallest column (default), flush with the largest column, or each span with its own
+  column (the earlier behaviour). A span with no column of its own takes the run's offset (it was left centred before).
+- "Flush with column…": select eccentric beams (plan or table), press it and choose one of the columns of their straight run(s): the face of every
+  beam in the run is made flush with that column's face (OffsetBeam.FlushColumn); "None" goes back to the Eccentric runs setting. The note of each
+  beam says which rule was used.
+
+Tests (Linux/Mono): BeamOffsetTests 40 (columns 0.50 / 0.40: smallest 0.05 for both spans, largest 0.10, each 0.10 / 0.05, chosen column 2 0.05),
+FloorDiaphragmTests 33; toolbar checked on a screenshot. Windows CI not run yet for this build.

@@ -1,0 +1,12 @@
+DTCE Tool Kit v13.0.15 (30 November 2026) - PATCH
+
+No STAAD warnings from the diaphragm and irregularity checks - owner's run with DEPENDENT lines: "RIGID DIAPHRAGMS ARE NOT DEFINED. THERE WILL BE
+NO SOFT STORY CHECKING" and, for CHECK IRREGULARITIES CODE ASCE7 before the loads, "COMMAND REQUIRES SECTION FORCES, HOWEVER NO CASES ARE SOLVED
+YET"; owner: "gusto ko walang warning".
+- Floor Diaphragm text: FLOOR DIAPHRAGM, the DIA lines, BASE <lowest joint level> and CHECK SOFT STORY ASCE7 (the soft storey check needs the
+  FLOOR DIAPHRAGM; CONTROL / DEPENDENT lines give the first warning). Paste it in place of the FLOOR DIAPHRAGM / DEPENDENT / BASE / CHECK SOFT STORY
+  lines already in the input.
+- Load Combinations STAAD output: CHECK IRREGULARITIES CODE ASCE7 right after PERFORM ANALYSIS (and the envelopes), before the print commands;
+  remove the CHECK IRREGULARITIES line placed before the loads.
+
+Tests (Linux/Mono): FloorDiaphragmTests 33, StaadCombinationsTests 39, StaadPeriodTests 16. Not run in STAAD here. Windows CI not run yet.

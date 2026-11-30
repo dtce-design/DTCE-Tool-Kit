@@ -1,0 +1,10 @@
+DTCE Tool Kit v13.0.12 (30 November 2026) - PATCH
+
+Floor Diaphragm - owner's STAAD.Pro 2026 message: "The command MASTER/SLAVE has been deprecated and the same functionality is provided with the
+command CONTROL/DEPENDENT ... Refer to the help topic TR28.1".
+- The alternative to FLOOR DIAPHRAGM is now written "DEPENDENT ZX CONTROL <control node> JOINT <joints>" (one line per level / block) instead of
+  "SLAVE ZX MASTER ..."; a comment gives the older SLAVE / MASTER form for earlier STAAD versions. The copy notice says CONTROL / DEPENDENT.
+- The form is the old command with MASTER -> CONTROL and SLAVE -> DEPENDENT, as STAAD itself converts it; not checked in STAAD here - if STAAD
+  writes it differently when it saves the file, send that line.
+
+Tests (Linux/Mono): FloorDiaphragmTests 33. Windows CI not run yet for this build.

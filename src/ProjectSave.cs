@@ -49,6 +49,11 @@ static class ProjectSave {
   try{ProjectPackage.Pack();}catch(Exception ex){failed.Add("project file: "+ex.Message);}
   string file=ProjectPackage.CurrentPath==null?"":Path.GetFileName(ProjectPackage.CurrentPath);
   return (names.Count>0?"Project saved in "+file+": "+string.Join(", ",names)+".":"")+(failed.Count>0?" Not saved - "+string.Join("; ",failed):"");}
+ /* "Project details" of the Workspaces window (owner, 30 November 2026: "pagsave ko ng save project information, pipiliin kung saan ko ito
+    isasave"): after the details are saved, a project without its file asks where to save the .dtce; the open workspaces are saved in it */
+ internal static async Task<string> DetailsAndFile(IWin32Window owner){if(!AskDetails(owner))return "";if(!ProjectPackage.HasFile&&!ProjectPackage.Create(owner))return "Project details saved; the project file was not saved (cancelled).";
+  string file=ProjectPackage.CurrentPath==null?"":ProjectPackage.CurrentPath;var ws=Open().Where(w=>{try{return w.CanSaveToProject;}catch(Exception){return false;}}).ToList();
+  if(ws.Count==0)return "Project saved: "+file;string msg=await SaveAll(owner);return msg==""?"Project saved: "+file:msg;}
  /* asks before the app closes with unsaved workspaces: true = go on closing */
  internal static bool ConfirmClose(IWin32Window owner){var names=DirtyNames();if(names.Count==0)return true;
   var r=MessageBox.Show(owner,"These workspaces have changes that are not saved:\n\n  "+string.Join("\n  ",names)+"\n\nSave them in the project file before closing?","Save project",MessageBoxButtons.YesNoCancel,MessageBoxIcon.Question);

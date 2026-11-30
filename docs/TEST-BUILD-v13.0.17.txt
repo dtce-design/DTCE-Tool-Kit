@@ -1,0 +1,16 @@
+DTCE Tool Kit v13.0.17 (30 November 2026) - PATCH
+
+Redundancy factor rho with the walls - owner's rho screenshot (dual system, story shears and r_i from the columns only; "wala akong plate, puro
+walls"); chose "Mula sa STAAD plate forces".
+- Load Combinations STAAD output: when the model of the Primary loads tab has wall plates, the EQ cases' print list adds PRINT ELEMENT FORCE (the
+  global forces at the corner joints of each plate).
+- Open .ANL file also keeps the ELEMENT FORCE blocks (RhoElements). The walls are the vertical plates joined along an edge in one plane
+  (RedundancyFactor.Walls; lw = their plan length). The shear of a wall in a story = the sum of the plate corner forces, in the loading
+  direction, at the joints of the story bottom, of the wall's plates within the story.
+- The story shear now includes the walls; each wall's r_i = V_wall x 3.05 / lw / story shear (NSCP 2015 208.5.1.1) is compared with the frame
+  r_i, and the larger governs (dual: 80 %). Without the plate forces the summary says to run STAAD with PRINT ELEMENT FORCE and open the .ANL.
+- Not verified against a real STAAD ELEMENT FORCE printout: the reader takes "ELE.NO. n FOR LOAD CASE m" headings with rows "joint FX FY FZ MX MY MZ",
+  or rows "element load joint FX ... MZ". Send the .ANL part if the walls are not read.
+
+Tests (Linux/Mono): RedundancyFactorTests 35 (6 m wall + 4 columns: story shear 100 kN, wall r_i 0.305 governs; without plate forces 40 kN),
+StaadCombinationsTests 40, StructuralIrregularityTests 15, DesignLoadsFileTests 26. Windows CI not run yet for this build.
