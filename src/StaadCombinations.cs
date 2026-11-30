@@ -25,6 +25,7 @@ sealed class StaadCombinationSettings {/* automatic primary loads and their STAA
  /* drift checks (owner, 25 November 2026: "also for drift check wind and seismic"): 7000 wind drift D + 0.5L + kW (k = DriftWind, 0.6 =
     service-level wind of the NSCP 2015 ultimate wind speeds), 8000 seismic drift 1.0 Eh of every seismic case (Section 208.6.4: the
     design-level displacement of the design seismic forces, then dM = 0.7 R dS against 0.025h / 0.020h) */public bool Drift=true,DriftGravity=false;public double DriftWind=0.6;
+ /* the factors after PRINT STORY DRIFT (owner, 30 November 2026): EQ cases limit / (0.7 R), NaN = none; wind drift h/400 or h/500 */public double SeismicDriftFactor=double.NaN,WindDriftFactor=0.0025;public string SeismicDriftNote="";
  /* owner (25 November 2026: "diba may basic at alternative tapos may additional loads sa eq?"): 9000 the alternative basic ASD
     combinations (NSCP 2015 203.4.2: D + L + Lr; D + L + 0.6 omega W; D + L + E/1.4; 0.9D + E/1.4 - allowable stresses may then be
     increased by one-third for wind or seismic), 10000 the special seismic combinations (203.5: 1.2D + f1L + 1.0Em; 0.9D + 1.0Em,
@@ -222,7 +223,9 @@ static class StaadCombinations {
      story stiffness etc."): the drift cases for the story drift, the EQ cases for the displacements (Ax) and member forces (rho) */
   if(s.PrintReports){var eqNos=cases.Where(p=>p.Kind=="E").Select(p=>p.No).OrderBy(x=>x).ToList();var drift=s.Drift?SeismicDriftCases(combos,cases):new List<int>();
    b.Append("\n* ---- ANALYSIS AND REPORTS ----\nPERFORM ANALYSIS").Append(Envelopes(combos,drift)).Append("\n* centre of mass, centre of rigidity, story stiffness (soft story)\nPRINT CG\nPRINT DIAPHRAGM CR\nPRINT STORY STIFFNESS");
-   if(drift.Count>0)b.Append("\n* story drift of the EQ cases (dS; dM = 0.7 R dS)\nLOAD LIST ").Append(Ranges(drift)).Append("\nPRINT STORY DRIFT");
+   if(drift.Count>0){b.Append("\n* story drift of the EQ cases (dS; dM = 0.7 R dS, 208.6.4.2)");if(s.SeismicDriftNote!="")b.Append("\n* ").Append(s.SeismicDriftNote);b.Append("\nLOAD LIST ").Append(Ranges(drift)).Append("\nPRINT STORY DRIFT");if(!double.IsNaN(s.SeismicDriftFactor)&&s.SeismicDriftFactor>0)b.Append(" ").Append(s.SeismicDriftFactor.ToString("0.#####",Ci));}
+   /* wind drift combinations: serviceability h/400 or h/500 (NSCP 2015 gives no wind drift limit) */
+   var wd=combos.Where(c=>c.Group=="Wind drift").Select(c=>c.No).OrderBy(x=>x).ToList();if(wd.Count>0)b.Append("\n* story drift of the wind drift combinations (D + 0.5L + 0.6W), allowable h/").Append(Math.Round(1/s.WindDriftFactor).ToString("0",Ci)).Append("\nLOAD LIST ").Append(Ranges(wd)).Append("\nPRINT STORY DRIFT ").Append(s.WindDriftFactor.ToString("0.#####",Ci));
    if(eqNos.Count>0)b.Append("\n* EQ cases: joint displacements (Ax) and member forces (rho)\nLOAD LIST ").Append(Ranges(eqNos)).Append("\nPRINT JOINT DISPLACEMENTS ALL\nPRINT MEMBER FORCES ALL");
    b.Append("\n* all cases: support reactions (foundations)\nLOAD LIST ALL\nPRINT SUPPORT REACTION ALL");}
   else b.Append("\n* ---- ANALYSIS ----\nPERFORM ANALYSIS").Append(Envelopes(combos,s.Drift?SeismicDriftCases(combos,cases):new List<int>()));
