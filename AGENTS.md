@@ -890,3 +890,5 @@ Owner (v14.0.30, "ILABAS MO HUWAG PALOOB", supersedes v14.0.29): crosstie hooks 
 Owner (v14.0.32, "YUNG NOTES LANG NA INALIS MO"): the notes removed in v14.0.28 are back (lines under sections, figure captions, design calculations intro,
 beam capacities note, "(load angle, NA angle by RCDC)"); keep them.
 Owner (v14.0.33, "YUNG BAGO KO PINAALIS YUNG UNNECESSARY YUN ANG IBALIK MO NA TEXT"): the report notes use the v14.0.27 text word for word.
+Done 30 November 2026 (owner: "PUSH"): v14.0.33 merged to main (PR #50, Windows CI green); GitHub release v14.0.33-build-452 (User / Admin zip and MSIX).
+No Microsoft Store upload was asked for or run.
