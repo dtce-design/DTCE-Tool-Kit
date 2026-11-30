@@ -881,3 +881,7 @@ the design figure; the section and the elevation keep their usual size (do not w
 Owner (30 November 2026, v14.0.27, "AYUSIN MO NAMAN YUNG DRAWING NG TIES"): column sections draw the hoop bent around the corner bars with two 135° hooks
 (6 db >= 75 mm) and crossties beside the bars with a 135° and a 90° hook (NSCP 418.7.5.2).
 Crossties in their own colour over the hoop so the 90° hooks show; bar sizes shown as Ø20 (Rcdc.Dia), not #20 (owner: "YUNG DIAMETER SYMBOL PALITAN MO").
+Owner (30 November 2026, v14.0.28, "KAHIT SAME COLOR ... ILABAS ... YUNG INNER TIES"; "IALTERNANTE"; "TANGGALIN MO YUNG UNNECESSARY NOTES"): crossties same colour
+as the hoop with their 90° legs just inside it, 135° / 90° ends alternating; no notes that repeat the tables (no lines under sections, no figure captions there).
+Owner ("YUNG MGA ORIGINAL NA NASA RCDC REPORT ISAMA MO", v14.0.28): the RCDC steps keep every original block (General Data, Final Critical Design
+Forces, Beam Capacity At Joint, legends); only notes the app added are left out. Wide RCDC grids stay on A4.

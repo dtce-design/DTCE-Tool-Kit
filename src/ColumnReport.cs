@@ -53,11 +53,11 @@ static class ColumnReport {
    int gi=0;foreach(var g0 in p.Groups){gi++;var grp=g0;var first=grp.Rows.FirstOrDefault();var design=p.Designs.FirstOrDefault(d=>Rcdc.Ids(d.Columns).SetEquals(Rcdc.Ids(grp.Columns)));
     rep.SubTitle(sec+"."+gi+"  "+Mark(grp.Wall,grp.Columns)+"  -  "+(grp.Wall!=""?"combined wall "+grp.Wall+", element ":"columns ")+grp.Columns.Replace(",",", ")+"  (frame type: "+grp.FrameType+")");
     if(first!=null){var sd=SectionData.From(first.Size,first.Main,first.Links,design);rep.Figure(118,(g,r)=>{var left=new RectangleF(r.X,r.Y,r.Width*0.42f,r.Height);DrawSection(g,left,sd);DrawRatioLevels(g,new RectangleF(r.X+r.Width*0.44f,r.Y+6,r.Width*0.54f,r.Height-12),grp.Rows.Select(x=>new KeyValuePair<string,double>(x.Level,x.Ratio)).ToList());},
-     "Section "+first.Size+" mm, "+first.Main+", links "+first.Links+" (left); interaction ratio of each level range (right).");}
+     null);}
     rep.Table(new[]{"Level","Size (mm)","Material","L/C","P (kN)","Mx (kNm)","My (kNm)","Pt %","Ratio","Main bars","Links"},grp.Rows.Select(x=>new[]{x.Level,x.Size,x.Material,x.AnalysisLc,F(x.P),F(x.Mx),F(x.My),F(x.Pt),F(x.Ratio,"0.00"),x.Main,x.Links}),new float[]{9,9,13,6,8,8,8,5,6,15,13},x=>Rcdc.Num(x[8])>1?Color.FromArgb(255,230,226):(Color?)null);}
    }
   /* designs */
-  if(p.Designs.Count>0){rep.PageBreak().SideTab(Mark(p.Designs[0].Wall,p.Designs[0].Columns)).Heading(++sec+"  DESIGN CALCULATIONS").Paragraph("By column group (or wall element), then by level: the key data, the section with its confinement and the P-M interaction diagrams with every combination, the checks, then the RCDC calculation steps.",true);
+  if(p.Designs.Count>0){rep.PageBreak().SideTab(Mark(p.Designs[0].Wall,p.Designs[0].Columns)).Heading(++sec+"  DESIGN CALCULATIONS");
    int gi=0;foreach(var grpD in p.Designs.GroupBy(d=>d.Wall+"|"+d.Columns)){gi++;var first=grpD.First();var g0=p.GroupFor(first.Columns);
     /* each group on a new page (owner chose "Bagong page bawat group"; "KALA KO BA BAGONG PAGE KADA GROUP?" - v14.0.17 had read "DERETSO MO CG1 TO CG2" as no break); the first follows the section heading, the tab is set after the break */if(gi>1)rep.PageBreak();rep.SideTab(Mark(first.Wall,first.Columns));rep.GroupTitle(sec+"."+gi+"  "+Mark(first.Wall,first.Columns)+"\n"+(first.Wall!=""?"Combined wall "+first.Wall+", element "+first.Columns:(first.Columns.Contains(",")?"Columns ":"Column ")+first.Columns.Replace(",",", "))+(g0!=null&&g0.FrameType!=""?"  ·  "+g0.FrameType+" frame":"")+"  ·  "+grpD.Count()+(grpD.Count()==1?" level":" levels"));
     int li=0;foreach(var d in grpD){li++;DesignSection(rep,p,d,sec+"."+gi+"."+li,o);}}}
@@ -115,11 +115,11 @@ static class ColumnReport {
     if(!pm){double pu0=d.Number("Pu"),mx0=d.Number("Mux"),my0=d.Number("Muy");if(!double.IsNaN(pu0))rows=new List<RcdcCombRow>{new RcdcCombRow{Pu=pu0,Mux=mx0,Muy=my0,Ratio=ratio}};gov=rows.FirstOrDefault();}
     /* one 3D interaction surface in place of the two axis diagrams (owner: "ISANG 3D NA LANG ILAGAY MO, KAPALIT NUNG NAUNA") */
     ColumnInteraction.DrawSurface(g,new RectangleF(r.X+r.Width*0.37f,r.Y+2,r.Width*0.63f,r.Height-4),sd,fc,fy,rows.Select(x=>new[]{x.Pu,double.IsNaN(x.Mux)?0:x.Mux,double.IsNaN(x.Muy)?0:x.Muy}).ToList(),gov==null?null:new[]{gov.Pu,double.IsNaN(gov.Mux)?0:gov.Mux,double.IsNaN(gov.Muy)?0:gov.Muy},"3D interaction surface: φPn - φMnx - φMny");},
-   "Section (hoop with 135° hooks; crossties 135° / 90°, the 90° ends alternating along the height), confinement, 3D interaction surface; dots "+(pm?set.Rows.Count+" combinations":"critical forces")+", red governing");
+   null);
   /* the checks in one table: demand, capacity, ratio */
   var checks=Checks(d,ratio);if(checks.Count>0)rep.Table(new[]{"Check","Demand","Capacity","Ratio","Result"},checks.Select(c=>{double q=c.Capacity>0?Math.Abs(c.Demand)/c.Capacity:double.NaN;return new[]{CheckName(c.Name),F(c.Demand),F(c.Capacity),F(q,"0.000"),q<=1?"OK":"NOT OK"};}),new float[]{46,14,14,12,14},x=>x[4]!="OK"?Color.FromArgb(255,230,226):(Color?)null);
   if(o.Steps)Steps(rep,d.Tables);}
- static string CheckName(string n){switch(n){case "MRes / φMcap":return "Biaxial bending: MRes / φMcap (load angle, NA angle by RCDC)";case "Pu / φPn,max":return "Axial: Pu / φPn,max (NSCP 422.4.2.1)";case "Ash req / prov (D)":return "Confinement Ash along D (NSCP 418.7.5.4)";case "Ash req / prov (B)":return "Confinement Ash along B (NSCP 418.7.5.4)";case "Av/s min / prov":return "Shear links Av/s min / provided";case "Pt min / Pt":return "Longitudinal steel: Pt min / Pt (NSCP 418.7.4)";case "Q / 0.05 (sway)":return "Stability index Q / 0.05 (non-sway)";}return n;}
+ static string CheckName(string n){switch(n){case "MRes / φMcap":return "Biaxial bending: MRes / φMcap";case "Pu / φPn,max":return "Axial: Pu / φPn,max (NSCP 422.4.2.1)";case "Ash req / prov (D)":return "Confinement Ash along D (NSCP 418.7.5.4)";case "Ash req / prov (B)":return "Confinement Ash along B (NSCP 418.7.5.4)";case "Av/s min / prov":return "Shear links Av/s min / provided";case "Pt min / Pt":return "Longitudinal steel: Pt min / Pt (NSCP 418.7.4)";case "Q / 0.05 (sway)":return "Stability index Q / 0.05 (non-sway)";}return n;}
  /* item / value pairs two to a row */
  static void Pairs(RichReport rep,List<string[]> kv){var rows=new List<string[]>();string[] half=null;foreach(var x in kv){if(x[1].Length>34){half=null;rows.Add(new[]{"\t"+x[0]+": "+x[1]});continue;}if(half!=null){half[2]=x[0];half[3]=x[1];half=null;}else{half=new[]{x[0],x[1],"",""};rows.Add(half);}}if(rows.Count>0)rep.Table(new[]{"Item","Value","Item","Value"},rows,new float[]{20,30,20,30});}
  /* the value of a row inside the "Φ Pn, Max Check" block (Pu and the combination are repeated elsewhere) */
@@ -149,8 +149,9 @@ static class ColumnReport {
    if(k.Trim().Length+v.Length>52||v.Length>26){half=null;kv.Add(new[]{"\t"+(k.Trim()==""?"":k.Trim()+" = ")+v});return;}if(half!=null&&slot<2){half[slot*2]=k;half[slot*2+1]=v;slot++;if(slot==2)half=null;}else{half=new[]{k,v,"",""};slot=1;kv.Add(half);}};
   Action flushGrid=()=>{if(grid.Count>0){int n=grid.Max(r=>r.Length);var rows=grid.Select(r=>{var x=new string[n];for(int i=0;i<n;i++)x[i]=i<r.Length?r[i]:"";return x;}).ToList();
     var head=rows[0];int skip=1;/* a second header row (units / sub headings) joins the first */if(rows.Count>2&&rows[1].Count(c=>c!="")>=2&&rows[1].All(c=>c==""||!Regex.IsMatch(c,@"^-?\d")||c.Length<3&&Regex.IsMatch(c,@"^[A-Z]$"))){head=rows[0].Select((c,i)=>(c+" "+rows[1][i]).Trim()).ToArray();skip=2;}
-    /* a grid too wide for A4 goes whole on an A3 page */if(n>10)rep.WideTable(null,head,rows.Skip(skip),rows[0].Select((c,i)=>i==0?1.6f:1f).ToArray());
-    else rep.Table(head,rows.Skip(skip),rows[0].Select((c,i)=>i==0?2.2f:1f).ToArray());}grid.Clear();};
+    /* wide RCDC grids (the beam capacities at the joint: 15 columns, a few rows) stay on the A4 page with narrow wrapping columns instead of
+       an A3 page of their own */
+    rep.Table(head,rows.Skip(skip),rows[0].Select((c,i)=>i==0?(n>10?1.4f:2.2f):1f).ToArray());}grid.Clear();};
   bool legend=false;string skipping=null;int h1=0,h2=0,lastLevel=1;
   foreach(var t in tables)foreach(var r0 in t.Rows){var r=r0.Select(c=>c??"").ToArray();var filled=r.Where(c=>c!="").ToList();if(filled.Count==0)continue;
    /* blocks already set out elsewhere in the report are not repeated (owner: shorter report): general data and final forces (design summary
@@ -158,10 +159,11 @@ static class ColumnReport {
    string c0=r[0];
    if(skipping!=null){bool end=skipping=="general"?c0.StartsWith("Flexural Design")||c0.StartsWith("Check For"):skipping=="final"?c0.StartsWith("Φ Pn")||c0.StartsWith("φ Pn")||c0.StartsWith("Minimum")||c0.StartsWith("Interaction")||c0.StartsWith("Check For"):
      c0.StartsWith("Design Of")||c0.StartsWith("Table For")||c0.StartsWith("Check For")||c0.StartsWith("Minimum")||c0.StartsWith("Design Summary")||c0.StartsWith("Effective Length");if(!end)continue;skipping=null;}
-   if(c0=="General Data"||c0=="Combined Wall No."){skipping="general";continue;}if(c0=="Final Critical Design Forces"){skipping="final";continue;}
-   if(c0=="Beam Capacity At Joint:"){skipping="beams";flushGrid();half=null;kv.Add(new[]{"\vBeam capacities at the joints: see the beam-column joints section."});continue;}
+   /* every block of the RCDC calculation is kept as RCDC wrote it (owner: "YUNG MGA ORIGINAL NA NASA RCDC REPORT ISAMA MO"): General Data, Final
+      Critical Design Forces, Beam Capacity At Joint and the A / B / C legends are no longer left out */
+
    /* "Where A = Moments from analysis ..." repeats on every level: left out (the table header says it) */
-   if(r[0]=="Where"){legend=true;continue;}if(legend&&r.Length>=3&&(r[0]=="A"||r[0]=="B"||r[0]=="C")&&r[1]=="=")continue;legend=false;
+   
    bool op=r.Length>=3&&(r[1]=="="||r[1]==":"||r[1]==">="||r[1]=="<=");
    /* "Av/s min-2 | (blank) | 0.35 x B x 1000 / fyt": a formula row without its "=" */
    if(!op&&grid.Count==0&&r.Length>=3&&r[0]!=""&&r[1]==""&&r[2]!=""&&filled.Count==2&&Regex.IsMatch(r[2],@"[x*/+]")){half=null;kv.Add(new[]{"\t"+r[0]+" = "+r[2]});continue;}
@@ -208,7 +210,6 @@ static class ColumnReport {
   while(pts.Count>n)pts.RemoveAt(pts.Count-1);return pts;}
  /* the bar size at position i of BarPoints: corners take the largest bars, faces the rest (walls in the listed order) */
  internal static double BarDia(SectionData s,int i,bool wall){var big=s.Bars.OrderByDescending(x=>x).ToList();if(wall)return s.Bars[Math.Min(s.Bars.Count-1,i)];if(i<4)return big[Math.Min(i,big.Count-1)];var rest=big.Skip(4).ToList();return rest.Count>0?rest[Math.Min(rest.Count-1,i-4)]:big[0];}
- static readonly Color CrossInk=Color.FromArgb(214,110,24);
  internal static void DrawSection(Graphics g,RectangleF r,SectionData s){if(double.IsNaN(s.B)||double.IsNaN(s.D)||s.B<=0||s.D<=0){T(g,"Section not read",r.X+8,r.Y+8,r.Width-16,14);return;}
   /* the long side is drawn across; a wall too long for the figure is drawn with its two ends and a break in the middle (bars at their real places) */
   bool rotate=s.D>s.B*1.6;double L=rotate?s.D:s.B,t=rotate?s.B:s.D;float avW=r.Width-60,avH=r.Height-72;float sc=(float)Math.Min(avW/L,avH/t);
@@ -241,30 +242,35 @@ static class ColumnReport {
     var e1=h[h.Count-1];h.Add(new[]{e1[0]+ext*0.7071,e1[1]+ext*0.7071});path(pen,h);}}
   /* extra tie legs (crossties) beyond the two legs of the perimeter hoop, hooked on the middle bars of opposite faces */
   if(!wall&&pts.Count>4){double tol=1;double xa=pts[0].X,xb=pts[1].X,ya=pts[0].Y,yb=pts[2].Y;
-   /* each crosstie runs beside the middle bars it holds, a 135° hook (6 db, >= 75 mm) around the bar on the top / left face and a 90° hook
-      around the other (NSCP 418.7.5.2; consecutive crossties along the height alternate their 90° ends, noted under the section) */
-   double mb=big.Count>4?big.Skip(4).First():big[0];double Rm=mb/2+s.TieDia/2;
+   /* each crosstie runs beside the middle bars it holds, a 135° hook (6 db, >= 75 mm) around one bar and a 90° hook around the other
+      (NSCP 418.7.5.2), the ends alternating from tie to tie */
+   double mb=big.Count>4?big.Skip(4).First():big[0];double Rm=mb/2+s.TieDia/2;int turn=0;
    Action<List<double>,int,bool> legs=(at,count,parallelB)=>{int extra=Math.Max(0,count-2);if(extra==0||at.Count==0)return;var pick=new List<double>();
      if(extra>=at.Count)pick.AddRange(at);else for(int k=0;k<extra;k++)pick.Add(at[(int)Math.Round((k+0.5)*at.Count/extra-0.5)]);
-     /* drawn in their own colour over the hoop so the inner ties and their 90° hooks along the hoop stay visible (owner: "GAWIN MONG KITA YUNG INNER
-        TIES LALO NA YUNG 90 DEGREES") */
-     using(var pen=new Pen(CrossInk,Math.Max(0.9f,(float)s.TieDia*sc*0.9f)){LineJoin=LineJoin.Round,StartCap=LineCap.Round,EndCap=LineCap.Round})foreach(var v in pick.Distinct()){
+     /* same colour as the hoop, drawn over it; the 90° legs run just inside the hoop so they show (owner: "GAWIN MONG KITA YUNG INNER TIES LALO NA
+        YUNG 90 DEGREES"; "KAHIT SAME COLOR") */
+     using(var pen=new Pen(tieInk,Math.Max(0.9f,(float)s.TieDia*sc*0.9f)){LineJoin=LineJoin.Round,StartCap=LineCap.Round,EndCap=LineCap.Round})foreach(var v in pick.Distinct()){
       double[] A,Bc,e,n;if(parallelB){A=new[]{xa,v};Bc=new[]{xb,v};e=new[]{1.0,0};n=new[]{0,-1.0};}else{A=new[]{v,ya};Bc=new[]{v,yb};e=new[]{0,1.0};n=new[]{-1.0,0};}
+      /* the 135° and 90° ends alternate from tie to tie (owner: "IALTERNANTE MO DIN YUNG TIES") */
+      if((turn++)%2==1){var tmp=A;A=Bc;Bc=tmp;e=new[]{-e[0],-e[1]};}
       Func<double[],double,double,double[]> at2=(c,a,b2)=>new[]{c[0]+Rm*(n[0]*a+e[0]*b2),c[1]+Rm*(n[1]*a+e[1]*b2)};
       var l=new List<double[]>();
       /* 135° hook at A: tip, then around the outside of the bar, then along the tie */
       var hookA=new List<double[]>();for(int k=0;k<=12;k++){double f=(135-135.0*k/12)*Math.PI/180;hookA.Add(at2(A,Math.Cos(f),-Math.Sin(f)));}
       var a0=hookA[0];double tx=0.7071*(e[0]-n[0]),ty=0.7071*(e[1]-n[1]);l.Add(new[]{a0[0]+ext*tx,a0[1]+ext*ty});l.AddRange(hookA);
-      /* 90° hook at B: around the outside, then straight 6 db */
+      /* 90° hook at B: around the outside of the bar (it must engage the bar), then 6 db along the face (owner: "MALI NAMAN NA YUNG INNER TIES"
+         when it was drawn on the core side) */
       for(int k=0;k<=8;k++){double f=90.0*k/8*Math.PI/180;l.Add(at2(Bc,Math.Cos(f),Math.Sin(f)));}var b0=l[l.Count-1];double ext90=Math.Max(ext,0.12*Math.Min(s.B,s.D));l.Add(new[]{b0[0]-ext90*n[0],b0[1]-ext90*n[1]});
-      path(pen,l);}};
+      /* same colour as the hoop, set off from it by a thin white casing so the crosstie and its 90° leg along the hoop show (owner: "KAHIT SAME
+         COLOR PERO ILABAS MO LANG NG ONTI YUNG INNER TIES") */
+      using(var halo=new Pen(Color.White,pen.Width+1.4f){LineJoin=LineJoin.Round,StartCap=LineCap.Round,EndCap=LineCap.Round})path(halo,l);path(pen,l);}};
    var dFace=pts.Skip(4).Where(q=>Math.Abs(q.X-xa)<tol).Select(q=>(double)q.Y).OrderBy(v=>v).ToList();var bFace=pts.Skip(4).Where(q=>Math.Abs(q.Y-ya)<tol).Select(q=>(double)q.X).OrderBy(v=>v).ToList();
-   legs(dFace,s.LegsB,true);legs(bFace,s.LegsD,false);}
+   legs(dFace,s.LegsB,true);turn=1;legs(bFace,s.LegsD,false);}
   for(int i=0;i<pts.Count;i++){double dia;if(wall)dia=s.Bars[Math.Min(s.Bars.Count-1,i)];else if(i<4)dia=big[Math.Min(i,big.Count-1)];else{var rest=big.Skip(4).ToList();dia=rest.Count>0?rest[Math.Min(rest.Count-1,i-4)]:big[0];}
    double u=rotate?pts[i].Y:pts[i].X;if(!shown(u)){hidden++;continue;}var q=P(pts[i].X,pts[i].Y);float rr=Math.Max(1.4f,(float)dia*sc/2);using(var b=new SolidBrush(Color.FromArgb(150,40,40)))g.FillEllipse(b,q.X-rr,q.Y-rr,2*rr,2*rr);}
   T(g,(rotate?"D":"B")+" = "+F(L,"0")+(broken?" (drawn with a break)":""),ox,oy-13,drawnL,12,7,false,Ink);T(g,(rotate?"B":"D")+" = "+F(t,"0"),U(L)+3,oy+(float)t*sc/2-6,60,12,7,false,Ink);
-  /* two lines under the section so nothing is cut: bars, then links and cover */
-  T(g,s.Main+(hidden>0?" ("+hidden+" in the break)":""),r.X+4,r.Bottom-34,r.Width-8,11,7,false,Color.FromArgb(90,98,110));T(g,(s.Links!=""?"links "+s.Links+", ":"")+"cover "+F(s.Cover,"0"),r.X+4,r.Bottom-23,r.Width-8,22,7,false,Color.FromArgb(90,98,110));}
+  /* no notes under the section: bars and links are in the table above it (owner: "TANGGALIN MO YUNG UNNECESSARY NOTES") */
+  if(hidden>0)T(g,hidden+" bars in the break",r.X+4,r.Bottom-23,r.Width-8,11,7,false,Color.FromArgb(90,98,110));}
  /* column elevation: clear height, confinement zones lo at both ends with their spacing, the middle spacing */
  static void DrawElevation(Graphics g,RectangleF r,RcdcDesign d,Links l){double h=d.Number("Clear Floor Height @ lux");if(double.IsNaN(h)||h<=0)h=d.Number("Clear Floor Height @ D");if(double.IsNaN(h)||h<=0)h=3000;double zone=l.Zone>0?l.Zone:Math.Max(450,h/6);
   float top=r.Y+16,bot=r.Bottom-22,x=r.X+r.Width*0.28f,w=Math.Min(26,r.Width*0.2f);using(var fill=new SolidBrush(Color.FromArgb(236,238,241)))g.FillRectangle(fill,x,top,w,bot-top);
