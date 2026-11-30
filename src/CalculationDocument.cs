@@ -43,7 +43,7 @@ sealed partial class CalculationDocument:IDisposable {
     what a printer without borderless printing still prints. Each part has its own slot down the edge (cycling), so the parts show as steps on
     the closed report; long names wrap to a second line. */
  /* the slots run from the very top of the page to the bottom (owner: "ISTART MO YUNG TABS HANGGANG SA PINAKA TAAS"); the text keeps 18 pt from the top and bottom edges too */
- static void SideTab(Graphics g,string text,float W,float H,int slot){const float strip=34,safe=16;int slots=Math.Max(1,(int)(H/150));float slotH=H/slots,x=W-strip,y=(slot%slots)*slotH,len=slotH-(slot%slots==slots-1?0:4);
+ static void SideTab(Graphics g,string text,float W,float H,int slot){const float strip=26,safe=14;int slots=Math.Max(1,(int)(H/150));float slotH=H/slots,x=W-strip,y=(slot%slots)*slotH,len=slotH-(slot%slots==slots-1?0:4);
   using(var f=ReportPaperScope.MakeFont(7.5f,FontStyle.Bold,GraphicsUnit.Point)){using(var b=new SolidBrush(PowTheme.Teal))g.FillRectangle(b,x,y,strip+2,len);float tw=strip-safe;var st=g.Save();g.TranslateTransform(x+tw/2+1,y+len/2);g.RotateTransform(-90);
    using(var fmt=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center,Trimming=StringTrimming.EllipsisWord})g.DrawString(text,f,Brushes.White,new RectangleF(-len/2+18,-tw/2,len-36,tw),fmt);g.Restore(st);}}
  internal static CalculationDocument FromText(string report){return FromEngineering(ProfessionalReportExport.FromText(report));}

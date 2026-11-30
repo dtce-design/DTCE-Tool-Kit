@@ -1,0 +1,6 @@
+DTCE Tool Kit v14.0.10 (30 November 2026) - PATCH
+
+Owner: "MASYADO ATANG WIDE YUNG TABS MO".
+- The side tab strip is 26 pt wide (was 34); its text keeps 14 pt from the paper edge (inside the usual 12 pt non-printable border).
+
+Tests: rendered with the owner's column report (Linux/Mono). Windows CI not run yet.
