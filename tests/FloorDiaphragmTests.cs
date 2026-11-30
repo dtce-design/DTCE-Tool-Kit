@@ -22,5 +22,15 @@ static class FloorDiaphragmTests {
   ws.Diaphragm.ModelBox.Text=t2;ws.Diaphragm.Read();for(int i=0;i<5;i++)Application.DoEvents();Check(ws.Diaphragm.Levels.Count==1&&ws.Diaphragm.OutputText.Contains("SLAVE ZX"),"Floor Diaphragm tab reads the model");
   Check(ws.Offsets.ModelBox.Text==t2,"the .std read on one tab is in the other");
   using(var bmp=new System.Drawing.Bitmap(800,600)){ws.Diaphragm.Plan.Size=new System.Drawing.Size(800,600);ws.Diaphragm.Plan.DrawToBitmap(bmp,new System.Drawing.Rectangle(0,0,800,600));}
+  /* openings (owner, 30 November 2026: "pano magseselect ng mga opening sa diaphragm"): clicking the left panel marks it as an opening -
+     its floor load leaves the weight and the CM moves to the right panel (x = 9); a second click unmarks it */
+  ws.Diaphragm.ModelBox.Text=t;ws.Diaphragm.Read();for(int i=0;i<5;i++)Application.DoEvents();ws.Diaphragm.TogglePanel(3,3);
+  var lo=ws.Diaphragm.Levels[0];Check(lo.Openings.Count==1,"one opening picked");Near(lo.W,5*36,"W without the opening");Near(lo.Cx,9,"CM moves to the loaded panel");Near(lo.OpeningShare,0.5,"opening = 50 % of the floor");
+  Check(ws.Diaphragm.OutputText.Contains("1 opening(s)")&&ws.Diaphragm.OutputText.Contains("leave them out of the FLOOR LOAD"),"STAAD comments name the opening");
+  using(var bmp=new System.Drawing.Bitmap(800,600)){ws.Diaphragm.Plan.DrawToBitmap(bmp,new System.Drawing.Rectangle(0,0,800,600));}
+  ws.Diaphragm.TogglePanel(3,3);Check(ws.Diaphragm.Levels[0].Openings.Count==0&&ws.Diaphragm.Picked.Count==0,"a second click unmarks it");Near(ws.Diaphragm.Levels[0].Cx,6,"CM back in the middle");
+  /* an OPEN member group of the .std frames an opening too */
+  var t3=Std("").Replace("DEFINE REFERENCE LOADS","START GROUP DEFINITION\nMEMBER\n_OPEN1 1 3 5 6\nEND GROUP DEFINITION\nDEFINE REFERENCE LOADS");var m3=RedundancyFactor.ReadModel(t3);var lv3=FloorDiaphragm.Levels(m3,StoreyWeights.Compute(t3,m3,false,out notes));
+  Check(lv3.Count==1&&lv3[0].Openings.Count==1,"OPEN member group = opening");Near(lv3[0].Cx,9,"CM without the grouped opening");
   ws.Close();Console.WriteLine("FloorDiaphragmTests passed: "+checks+" checks");Environment.Exit(0);}
 }

@@ -84,7 +84,13 @@ static class RedundancyFactor {
   return inclined.Any(b=>AtLevel(m,cols,m.Joints[b.A])&&AtLevel(m,cols,m.Joints[b.B]));}
  static bool AtLevel(StaadModel m,List<StaadMember> cols,StaadJoint j){double h=m.H(j);return cols.Any(c=>{StaadJoint a,b;return m.Joints.TryGetValue(c.A,out a)&&Math.Abs(m.H(a)-h)<1e-3||m.Joints.TryGetValue(c.B,out b)&&Math.Abs(m.H(b)-h)<1e-3;});}
  /* member end forces: member, load case, joint -> Fx, Fy, Fz (local); from the STAAD table copy or the .ANL block */
- internal static Dictionary<string,double[]> ReadForces(string text){var f=new Dictionary<string,double[]>();int member=0,load=0;
+ internal static Dictionary<string,double[]> ReadForces(string text){return ReadForces(text,null);}
+ /* the .ANL prints LOAD and JT in narrow columns: with 6-digit joint numbers they run together ("1200001" = load 1, joint 200001; owner,
+    30 November 2026: "nacompute na ba ito?"). With the model, such a number is split at the member's own end joint. */
+ static bool SplitLoadJoint(StaadModel m,int member,string tok,out int load,out int joint){load=0;joint=0;StaadMember mb;if(m==null||!m.Members.TryGetValue(member,out mb))return false;
+  foreach(int j in new[]{mb.A,mb.B}){string s=j.ToString(Ci);if(tok.Length>s.Length&&tok.EndsWith(s,StringComparison.Ordinal)&&int.TryParse(tok.Substring(0,tok.Length-s.Length),NumberStyles.None,Ci,out load)&&load>0){joint=j;return true;}}return false;}
+ static bool EndJoint(StaadModel m,int member,string tok){StaadMember mb;int j;return m!=null&&m.Members.TryGetValue(member,out mb)&&int.TryParse(tok,NumberStyles.None,Ci,out j)&&(j==mb.A||j==mb.B);}
+ internal static Dictionary<string,double[]> ReadForces(string text,StaadModel model){var f=new Dictionary<string,double[]>();int member=0,load=0;
   /* in an .ANL only the MEMBER END FORCES blocks count (joint displacement / reaction rows look alike) */bool header=Regex.IsMatch(text??"",@"MEMBER\s+END\s+FORCES",RegexOptions.IgnoreCase),inBlock=false;
   foreach(var raw in (text??"").Replace("\r","").Split('\n')){string line=raw.Trim();if(line=="")continue;
    if(Regex.IsMatch(line,@"MEMBER\s+END\s+FORCES",RegexOptions.IgnoreCase)){inBlock=true;continue;}
@@ -93,6 +99,11 @@ static class RedundancyFactor {
    if(raw.Contains("\t")){var c=raw.Split('\t').Select(x=>x.Trim()).ToArray();if(c.Length>=9){int mm,ll,jj;var lc=Regex.Match(c[1],@"^\d+");
      if(c[0]!=""&&int.TryParse(c[0],out mm))member=mm;if(lc.Success)load=int.Parse(lc.Value,Ci);if(int.TryParse(c[2],out jj)&&IsNum(c[3])&&IsNum(c[4])&&IsNum(c[5])&&member>0&&load>0)f[member+"|"+load+"|"+jj]=new[]{N(c[3]),N(c[4]),N(c[5])};}continue;}
    var t=line.Split(new[]{' '},StringSplitOptions.RemoveEmptyEntries);if(!t.All(IsNum))continue;var v=t.Select(N).ToArray();
+   if(model!=null){int ld,jt,mm;
+    /* member, load+joint run together, 6 forces */
+    if(v.Length==8&&int.TryParse(t[0],NumberStyles.None,Ci,out mm)&&model.Members.ContainsKey(mm)&&!EndJoint(model,mm,t[1])&&SplitLoadJoint(model,mm,t[1],out ld,out jt)){member=mm;load=ld;f[member+"|"+load+"|"+jt]=new[]{v[2],v[3],v[4]};continue;}
+    /* load+joint run together, 6 forces (next load case of the member) */
+    if(v.Length==7&&member>0&&!EndJoint(model,member,t[0])&&SplitLoadJoint(model,member,t[0],out ld,out jt)){load=ld;f[member+"|"+load+"|"+jt]=new[]{v[1],v[2],v[3]};continue;}}
    if(v.Length==9){member=(int)v[0];load=(int)v[1];f[member+"|"+load+"|"+(int)v[2]]=new[]{v[3],v[4],v[5]};}
    else if(v.Length==8&&member>0){load=(int)v[0];f[member+"|"+load+"|"+(int)v[1]]=new[]{v[2],v[3],v[4]};}
    else if(v.Length==7&&member>0&&load>0)f[member+"|"+load+"|"+(int)v[0]]=new[]{v[1],v[2],v[3]};}

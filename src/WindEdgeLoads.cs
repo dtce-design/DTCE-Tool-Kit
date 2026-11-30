@@ -148,7 +148,7 @@ static class WindEdgeLoads {
   MarkOpenings(p,list,segs,id);return list;}
  /* openings: a panel framed all round by the members of an OPEN group of the STAAD input, or marked by a point picked on the roof plan */
  static void MarkOpenings(WindPlanLevel p,List<SlabPanel> list,List<Seg> segs,int[,] id){var m=p.Model;if(m==null)return;
-  foreach(var pt in m.OpeningPoints){if(Math.Abs(pt[0]-p.Y)>0.011)continue;int i=p.Xs.FindLastIndex(x=>x<=pt[1]),j=p.Zs.FindLastIndex(z=>z<=pt[2]);if(i<0||j<0||i>=p.Xs.Count-1||j>=p.Zs.Count-1||id[i,j]<0)continue;var pn=list[id[i,j]];pn.Opening=true;pn.OpeningBy="picked on the roof plan";}
+  foreach(var pt in m.OpeningPoints){if(Math.Abs(pt[0]-p.Y)>0.011)continue;int i=p.Xs.FindLastIndex(x=>x<=pt[1]),j=p.Zs.FindLastIndex(z=>z<=pt[2]);if(i<0||j<0||i>=p.Xs.Count-1||j>=p.Zs.Count-1||id[i,j]<0)continue;var pn=list[id[i,j]];pn.Opening=true;pn.OpeningBy="picked on the plan";}
   if(m.OpeningMembers.Count==0||p.BeamNos.Count!=p.Beams.Count)return;
   var grp=new List<Seg>();for(int k=0;k<p.Beams.Count;k++)if(m.OpeningMembers.Contains(p.BeamNos[k])){var b=p.Beams[k];grp.Add(new Seg{No=p.BeamNos[k],X1=b[0],Z1=b[1],X2=b[2],Z2=b[3],Y=p.Y});}if(grp.Count<3)return;
   int nx=p.Xs.Count-1,nz=p.Zs.Count-1;

@@ -66,7 +66,7 @@ partial class LoadCombinationsForm {
      r.Stories.Add(new RhoStory{Bottom=b,Top=double.NaN,Shear=v,Element=vw*3.05/lw,Element0="wall "+Fr(vw)+" kN x 3.05 / "+Fr(lw)+" m",Ratio=vw*3.05/lw/v,Counted=true});}
     if(r.Stories.Count==0)throw new Exception("Shear walls: type one line per story (bottom m; story shear kN; wall shear kN; lw m), for the stories at or below two-thirds of the height.");
     var g=r.Stories.OrderByDescending(x=>x.Ratio).First();r.RMax=g.Ratio;r.Governing="r_max = "+Fr(g.Ratio)+" at "+Fr(g.Bottom,"0.##")+" m";results.Add(r);}
-   else{string modelText,forceText;RhoTexts(out modelText,out forceText);var model=RedundancyFactor.ReadModel(modelText);var forces=RedundancyFactor.ReadForces(forceText);area=RedundancyFactor.BaseArea(model);
+   else{string modelText,forceText;RhoTexts(out modelText,out forceText);var model=RedundancyFactor.ReadModel(modelText);var forces=RedundancyFactor.ReadForces(forceText,model);area=RedundancyFactor.BaseArea(model);
     /* the lateral system from the model (owner, 28 November 2026: "di ba madetermine yung frame type based sa inputs?"; "SMRF lang naman ang
        tinatanggap sa ph e zone 4"): braces -> braced frame; plate walls with the frames -> dual (80 %); otherwise a moment frame, special (SMRF,
        rho <= 1.25) in Zone 4 where only SMRF is accepted for concrete moment frames, ordinary in Zone 2 */
