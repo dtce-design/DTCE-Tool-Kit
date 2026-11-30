@@ -479,6 +479,10 @@ Done 30 November 2026: v13.0.5 merged to main (PR #46, Windows CI green, run 463
 replace_pending_store_submission=true): new User (1152921505702545352; visibility Public) and Admin (1152921505702545351; visibility Private) submissions were
 created and committed, replacing the v13.0.1 submissions; Partner Center reported "accepted for processing". Certification is not guaranteed. v13.0.6 and later
 need a new explicit request.
+New owner request (30 November 2026, "ilabas mo na admin zip tapos upload sa store"): release v13.0.6 (User and Admin; Workspaces icons / button row / height,
+0x05 in the design sheet XML) after its Windows CI passes (PR to main for the GitHub release and the Admin zip, then publish_microsoft_store=true with
+replace_pending_store_submission=true for this release only - the v13.0.5 submissions are replaced; User visibility stays Public). Later versions again need a
+new explicit request.
 Checked 26 November 2026 (read-only store_status job, run 45825954870): v10.0.18 is Published for User and Admin; no submission pending;
 the public catalog lists DTCE.DTCEToolKit_10.0.18.0 / DTCE.DTCEToolKit-Admin_10.0.18.0.
 Update check (owner, 26 November 2026: "di namang gumagana yung pagcheck ng updates"; "ayaw ko ng check for updates, gusto ko automatic na",
