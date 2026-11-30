@@ -1,0 +1,13 @@
+DTCE Tool Kit v14.1.2 (30 November 2026) - PATCH
+
+Owner: "What if huwag mong istart sa new page per group. Pero ang gawin mo e bago magstart ng new group lagyan mo ng enough space bago mag
+start"; "Same din sa column report"; screenshot "1.3" (the 1.3 Code references heading sat on the last row of the terms table).
+- Column report: column groups run on with a clear space before each (RichReport.Space) instead of a new page per group (supersedes v14.0.18).
+- Slab report: slabs run on the same way (supersedes the page per slab of v14.1.1); the Design calculations section still starts a new page.
+- A group / slab title starts the next page when too little room is left (RichReport.GroupRoom: 260 pt, slab report 450 pt so the title, data
+  and plan stay together); its side tab goes with it.
+- Every report table draws the row heights found when the pages were laid out (TableBlock.RowAt), so a table no longer runs into the heading
+  or paragraph after it and rows have no stray blank space.
+- Sample slab report: 77 -> 64 pages.
+Checks: SlabReportTests 14, StructuralReportTests 37, ProfessionalReportTests, OffcutReuseReportTests, RoofLiveReportTabTests, MemberBbsTests passed
+(Mono); Windows CI not run for this build yet.

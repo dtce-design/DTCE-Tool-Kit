@@ -59,7 +59,7 @@ static class ColumnReport {
   /* designs */
   if(p.Designs.Count>0){rep.PageBreak().SideTab(Mark(p.Designs[0].Wall,p.Designs[0].Columns)).Heading(++sec+"  DESIGN CALCULATIONS").Paragraph("By column group (or wall element), then by level: the key data, the section with its confinement and the P-M interaction diagrams with every combination, the checks, then the RCDC calculation steps.",true);
    int gi=0;foreach(var grpD in p.Designs.GroupBy(d=>d.Wall+"|"+d.Columns)){gi++;var first=grpD.First();var g0=p.GroupFor(first.Columns);
-    /* each group on a new page (owner chose "Bagong page bawat group"; "KALA KO BA BAGONG PAGE KADA GROUP?" - v14.0.17 had read "DERETSO MO CG1 TO CG2" as no break); the first follows the section heading, the tab is set after the break */if(gi>1)rep.PageBreak();rep.SideTab(Mark(first.Wall,first.Columns));rep.GroupTitle(sec+"."+gi+"  "+Mark(first.Wall,first.Columns)+"\n"+(first.Wall!=""?"Combined wall "+first.Wall+", element "+first.Columns:(first.Columns.Contains(",")?"Columns ":"Column ")+first.Columns.Replace(",",", "))+(g0!=null&&g0.FrameType!=""?"  ·  "+g0.FrameType+" frame":"")+"  ·  "+grpD.Count()+(grpD.Count()==1?" level":" levels"));
+    /* groups run on with a clear space before each (owner, 30 November 2026: "huwag mong istart sa new page per group ... bago magstart ng new group lagyan mo ng enough space"; supersedes the page per group of v14.0.18); a group title with too little room left starts the next page */if(gi>1)rep.Space();rep.SideTab(Mark(first.Wall,first.Columns));rep.GroupTitle(sec+"."+gi+"  "+Mark(first.Wall,first.Columns)+"\n"+(first.Wall!=""?"Combined wall "+first.Wall+", element "+first.Columns:(first.Columns.Contains(",")?"Columns ":"Column ")+first.Columns.Replace(",",", "))+(g0!=null&&g0.FrameType!=""?"  ·  "+g0.FrameType+" frame":"")+"  ·  "+grpD.Count()+(grpD.Count()==1?" level":" levels"));
     int li=0;foreach(var d in grpD){li++;DesignSection(rep,p,d,sec+"."+gi+"."+li,o);}}}
   /* joints */
   if(p.Joints.Count>0){rep.SideTab("JOINTS");rep.Heading(++sec+"  BEAM-COLUMN JOINTS").Paragraph("NSCP 2015 418.7.3.2: at every joint of a special moment frame ΣMnc ≥ (6/5) ΣMnb (strong column - weak beam); 418.8.4: joint shear Vj ≤ φVn. Mnb = the beam flexural strengths framing into the joint (RCDC), Mnc = the column strengths above and below at the axial force of the critical combination.");
@@ -86,10 +86,13 @@ static class ColumnReport {
  /* group marks (owner, 30 November 2026: "ISUSUMMARIZE MO NA LANG KAYA BY GROUP YUNG COLUMN NO. OR MARK"): column groups CG1, CG2 ... in the order of
     the design summary, combined-wall elements by wall and element (CW1-C2); the columns of each mark are listed once in the summary */
  [ThreadStatic]static Dictionary<string,string> marks;
- static string Key(string wall,string columns){return wall+"|"+string.Join(",",Rcdc.Ids(columns).OrderBy(x=>x));}
- static void MakeMarks(RcdcProject p){marks=new Dictionary<string,string>();int n=0;
+ internal static string Key(string wall,string columns){return wall+"|"+string.Join(",",Rcdc.Ids(columns).OrderBy(x=>x));}
+ /* a name the owner gave a group (owner, 30 November 2026: "iallow palitan yung column group name") replaces the automatic CGn; the automatic
+    numbers of the other groups stay as they were */
+ internal static void MakeMarks(RcdcProject p){marks=new Dictionary<string,string>();int n=0;
   foreach(var g in p.Groups){string k=Key(g.Wall,g.Columns);if(!marks.ContainsKey(k))marks[k]=g.Wall!=""?g.Wall+"-"+g.Columns:"CG"+(++n);}
-  foreach(var d in p.Designs){string k=Key(d.Wall,d.Columns);if(!marks.ContainsKey(k))marks[k]=d.Wall!=""?d.Wall+"-"+d.Columns:"CG"+(++n);}}
+  foreach(var d in p.Designs){string k=Key(d.Wall,d.Columns);if(!marks.ContainsKey(k))marks[k]=d.Wall!=""?d.Wall+"-"+d.Columns:"CG"+(++n);}
+  foreach(var kv in p.Names)if(marks.ContainsKey(kv.Key)&&!string.IsNullOrWhiteSpace(kv.Value))marks[kv.Key]=kv.Value.Trim();}
  /* the mark of the group a single column belongs to (joints) */
  internal static string MarkOf(string column){if(marks==null)return "";foreach(var kv in marks){var ids=kv.Key.Substring(kv.Key.IndexOf('|')+1).Split(',');if(ids.Contains(column.ToUpperInvariant()))return kv.Value;}return "";}
  internal static string Mark(string wall,string columns){string m;return marks!=null&&marks.TryGetValue(Key(wall,columns),out m)?m:(wall!=""?wall+"-":"")+columns;}

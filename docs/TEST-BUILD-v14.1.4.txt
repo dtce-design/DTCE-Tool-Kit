@@ -1,0 +1,8 @@
+DTCE Tool Kit v14.1.4 (30 November 2026) - PATCH
+
+Owner: "Hindi export pdf print lang ito"; chose "Kagaya ng option sa ibang reports print/save pdf".
+- Structural Report, Columns (RCDC) and Slabs (RCDC) > Calculation report: the "Print / Save PDF…" button (it only opened the print preview)
+  is replaced by "Print preview" and "Export ▾ > Export PDF…", as in the design sheets: Export PDF asks for the file and saves the PDF
+  directly (default names Column-Design-Report.pdf / Slab-Design-Report.pdf); the status line shows "Saving the PDF (n pages)…" then the
+  saved path. The print preview still has Print report… and Save PDF.
+Checks: SlabReportTests 18 passed; the window opens with the new buttons (Mono). Windows CI not run for this build yet.

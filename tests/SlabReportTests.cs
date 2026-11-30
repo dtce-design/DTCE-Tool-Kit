@@ -36,6 +36,11 @@ static class SlabReportTests {
   Check(o.ShearRatio>1,"a shear ratio over 1 is reported ("+o.ShearRatio+")");
   var doc=SlabReport.Build(p).Build();Check(doc.Sheets.Count>=3,"report pages ("+doc.Sheets.Count+")");
   using(var bmp=new System.Drawing.Bitmap(600,850))using(var g=System.Drawing.Graphics.FromImage(bmp))for(int i=0;i<doc.Sheets.Count;i++)doc.Draw(g,i);
+  /* slab groups: automatic arrangement, a group the owner made, report group by group */
+  int made=SlabGroups.Auto(p,true);Check(made==2&&p.Slabs.All(x=>System.Text.RegularExpressions.Regex.IsMatch(x.Group,@"^\d+S-00[12]$")),"automatic groups ("+string.Join(",",p.Slabs.Select(x=>x.Group))+")");
+  foreach(var x in p.Slabs)x.Group="2S-010";p.Slabs[1].Group="2S-002";var ord=SlabGroups.Ordered(p);Check(ord.Count==2&&ord[0].Key=="2S-002"&&ord[1].Key=="2S-010","groups in natural name order");
+  foreach(var x in p.Slabs)x.Group="2S-001";ord=SlabGroups.Ordered(p);Check(ord.Count==1&&ord[0].Value.Count==2&&SlabGroups.Governing(ord[0].Value)==p.Slabs[1],"one group of two slabs, governing slab");
+  var gdoc=SlabReport.Build(p).Build();using(var bmp=new System.Drawing.Bitmap(600,850))using(var g=System.Drawing.Graphics.FromImage(bmp))for(int i=0;i<gdoc.Sheets.Count;i++)gdoc.Draw(g,i);Check(gdoc.Sheets.Count>=3,"grouped report");
   var empty=SlabReport.Build(new SlabProject()).Build();Check(empty.Sheets.Count>=1,"empty project still gives the basis page");
   Console.WriteLine("SlabReportTests: "+checks+" checks passed");}
 }
