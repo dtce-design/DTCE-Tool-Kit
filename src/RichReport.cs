@@ -32,12 +32,18 @@ sealed class RichReport {
  sealed class TableBlock:Block {/* calculation-sheet style (owner, 30 November 2026: "PARANG ISANG CONTINUOUS TABLE NAMAN NA ITO"): no header bar, no grid; underlined
     block titles, "item = value" pairs, notes in italics */internal bool Sheet;internal string[] Headers;internal List<string[]> Rows;internal float[] Widths;internal Func<string[],Color?> RowColor;internal int Start,Count=-1;internal int PaintCol=-1;internal float MinRow;internal Action<Graphics,RectangleF,int> Painter;
   internal override bool Splittable{get{return true;}}
+  /* heading levels of a sheet title row: "\u0001" heading 1 (teal band), "\u0002" heading 2 (teal, underlined), "\u0003" heading 3 (small, indented) */
+  static int Level(string t){return t.Length==0?2:t[0]=='\u0001'?1:t[0]=='\u0003'?3:t[0]=='\u0004'?4:2;}static string Strip(string t){return t.Length>0&&t[0]<'\u0005'?t.Substring(1):t;}
   /* calculation sheet: titles bold teal and underlined, "label = value" with the value in bold, plain lines, notes ("\v") italic and indented */
   void DrawSheet(Graphics g,float y){int end=Count<0?Rows.Count:Math.Min(Rows.Count,Start+Count);float total=Widths.Sum();
    using(var f=Body)using(var b=Bold)using(var it=ReportPaperScope.MakeFont(7f,FontStyle.Italic,GraphicsUnit.Point))using(var ink=new SolidBrush(PowTheme.Ink))using(var muted=new SolidBrush(PowTheme.Muted))using(var teal=new SolidBrush(PowTheme.Teal))using(var rule=new Pen(PowTheme.Teal,0.6f))using(var dots=new Pen(Color.FromArgb(200,206,214),0.5f){DashStyle=System.Drawing.Drawing2D.DashStyle.Dot})
    for(int r=Start;r<end;r++){var row=Rows[r];float rh=RowHeight(g,row);
     if(Span(row)){string t=row[0];if(t.StartsWith("\v"))g.DrawString(t.Substring(1),it,muted,new RectangleF(Left+10,y+1,total-14,rh));else if(Plain(row))g.DrawString(t.Substring(1),f,ink,new RectangleF(Left+3,y+1,total-6,rh));
-     else{g.DrawString(t,b,teal,new RectangleF(Left,y+4,total,rh));float ty=y+rh-1.5f;g.DrawLine(rule,Left,ty,Left+Math.Min(total,g.MeasureString(t,b).Width+40),ty);}y+=rh;continue;}
+     else{int lv=Level(t);t=Strip(t);
+      if(lv==1){using(var band=new SolidBrush(PowTheme.Teal))g.FillRectangle(band,Left,y+3,total,rh-4);g.DrawString(t,b,Brushes.White,new RectangleF(Left+5,y+5,total-10,rh-4));}
+      else if(lv==2){g.DrawString(t,b,teal,new RectangleF(Left,y+4,total,rh));float ty=y+rh-1.5f;g.DrawLine(rule,Left,ty,Left+Math.Min(total,g.MeasureString(t,b).Width+40),ty);}
+      else if(lv==3)using(var bi=ReportPaperScope.MakeFont(7f,FontStyle.Bold|FontStyle.Italic,GraphicsUnit.Point))g.DrawString(t,bi,ink,new RectangleF(Left+8,y+2,total-10,rh));
+      else using(var i4=ReportPaperScope.MakeFont(7f,FontStyle.Italic|FontStyle.Underline,GraphicsUnit.Point))g.DrawString("› "+t,i4,teal,new RectangleF(Left+16,y+2,total-18,rh));}y+=rh;continue;}
     float x=Left;for(int c=0;c+1<Widths.Length&&c+1<row.Length;c+=2){string label=row[c],val=row[c+1];if(label!=""||val!=""){g.DrawString(label,f,ink,new RectangleF(x+3,y+1,Widths[c]-6,rh));
       var lw=g.MeasureString(label,f,(int)(Widths[c]-6));if(val!=""){float ly=y+Math.Min(rh-3,lw.Height-2);g.DrawLine(dots,x+3+Math.Min(Widths[c]-8,lw.Width),ly,x+Widths[c]-2,ly);g.DrawString("= "+val,b,ink,new RectangleF(x+Widths[c],y+1,Widths[c+1]-4,rh));}}x+=Widths[c]+Widths[c+1];}
     y+=rh;}}
@@ -45,7 +51,7 @@ sealed class RichReport {
   bool Span(string[] row){return row.Length==1&&Widths.Length>1;}
   /* a spanning row starting with a tab is plain text (a note or a long "item = value" line), not a shaded title */
   static bool Plain(string[] row){return row[0].StartsWith("\t");}
-  float RowHeight(Graphics g,string[] row){if(Sheet&&Span(row)&&!Plain(row)&&!row[0].StartsWith("\v")){using(var b=Bold)return Measure(g,row[0],b,Widths.Sum()-6)+7;}if(Sheet&&Span(row)&&row[0].StartsWith("\v")){using(var f=Body)return Measure(g,row[0].Substring(1),f,Widths.Sum()-14)+2.5f;}if(Span(row)){if(Plain(row))using(var f=Body)return Measure(g,row[0].Substring(1),f,Widths.Sum()-6)+(compactNow?2.5f:5);using(var b=Bold)return Measure(g,row[0],b,Widths.Sum()-6)+(compactNow?3.5f:6);}float h=0;using(var f=Body)for(int c=0;c<Widths.Length&&c<row.Length;c++)h=Math.Max(h,Measure(g,row[c],f,Widths[c]-6));return Math.Max(h+(compactNow?2.5f:5),MinRow);}
+  float RowHeight(Graphics g,string[] row){if(Sheet&&Span(row)&&!Plain(row)&&!row[0].StartsWith("\v")){int lv=Level(row[0]);using(var b=Bold)return Measure(g,Strip(row[0]),b,Widths.Sum()-20)+(lv==1?10:lv==2?7:4);}if(Sheet&&Span(row)&&row[0].StartsWith("\v")){using(var f=Body)return Measure(g,row[0].Substring(1),f,Widths.Sum()-14)+2.5f;}if(Span(row)){if(Plain(row))using(var f=Body)return Measure(g,row[0].Substring(1),f,Widths.Sum()-6)+(compactNow?2.5f:5);using(var b=Bold)return Measure(g,row[0],b,Widths.Sum()-6)+(compactNow?3.5f:6);}float h=0;using(var f=Body)for(int c=0;c<Widths.Length&&c<row.Length;c++)h=Math.Max(h,Measure(g,row[c],f,Widths[c]-6));return Math.Max(h+(compactNow?2.5f:5),MinRow);}
   float HeaderHeight(Graphics g){if(Sheet)return 0;float h=0;using(var f=Bold)for(int c=0;c<Widths.Length;c++)h=Math.Max(h,Measure(g,Headers[c],f,Widths[c]-6));return h+6;}
   internal override float Height(Graphics g){float h=HeaderHeight(g);int end=Count<0?Rows.Count:Math.Min(Rows.Count,Start+Count);for(int r=Start;r<end;r++)h+=RowHeight(g,Rows[r]);return h+(Sheet?4:8);}
   /* how many rows from Start fit in the space */

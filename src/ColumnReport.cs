@@ -142,7 +142,7 @@ static class ColumnReport {
     var head=rows[0];int skip=1;/* a second header row (units / sub headings) joins the first */if(rows.Count>2&&rows[1].Count(c=>c!="")>=2&&rows[1].All(c=>c==""||!Regex.IsMatch(c,@"^-?\d")||c.Length<3&&Regex.IsMatch(c,@"^[A-Z]$"))){head=rows[0].Select((c,i)=>(c+" "+rows[1][i]).Trim()).ToArray();skip=2;}
     /* a grid too wide for A4 goes whole on an A3 page */if(n>10)rep.WideTable(null,head,rows.Skip(skip),rows[0].Select((c,i)=>i==0?1.6f:1f).ToArray());
     else rep.Table(head,rows.Skip(skip),rows[0].Select((c,i)=>i==0?2.2f:1f).ToArray());}grid.Clear();};
-  bool legend=false;string skipping=null;
+  bool legend=false;string skipping=null;int h1=0,h2=0,lastLevel=1;
   foreach(var t in tables)foreach(var r0 in t.Rows){var r=r0.Select(c=>c??"").ToArray();var filled=r.Where(c=>c!="").ToList();if(filled.Count==0)continue;
    /* blocks already set out elsewhere in the report are not repeated (owner: shorter report): general data and final forces (design summary
       above), beam capacities at the joints (beam-column joints section) */
@@ -160,8 +160,17 @@ static class ColumnReport {
     if(r.Length>=6&&(r[4]=="="||r[4]==":"))add(r[3],r[5]);continue;}
    if(filled.Count>=3||grid.Count>0&&filled.Count>=2){flushKv();grid.Add(r);continue;}
    flushGrid();string text=string.Join("  ",filled);bool head=filled.Count==1&&text.Length<70&&!Regex.IsMatch(text,@"[<>]|Hence|shall|Since|Note");
-   half=null;kv.Add(head?new[]{text}:new[]{"\v"+text});}
+   half=null;if(!head){kv.Add(new[]{"\v"+text});continue;}
+   /* levels follow the block: a main block is heading 1 (numbered), its parts heading 2 (numbered n.m), named cases heading 3, and a direction
+      (Along D / B ...) one level below the heading it sits under, down to heading 4 */
+   int lv=HeadingLevel(text);if(lv==4)lv=Math.Min(4,lastLevel+1);else lastLevel=lv;
+   string mark=lv==1?"\u0001("+(++h1)+")  "+text:lv==2?"\u0002"+(h1>0?h1+"."+(++h2)+"  ":"")+text:lv==3?"\u0003"+text:"\u0004"+text;if(lv==1)h2=0;kv.Add(new[]{mark});}
   flushKv();flushGrid();}
+ /* heading levels in the RCDC steps (owner, 30 November 2026: "HUWAG MO NAMAN PAGPAREPAREHASIN ... HEADING1 HEADING 2 HEADING 3"):
+    1 = a main RCDC block, 3 = a direction or case inside it, 2 = the rest */
+ static int HeadingLevel(string t){if(Regex.IsMatch(t,@"^(Along [BD]\b|For Global|At level|Calculation Along)",RegexOptions.IgnoreCase))return 4;
+  if(Regex.IsMatch(t,@"^(Column Is Braced|Wall Is Braced|Slenderness Check along|Critical Case|Normal Links|Ductile Links|Check for Ash|Check For Maximum|Moment Capacity Check|Having maxstress)",RegexOptions.IgnoreCase))return 3;
+  if(Regex.IsMatch(t,@"^(Flexural Design|Flexure Design|Check For Stability|Slenderness Check$|Calculation of Design Moment|[ΦφϕØ] ?Pn|Minimum Ast|Interaction Principle|Design Of |Design Summary|Check For Requirement|Minimum Vertical|Special confining|Table For Links|Effective Length Calculation|Shear Links Design|Shear from Beam|Sway Condition|User Defined Effective)",RegexOptions.IgnoreCase))return 1;return 2;}
  static void flushGridIfAny(List<string[]> grid,Action flush){if(grid.Count>0)flush();}
  static List<CheckBar> JointChecks(RcdcJoint j){var l=new List<CheckBar>();
   double fd=j.Flexure.Count>0?j.Flexure.Select(x=>x.RatioD).Where(x=>!double.IsNaN(x)).DefaultIfEmpty(j.RatioD).Min():j.RatioD,fb=j.Flexure.Count>0?j.Flexure.Select(x=>x.RatioB).Where(x=>!double.IsNaN(x)).DefaultIfEmpty(j.RatioB).Min():j.RatioB;
