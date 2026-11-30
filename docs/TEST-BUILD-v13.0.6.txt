@@ -1,0 +1,15 @@
+DTCE Tool Kit v13.0.6 (30 November 2026) - PATCH
+
+Workspaces window - owner (screenshot of v13.0.5; "yes"; "fix buttons din"):
+- The STAAD card has its own icon (a frame with nodes) and the Bill of Quantities card a clipboard with a check list; both had the plain square.
+- The window height counts the 100 px button row (it counted 58 px), so the last card (Access Code Generator / Access Code) is no longer cut off.
+- Open saved project, Project details, Save project and Workspace settings are one row of four equal buttons from the left edge of the cards to
+  their right edge.
+
+Design Sheets error "'', hexadecimal value 0x05, is an invalid character" - owner's screenshot:
+- A pasted or opened STAAD .ANL can hold control characters (0x05, page breaks). The sheet XML now leaves out every character XML cannot carry
+  (DesignSheetForm.Snapshot), the .ANL is cleaned when read (StaadAnl.Read), and sheets / Design Loads files saved with such a character still
+  open (cleaned before parsing).
+
+Tests (Linux/Mono): DesignLoadsFileTests 25 (0x05 kept out of the XML; an older file with 0x05 opens), StaadPeriodTests 16; Workspaces window checked
+on a screenshot. Windows CI not run yet for this build.
