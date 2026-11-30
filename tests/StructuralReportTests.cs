@@ -1,4 +1,4 @@
-using System;using System.Linq;using BeamScheduleFormatter;
+﻿using System;using System.Linq;using BeamScheduleFormatter;
 /* Structural Report workspace, columns from the RCDC HTML reports (owner, 30 November 2026). The samples below copy the loose markup of RCDC
    (rows without </tr>, a table left open, entities) with made-up numbers; the owner's own files are not part of the repository. */
 static class StructuralReportTests {
@@ -82,6 +82,12 @@ static class StructuralReportTests {
   double cap;var curve=ColumnInteraction.Curve(sd,35,420,true,out cap);Check(Math.Abs(cap-4448.9)<1.0,"phi Pn,max "+cap);
   double ast=4*Math.PI*400/4+8*Math.PI*256/4;Check(curve.Count>100&&Math.Abs(curve.Min(q=>q.Pn)+420*ast/1000)<0.5&&curve.Any(q=>q.Mn>0)&&curve.Any(q=>q.Mn<0),"curve from pure tension to compression, both signs");
   double m0=ColumnInteraction.PhiMnAt(curve,cap,0,1);Check(m0>150&&m0<350,"phi Mn at P = 0 in a sensible range ("+m0+")");
+  /* biaxial: the curve rotated to 0 degrees is the major-axis curve, to 90 degrees the minor one; at 45 degrees an independent fiber
+     calculation of this section gives Mn 275 kNm against 255 kNm about one axis at P = 0 (the corner bar has the longest lever) */
+  double cap3;var mer=ColumnInteraction.Surface(sd,35,420,out cap3);Check(mer.Count==72&&Math.Abs(cap3-cap)<0.5,"3D surface meridians");
+  double a0=ColumnInteraction.PhiMnAt(ColumnInteraction.AtAngle(mer,0),cap,0,1);Check(Math.Abs(a0-m0)/m0<0.03,"resultant angle 0 = major axis ("+a0+" / "+m0+")");
+  double my0=ColumnInteraction.PhiMnAt(ColumnInteraction.Curve(sd,35,420,false,out cap),cap,0,1),a90=ColumnInteraction.PhiMnAt(ColumnInteraction.AtAngle(mer,Math.PI/2),cap,0,1);Check(Math.Abs(a90-my0)/my0<0.03,"resultant angle 90 = minor axis ("+a90+" / "+my0+")");
+  double a45=ColumnInteraction.PhiMnAt(ColumnInteraction.AtAngle(mer,Math.PI/4),cap,0,1);Check(Math.Abs(a45-0.9*275.07)/(0.9*275.07)<0.03,"resultant angle 45 = fiber check ("+a45+")");
   var opt=new ColumnReportOptions();var doc=ColumnReport.Build(p,opt).Build();Check(doc.Sheets.Count>=3,"report pages ("+doc.Sheets.Count+")");
   using(var bmp=new System.Drawing.Bitmap(600,850))using(var g=System.Drawing.Graphics.FromImage(bmp))for(int i=0;i<doc.Sheets.Count;i++)doc.Draw(g,i);
   var small=ColumnReport.Build(p,new ColumnReportOptions{Steps=false,Joints=false,Governing=false}).Build();Check(small.Sheets.Count<=doc.Sheets.Count,"shorter report without the steps");

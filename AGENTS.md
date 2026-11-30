@@ -870,3 +870,5 @@ Owner (30 November 2026, v14.0.21, supersedes v14.0.20): side tabs continuous in
 whole page height - no blank at the bottom of a round.
 Owner (30 November 2026, v14.0.22, "ISANG SIZE LANG YUNG TABS KUNIN MO YUNG PINAKAMALAKI", supersedes v14.0.21): every side tab has one length from the
 longest name; continuous in part order, a round = as many as fit, stretched equally to the full page height.
+Owner (30 November 2026, v14.0.23, "YUNG SA P-M DIAGRAM WALA NG IBANG VIEW YUN OR ROTATION"; chose the 3D surface and the resultant angle): each design level
+also shows the 3D phi Pn - phi Mnx - phi Mny surface and the P-M curve at the governing load angle (biaxial strain compatibility, ColumnInteraction.Surface / AtAngle).

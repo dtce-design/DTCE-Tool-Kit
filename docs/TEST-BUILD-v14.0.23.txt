@@ -1,0 +1,12 @@
+DTCE Tool Kit v14.0.23 (30 November 2026) - PATCH
+
+Owner: "YUNG SA P-M DIAGRAM WALA NG IBANG VIEW YUN OR ROTATION OR ANO"; chose "3D P-Mx-My surface" and "P-M sa resultant angle".
+- Column report: each design level has a second figure beside the two axis P-M diagrams:
+  - 3D interaction surface (design phi values, capped at phi Pn,max) in an oblique view: curves at constant moment angle every 15 degrees,
+    rings at equal phi Pn steps with a phi Pn scale, the back half light; every RCDC combination (Pu, Mux, Muy) as a dot, governing in red.
+  - P-M curve at the governing load angle theta = atan(Muy / Mux), with the resultant moment sqrt(Mux^2 + Muy^2) of the combinations.
+- Biaxial strength by strain compatibility with the neutral axis at any angle (src/ColumnInteraction.cs: At, Surface, Side, AtAngle): stress
+  block = the section part within beta1 c of the extreme compression corner, bars by their strains; NSCP 2015 phi and 0.80 phi Po cap as before.
+- Tests: the curve rotated to 0 / 90 degrees equals the major / minor curve; at 45 degrees it matches an independent fiber calculation
+  (500 x 500, 4-#20 + 8-#16: Mn 275 kNm at 45 degrees against 255 kNm about one axis at P = 0).
+- Axis tick labels of the P-M diagrams are centred / right-aligned under their grid lines.

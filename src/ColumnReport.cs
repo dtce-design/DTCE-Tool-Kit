@@ -1,4 +1,4 @@
-using System;using System.Collections.Generic;using System.Drawing;using System.Drawing.Drawing2D;using System.Globalization;using System.Linq;using System.Text.RegularExpressions;
+﻿using System;using System.Collections.Generic;using System.Drawing;using System.Drawing.Drawing2D;using System.Globalization;using System.Linq;using System.Text.RegularExpressions;
 namespace BeamScheduleFormatter {
 /* the column report of the Structural Report workspace (owner, 30 November 2026: "GUMAWA NG REPORT NA MAAYOS DETAILED, MAY ILLUSTRATIONS"): the
    STAAD / RCDC column design read from its HTML reports, set out as numbered sections with drawn sections, confinement elevations, P-M plots
@@ -117,6 +117,16 @@ static class ColumnReport {
     ColumnInteraction.Draw(g,new RectangleF(r.X+r.Width*0.38f,r.Y+2,w2,r.Height-4),sd,fc,fy,true,rows.Select(x=>new KeyValuePair<double,double>(x.Pu,x.Mux)).ToList(),gov==null?(KeyValuePair<double,double>?)null:new KeyValuePair<double,double>(gov.Pu,gov.Mux),"Major axis (D): φPn (kN) vs φMnx");
     ColumnInteraction.Draw(g,new RectangleF(r.X+r.Width*0.69f,r.Y+2,w2,r.Height-4),sd,fc,fy,false,rows.Select(x=>new KeyValuePair<double,double>(x.Pu,x.Muy)).ToList(),gov==null?(KeyValuePair<double,double>?)null:new KeyValuePair<double,double>(gov.Pu,gov.Muy),"Minor axis (B): φPn (kN) vs φMny");},
    "Section, confinement, P-M diagrams (shaded φ, dashed nominal); dots "+(pm?set.Rows.Count+" combinations":"critical forces")+", red governing");
+  /* biaxial views: the 3D surface and the P-M curve in the plane of the governing resultant moment */
+  rep.Figure(165,(g,r)=>{double fc=Rcdc.Num(d.Value("Grade Of Concrete (f'c)")),fy=Rcdc.Num(d.Value("Grade Of Steel (Main)"));if(set!=null){if(!(fc>0))fc=set.Fc;if(!(fy>0))fy=set.Fy;}
+    var rows=pm?set.Rows:new List<RcdcCombRow>();var gov=rows.Count>0?rows.OrderByDescending(x=>x.Ratio).First():null;
+    if(!pm){double pu0=d.Number("Pu"),mx0=d.Number("Mux"),my0=d.Number("Muy");if(!double.IsNaN(pu0))rows=new List<RcdcCombRow>{new RcdcCombRow{Pu=pu0,Mux=double.IsNaN(mx0)?0:mx0,Muy=double.IsNaN(my0)?0:my0,Ratio=ratio}};gov=rows.FirstOrDefault();}
+    ColumnInteraction.DrawSurface(g,new RectangleF(r.X,r.Y+2,r.Width*0.5f,r.Height-4),sd,fc,fy,rows.Select(x=>new[]{x.Pu,x.Mux,x.Muy}).ToList(),gov==null?null:new[]{gov.Pu,gov.Mux,gov.Muy},"3D interaction surface: φPn - φMnx - φMny");
+    double beta=gov==null||(gov.Mux==0&&gov.Muy==0)?0:Math.Atan2(gov.Muy,gov.Mux);double cap;var mer=ColumnInteraction.Surface(sd,fc,fy,out cap);var curve=ColumnInteraction.AtAngle(mer,beta);
+    double deg=beta*180/Math.PI;ColumnInteraction.DrawCurve(g,new RectangleF(r.X+r.Width*0.55f,r.Y+2,r.Width*0.45f,r.Height-4),curve,cap,rows.Select(x=>new KeyValuePair<double,double>(x.Pu,Math.Sqrt(x.Mux*x.Mux+x.Muy*x.Muy))).ToList(),
+     gov==null?(KeyValuePair<double,double>?)null:new KeyValuePair<double,double>(gov.Pu,Math.Sqrt(gov.Mux*gov.Mux+gov.Muy*gov.Muy)),"At the governing load angle θ = atan(Muy / Mux) = "+F(deg,"0.0")+"°",
+     "φMn at θ (kNm); dots: resultant √(Mux² + Muy²)");},
+   "Biaxial bending: 3D design surface (meridians every 15°, rings at equal φPn) and the P-M curve rotated to the governing resultant moment (neutral axis found by strain compatibility)");
   /* the checks in one table: demand, capacity, ratio */
   var checks=Checks(d,ratio);if(checks.Count>0)rep.Table(new[]{"Check","Demand","Capacity","Ratio","Result"},checks.Select(c=>{double q=c.Capacity>0?Math.Abs(c.Demand)/c.Capacity:double.NaN;return new[]{CheckName(c.Name),F(c.Demand),F(c.Capacity),F(q,"0.000"),q<=1?"OK":"NOT OK"};}),new float[]{46,14,14,12,14},x=>x[4]!="OK"?Color.FromArgb(255,230,226):(Color?)null);
   if(o.Steps)Steps(rep,d.Tables);}
