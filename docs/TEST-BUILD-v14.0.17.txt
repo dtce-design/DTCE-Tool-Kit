@@ -1,0 +1,7 @@
+DTCE Tool Kit v14.0.17 (30 November 2026) - PATCH
+
+Owner: "DERETSO MO CG1 TO CG2".
+- Column groups run on one after another (no page break between groups); the large group title stays and keeps with what follows it (moves to
+  the next page with it when it would be left at the bottom). The design calculations still start on a new page.
+
+Tests (Linux/Mono): StructuralReportTests 33. Owner's report: 306 pages. Windows CI not run yet.

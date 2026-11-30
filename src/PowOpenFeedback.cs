@@ -8,7 +8,7 @@ sealed class PowBusyIndicator:IDisposable {
  internal PowBusyIndicator(Form owner,string title,string text){
   Rectangle bounds=owner!=null&&owner.IsHandleCreated?owner.RectangleToScreen(owner.ClientRectangle):Screen.PrimaryScreen.WorkingArea;
   thread=new Thread(()=>{
-   window=new Form{Text=title,ClientSize=new Size(490,142),FormBorderStyle=FormBorderStyle.FixedDialog,ControlBox=false,ShowInTaskbar=false,TopMost=true,StartPosition=FormStartPosition.Manual,BackColor=Color.White,Font=new Font("Segoe UI",10)};
+   window=new Form{Text=title,ClientSize=new Size(490,142),FormBorderStyle=FormBorderStyle.FixedDialog,ControlBox=false,ShowInTaskbar=false,TopMost=true,StartPosition=FormStartPosition.Manual,BackColor=Color.White,Font=ReportPaperScope.MakeFont(10)};
    window.Location=new Point(bounds.Left+Math.Max(0,(bounds.Width-window.Width)/2),bounds.Top+Math.Max(0,(bounds.Height-window.Height)/2));
    var logo=new PictureBox{Location=new Point(18,26),Size=new Size(74,74),SizeMode=PictureBoxSizeMode.Zoom};
    using(var input=Assembly.GetExecutingAssembly().GetManifestResourceStream("DtceLogo.png"))if(input!=null)using(var image=Image.FromStream(input))logo.Image=new Bitmap(image);

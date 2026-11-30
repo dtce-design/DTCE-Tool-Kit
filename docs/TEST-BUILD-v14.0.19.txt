@@ -1,0 +1,9 @@
+DTCE Tool Kit v14.0.19 (30 November 2026) - PATCH
+
+Owner: "YUNG HIERARCHY AYUSIN MO NGA ULIT" (the group title, 13 pt, was larger than the section heading, 10 pt; step numbers (1), 1.1 read like
+section numbers).
+- Title sizes now fall with the level (scaled by 6/7 on paper): section heading 12 pt on its band (every report), group title 10 pt with its
+  description 7.5 pt, level sub title 8 pt on a light band, calculation-sheet headings at body size.
+- Calculation-sheet blocks are lettered A., B., C. ... and their parts A.1, A.2 ... (no longer (1), 1.1).
+
+Tests (Linux/Mono): StructuralReportTests 33, ProfessionalReportTests 7, EngineeringQuantityPdfTests 8. Windows CI not run yet.

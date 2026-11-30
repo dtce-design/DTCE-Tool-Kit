@@ -1,0 +1,9 @@
+DTCE Tool Kit v14.0.13 (30 November 2026) - PATCH
+
+Owner: "IBAHIN MO ITO" (the dark table header bar); "AT ITO" (the teal band of the step heading 1); "HINDI LANG ITO, LAHAT NG GANITO NA FORMAT NG TABLE".
+- Every report table header (RichReport tables, CalculationDocument.Table, the Wind report tables) is a light teal-gray band with dark bold
+  text and a teal rule under it; dark bands are kept for the group titles only.
+- Calculation-sheet heading 1: teal bold text (8 pt scaled) with a full-width teal rule, no band; heading 2: dark bold text with a short teal
+  underline; headings 3 and 4 as before.
+
+Tests (Linux/Mono): StructuralReportTests 33, ProfessionalReportTests 7, EngineeringQuantityPdfTests 8. Windows CI not run yet.

@@ -1,0 +1,8 @@
+DTCE Tool Kit v14.0.16 (30 November 2026) - PATCH
+
+Owner: "NOPE" to v14.0.15; chose "Bagong page bawat group".
+- The design calculations start on a new page and every column group starts its own page. The group title is large (13 pt scaled, teal bar)
+  with its description under it (columns / wall element, frame, number of levels, 8 pt muted) and a rule; each level is a sub title on a very
+  light band; the calculation-sheet headings follow. The side tab of a group page names only that group.
+
+Tests (Linux/Mono): StructuralReportTests 33, ProfessionalReportTests 7. Owner's report: 312 pages. Windows CI not run yet.

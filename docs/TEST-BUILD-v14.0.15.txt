@@ -1,0 +1,8 @@
+DTCE Tool Kit v14.0.15 (30 November 2026) - PATCH
+
+Owner: "YUNG HIERARCHY MAGULO" (the dark group band stood out more than the section heading).
+- Title hierarchy: section heading (light band, teal stripe, 10 pt scaled) > group title (dark bold 9.5 pt scaled, teal bar on the left, thin rule
+  under it, no band) > sub title / level (bold 8 pt scaled on a very light band) > calculation-sheet headings 1-4 (body size).
+- Group titles are shorter: "5.1  CG1 — C9, C20, ... · Lateral · 3 levels".
+
+Tests (Linux/Mono): StructuralReportTests 33, ProfessionalReportTests 7. Windows CI not run yet.

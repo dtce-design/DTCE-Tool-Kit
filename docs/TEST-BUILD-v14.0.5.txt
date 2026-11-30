@@ -1,0 +1,11 @@
+DTCE Tool Kit v14.0.5 (30 November 2026) - PATCH
+
+Owner: "PAKI CHECK ANG PRESENTATION PARANG ISANG CONTINUOUS TABLE NAMAN NA ITO"; "LAGYAN MO SIGURO NG TAB IF ANONG COLUMN PA DIN YUNG PAGE NA YUN SA R SIDE".
+- Calculation-sheet style (RichReport.Sheet; TableBlock.Sheet): no header bar or grid; every RCDC block title bold teal and underlined; items as
+  "label ..... = value" (value bold), two pairs a row; formulas with their result on one line; notes ("Hence, OK", "Pu <= 0.3 Ag f'c") in
+  italics, indented. The column report's RCDC steps use it; it splits across pages like a table.
+- Side tab (thumb index) on the right edge of every page: RichReport.SideTab sets it, CalculationDocument.PageTabs draws it (teal strip, text
+  along the edge). Column report: BASIS, SUMMARY, CRITERIA, SCHEDULE, the column group / wall of each design (e.g. "C9, C20, C47 ..."), JOINTS,
+  APPENDIX A / B; a page holding two parts names both.
+
+Tests (Linux/Mono): StructuralReportTests 33, ProfessionalReportTests 7, EngineeringQuantityPdfTests 8, MemberBbsTests 12. Windows CI not run yet.

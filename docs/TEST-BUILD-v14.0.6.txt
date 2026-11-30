@@ -1,0 +1,7 @@
+DTCE Tool Kit v14.0.6 (30 November 2026) - PATCH
+
+Owner: "ISAGAD MO SA MARGIN, PERO YUNG TEXT I FLIP MO, LAGYAN MO NG MARGIN YUNG SA EDGE NG TEXT BAKA DI BORDERLESS PRINT".
+- The side tab bleeds to the right edge of the page (34 pt strip); its text reads bottom to top and stays 16 pt from the paper edge, inside the
+  printable area of printers without borderless printing (CalculationDocument.SideTab).
+
+Tests: rendered with the owner's column report (Linux/Mono). Windows CI not run yet.

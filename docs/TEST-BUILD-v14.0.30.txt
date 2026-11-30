@@ -1,0 +1,5 @@
+DTCE Tool Kit v14.0.30 (30 November 2026) - PATCH
+
+Owner: "ILABAS MO HUWAG PALOOB" (supersedes the inward hooks of v14.0.29).
+- Column section: the crosstie hooks are drawn on a radius a little larger than the hoop's (bar / 2 + tie / 2 + 1.2 tie; 1.8 tie from v14.0.31), so the
+  crossties, their 135° hooks and the 90° legs stand just outside the closed tie instead of on it or inside it; same colour, no casing.

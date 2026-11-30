@@ -6,17 +6,17 @@ namespace BeamScheduleFormatter {
    forms and tables bound to the workbook's input cells; steps 2 and 4 keep the app's own Excel-like sheets, DUPA and printing. */
 sealed partial class PowWorkbookForm {
  internal static readonly Color StudioDark=Color.FromArgb(20,56,44),StudioActive=Color.FromArgb(43,93,71),StudioGreen=Color.FromArgb(35,117,86),StudioInk=Color.FromArgb(32,49,46),StudioMuted=Color.FromArgb(120,136,128),StudioLine=Color.FromArgb(224,231,225),StudioBack=Color.FromArgb(247,249,248),StudioSoft=Color.FromArgb(237,244,239);
- readonly Panel[] steps=new Panel[4];readonly StudioStep[] stepButtons=new StudioStep[4];int currentStep;readonly Label titleLabel=new Label{AutoSize=false,Height=58,MaximumSize=new Size(0,58),Dock=DockStyle.Top,Font=new Font("Segoe UI",14f,FontStyle.Bold),ForeColor=StudioInk,AutoEllipsis=true,UseMnemonic=false};
+ readonly Panel[] steps=new Panel[4];readonly StudioStep[] stepButtons=new StudioStep[4];int currentStep;readonly Label titleLabel=new Label{AutoSize=false,Height=58,MaximumSize=new Size(0,58),Dock=DockStyle.Top,Font=ReportPaperScope.MakeFont(14f,FontStyle.Bold),ForeColor=StudioInk,AutoEllipsis=true,UseMnemonic=false};
  readonly Label metaLabel=new Label{Dock=DockStyle.Top,Height=24,ForeColor=StudioMuted,AutoEllipsis=true,UseMnemonic=false};readonly StudioProgress progress=new StudioProgress{Dock=DockStyle.Top,Height=34};
- readonly Label projectCard=new Label{Dock=DockStyle.Top,Height=60,ForeColor=Color.White,Padding=new Padding(14,8,10,8),Font=new Font("Segoe UI",9f,FontStyle.Bold)};readonly Label savedNote=new Label{Dock=DockStyle.Bottom,Height=48,ForeColor=Color.FromArgb(170,196,182),Font=new Font("Segoe UI",8.5f),Padding=new Padding(16,0,8,8)};
+ readonly Label projectCard=new Label{Dock=DockStyle.Top,Height=60,ForeColor=Color.White,Padding=new Padding(14,8,10,8),Font=ReportPaperScope.MakeFont(9f,FontStyle.Bold)};readonly Label savedNote=new Label{Dock=DockStyle.Bottom,Height=48,ForeColor=Color.FromArgb(170,196,182),Font=ReportPaperScope.MakeFont(8.5f),Padding=new Padding(16,0,8,8)};
  readonly List<StudioField> fields=new List<StudioField>();readonly DataGridView items=new DataGridView{Dock=DockStyle.Fill};readonly TextBox itemSearch=new TextBox{Width=240};readonly CheckBox itemsAll=new CheckBox{Text="Show all pay items",AutoSize=true};
  readonly Label statTotal=new Label(),statDirect=new Label(),statItems=new Label();readonly NavigationTabs rates=new NavigationTabs{Dock=DockStyle.Fill};Panel formulaBar;bool loadingItems;
  static readonly string[] StepNames={"Project details","Hauling & prices","Pay items & quantities","Review & print"};
  void BuildStudio(Control formula){SuspendLayout();Controls.Clear();BackColor=StudioBack;formulaBar=(Panel)formula;
   /* sidebar */
   var side=new Panel{Dock=DockStyle.Left,Width=236,BackColor=StudioDark,Padding=new Padding(16,22,16,10)};
-  var brand=new Label{Dock=DockStyle.Top,Height=58,ForeColor=Color.White,Font=new Font("Segoe UI",18f,FontStyle.Bold),Text="POW",TextAlign=ContentAlignment.TopLeft};var sub=new Label{Dock=DockStyle.Top,Height=26,ForeColor=Color.FromArgb(150,190,170),Font=new Font("Segoe UI",7.5f,FontStyle.Bold),Text="PROGRAM OF WORKS"};
-  projectCard.BackColor=Color.FromArgb(30,72,57);var flow=new Label{Dock=DockStyle.Top,Height=34,ForeColor=Color.FromArgb(150,190,170),Font=new Font("Segoe UI",7.5f,FontStyle.Bold),Text="YOUR WORKFLOW",TextAlign=ContentAlignment.BottomLeft};
+  var brand=new Label{Dock=DockStyle.Top,Height=58,ForeColor=Color.White,Font=ReportPaperScope.MakeFont(18f,FontStyle.Bold),Text="POW",TextAlign=ContentAlignment.TopLeft};var sub=new Label{Dock=DockStyle.Top,Height=26,ForeColor=Color.FromArgb(150,190,170),Font=ReportPaperScope.MakeFont(ReportPaperScope.Body,FontStyle.Bold),Text="PROGRAM OF WORKS"};
+  projectCard.BackColor=Color.FromArgb(30,72,57);var flow=new Label{Dock=DockStyle.Top,Height=34,ForeColor=Color.FromArgb(150,190,170),Font=ReportPaperScope.MakeFont(ReportPaperScope.Body,FontStyle.Bold),Text="YOUR WORKFLOW",TextAlign=ContentAlignment.BottomLeft};
   var stepList=new Panel{Dock=DockStyle.Top,Height=4*52+8,BackColor=StudioDark};for(int i=3;i>=0;i--){int k=i;var b=new StudioStep{Text=(i+1)+" · "+StepNames[i],Dock=DockStyle.Top,Height=50,Margin=new Padding(0,0,0,4)};b.Click+=(s,e)=>ShowStep(k);stepButtons[i]=b;stepList.Controls.Add(b);stepList.Controls.Add(new Panel{Dock=DockStyle.Top,Height=2,BackColor=StudioDark});}
   side.Controls.Add(savedNote);side.Controls.Add(stepList);side.Controls.Add(flow);side.Controls.Add(new Panel{Dock=DockStyle.Top,Height=10,BackColor=StudioDark});side.Controls.Add(projectCard);side.Controls.Add(sub);side.Controls.Add(brand);
   /* header */
@@ -30,7 +30,7 @@ sealed partial class PowWorkbookForm {
   header.Controls.Add(crumb);header.Controls.Add(actions);
   /* title area and steps */
   var body=new Panel{Dock=DockStyle.Fill,BackColor=StudioBack,Padding=new Padding(28,16,28,10)};var host=new Panel{Dock=DockStyle.Fill,BackColor=StudioBack};
-  var eyebrow=new Label{Dock=DockStyle.Top,Height=20,Text="ESTIMATE WORKSPACE",ForeColor=Color.FromArgb(103,133,114),Font=new Font("Segoe UI",7.5f,FontStyle.Bold)};
+  var eyebrow=new Label{Dock=DockStyle.Top,Height=20,Text="ESTIMATE WORKSPACE",ForeColor=Color.FromArgb(103,133,114),Font=ReportPaperScope.MakeFont(ReportPaperScope.Body,FontStyle.Bold)};
   for(int i=0;i<4;i++){steps[i]=new Panel{Dock=DockStyle.Fill,BackColor=StudioBack,Visible=false};host.Controls.Add(steps[i]);}
   body.Controls.Add(host);body.Controls.Add(new Panel{Dock=DockStyle.Top,Height=8,BackColor=StudioBack});body.Controls.Add(progress);body.Controls.Add(metaLabel);body.Controls.Add(titleLabel);body.Controls.Add(eyebrow);
   status.Dock=DockStyle.Bottom;status.BackColor=Color.White;status.ForeColor=StudioMuted;
@@ -52,7 +52,7 @@ sealed partial class PowWorkbookForm {
    foreach(var spec in card.Skip(3)){var p=spec.Split('|');var lbl=new Label{Text=p[0],AutoSize=true,ForeColor=StudioInk,Margin=new Padding(0,8,0,4),UseMnemonic=false};Control input;string kind=p.Length>2?p[2]:"text";
     if(kind=="date")input=new DateTimePicker{Format=DateTimePickerFormat.Long,Width=260};else input=new TextBox{Dock=DockStyle.Top,Multiline=kind=="multi",Height=kind=="multi"?110:26,ScrollBars=kind=="multi"?ScrollBars.Vertical:ScrollBars.None};
     input.Margin=new Padding(0,0,0,2);input.Anchor=AnchorStyles.Left|AnchorStyles.Right;var f=new StudioField{At=p[1],Kind=kind,Input=input};fields.Add(f);Bind(f);form.Controls.Add(lbl);form.Controls.Add(input);h+=kind=="multi"?140:56;}
-   var summary=new Label{Dock=DockStyle.Bottom,Height=card[0]=="02"?56:0,BackColor=StudioSoft,ForeColor=StudioGreen,Font=new Font("Segoe UI",10f,FontStyle.Bold),Padding=new Padding(12,0,12,0),TextAlign=ContentAlignment.MiddleLeft,Tag="eao"};
+   var summary=new Label{Dock=DockStyle.Bottom,Height=card[0]=="02"?56:0,BackColor=StudioSoft,ForeColor=StudioGreen,Font=ReportPaperScope.MakeFont(10f,FontStyle.Bold),Padding=new Padding(12,0,12,0),TextAlign=ContentAlignment.MiddleLeft,Tag="eao"};
    c.Body.Controls.Add(form);if(card[0]=="02"){c.Body.Controls.Add(summary);h+=64;}c.Height=h;grid.Controls.Add(c);}
   scroll.Controls.Add(grid);scroll.Resize+=(s,e)=>grid.Width=scroll.ClientSize.Width-4;step.Controls.Add(scroll);}
  void Bind(StudioField f){var box=f.Input as TextBox;var date=f.Input as DateTimePicker;
@@ -85,7 +85,7 @@ sealed partial class PowWorkbookForm {
   foreach(var n in new[]{"CMPD","Labor","PERR","Indirect Cost"}){var p=sheetPage(n);if(p!=null)rates.TabPages.Add(p);}}
  /* step 3: pay items with quantities, unit cost and amount (DETAILED); quantity edits go to BACKUP */
  void BuildItemsStep(Panel step){var stats=new TableLayoutPanel{Dock=DockStyle.Top,Height=96,ColumnCount=3,BackColor=StudioBack,Padding=new Padding(0,0,0,12)};for(int i=0;i<3;i++)stats.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,33.3f));
-  Func<string,Label,Control> stat=(t,v)=>{var card=new StudioCard{Title=t,Dock=DockStyle.Fill,Margin=new Padding(0,0,14,0),Compact=true};v.Dock=DockStyle.Fill;v.Font=new Font("Segoe UI",16f,FontStyle.Bold);v.ForeColor=StudioInk;v.TextAlign=ContentAlignment.MiddleLeft;card.Body.Controls.Add(v);return card;};
+  Func<string,Label,Control> stat=(t,v)=>{var card=new StudioCard{Title=t,Dock=DockStyle.Fill,Margin=new Padding(0,0,14,0),Compact=true};v.Dock=DockStyle.Fill;v.Font=ReportPaperScope.MakeFont(16f,FontStyle.Bold);v.ForeColor=StudioInk;v.TextAlign=ContentAlignment.MiddleLeft;card.Body.Controls.Add(v);return card;};
   stats.Controls.Add(stat("TOTAL PROJECT COST",statTotal));stats.Controls.Add(stat("ESTIMATED DIRECT COST",statDirect));stats.Controls.Add(stat("PAY ITEMS WITH QUANTITY",statItems));statTotal.ForeColor=StudioGreen;
   var tools=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,WrapContents=false,BackColor=StudioBack,Padding=new Padding(0,6,0,6)};tools.Controls.Add(new Label{Text="Search",AutoSize=true,Margin=new Padding(0,6,6,0),ForeColor=StudioMuted});tools.Controls.Add(itemSearch);itemsAll.Margin=new Padding(16,4,0,0);tools.Controls.Add(itemsAll);
   var upd=new Button{Text="Update from Bill of Quantities",AutoSize=true,Height=30,Margin=new Padding(16,0,0,0)};upd.Click+=(s,e)=>SyncBoq(true);linkBoq.Margin=new Padding(16,5,0,0);tools.Controls.Add(linkBoq);tools.Controls.Add(upd);
@@ -119,14 +119,14 @@ sealed partial class PowWorkbookForm {
 sealed class StudioField{public string At,Kind;public Control Input;public bool Loading;}
 /* sidebar workflow step */
 sealed class StudioStep:Control{bool active,hover;public bool Active{get{return active;}set{active=value;Invalidate();}}
- public StudioStep(){SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true);Cursor=Cursors.Hand;Font=new Font("Segoe UI",9.25f);BackColor=PowWorkbookForm.StudioDark;}
+ public StudioStep(){SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true);Cursor=Cursors.Hand;Font=ReportPaperScope.MakeFont(9.25f);BackColor=PowWorkbookForm.StudioDark;}
  protected override void OnMouseEnter(EventArgs e){hover=true;Invalidate();base.OnMouseEnter(e);}protected override void OnMouseLeave(EventArgs e){hover=false;Invalidate();base.OnMouseLeave(e);}
  protected override void OnPaint(PaintEventArgs e){var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;g.Clear(PowWorkbookForm.StudioDark);var r=new RectangleF(0,2,Width-1,Height-5);
   if(active||hover)using(var path=ModernUi.Rounded(r,7))using(var b=new SolidBrush(active?PowWorkbookForm.StudioActive:Color.FromArgb(28,70,55)))g.FillPath(b,path);
   if(active)using(var b=new SolidBrush(Color.FromArgb(160,214,130)))g.FillRectangle(b,0,Height/2-9,3,18);
   using(var f=new Font(Font,active?FontStyle.Bold:FontStyle.Regular))TextRenderer.DrawText(g,Text,f,new Rectangle(14,0,Width-20,Height),active?Color.White:Color.FromArgb(200,222,210),TextFormatFlags.VerticalCenter|TextFormatFlags.Left|TextFormatFlags.WordBreak|TextFormatFlags.NoPrefix);}}
 /* step progress line: "STEP 1 OF 4 ━━━━━─── Project details → Hauling & prices → …" */
-sealed class StudioProgress:Control{public int Step;public string Caption="";public StudioProgress(){SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true);Font=new Font("Segoe UI",8.5f);}
+sealed class StudioProgress:Control{public int Step;public string Caption="";public StudioProgress(){SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true);Font=ReportPaperScope.MakeFont(8.5f);}
  protected override void OnPaint(PaintEventArgs e){var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;g.Clear(PowWorkbookForm.StudioBack);using(var bold=new Font(Font,FontStyle.Bold))TextRenderer.DrawText(g,Caption,bold,new Point(0,8),PowWorkbookForm.StudioInk,TextFormatFlags.NoPrefix);
   float x=96,y=Height/2f-2,w=130;using(var b=new SolidBrush(PowWorkbookForm.StudioLine))g.FillRectangle(b,x,y,w,4);using(var b=new SolidBrush(PowWorkbookForm.StudioGreen))g.FillRectangle(b,x,y,w*(Step+1)/4f,4);
   TextRenderer.DrawText(g,"Project details  →  Hauling & prices  →  Pay items & quantities  →  Review & print",Font,new Point((int)(x+w+16),8),PowWorkbookForm.StudioMuted,TextFormatFlags.NoPrefix);}}
@@ -135,7 +135,7 @@ sealed class StudioCard:Panel{public string Number="",Title="",Subtitle="";publi
  public StudioCard(){BackColor=Color.White;DoubleBuffered=true;Controls.Add(Body);HandleCreated+=(s,e)=>Layout0();}
  void Layout0(){Padding=Compact?new Padding(18,30,18,10):new Padding(22,Subtitle==""?48:70,22,18);}
  protected override void OnPaint(PaintEventArgs e){base.OnPaint(e);Layout0();var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;using(var p=new Pen(PowWorkbookForm.StudioLine))g.DrawRectangle(p,0,0,Width-1,Height-1);int x=22;
-  if(Compact){TextRenderer.DrawText(g,Title,new Font("Segoe UI",7.5f,FontStyle.Bold),new Point(18,12),PowWorkbookForm.StudioMuted);return;}
-  if(Number!=""){using(var b=new SolidBrush(PowWorkbookForm.StudioSoft))g.FillRectangle(b,22,20,26,22);TextRenderer.DrawText(g,Number,new Font("Segoe UI",8f),new Rectangle(22,20,26,22),PowWorkbookForm.StudioGreen,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);x=58;}
-  using(var f=new Font("Segoe UI",11f,FontStyle.Bold))TextRenderer.DrawText(g,Title,f,new Point(x,20),PowWorkbookForm.StudioInk,TextFormatFlags.NoPrefix);if(Subtitle!="")TextRenderer.DrawText(g,Subtitle,new Font("Segoe UI",9f),new Point(22,48),PowWorkbookForm.StudioMuted);}}
+  if(Compact){TextRenderer.DrawText(g,Title,ReportPaperScope.MakeFont(ReportPaperScope.Body,FontStyle.Bold),new Point(18,12),PowWorkbookForm.StudioMuted);return;}
+  if(Number!=""){using(var b=new SolidBrush(PowWorkbookForm.StudioSoft))g.FillRectangle(b,22,20,26,22);TextRenderer.DrawText(g,Number,ReportPaperScope.MakeFont(8f),new Rectangle(22,20,26,22),PowWorkbookForm.StudioGreen,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);x=58;}
+  using(var f=ReportPaperScope.MakeFont(11f,FontStyle.Bold))TextRenderer.DrawText(g,Title,f,new Point(x,20),PowWorkbookForm.StudioInk,TextFormatFlags.NoPrefix);if(Subtitle!="")TextRenderer.DrawText(g,Subtitle,ReportPaperScope.MakeFont(9f),new Point(22,48),PowWorkbookForm.StudioMuted);}}
 }

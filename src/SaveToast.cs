@@ -8,7 +8,7 @@ sealed class SaveToast:Form {
  protected override CreateParams CreateParams{get{var p=base.CreateParams;p.ExStyle|=0x08000000/* WS_EX_NOACTIVATE */;return p;}}
  /* drawn by the toast itself, not by a Label: the app theme restyled the label and the notice came out white on light grey (owner,
     30 November 2026: "di mabasa") */
- readonly string message;readonly Color back;readonly Font font=new Font("Segoe UI",10f,FontStyle.Bold);
+ readonly string message;readonly Color back;readonly Font font=ReportPaperScope.MakeFont(10f,FontStyle.Bold);
  SaveToast(string text,bool ok){FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;StartPosition=FormStartPosition.Manual;DoubleBuffered=true;
   back=ok?Color.FromArgb(22,92,80):Color.FromArgb(160,36,30);BackColor=back;message=(ok?"\u2714  ":"\u2716  ")+text;
   Size size;using(var g=CreateGraphics())size=TextRenderer.MeasureText(g,message,font,new Size(760,0),TextFormatFlags.WordBreak);ClientSize=new Size(Math.Min(800,size.Width+34),size.Height+22);

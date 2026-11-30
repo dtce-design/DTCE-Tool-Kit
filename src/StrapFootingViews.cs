@@ -30,7 +30,7 @@ static class StrapVisuals {
   /* grade plane */
   {double gx0=inp.Nodes.Min(n=>n.X+n.Ex-n.B/2)-.6,gx1=inp.Nodes.Max(n=>n.X+n.Ex+n.B/2)+.6,gz0=inp.Nodes.Min(n=>sq*(n.Z+n.Ez)-n.L/2)-.6,gz1=inp.Nodes.Max(n=>sq*(n.Z+n.Ez)+n.L/2)+.6;var gp=new[]{S(new[]{gx0,0,gz0}),S(new[]{gx1,0,gz0}),S(new[]{gx1,0,gz1}),S(new[]{gx0,0,gz1})};using(var b=new SolidBrush(Color.FromArgb(v.Rebar?14:24,140,110,70)))g.FillPolygon(b,gp);using(var pen=new Pen(Color.FromArgb(110,140,110,70),.8f){DashStyle=DashStyle.Dash})g.DrawPolygon(pen,gp);}
   foreach(var bx in boxes)bx.Depth=bx.C.Select(cam).Average(p=>p[2]);int alpha=v.Rebar?70:255;
-  using(var font=new Font("Segoe UI",fontPt,FontStyle.Bold,GraphicsUnit.Point)){
+  using(var font=ReportPaperScope.MakeFont(fontPt,FontStyle.Bold,GraphicsUnit.Point)){
    foreach(var bx in boxes.OrderBy(b=>b.Depth)){var ctr=new[]{bx.C.Average(p=>p[0]),bx.C.Average(p=>p[1]),bx.C.Average(p=>p[2])};
     foreach(var f in Faces){var pts=f.Select(i=>bx.C[i]).ToArray();var e1=Sub(pts[1],pts[0]);var e2=Sub(pts[2],pts[0]);var nrm=new[]{e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]};var fc=new[]{pts.Average(p=>p[0])-ctr[0],pts.Average(p=>p[1])-ctr[1],pts.Average(p=>p[2])-ctr[2]};if(nrm[0]*fc[0]+nrm[1]*fc[1]+nrm[2]*fc[2]<0)nrm=new[]{-nrm[0],-nrm[1],-nrm[2]};
      double len=Math.Sqrt(nrm[0]*nrm[0]+nrm[1]*nrm[1]+nrm[2]*nrm[2]);var nc=cam(new[]{nrm[0]/len,nrm[1]/len,nrm[2]/len});if(nc[2]<=1e-9&&!v.Rebar)continue;
@@ -39,7 +39,7 @@ static class StrapVisuals {
     if(bx.Label.StartsWith("F")||bx.Label.StartsWith("S")){var topc=S(new[]{ctr[0],bx.C.Max(p=>p[1]),ctr[2]});var sz=g.MeasureString(bx.Label,font);using(var bg=new SolidBrush(Color.FromArgb(200,255,255,255)))g.FillRectangle(bg,topc.X-sz.Width/2,topc.Y-sz.Height/2,sz.Width,sz.Height);g.DrawString(bx.Label,font,Brushes.Black,topc.X-sz.Width/2,topc.Y-sz.Height/2);}}
    if(v.Rebar)DrawRebar(g,inp,S,sq);}
   g.Clip=clip;
-  using(var small=new Font("Segoe UI",fontPt,FontStyle.Regular,GraphicsUnit.Point)){g.DrawString("3D (STAAD axes, "+(zUp?"Z":"Y")+" up)"+(v.Rebar?" - concrete see-through, reinforcement shown":c!=null?" - footing tops coloured by soil pressure, load case "+c.Case:""),small,new SolidBrush(PowTheme.Muted),area.Left+6,area.Bottom-fontPt*2);
+  using(var small=ReportPaperScope.MakeFont(fontPt,FontStyle.Regular,GraphicsUnit.Point)){g.DrawString("3D (STAAD axes, "+(zUp?"Z":"Y")+" up)"+(v.Rebar?" - concrete see-through, reinforcement shown":c!=null?" - footing tops coloured by soil pressure, load case "+c.Case:""),small,new SolidBrush(PowTheme.Muted),area.Left+6,area.Bottom-fontPt*2);
    if(c!=null&&!v.Rebar)RampLegend(g,area.Right-170,area.Top+fontPt*3f,150,small,"soil pressure q max / qa");}}
  /* reinforcement in 3D: footing bottom mesh both ways, strap top and bottom bars and the stirrups */
  static void DrawRebar(Graphics g,StrapInput inp,Func<double[],PointF> S,double sq){
@@ -55,7 +55,7 @@ static class StrapVisuals {
     "yung arrangement din ng bars sana if ilan layers") */
  public static void StrapSection(Graphics g,RectangleF area,StrapInput inp,StrapBeam st,float fontPt){g.SmoothingMode=SmoothingMode.AntiAlias;StrapFooting.Bars top,bot,stir;try{top=StrapFooting.ParseBars(st.Top);bot=StrapFooting.ParseBars(st.Bottom);stir=StrapFooting.ParseBars(st.Stirrups);}catch(Exception){return;}
   double bw=st.Width*1000,h=st.Depth*1000,cv=inp.StrapCover;var rt=StrapFooting.Rows(top,bw,inp,stir.Dia);var rb=StrapFooting.Rows(bot,bw,inp,stir.Dia);
-  using(var font=new Font("Segoe UI",fontPt,FontStyle.Regular,GraphicsUnit.Point))using(var bold=new Font("Segoe UI",fontPt,FontStyle.Bold,GraphicsUnit.Point))using(var ink=new SolidBrush(PowTheme.Ink))using(var muted=new SolidBrush(PowTheme.Muted))using(var dimPen=new Pen(PowTheme.Muted,.6f)){
+  using(var font=ReportPaperScope.MakeFont(fontPt,FontStyle.Regular,GraphicsUnit.Point))using(var bold=ReportPaperScope.MakeFont(fontPt,FontStyle.Bold,GraphicsUnit.Point))using(var ink=new SolidBrush(PowTheme.Ink))using(var muted=new SolidBrush(PowTheme.Muted))using(var dimPen=new Pen(PowTheme.Muted,.6f)){
    g.DrawString("STRAP S"+st.From+"-"+st.To+" SECTION  "+F(bw)+" x "+F(h),bold,ink,area.Left+6,area.Top+4);
    float top0=area.Top+fontPt*6,avH=area.Height-fontPt*12,avW=area.Width-fontPt*22;double k=Math.Min(avW/bw,avH/h);float w=(float)(bw*k),hh=(float)(h*k),x0=area.Left+fontPt*7+(avW-w)/2,y0=top0+(avH-hh)/2;
    using(var b=new HatchBrush(HatchStyle.Percent10,Color.Gray,Color.FromArgb(238,238,234)))g.FillRectangle(b,x0,y0,w,hh);g.DrawRectangle(Pens.Black,x0,y0,w,hh);
@@ -72,7 +72,7 @@ static class StrapVisuals {
  static double[] Sub(double[] a,double[] b){return new[]{a[0]-b[0],a[1]-b[1],a[2]-b[2]};}
  /* footing detail: plan with the bars both ways and a section along X with bars, cover and column */
  public static void Footing(Graphics g,RectangleF area,StrapInput inp,StrapNode n,float fontPt){g.SmoothingMode=SmoothingMode.AntiAlias;var bars=StrapFooting.ParseBars(n.Bars);
-  using(var font=new Font("Segoe UI",fontPt,FontStyle.Regular,GraphicsUnit.Point))using(var bold=new Font("Segoe UI",fontPt,FontStyle.Bold,GraphicsUnit.Point))using(var ink=new SolidBrush(PowTheme.Ink))using(var muted=new SolidBrush(PowTheme.Muted))using(var dim=new Pen(PowTheme.Muted,.6f)){
+  using(var font=ReportPaperScope.MakeFont(fontPt,FontStyle.Regular,GraphicsUnit.Point))using(var bold=ReportPaperScope.MakeFont(fontPt,FontStyle.Bold,GraphicsUnit.Point))using(var ink=new SolidBrush(PowTheme.Ink))using(var muted=new SolidBrush(PowTheme.Muted))using(var dim=new Pen(PowTheme.Muted,.6f)){
    string q=inp.Vertical=="Z"?"Y":"Z";g.DrawString("FOOTING F"+n.Node+"  -  "+F(n.B,"0.00")+" x "+F(n.L,"0.00")+" x "+F(n.T*1000)+" mm, Ø"+bars.Dia+" @ "+F(bars.Spacing)+" both ways, bottom",bold,ink,area.Left+6,area.Top+4);
    /* plan */
    var pa=new RectangleF(area.Left+20,area.Top+26,area.Width*.42f,area.Height-46);double k=Math.Min(pa.Width/n.B,pa.Height/n.L);float w=(float)(n.B*k),h=(float)(n.L*k),x0=pa.Left+(pa.Width-w)/2,y0=pa.Top+(pa.Height-h)/2;

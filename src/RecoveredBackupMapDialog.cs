@@ -18,7 +18,7 @@ namespace BeamScheduleFormatter
 			base.ClientSize = new Size(1250, 700);
 			MinimumSize = new Size(900, 500);
 			base.StartPosition = FormStartPosition.CenterParent;
-			Font = new Font("Segoe UI", 9f);
+			Font = ReportPaperScope.MakeFont( 9f);
 			Label value = new Label
 			{
 				Dock = DockStyle.Top,

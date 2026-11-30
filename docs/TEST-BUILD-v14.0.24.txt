@@ -1,0 +1,7 @@
+DTCE Tool Kit v14.0.24 (30 November 2026) - PATCH
+
+Owner: "JK ALISIN MO NA LANG OR ISANG 3D NA LANG ILAGAY MO, KAPALIT NUNG NAUNA" (supersedes v14.0.23).
+- Column report: each design level has one figure again - section, confinement elevation and one 3D design interaction surface
+  (phi Pn - phi Mnx - phi Mny, every RCDC combination as a dot, governing in red). It replaces the two axis P-M diagrams; the
+  separate figure with the 3D surface and the P-M at the governing load angle is removed (sample report 347 -> 318 pages).
+- The biaxial calculation (ColumnInteraction.Surface / Side / AtAngle) and its tests stay.

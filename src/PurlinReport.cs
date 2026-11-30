@@ -20,7 +20,7 @@ static class PurlinReport {
   rep.Signatures("Prepared by","Checked by");return rep.Build();}
  static void Arrow(Graphics g,Color c,PointF a,PointF b,string label,Font f,bool labelAtStart=false){using(var p=new Pen(c,2.2f){EndCap=LineCap.ArrowAnchor})g.DrawLine(p,a,b);using(var br=new SolidBrush(c))g.DrawString(label,f,br,labelAtStart?a.X+4:b.X+4,labelAtStart?a.Y-14:b.Y-6);}
  static void Resolution(Graphics g,RectangleF rc,PurlinDesignInput i,PurlinDesignResult r){g.SmoothingMode=SmoothingMode.AntiAlias;double th=i.Angle*Math.PI/180;float cx=rc.X+rc.Width*0.34f,cy=rc.Y+rc.Height*0.58f,len=rc.Width*0.3f;
-  using(var f=new Font("Segoe UI",7.5f))using(var fb=new Font("Segoe UI",8f,FontStyle.Bold))using(var ink=new SolidBrush(Ink))using(var roof=new Pen(Ink,2.4f)){
+  using(var f=ReportPaperScope.MakeFont(ReportPaperScope.Body))using(var fb=ReportPaperScope.MakeFont(8f,FontStyle.Bold))using(var ink=new SolidBrush(Ink))using(var roof=new Pen(Ink,2.4f)){
    var a=new PointF(cx-len*(float)Math.Cos(th),cy+len*(float)Math.Sin(th));var b=new PointF(cx+len*(float)Math.Cos(th),cy-len*(float)Math.Sin(th));g.DrawLine(roof,a,b);g.DrawString("roof sheeting at "+N(i.Angle,"0.#")+"°",f,ink,b.X-90,b.Y-18);
    using(var dash=new Pen(Grid,1){DashStyle=DashStyle.Dash})g.DrawLine(dash,a.X,a.Y,b.X,a.Y);
    /* purlin glyph under the roof at the centre */var st=g.Save();g.TranslateTransform(cx,cy);g.RotateTransform(-(float)i.Angle);using(var pb=new SolidBrush(Color.FromArgb(200,214,230)))using(var pp=new Pen(Ink,1.2f)){var box=new RectangleF(-10,0,20,34);g.FillRectangle(pb,box);g.DrawRectangle(pp,box.X,box.Y,box.Width,box.Height);}g.Restore(st);
@@ -36,7 +36,7 @@ static class PurlinReport {
   if(spans==2){double xs=x<=a?x:L-x;return 3*w*a/8*xs-w*xs*xs/2;}
   double xm=x<=a?x:x>=2*a?L-x:-1;if(xm>=0)return 0.4*w*a*xm-w*xm*xm/2;double u=x-a;return -0.1*w*a*a+0.5*w*a*u-w*u*u/2;}
  static void Moments(Graphics g,RectangleF rc,PurlinDesignInput i,PurlinDesignResult r,PurlinLoadCase c){g.SmoothingMode=SmoothingMode.AntiAlias;bool cant=i.Support=="Cantilever";int spans=i.SagRods+1;float x0=rc.X+60,x1=rc.Right-170;double L=i.Span;Func<double,float> X=x=>x0+(float)(x/L)*(x1-x0);
-  using(var f=new Font("Segoe UI",7.5f))using(var fb=new Font("Segoe UI",8f,FontStyle.Bold))using(var ink=new SolidBrush(Ink))using(var beam=new Pen(Ink,3)){
+  using(var f=ReportPaperScope.MakeFont(ReportPaperScope.Body))using(var fb=ReportPaperScope.MakeFont(8f,FontStyle.Bold))using(var ink=new SolidBrush(Ink))using(var beam=new Pen(Ink,3)){
    float by=rc.Y+34;g.DrawLine(beam,x0,by,x1,by);g.DrawString("span L = "+N(L,"0.##")+" m",f,ink,(x0+x1)/2-30,by-28);
    using(var ld=new Pen(Red,1))for(int k=0;k<=20;k++){float x=x0+(x1-x0)*k/20;g.DrawLine(ld,x,by-16,x,by-3);}using(var ld=new Pen(Red,1))g.DrawLine(ld,x0,by-16,x1,by-16);
    if(cant){using(var hb=new HatchBrush(HatchStyle.BackwardDiagonal,Color.Gray,Color.White))g.FillRectangle(hb,x0-10,by-14,10,28);}else foreach(var x in new[]{x0,x1})g.FillPolygon(Brushes.DimGray,new[]{new PointF(x,by+2),new PointF(x-7,by+14),new PointF(x+7,by+14)});
@@ -50,7 +50,7 @@ static class PurlinReport {
    g.DrawString("Sagging drawn below the axis; the weak-axis moment is continuous over the sag rods (support moment = Cy wy L²).",f,ink,new RectangleF(rc.X+10,rc.Bottom-24,rc.Width-20,24));}}
  static void Utilisation(Graphics g,RectangleF rc,PurlinDesignResult r){g.SmoothingMode=SmoothingMode.AntiAlias;var items=r.Cases.Select(c=>new{N=c.Name+(c.Alternate?" (alternate)":""),V=c.Ratio}).ToList();items.Add(new{N="Live-load deflection",V=r.LiveDeflection/r.LiveLimit});items.Add(new{N="Total-load deflection",V=r.TotalDeflection/r.TotalLimit});
   float label=rc.Width*0.38f,x0=rc.X+label,w=rc.Width-label-60,y=rc.Y+12;double max=Math.Max(1.2,items.Max(q=>q.V));
-  using(var f=new Font("Segoe UI",7.5f))using(var ink=new SolidBrush(Ink))using(var ok=new SolidBrush(Green))using(var ng=new SolidBrush(Red)){foreach(var q in items){g.DrawString(q.N,f,ink,new RectangleF(rc.X+8,y,label-12,16));g.FillRectangle(q.V<=1?ok:ng,x0,y+3,(float)(w*Math.Min(q.V,max)/max),10);g.DrawString(N(q.V,"0.00"),f,ink,x0+(float)(w*Math.Min(q.V,max)/max)+4,y);y+=18;}
+  using(var f=ReportPaperScope.MakeFont(ReportPaperScope.Body))using(var ink=new SolidBrush(Ink))using(var ok=new SolidBrush(Green))using(var ng=new SolidBrush(Red)){foreach(var q in items){g.DrawString(q.N,f,ink,new RectangleF(rc.X+8,y,label-12,16));g.FillRectangle(q.V<=1?ok:ng,x0,y+3,(float)(w*Math.Min(q.V,max)/max),10);g.DrawString(N(q.V,"0.00"),f,ink,x0+(float)(w*Math.Min(q.V,max)/max)+4,y);y+=18;}
    float one=x0+(float)(w/max);using(var lim=new Pen(Ink,1.2f){DashStyle=DashStyle.Dash})g.DrawLine(lim,one,rc.Y+6,one,y+2);g.DrawString("1.00",f,ink,one-10,y+2);}}
 }
 }

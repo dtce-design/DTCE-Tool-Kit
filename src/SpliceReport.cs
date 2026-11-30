@@ -24,7 +24,7 @@ static class SpliceReport {
   rep.Signatures("Prepared by","Checked by");return rep.Build();}
  static void Chart(Graphics g,RectangleF rc,LengthConfiguration c,double straight){g.SmoothingMode=SmoothingMode.AntiAlias;var data=Diameters.Select(d=>{var i=c.ForDiameter(d,false);i.Straight=straight;var r=RebarLengths.Calculate(i);return new{D=d,Ld=c.Rounded(r.Ld),Lap=c.Rounded(r.LapB),Ldh=c.Rounded(r.Ldh)};}).ToList();
   double max=data.Max(q=>Math.Max(q.Ld,q.Lap))*1.1;float left=rc.X+40,bottom=rc.Bottom-22,h=rc.Height-40,slot=(rc.Width-60)/data.Count,bw=slot/4.2f;
-  using(var f=new Font("Segoe UI",7f))using(var ink=new SolidBrush(Ink))using(var grid=new Pen(Color.FromArgb(220,225,230))){for(int k=0;k<=4;k++){float y=bottom-h*k/4;g.DrawLine(grid,left,y,rc.Right-10,y);g.DrawString(N(max*k/4),f,ink,rc.X+2,y-6);}
+  using(var f=ReportPaperScope.MakeFont(7f))using(var ink=new SolidBrush(Ink))using(var grid=new Pen(Color.FromArgb(220,225,230))){for(int k=0;k<=4;k++){float y=bottom-h*k/4;g.DrawLine(grid,left,y,rc.Right-10,y);g.DrawString(N(max*k/4),f,ink,rc.X+2,y-6);}
    var cols=new[]{Bar,Bar2,Color.FromArgb(60,150,110)};for(int k=0;k<data.Count;k++){var q=data[k];double[] v={q.Ld,q.Lap,q.Ldh};float x=left+k*slot+slot*0.15f;for(int j=0;j<3;j++){float bh=(float)(v[j]/max*h);using(var b=new SolidBrush(cols[j]))g.FillRectangle(b,x+j*bw,bottom-bh,bw-1,bh);}g.DrawString("Ø"+q.D,f,ink,x+bw*0.6f,bottom+4);}
    string[] names={"Ld","Lap B","Ldh"};for(int j=0;j<3;j++){using(var b=new SolidBrush(cols[j]))g.FillRectangle(b,rc.Right-190+j*60,rc.Y+4,10,10);g.DrawString(names[j],f,ink,rc.Right-176+j*60,rc.Y+2);}}}
  /* bar drawn as a band db wide (minimum hairline) on the concrete */
@@ -33,7 +33,7 @@ static class SpliceReport {
  static void Lengths(Graphics g,RectangleF rc,LengthInput i,LengthResult r,double round){g.SmoothingMode=SmoothingMode.AntiAlias;double ld=RebarLengths.Up(r.Ld,round),lap=RebarLengths.Up(r.Lap,round),ldh=RebarLengths.Up(r.Ldh,round);
   /* three panels, one scale for all so the lengths compare: straight development, lap splice, hooked development */
   float pw=rc.Width/3,y=rc.Y+rc.Height*0.55f;float s=(float)Math.Min((pw-50)/(Math.Max(ld,ldh)+120),(pw-50)/(lap+120));float w=Math.Max(1.5f,(float)(i.Db*s)*1.5f);
-  using(var f=new Font("Segoe UI",7.5f))using(var fb=new Font("Segoe UI",8f,FontStyle.Bold))using(var ink=new SolidBrush(Ink))using(var conc=new SolidBrush(Concrete))using(var edge=new Pen(Ink,1))using(var cs=new Pen(Color.Gray,1){DashStyle=DashStyle.Dash}){
+  using(var f=ReportPaperScope.MakeFont(ReportPaperScope.Body))using(var fb=ReportPaperScope.MakeFont(8f,FontStyle.Bold))using(var ink=new SolidBrush(Ink))using(var conc=new SolidBrush(Concrete))using(var edge=new Pen(Ink,1))using(var cs=new Pen(Color.Gray,1){DashStyle=DashStyle.Dash}){
    g.DrawString("Ø"+N(i.Db)+", fy "+N(i.Fy)+" MPa, f'c "+N(i.Fc)+" MPa, "+(i.Top?"top bar":"other bar"),f,ink,rc.X+10,rc.Y+4);
    /* a: straight development into the support */float x0=rc.X+20;var sup=new RectangleF(x0,y-36,(float)(ld*s)+16,72);g.FillRectangle(conc,sup);g.DrawRectangle(edge,sup.X,sup.Y,sup.Width,sup.Height);float crit=sup.Right-8;g.DrawLine(cs,crit,sup.Y-8,crit,sup.Bottom+8);
    BarLine(g,Bar,w,new PointF(crit-(float)(ld*s),y),new PointF(crit+40,y));Dim(g,f,new PointF(crit-(float)(ld*s),y),new PointF(crit,y),"Ld = "+N(ld),-46);g.DrawString("critical section",f,ink,crit-40,sup.Bottom+10);g.DrawString("a) straight development",fb,ink,x0,rc.Y+18);
@@ -42,7 +42,7 @@ static class SpliceReport {
    float hk=c2-(float)(ldh*s)+(float)(i.Db*s/2);BarLine(g,Bar,w,new PointF(c2+40,y),new PointF(hk,y),new PointF(hk,y+Math.Min(30,(float)(r.Tail90*s)+6)));Dim(g,f,new PointF(c2-(float)(ldh*s),y),new PointF(c2,y),"Ldh = "+N(ldh),-46);g.DrawString("c) hooked development",fb,ink,hx,rc.Y+20);}}
  static void Hooks(Graphics g,RectangleF rc,LengthInput i,LengthResult r){g.SmoothingMode=SmoothingMode.AntiAlias;double Rm=(r.MainInside+i.Db)/2,Rt=r.TieInside>0?(r.TieInside+i.Db)/2:0;
   double tailMax=Math.Max(r.Tail90,Math.Max(r.Tail180,r.Tail135));float s=(float)Math.Min((rc.Width/3-60)/(Math.Max(120,Rm*2)+2*Rm+tailMax),(rc.Height-70)/(r.Tail90+2*Rm+20));float w=Math.Max(1.5f,(float)(i.Db*s));
-  using(var f=new Font("Segoe UI",7.5f))using(var fb=new Font("Segoe UI",8f,FontStyle.Bold))using(var ink=new SolidBrush(Ink)){
+  using(var f=ReportPaperScope.MakeFont(ReportPaperScope.Body))using(var fb=ReportPaperScope.MakeFont(8f,FontStyle.Bold))using(var ink=new SolidBrush(Ink)){
    Action<int,string,double,double,double,double> hook=(slot,name,angle,R,tail,cut)=>{float ox=rc.X+slot*rc.Width/3+20,oy=rc.Y+rc.Height-40;g.DrawString(name,fb,ink,ox,rc.Y+4);
     float legL=(float)(Math.Max(120,R*2)*s);var start=new PointF(ox,oy);var tStart=new PointF(ox+legL,oy);/* straight leg then the bend (centre above the leg end), then the tail */
     var path=new GraphicsPath();path.AddLine(start,tStart);float cx=tStart.X,cy=oy-(float)(R*s);double a0=90,sweep=-angle;/* from the bottom of the circle, counter-clockwise up */

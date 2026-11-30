@@ -38,8 +38,8 @@ static class BeamDetailPaper {
     sa beam mark") */
  internal static RectangleF MarkTag(Graphics g,string text,Font f,Color c,float x,float y){/* bold, no outline (owner, 22 November 2026: "nilagyan mo ng bilog yung bar mark di na mabasa") */
   using(var bold=new Font(f.FontFamily,f.Size,FontStyle.Bold,f.Unit)){var sz=g.MeasureString(text,bold);var r=new RectangleF(x,y,sz.Width,sz.Height-1);using(var bg=new SolidBrush(Color.FromArgb(235,255,255,255)))g.FillRectangle(bg,r);using(var b=new SolidBrush(c))g.DrawString(text,bold,b,x,y-.5f);return r;}}
- static Font Small(){return new Font("Segoe UI",7f,FontStyle.Regular,GraphicsUnit.Point);}
- static Font Bold(){return new Font("Segoe UI",7.5f,FontStyle.Bold,GraphicsUnit.Point);}
+ static Font Small(){return ReportPaperScope.MakeFont(7f,FontStyle.Regular,GraphicsUnit.Point);}
+ static Font Bold(){return ReportPaperScope.MakeFont(ReportPaperScope.Body,FontStyle.Bold,GraphicsUnit.Point);}
  static void Center(Graphics g,string t,Font f,Brush b,float cx,float y){var sz=g.MeasureString(t,f);g.DrawString(t,f,b,cx-sz.Width/2,y);}
  static void DimH(Graphics g,Pen pen,Font f,Brush b,float a,float c,float y,string text){g.DrawLine(pen,a-3,y,c+3,y);foreach(var x in new[]{a,c}){g.DrawLine(pen,x,y-4,x,y+4);using(var t=new Pen(pen.Color,Math.Max(1f,pen.Width*1.8f)))g.DrawLine(t,x-2.2f,y+2.2f,x+2.2f,y-2.2f);}var sz=g.MeasureString(text,f);if(c-a>sz.Width+2)g.DrawString(text,f,b,(a+c)/2-sz.Width/2,y-sz.Height);else g.DrawString(text,f,b,(a+c)/2-sz.Width/2,y+1);}
  /* lanes: the pieces of one lapped bar stay on one lane so the lap reads as two bars side by side with the crank (owner, 20 November

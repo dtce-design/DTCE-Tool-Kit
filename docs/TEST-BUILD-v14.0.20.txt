@@ -1,0 +1,13 @@
+DTCE Tool Kit v14.0.20 (30 November 2026) - PATCH
+
+Owner's page 299 (table rows ran into the footer); "KASYA PA ISANG TAB SA BABA"; "IFIT LAHAT NG TABS SA IISANG PAGE PARA MAGANDA TIGNAN IF NABOOK BIND";
+"IMEAN HUWAG PAGKAKASYAHIN LAHAT"; chose "SARILING IKOT, PAGPAREPAREHASIN YUNG SIZE, PERO IFILL YUNG ISANG ROUND NG BUONG HEIGHT NG A4 OR WIDTH NG A3";
+"IDISTRIBUTE MO YUNG WIDTH NIYA SA ISANG PAGE".
+- Report text is measured with the same text rendering as the drawn pages and 4 % narrower, so drawn text never wraps to more lines than the
+  layout allowed (rows no longer run into the footer). The owner's column report is 318 pages.
+- Side tabs in rounds (RichReport.SideTab(text, round)): each round runs down the edge on its own; its tabs are one size and one round fills the
+  whole page height (842 pt: A4 portrait and A3 landscape alike); a round with more tabs than fit with their full names is split into equal
+  rounds. Column report: the sections (Basis, Summary, Criteria, Schedule, Joints, App. A, App. B) are one round of 7; the column groups and wall
+  elements (24) two rounds of 12. Tab text 6 pt (7 scaled), 18 pt from the top / bottom paper edge on the end tabs.
+
+Tests (Linux/Mono): StructuralReportTests 33, ProfessionalReportTests 7, EngineeringQuantityPdfTests 8. Windows CI not run yet.

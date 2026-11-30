@@ -10,7 +10,7 @@ static class WindAuditPages {
  static void RoughnessRays(Graphics g,RectangleF rc,List<List<WindSample>> rays,WindExposureAudit audit,string name,double bearing,WindTerrain terrain=null,int dirIndex=-1){
   /* the roughness circle with this direction's upwind sectors highlighted (owner: "siguro sa circle or sa map") */
   if(terrain!=null){float cs=Math.Min(rc.Height,172);WindRoughnessCircle.Draw(g,new RectangleF(rc.Left,rc.Top+(rc.Height-cs)/2,cs,cs),terrain,null,dirIndex,audit.Height,false);rc=new RectangleF(rc.Left+cs+12,rc.Top,rc.Width-cs-12,rc.Height);}
-  using(var f=new Font("Segoe UI",7f,FontStyle.Regular,GraphicsUnit.Point))using(var b=new Font("Segoe UI",7f,FontStyle.Bold,GraphicsUnit.Point))using(var ink=new SolidBrush(PowTheme.Ink))using(var muted=new SolidBrush(PowTheme.Muted))using(var frame=new Pen(Color.FromArgb(150,160,170),.6f)){
+  using(var f=ReportPaperScope.MakeFont(7f,FontStyle.Regular,GraphicsUnit.Point))using(var b=ReportPaperScope.MakeFont(7f,FontStyle.Bold,GraphicsUnit.Point))using(var ink=new SolidBrush(PowTheme.Ink))using(var muted=new SolidBrush(PowTheme.Muted))using(var frame=new Pen(Color.FromArgb(150,160,170),.6f)){
    g.DrawString("Upwind rays - wind from "+name,b,ink,rc.Left,rc.Top);
    float labelW=62,top=rc.Top+32,bandH=13,gap=5,plotL=rc.Left+labelW,plotW=rc.Width-labelW-8;
    double far=Math.Max(rays.Count==0?0:rays.Max(r=>r.Count==0?0:r.Last().D),Math.Max(WindTin.Finite(audit.BFetch)?audit.BFetch:0,WindTin.Finite(audit.DFetch)?audit.DFetch+audit.Transition:0));if(far<=0)far=1000;
@@ -28,7 +28,7 @@ static class WindAuditPages {
    /* legend */
    float lgx=plotL,lgy=bottom+28;foreach(var item in new[]{new KeyValuePair<string,string>("B","B built-up / trees"),new KeyValuePair<string,string>("C","C open"),new KeyValuePair<string,string>("D","D water"),new KeyValuePair<string,string>("?","no data")}){using(var fill=new SolidBrush(WindColors.Roughness(item.Key)))g.FillRectangle(fill,lgx,lgy+1,12,8);g.DrawRectangle(frame,lgx,lgy+1,12,8);g.DrawString(item.Value,f,ink,lgx+15,lgy-1);lgx+=g.MeasureString(item.Value,f).Width+26;}
    {var se="Suggested exposure "+audit.Exposure;g.DrawString(se,b,ink,rc.Right-g.MeasureString(se,b).Width,rc.Top);}}}
- static float Measure(string text,float width,float size,bool bold){using(var bmp=new Bitmap(1,1))using(var g=Graphics.FromImage(bmp)){g.PageUnit=GraphicsUnit.Point;using(var font=new Font("Segoe UI",size,bold?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Point))return g.MeasureString(text??"",font,(int)Math.Max(10,width)).Height;}}
+ static float Measure(string text,float width,float size,bool bold){using(var bmp=new Bitmap(1,1))using(var g=Graphics.FromImage(bmp)){g.PageUnit=GraphicsUnit.Point;using(var font=ReportPaperScope.MakeFont(size,bold?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Point))return g.MeasureString(text??"",font,(int)Math.Max(10,width)).Height;}}
  static float RowHeight(string[] row,float[] widths,bool bold){float h=0;for(int c=0;c<widths.Length;c++)h=Math.Max(h,Measure(c<row.Length?row[c]:"",widths[c]-8,7f,bold));return h+6;}
  internal static void Add(CalculationDocument doc,List<WindDirection> directions,List<WindStaadBand> bands,string commands,WindTerrain terrain=null,Dictionary<int,string> faces=null,string alignNote=null){
   /* with a building: the face directions first (in load case order), each titled with its face; the other assessed directions after,
@@ -62,8 +62,8 @@ static class WindAuditPages {
   if(current.Count>0){pages.Add(current);offsets.Add(currentOffsets);}
   for(int p=0;p<pages.Count;p++){var actions=pages[p];var at=offsets[p];doc.Sheets.Add(g=>{for(int i=0;i<actions.Count;i++)actions[i](g,at[i]);});}
  }
- static void Table(Graphics g,string[] headers,List<string[]> rows,float[] widths,float y){float hh=RowHeight(headers,widths,true);float x=Left;for(int c=0;c<headers.Length;c++){using(var brush=new SolidBrush(PowTheme.Ink))g.FillRectangle(brush,x,y,widths[c],hh);Cell(g,headers[c],x,y,widths[c],hh,true,Color.White);x+=widths[c];}y+=hh;
+ static void Table(Graphics g,string[] headers,List<string[]> rows,float[] widths,float y){float hh=RowHeight(headers,widths,true);/* light header band with a teal rule, as in every report table (owner, 30 November 2026: "LAHAT NG GANITO NA FORMAT NG TABLE") */float x=Left;for(int c=0;c<headers.Length;c++){using(var brush=new SolidBrush(Color.FromArgb(240,244,245)))g.FillRectangle(brush,x,y,widths[c],hh);Cell(g,headers[c],x,y,widths[c],hh,true,PowTheme.Ink);x+=widths[c];}using(var rule=new Pen(Color.FromArgb(176,188,196),0.6f))g.DrawLine(rule,Left,y+hh-0.5f,x,y+hh-0.5f);y+=hh;
   for(int r=0;r<rows.Count;r++){float rh=RowHeight(rows[r],widths,false);x=Left;using(var brush=new SolidBrush(r%2==0?Color.White:ModernUi.Soft))g.FillRectangle(brush,Left,y,widths.Sum(),rh);for(int c=0;c<widths.Length;c++){Cell(g,c<rows[r].Length?rows[r][c]:"",x,y,widths[c],rh,false,PowTheme.Ink);x+=widths[c];}using(var pen=new Pen(PowTheme.Line,.5f))g.DrawLine(pen,Left,y+rh,Left+widths.Sum(),y+rh);y+=rh;}}
- static void Cell(Graphics g,string text,float x,float y,float w,float h,bool bold,Color color){using(var font=new Font("Segoe UI",7f,bold?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Point))using(var brush=new SolidBrush(color))g.DrawString(text??"",font,brush,new RectangleF(x+4,y+3,w-8,h-3));}
+ static void Cell(Graphics g,string text,float x,float y,float w,float h,bool bold,Color color){using(var font=ReportPaperScope.MakeFont(7f,bold?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Point))using(var brush=new SolidBrush(color))g.DrawString(text??"",font,brush,new RectangleF(x+4,y+3,w-8,h-3));}
 }
 }

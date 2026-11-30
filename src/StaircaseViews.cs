@@ -3,7 +3,7 @@ namespace BeamScheduleFormatter {
 /* interactive views of the staircase design sheet: mouse wheel zooms, dragging pans (rotates in 3D), double-click fits */
 abstract class StairZoomView:Control {
  internal StairInput Input;internal StairResult Result;protected float Zoom=1;protected PointF Pan;Point last;bool drag;
- protected StairZoomView(){DoubleBuffered=true;BackColor=Color.White;Dock=DockStyle.Fill;ResizeRedraw=true;Font=new Font("Segoe UI",8.5f);}
+ protected StairZoomView(){DoubleBuffered=true;BackColor=Color.White;Dock=DockStyle.Fill;ResizeRedraw=true;Font=ReportPaperScope.MakeFont(8.5f);}
  protected override void OnMouseWheel(MouseEventArgs e){float k=e.Delta>0?1.15f:1/1.15f;Pan=new PointF(e.X-(e.X-Pan.X)*k,e.Y-(e.Y-Pan.Y)*k);Zoom*=k;Invalidate();}
  protected override void OnMouseDown(MouseEventArgs e){Focus();drag=true;last=e.Location;}
  protected override void OnMouseUp(MouseEventArgs e){drag=false;}
@@ -13,13 +13,13 @@ abstract class StairZoomView:Control {
  protected virtual void Reset(){}
  protected override void OnPaint(PaintEventArgs e){var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;g.Clear(Color.White);if(Input==null){g.DrawString("Enter the stair inputs.",Font,Brushes.Gray,12,12);return;}
   try{var st=g.Save();g.TranslateTransform(Pan.X,Pan.Y);g.ScaleTransform(Zoom,Zoom);Draw(g,new RectangleF(0,0,Width,Height));g.Restore(st);}catch(Exception ex){g.DrawString(ex.Message,Font,Brushes.Firebrick,12,12);}
-  using(var f=new Font("Segoe UI",8f))g.DrawString(Hint,f,Brushes.Gray,8,Height-18);}
+  using(var f=ReportPaperScope.MakeFont(8f))g.DrawString(Hint,f,Brushes.Gray,8,Height-18);}
  protected virtual string Hint{get{return "Wheel: zoom   Drag: pan   Double-click: fit";}}
  protected abstract void Draw(Graphics g,RectangleF r);
  /* for the report: the view at its fitted scale */
  internal void RenderTo(Graphics g,RectangleF r){float z=Zoom;var p=Pan;Zoom=1;Pan=PointF.Empty;g.SmoothingMode=SmoothingMode.AntiAlias;try{Draw(g,r);}finally{Zoom=z;Pan=p;}}
  internal static readonly Color Ink=Color.FromArgb(35,40,48),Concrete=Color.FromArgb(232,232,228),Steel=Color.FromArgb(190,40,40),Dim=Color.FromArgb(90,100,115);
- protected static void Text(Graphics g,string t,float x,float y,float size=8.5f,bool bold=false,Brush b=null,StringAlignment al=StringAlignment.Center){using(var f=new Font("Segoe UI",size,bold?FontStyle.Bold:FontStyle.Regular))using(var fmt=new StringFormat{Alignment=al,LineAlignment=StringAlignment.Center})g.DrawString(t,f,b??Brushes.Black,x,y,fmt);}
+ protected static void Text(Graphics g,string t,float x,float y,float size=8.5f,bool bold=false,Brush b=null,StringAlignment al=StringAlignment.Center){using(var f=ReportPaperScope.MakeFont(size,bold?FontStyle.Bold:FontStyle.Regular))using(var fmt=new StringFormat{Alignment=al,LineAlignment=StringAlignment.Center})g.DrawString(t,f,b??Brushes.Black,x,y,fmt);}
 }
 /* the longitudinal section of a flight (waist / slabless types) or the cross-section of a step (the others), with the bars */
 class StairSectionView:StairZoomView {

@@ -26,7 +26,7 @@ sealed class WindCaseFigure {
  sealed class Row {public Color Color;public string Label,Text,Note;public bool Wrap;public float H;}
  sealed class Tag {public WindRecessLine Line;public string Name;public Color Color;}
  sealed class Layout {public float W,Pad,TitleH,TopH,BottomH,Margin,PlanH,PlanW,Scale,Total,ArrowLen,RowH,LabelW;public double X0,Z0;public List<Row> Top=new List<Row>(),Bottom=new List<Row>();public List<Tag> Tags=new List<Tag>();}
- static Font Font(float size,bool bold){return new Font("Segoe UI",size,bold?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Pixel);}
+ static Font Font(float size,bool bold){return ReportPaperScope.MakeFont(size,bold?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Pixel);}
  string Side(string normal){return normal=="-X"?"X-min":normal=="+X"?"X-max":normal=="-Z"?"Z-min":"Z-max";}
  string Pressure(double a,double b){return Math.Abs(a-b)<1e-9?F(a)+" kPa":F(Math.Min(a,b))+"–"+F(Math.Max(a,b))+" kPa";}
  internal static string RoleOf(string normal,string travel){char ax=travel[1];bool along=normal[1]==ax;if(!along)return "SW";return normal[0]==travel[0]?"LW":"WW";}
@@ -105,7 +105,7 @@ sealed class WindDesignCasesFigure {
   var t2=WindEdgeLoads.Torsion(model,plans,new List<WindFaceTypes>{x},0.75,baseY);var t4=WindEdgeLoads.Torsion(model,plans,new List<WindFaceTypes>{x,z},0.563,baseY);if(t2.Count==0)return null;
   var top=t2.OrderByDescending(l=>l.Mt).First();var plan=shown.FirstOrDefault(p=>Math.Abs(p.Y-top.Y)<1e-6)??shown.Last();
   return new WindDesignCasesFigure{Plan=plan,X=x,Z=z,T2=top,T4=t4.FirstOrDefault(l=>Math.Abs(l.Y-top.Y)<1e-6),BaseY=baseY};}
- static Font Font(float size,bool bold){return new Font("Segoe UI",size,bold?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Pixel);}
+ static Font Font(float size,bool bold){return ReportPaperScope.MakeFont(size,bold?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Pixel);}
  internal float Height(float width,float fs){float panelW=width/2;var p=Plan;double sx=p.Xs.Last()-p.Xs.First(),sz=p.Zs.Last()-p.Zs.First();float m=fs*3.4f;float scale=(float)Math.Min((panelW-2*m)/sx,panelW*0.5/sz);
   return fs*2.2f+2*(fs*3.4f+2*m+(float)(sz*scale)+fs*0.8f)+fs*3.2f;}
  internal float ReportHeight(float width,float fs){return Height(width,fs);}

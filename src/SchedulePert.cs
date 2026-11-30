@@ -178,7 +178,7 @@ sealed class PertAoa {
   float ax=x+560;g.DrawLine(act,ax,y+8,ax+90,y+8);g.DrawString("activity: no. and item no. above, te (a / m / b) below",font,ink,ax+100,y+1);g.DrawLine(dummy,ax,y+24,ax+90,y+24);g.DrawString("dummy: logic only, no time",font,ink,ax+100,y+17);
   using(var lag=new Pen(Color.FromArgb(110,120,132),0.9f){DashStyle=DashStyle.DashDot,CustomEndCap=new AdjustableArrowCap(3.5f,4.5f)}){g.DrawLine(lag,ax,y+40,ax+90,y+40);}g.DrawString("lag arrow: time, no work - SS +3 = 3 days after the start of the tail activity, FF +1 = finish 1 day after its finish, FS +7 = 7 days after its finish",font,ink,ax+100,y+33);}}
 }
-sealed class PertView:Control {internal PertAoa Diagram;internal PertResult Pert;internal PertView(){DoubleBuffered=true;BackColor=Color.White;Font=new Font("Segoe UI",8f);}
+sealed class PertView:Control {internal PertAoa Diagram;internal PertResult Pert;internal PertView(){DoubleBuffered=true;BackColor=Color.White;Font=ReportPaperScope.MakeFont(8f);}
  internal void Fit(){if(Diagram==null)return;var size=Diagram.Layout(Math.Max(500,(Parent==null?700:Parent.ClientSize.Height)-60-PertAoa.KeyH));Width=Math.Max(900,(int)size.Width+20);Height=(int)(size.Height+34+PertAoa.KeyH);Invalidate();}
  protected override void OnPaint(PaintEventArgs e){/* drawings stay paper-white with dark ink in dark mode (owner, 21 November 2026: "pangit ng dark mode") */if(DesktopAppearance.Palette.Dark)e.Graphics.Clear(Color.White);using(new ReportPaperScope())PaintPaper(e);}
  void PaintPaper(PaintEventArgs e){e.Graphics.Clear(BackColor);if(Diagram==null||Diagram.Events.Count==0){TextRenderer.DrawText(e.Graphics,"No activities yet.",Font,new Point(10,10),PowTheme.Muted);return;}

@@ -1,0 +1,6 @@
+DTCE Tool Kit v14.0.26 (30 November 2026) - PATCH
+
+Owner: "YUNG 3D DIAGRAM ANG LAKIHAN, PINATABA MO NAMAN YUNG COLUMN" (supersedes v14.0.25).
+- Column report design figure: the 3D interaction surface is the large part (about 63 % of the width, figure 210 pt high); the section
+  and the confinement elevation are back to their usual size (column drawn 26 pt wide, not widened).
+- The elevation caption "Elevation, h ..." is no longer cut.

@@ -1,0 +1,15 @@
+DTCE Tool Kit v14.0.28 (30 November 2026) - PATCH
+
+Owner: "KAHIT SAME COLOR PERO ILABAS MO LANG NG ONTI YUNG INNER TIES"; "IALTERNANTE MO DIN YUNG TIES"; "TANGGALIN MO YUNG UNNECESSARY NOTES".
+- Column section: crossties in the same colour as the hoop again (the orange of v14.0.27 is gone), set off from the hoop by a thin white
+  casing so they and their 90° legs show; the 90° hook wraps the outside of the bar (owner: "MALI NAMAN NA YUNG INNER TIES" when it was
+  drawn on the core side).
+- The 135° / 90° ends alternate from crosstie to crosstie (the ties across D start the other way, so the 135° hooks of the two sets
+  never meet).
+- Notes removed: the bar / link lines under every section drawing (they are in the table above), the captions under the design and
+  schedule figures, the "Design calculations" intro paragraph, the "Beam capacities at the joints: see ..." note in the steps, and "(load
+  angle, NA angle by RCDC)" in the check table.
+- Owner: "YUNG MGA ORIGINAL NA NASA RCDC REPORT ISAMA MO": every block of the RCDC design calculations is kept - General Data, Final Critical
+  Design Forces, Beam Capacity At Joint (beam table, effective moment, shear from beam capacity) and the A / B / C legends were left out
+  before. Wide RCDC grids (15-column beam table) stay on the A4 page with narrow wrapping columns instead of an A3 page each.
+  The sample report is now 427 pages (322 before), all RCDC steps included.

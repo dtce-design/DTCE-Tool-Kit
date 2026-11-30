@@ -1,0 +1,6 @@
+DTCE Tool Kit v14.0.25 (30 November 2026) - PATCH
+
+Owner: "LAKIHAN MO BA YUNG SECTION NA YAN"; "PATI YUNG ELEVATION AT SECTION".
+- Column report design figure: the section takes about a third of the width (about twice as large as before), the confinement
+  elevation is wider (column up to 46 pt), the 3D surface takes the rest; figure height 180 pt.
+- 3D surface axis labels phi Mnx / phi Mny stay inside the figure.

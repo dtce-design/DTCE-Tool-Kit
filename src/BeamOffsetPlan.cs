@@ -46,7 +46,7 @@ sealed class BeamOffsetPlan:Control {
  protected override void OnMouseDoubleClick(MouseEventArgs e){base.OnMouseDoubleClick(e);if(e.Button==MouseButtons.Left&&Hit(e.Location)==null)FitAll();}
  protected override void OnPaint(PaintEventArgs pe){var g=pe.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;g.Clear(BackColor);
   if(Model==null){Hint(g,"Open the .std file: the plan of each floor level is drawn here.");return;}var bs=OnLevel();if(bs.Count==0){Hint(g,"No beams at this level.");return;}Fit(bs);
-  using(var font=new Font("Segoe UI",8f))using(var bold=new Font("Segoe UI Semibold",8.5f))using(var dash=new Pen(Color.FromArgb(150,90,90,90),1){DashStyle=DashStyle.Dash}){
+  using(var font=ReportPaperScope.MakeFont(8f))using(var bold=new Font("Segoe UI Semibold",8.5f))using(var dash=new Pen(Color.FromArgb(150,90,90,90),1){DashStyle=DashStyle.Dash}){
    /* columns */foreach(var kv in Columns(bs)){var j=Model.Joints[kv.Key];var c=S(P1(Model,j),P2(Model,j));float hx=(float)(kv.Value[0]*scale),hz=(float)(kv.Value[1]*scale);var r=new RectangleF(c.X-hx,c.Y-hz,2*hx,2*hz);
     bool unknown=kv.Value.Length>2;if(r.Width<6){r.Inflate((6-r.Width)/2,(6-r.Height)/2);}
     using(var br=new HatchBrush(HatchStyle.BackwardDiagonal,Color.FromArgb(120,70,70,70),unknown?Color.White:Color.FromArgb(225,225,225)))g.FillRectangle(br,r);
@@ -70,7 +70,7 @@ sealed class BeamOffsetPlan:Control {
    g.DrawLine(Pens.Black,sx,sy,sx+px,sy);g.DrawLine(Pens.Black,sx,sy-4,sx,sy+4);g.DrawLine(Pens.Black,sx+px,sy-4,sx+px,sy+4);string ms=(m<1?(m*1000).ToString("0")+" mm":m.ToString("0.##")+" m");var mz=g.MeasureString(ms,font);g.DrawString(ms,font,Brushes.Black,sx+px/2-mz.Width/2,sy-16);}
    g.DrawString("Wheel: zoom   Right-drag: pan   Double-click: fit   Hover a beam: its offsets",font,Brushes.DimGray,90,ly-20);g.DrawLine(dash,lx,ly+6,lx+26,ly+6);g.DrawString("STAAD node line",font,Brushes.Black,lx+30,ly-1);lx+=g.MeasureString("STAAD node line",font).Width+48;
    using(var p=new Pen(Color.FromArgb(0,90,200),3f))g.DrawRectangle(p,lx,ly,26,12);g.DrawString("Selected",font,Brushes.Black,lx+30,ly-1);}}
- void Hint(Graphics g,string t){using(var f=new Font("Segoe UI",10f))g.DrawString(t,f,Brushes.DimGray,20,20);}
+ void Hint(Graphics g,string t){using(var f=ReportPaperScope.MakeFont(10f))g.DrawString(t,f,Brushes.DimGray,20,20);}
  static Rectangle Rect(Point a,Point b){return Rectangle.FromLTRB(Math.Min(a.X,b.X),Math.Min(a.Y,b.Y),Math.Max(a.X,b.X),Math.Max(a.Y,b.Y));}
  /* the beam under a point (inside its outline, or within 6 px of it) */
  internal OffsetBeam Hit(Point p){if(Model==null)return null;OffsetBeam best=null;double bd=7;foreach(var b in Laid()){PointF n1,n2;var poly=Outline(b,out n1,out n2);

@@ -499,6 +499,10 @@ block, Project details file location, Beam Offsets L corners / eccentric runs, F
 the analysis, wall plates and wall shears in rho, step-by-step rho) after its Windows CI passes (PR to main for the GitHub release and the Admin zip, then
 publish_microsoft_store=true with replace_pending_store_submission=true for this release only; User visibility stays Public). Later versions again need a new
 explicit request.
+Done 30 November 2026: v13.0.18 merged to main (PR #49; the first Windows CI failed on a FloorDiaphragmTests line-break check - fixed; CI green, run
+46378434819; GitHub release v13.0.18-build-449). Store run 46381409570 (replace_pending_store_submission=true): new User (1152921505702546986; visibility Public)
+and Admin (1152921505702547150; visibility Private) submissions were created and committed; Partner Center reported "accepted for processing". Certification
+is not guaranteed. v13.0.19 and later need a new explicit request.
 Faster releases (owner, 30 November 2026, "pakipabilisin sa susunod"): on main (the release push and the Store workflow_dispatch) the build job first
 tries to reuse the packages of the merged pull request (step "Reuse the build of the merged pull request" in .github/workflows/build.yml): when the
 merge commit has exactly the tree of the pull request head and that head has a successful pull_request run of this repository, its
@@ -821,3 +825,68 @@ Owner ("make sure tama yung pagcheck ng irregularities"; "ano recommendation"): 
 Owner's STAAD.Pro 2026 message (SEISMIC updated to SEISMIC-H): generated seismic load cases (REPEAT orthogonal cases, RSA cases) use LOADTYPE SEISMIC-H (v10.0.74).
 Owner ("paki make sure tama yung computation ng redundancy factor ... pati yung amplification factor"): rho stories from StructuralIrregularity.StoreyLevels, bays through chained beam lines, A_B = ground floor plan area (hull fallback); Ax = 1.0 unless the drift-based torsional irregularity exists (v10.0.75).
 Owner ("di ba madetermine yung frame type"; "SMRF lang naman ang tinatanggap sa ph e zone 4"): rho "Automatic" = braced (braces) / dual (plates) / SMRF in Zone 4, ordinary moment frame in Zone 2; zone from EarthquakeLink (v10.0.76).
+
+## Structural Report workspace (30 November 2026)
+
+Owner: "ANOTHER WORKSPACE STRUCTURAL REPORT. THIS IS FOR COLUMN REPORT GENERATOR ALL ARE INPUTS FROM STAAD. BASED DITO SA MGA FILES GUMAWA NG REPORT
+NA MAAYOS DETAILED, MAY ILLUSTRATIONS" (v14.0.0). Workspaces card "Structural Report" (StructuralReportForm, Beam Deflection Check access like the STAAD
+workspace), main tab "Columns (RCDC)": the RCDC HTML reports (Design Summary, Design Calculations, Column Beam Joint Checks, Joint Flexure Check for all
+combinations, Design for all load combinations - also split in parts) are read by src/RcdcReport.cs (loose HTML: rows without </tr>, open tables) and set out
+by src/ColumnReport.cs as one illustrated report (sections to scale, confinement elevation, P-M of every combination, joint plans, check bars, then the
+RCDC steps). Values are RCDC's; never infer an engineer's approval. Bar faces: RCDC "No of bars along B" is the count on the faces along the D side.
+The owner's RCDC files are project data: never commit them; tests use made-up samples. More member types (beams, footings, slabs) can follow as main tabs.
+Owner ("HINDI MO BA KAYANG PAIKSIIN YUNG PAGE", v14.0.1): keep the report compact - item / value pairs side by side, no repeated blocks, one figure per
+design, joint plans four to a row, joint flexure per combination off by default. Owner ("DAPAT YUNG P-M DIAGRAM DAPAT PARANG YUNG STANDARD", v14.0.2):
+standard P-M interaction diagrams per axis computed in the app (src/ColumnInteraction.cs) with RCDC's combination points; ("YUNG RCDC REPORT FILE
+HUWAG MO NA ISAMA") the RCDC file list is not printed.
+Report type (owner, 30 November 2026, v14.0.3: "LAHAT NG REPORT BODY 7PT, GUMAMIT DIN NG MEDYO SLIM NA TEXT FONT BAHNSCHRIFT"; "AVOID NAG OVERLAP YUNG
+TEXT AT MAY NAHIHIDE"): every report's body text is 7 pt in Bahnschrift SemiCondensed (fallback Bahnschrift, Segoe UI) through ReportPaperScope.Font /
+Body - create report fonts with ReportPaperScope.Font, never a fixed family; captions wrap; figure labels must not overlap or be cut.
+Owner (30 November 2026, v14.0.4, supersedes the 7 pt minimum of 14 / 16 November and 30 November): every report font is scaled by 6/7 on paper (body 6 pt,
+headings in proportion) through ReportPaperScope.MakeFont; reports may mix A3 landscape pages for what does not fit A4 (RichReport.WideTable,
+CalculationDocument.A3Pages); every report page has a rule under its header. Column report flow: contents, basis, summary of results, criteria, schedule,
+design by group then level, joints, appendices (load combinations, governing cases). Sections draw the extra tie legs from RCDC's leg counts.
+Owner (30 November 2026, v14.0.5): calculation steps are a calculation sheet (RichReport.Sheet: underlined block titles, "label = value", notes in
+italics), not one continuous grid; report pages may carry a side tab on the right edge naming the part / column group (RichReport.SideTab).
+Owner (30 November 2026, v14.0.8 / v14.0.9): calculation-sheet headings in four levels (main block numbered (n) on a teal band, parts n.m underlined,
+named cases, directions); side tabs staggered per part from the top of the page, bleeding to the edge with the text 16-18 pt inside; column groups are
+marked CG1, CG2 ... (walls CW1-C2) and named by mark everywhere, the column numbers listed once in the summary.
+Owner (30 November 2026, v14.0.10 / v14.0.11): side tabs are 26 pt wide and continuous - each part's tab starts where the previous one ended (length by
+its text, back to the top past the bottom); text 14 pt from the side edge and 18 pt from the top / bottom edge.
+Owner (30 November 2026, v14.0.12 / v14.0.13): report tables have light headers (light teal-gray band, dark bold text, teal rule) in every report;
+dark bands only for group titles (RichReport.GroupTitle), light bands for sub titles (SubTitle); step heading 1 is teal text with a full-width rule.
+Owner (30 November 2026, v14.0.14, "MAS SUBTLE"): table headers are a very light gray band with a thin gray rule; step headings body size with hairline rules.
+Owner (30 November 2026, v14.0.15, "YUNG HIERARCHY MAGULO"): section heading > group title (bold text, teal left bar, thin rule, no band) > sub title (light
+band) > step headings; never make a lower title louder than the section heading.
+Owner (30 November 2026, v14.0.16, chose "Bagong page bawat group"): in the column report each column group starts a new page with a large title and its
+description under it; levels are light-band sub titles.
+Owner (30 November 2026, v14.0.17, "DERETSO MO CG1 TO CG2"; supersedes the page per group of v14.0.16): groups run on with their large titles, no page break between them.
+Owner (30 November 2026, v14.0.18, "KALA KO BA BAGONG PAGE KADA GROUP?"): supersedes v14.0.17 - each column group starts a new page again.
+Owner (30 November 2026, v14.0.19): title sizes fall with the level - section 12 > group 10 > level 8 > step headings at body size; step blocks are lettered
+A., A.1 ... so they never read as section numbers.
+Owner (30 November 2026, v14.0.20, supersedes the continuous tabs of v14.0.11): side tabs come in rounds (sections; column groups), equal size within a
+round, one round filling the whole page height, split into equal rounds when the full names would not fit. Report text is measured 4 % narrower than drawn.
+Owner (30 November 2026, v14.0.21, supersedes v14.0.20): side tabs continuous in the order of the parts (length by text), each round stretched to fill the
+whole page height - no blank at the bottom of a round.
+Owner (30 November 2026, v14.0.22, "ISANG SIZE LANG YUNG TABS KUNIN MO YUNG PINAKAMALAKI", supersedes v14.0.21): every side tab has one length from the
+longest name; continuous in part order, a round = as many as fit, stretched equally to the full page height.
+Owner (30 November 2026, v14.0.23, "YUNG SA P-M DIAGRAM WALA NG IBANG VIEW YUN OR ROTATION"; chose the 3D surface and the resultant angle): each design level
+also shows the 3D phi Pn - phi Mnx - phi Mny surface and the P-M curve at the governing load angle (biaxial strain compatibility, ColumnInteraction.Surface / AtAngle).
+Owner (30 November 2026, v14.0.24, "ISANG 3D NA LANG ILAGAY MO, KAPALIT NUNG NAUNA", supersedes v14.0.23): one figure per design level - section, elevation and
+one 3D phi Pn - phi Mnx - phi Mny surface in place of the two axis P-M diagrams; no separate resultant-angle P-M figure.
+Owner (30 November 2026, v14.0.25, "LAKIHAN MO ... PATI YUNG ELEVATION AT SECTION"): the column report design figure draws the section and the
+confinement elevation large (section about a third of the width), the 3D surface beside them.
+Owner (30 November 2026, v14.0.26, "YUNG 3D DIAGRAM ANG LAKIHAN, PINATABA MO NAMAN YUNG COLUMN", supersedes v14.0.25): the 3D surface is the large part of
+the design figure; the section and the elevation keep their usual size (do not widen the column elevation).
+Owner (30 November 2026, v14.0.27, "AYUSIN MO NAMAN YUNG DRAWING NG TIES"): column sections draw the hoop bent around the corner bars with two 135° hooks
+(6 db >= 75 mm) and crossties beside the bars with a 135° and a 90° hook (NSCP 418.7.5.2).
+Crossties in their own colour over the hoop so the 90° hooks show; bar sizes shown as Ø20 (Rcdc.Dia), not #20 (owner: "YUNG DIAMETER SYMBOL PALITAN MO").
+Owner (30 November 2026, v14.0.28, "KAHIT SAME COLOR ... ILABAS ... YUNG INNER TIES"; "IALTERNANTE"; "TANGGALIN MO YUNG UNNECESSARY NOTES"): crossties same colour
+as the hoop with their 90° legs just inside it, 135° / 90° ends alternating; no notes that repeat the tables (no lines under sections, no figure captions there).
+Owner (v14.0.31, "HINDI IBIG SABIHIN NA YUNG MGA DATI NANG NASA REPORT ILAGAY MO, YUNG NOTES LANG NA INALIS MO"; supersedes the v14.0.28 restore of
+every RCDC block): General Data, Final Critical Design Forces, Beam Capacity At Joint and the A / B / C legends stay out of the steps. Wide RCDC grids stay on A4.
+Owner (v14.0.29, "HUWAG MO LAGYAN NG WHITE BORDER, ILABAS MO NG KONTI SA CLOSED TIES"): crossties without casing, their hook legs drawn just inside the hoop.
+Owner (v14.0.30, "ILABAS MO HUWAG PALOOB", supersedes v14.0.29): crosstie hooks and 90° legs drawn just outside the closed tie (radius + 1.8 tie, owner "MAS BETTER TO").
+Owner (v14.0.32, "YUNG NOTES LANG NA INALIS MO"): the notes removed in v14.0.28 are back (lines under sections, figure captions, design calculations intro,
+beam capacities note, "(load angle, NA angle by RCDC)"); keep them.
+Owner (v14.0.33, "YUNG BAGO KO PINAALIS YUNG UNNECESSARY YUN ANG IBALIK MO NA TEXT"): the report notes use the v14.0.27 text word for word.

@@ -1,0 +1,6 @@
+DTCE Tool Kit v14.0.33 (30 November 2026) - PATCH
+
+Owner: "YUNG BAGO KO PINAALIS YUNG UNNECESSARY YUN ANG IBALIK MO NA TEXT".
+- The restored notes use exactly the text of v14.0.27 (before the notes were removed): the Design calculations intro names "the P-M
+  interaction diagrams", and the design figure caption reads "... crossties 135° / 90°, the 90° ends alternating along the height ...".
+  Every report text is now the same as in v14.0.27.

@@ -1,0 +1,12 @@
+DTCE Tool Kit v14.0.8 (30 November 2026) - PATCH
+
+Owner: "HUWAG MO NAMAN PAGPAREPAREHASIN BAKA MERON MGA HEADING1 HEADING 2 HEADING 3 GANON"; "BAKA HINDI LANG HANGGANG HEADING 3 TAPOS MAY SUB HEADING PA";
+"ISTART MO YUNG TABS HANGGANG SA PINAKA TAAS".
+- Calculation-sheet headings in four levels (RichReport sheet rows "\u0001".."\u0004"): heading 1 = a main RCDC block, numbered (1), (2) ...,
+  white on a teal band; heading 2 = its parts, numbered n.1, n.2 ..., teal and underlined; heading 3 = named cases (Normal Links, Check for Ash,
+  Moment Capacity Check, Column Is Braced ...), bold italic, indented; heading 4 = a direction (Along D / B, For Global-X ...), one level below
+  the heading it sits under, italic teal with a marker (ColumnReport.HeadingLevel).
+- Side tab slots run from the very top of the page to the bottom (five on A4); the text keeps 18 pt from the top / bottom and 16 pt from the
+  side edge of the paper.
+
+Tests (Linux/Mono): StructuralReportTests 33, ProfessionalReportTests 7, EngineeringQuantityPdfTests 8. Windows CI not run yet.

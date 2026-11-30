@@ -143,7 +143,7 @@ partial class LoadCombinationsForm:DesignSheetForm {
    text("NSCP 2015 sets no wind drift limit. h/400 (0.0025) is the usual serviceability limit (ASCE 7 Appendix C commentary: h/600 to h/400); h/500 (0.0020) is stricter, e.g. for brittle finishes or cladding. It is the factor after PRINT STORY DRIFT of the wind drift combinations D + 0.5L + 0.6W (5000).",9f,Color.DimGray,false);
    heading("Values from the other sheets (read only)");
    settingsValues=text("",9.5f,Color.Black,false);
-   var rho=(TextBox)Inputs["Rho"];rho.Width=160;rhoRow=new FlowLayoutPanel{AutoSize=true,WrapContents=false,Margin=new Padding(0,6,0,0)};((FlowLayoutPanel)rhoRow).Controls.Add(new Label{Text="Redundancy factor ρ, typed (only while the Redundancy factor ρ tab cannot compute it):",AutoSize=true,Font=new Font("Segoe UI",9f),Margin=new Padding(0,6,8,0)});
+   var rho=(TextBox)Inputs["Rho"];rho.Width=160;rhoRow=new FlowLayoutPanel{AutoSize=true,WrapContents=false,Margin=new Padding(0,6,0,0)};((FlowLayoutPanel)rhoRow).Controls.Add(new Label{Text="Redundancy factor ρ, typed (only while the Redundancy factor ρ tab cannot compute it):",AutoSize=true,Font=ReportPaperScope.MakeFont(9f),Margin=new Padding(0,6,8,0)});
    if(rho.Parent!=null)rho.Parent.Controls.Remove(rho);((FlowLayoutPanel)rhoRow).Controls.Add(rho);ViewOnly.AddPart(this,rho);col.Controls.Add(rhoRow);
    heading("Set automatically (NSCP 2015)");
    text(string.Join("\n",new[]{

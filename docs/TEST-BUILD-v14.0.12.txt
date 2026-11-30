@@ -1,0 +1,8 @@
+DTCE Tool Kit v14.0.12 (30 November 2026) - PATCH
+
+Owner: "BAT YUNG COLUMN GROUP HINDI MASYADONG KITA KESA SA HEADINGS".
+- New report titles under a section heading (RichReport.GroupTitle / SubTitle, kept with what follows): the column group of the design
+  calculations is a group title (dark band, white bold 10 pt scaled, teal edge), above every calculation-sheet heading; each level and each
+  schedule group is a sub title (light band, teal bar, bold 8.5 pt scaled). Column lists are spaced ("C9, C20, ...").
+
+Tests (Linux/Mono): StructuralReportTests 33. Windows CI not run yet.

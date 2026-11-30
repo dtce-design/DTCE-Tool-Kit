@@ -1,0 +1,6 @@
+DTCE Tool Kit v14.0.31 (30 November 2026) - PATCH
+
+Owner: "HINDI IBIG SABIHIN NA YUNG MGA DATI NANG NASA REPORT ILAGAY MO, YUNG NOTES LANG NA INALIS MO" (supersedes the v14.0.28 restore).
+- Column report steps: General Data, Final Critical Design Forces, Beam Capacity At Joint and the A / B / C legends are left out again, as
+  before v14.0.28 (they repeat what the report already shows); the sample report is back to about 322 pages.
+- Owner: "MAS BETTER TO" (the first outward version): crosstie hooks drawn on bar / 2 + tie / 2 + 1.8 tie, just outside the closed tie.

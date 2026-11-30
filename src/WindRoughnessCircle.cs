@@ -8,7 +8,7 @@ static class WindRoughnessCircle {
  static PointF At(PointF c,double bearing,float r){double a=bearing*Math.PI/180;return new PointF(c.X+(float)(Math.Sin(a)*r),c.Y-(float)(Math.Cos(a)*r));}
  internal static void Draw(Graphics g,RectangleF rc,WindTerrain t,List<WindDirection> directions,int highlight,double height,bool labels){
   if(t==null)return;float R=Math.Min(rc.Width,rc.Height)/2-(labels?22:6);var c=new PointF(rc.Left+rc.Width/2,rc.Top+rc.Height/2);double s=R/t.Radius;
-  using(var f=new Font("Segoe UI",7f,FontStyle.Regular,GraphicsUnit.Point))using(var b=new Font("Segoe UI",7f,FontStyle.Bold,GraphicsUnit.Point))using(var ink=new SolidBrush(PowTheme.Ink)){
+  using(var f=ReportPaperScope.MakeFont(7f,FontStyle.Regular,GraphicsUnit.Point))using(var b=ReportPaperScope.MakeFont(7f,FontStyle.Bold,GraphicsUnit.Point))using(var ink=new SolidBrush(PowTheme.Ink)){
    var state=g.Save();using(var clip=new GraphicsPath()){clip.AddEllipse(c.X-R,c.Y-R,2*R,2*R);g.SetClip(clip,CombineMode.Intersect);
     using(var bg=new SolidBrush(WindColors.Roughness("?")))g.FillRectangle(bg,c.X-R,c.Y-R,2*R,2*R);
     var grid=t.CoverGrid;double cos=Math.Cos(t.Lat*Math.PI/180);

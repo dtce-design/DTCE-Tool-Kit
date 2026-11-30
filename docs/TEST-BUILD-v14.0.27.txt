@@ -1,0 +1,12 @@
+DTCE Tool Kit v14.0.27 (30 November 2026) - PATCH
+
+Owner: "AYUSIN MO NAMAN YUNG DRAWING NG TIES".
+- Column report section: the perimeter hoop is drawn on its centre line (cover + tie / 2), bent around the corner bars (radius = bar / 2 +
+  tie / 2), and closed at the top-left corner bar with two 135° seismic hooks of 6 db (>= 75 mm) running parallel into the core.
+- Crossties run beside the middle bars they hold, with a 135° hook (6 db, >= 75 mm) around the bar on the top / left face and a 90° hook
+  around the bar on the opposite face (NSCP 418.7.5.2); the figure caption notes that the 90° ends alternate along the height.
+- Before, the hoop was a plain rectangle and the crossties ran bar centre to bar centre with short ticks for hooks.
+- Owner: "GAWIN MONG KITA YUNG INNER TIES LALO NA YUNG 90 DEGREES": crossties are drawn in their own colour (orange) over the hoop, so the
+  inner ties and their 90° hooks along the hoop are visible; the 90° extension is drawn at least 12 % of the smaller side.
+- Owner: "YUNG DIAMETER SYMBOL PALITAN MO": bar sizes read from RCDC are shown with the diameter sign Ø (4-Ø20 + 8-Ø16, Ø10 @ 75) instead of
+  "#" everywhere in the column report (Rcdc.Dia); "#" input is still read.

@@ -24,7 +24,7 @@ sealed class SteelSectionPreview:Control {
  protected override void OnPaint(PaintEventArgs e){/* drawings stay paper-white with dark ink in dark mode (owner, 21 November 2026: "pangit ng dark mode") */if(DesktopAppearance.Palette.Dark)e.Graphics.Clear(Color.White);using(new ReportPaperScope())PaintPaper(e);}
  void PaintPaper(PaintEventArgs e){
   base.OnPaint(e);var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;var palette=DesktopAppearance.Palette;
-  g.Clear(palette.Surface);using(var font=new Font("Segoe UI",9))using(var bold=new Font("Segoe UI",10,FontStyle.Bold)){
+  g.Clear(palette.Surface);using(var font=ReportPaperScope.MakeFont(9))using(var bold=ReportPaperScope.MakeFont(10,FontStyle.Bold)){
    SteelProfile p=selected();if(p==null){DrawLabel(g,"Select a catalog profile to display its section.",font,palette.Ink,12,12);return;}
    bool pair=doubleAngle!=null&&doubleAngle();bool pipe=p.Kind=="HSS circle / pipe";
    double gapMm=pair&&BackToBack!=null?BackToBack():0;if(double.IsNaN(gapMm)||double.IsInfinity(gapMm)||gapMm<0||gapMm>200)gapMm=0;var plates=SteelSectionGeometry.Plates(p,pair,gapMm);

@@ -27,7 +27,7 @@ namespace BeamScheduleFormatter {
   protected override void OnPaint(PaintEventArgs e){/* drawings stay paper-white with dark ink in dark mode (owner, 21 November 2026: "pangit ng dark mode") */if(DesktopAppearance.Palette.Dark)e.Graphics.Clear(Color.White);using(new ReportPaperScope())PaintPaper(e);}
  void PaintPaper(PaintEventArgs e){
    base.OnPaint(e);var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;targets.Clear();
-   using(var font=new Font("Segoe UI",9))using(var title=new Font("Segoe UI",10,FontStyle.Bold)){
+   using(var font=ReportPaperScope.MakeFont(9))using(var title=ReportPaperScope.MakeFont(10,FontStyle.Bold)){
     /* the slotted HSS / pipe end has its own detail (owner, 23 November 2026: "syempre yung detail ng hss or circular din magiiba") */if(inputs["Family"].Text.StartsWith("HSS")){PaintHss(g,font,title);return;}
     DrawText(g,"WELD LENGTH REFERENCE  |  "+inputs["Family"].Text,title,Ink,12,8);
     DrawText(g,"Click a weld label or segment to edit it. Dimensions update as you type.",font,Ink,12,33);
