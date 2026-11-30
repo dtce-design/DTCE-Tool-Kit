@@ -17,10 +17,12 @@ sealed class RichReport {
  static Font Body{get{return ReportPaperScope.MakeFont(7f,FontStyle.Regular,GraphicsUnit.Point);}}
  static Font Bold{get{return ReportPaperScope.MakeFont(7f,FontStyle.Bold,GraphicsUnit.Point);}}
  static Font Mono{get{return new Font("Consolas",ReportPaperScope.Size(7f),FontStyle.Regular,GraphicsUnit.Point);}}
- static float Measure(Graphics g,string text,Font f,float width){return g.MeasureString(text??"",f,(int)Math.Max(10,width)).Height;}
+ /* measured a little narrower than it is drawn, so the drawn text never takes more lines than the layout allowed (owner's page 299: table rows ran into the
+    footer when the drawn text wrapped once more than measured) */
+ static float Measure(Graphics g,string text,Font f,float width){return g.MeasureString(text??"",f,(int)Math.Max(10,width*0.96f)).Height;}
  /* ---- blocks ---- */
  /* sets the side tab of the pages from here on (owner, 30 November 2026: "LAGYAN MO NG TAB IF ANONG COLUMN PA DIN YUNG PAGE NA YUN SA R SIDE") */
- sealed class TabBlock:Block {internal string Text;internal override float Height(Graphics g){return 0;}internal override void Draw(Graphics g,float y){}}
+ sealed class TabBlock:Block {internal string Text,Round="";internal override float Height(Graphics g){return 0;}internal override void Draw(Graphics g,float y){}}
  /* titles under a section heading (owner, 30 November 2026: "BAT YUNG COLUMN GROUP HINDI MASYADONG KITA KESA SA HEADINGS"): a group title on a dark
     band (the most visible after the section heading) and a sub title on a light band with a teal bar, both above the calculation-sheet headings */
  sealed class TitleBlock:Block {internal string Text;internal bool Group;
@@ -121,7 +123,9 @@ sealed class RichReport {
  public RichReport Sheet(IEnumerable<string[]> rows,float[] widths){float sum=widths.Sum();blocks.Add(new TableBlock{Sheet=true,Headers=new string[widths.Length],Rows=rows.ToList(),Widths=widths.Select(x=>x/sum*Width).ToArray()});return this;}
  public RichReport KeyValues(IEnumerable<string[]> pairs){return Table(new[]{"Item","Value"},pairs,new float[]{38,62});}
  public RichReport Check(string name,string clause,IEnumerable<string> lines,string governing,double demand,double capacity,string unit,bool ok){blocks.Add(new CheckBlock{Name=name,Clause=clause,Lines=lines.ToList(),Governing=governing,Demand=demand,Capacity=capacity,Ratio=capacity<=0?double.PositiveInfinity:demand/capacity,Unit=unit,Ok=ok});return this;}
- public RichReport SideTab(string text){blocks.Add(new TabBlock{Text=text});return this;}
+ /* the share of its text length each side tab got (below 1: the names are squeezed) */internal static float TabScale=1;
+ public RichReport SideTab(string text,string round=""){blocks.Add(new TabBlock{Text=text,Round=round??""});if(!tabRound.ContainsKey(text))tabRound[text]=round??"";return this;}
+ readonly Dictionary<string,string> tabRound=new Dictionary<string,string>();
  public RichReport GroupTitle(string text){blocks.Add(new TitleBlock{Text=text,Group=true});return this;}
  public RichReport SubTitle(string text){blocks.Add(new TitleBlock{Text=text});return this;}
  public RichReport PageBreak(){blocks.Add(new PageBreakBlock());return this;}
@@ -129,7 +133,7 @@ sealed class RichReport {
  /* ---- layout into pages ---- */
  public CalculationDocument Build(){Frame(a3);compactNow=Compact;var doc=new CalculationDocument(title);if(a3)doc.UseA3Landscape();var pages=new List<List<KeyValuePair<Block,float>>>();var wideOf=new List<bool>();var tabsOf=new List<List<string>>();string curTab=null;var tabs=new List<string>();bool wide=false;var page=new List<KeyValuePair<Block,float>>();float y=Top;
   /* measured with the report type (ReportPaperScope.Font) so the page breaks match the drawn pages */
-  using(var paperType=new ReportPaperScope())using(var bmp=new Bitmap(10,10))using(var g=Graphics.FromImage(bmp)){g.PageUnit=GraphicsUnit.Point;
+  using(var paperType=new ReportPaperScope())using(var bmp=new Bitmap(10,10))using(var g=Graphics.FromImage(bmp)){g.PageUnit=GraphicsUnit.Point;/* the same text rendering as the drawn pages (CalculationDocument.Draw) */g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
    Action newPage=()=>{pages.Add(page);wideOf.Add(wide);tabsOf.Add(tabs);tabs=new List<string>();if(curTab!=null)tabs.Add(curTab);page=new List<KeyValuePair<Block,float>>();y=Top;};
    for(int bi=0;bi<blocks.Count;bi++){var block=blocks[bi];var table=block as TableBlock;if(block is PageBreakBlock){if(page.Count>0)newPage();continue;}
     if(block is TabBlock){curTab=((TabBlock)block).Text;if(page.Count==0)tabs.Clear();if(curTab!=null&&!tabs.Contains(curTab))tabs.Add(curTab);continue;}
@@ -140,11 +144,15 @@ sealed class RichReport {
     float h=block.Height(g);if(y+h>Bottom&&page.Count>0){/* signatures take the paragraph before them along */KeyValuePair<Block,float>? carry=null;if(block is SignatureBlock&&page.Count>1&&page[page.Count-1].Key is ParagraphBlock){carry=page[page.Count-1];page.RemoveAt(page.Count-1);}newPage();if(carry.HasValue){page.Add(new KeyValuePair<Block,float>(carry.Value.Key,y));y+=carry.Value.Key.Height(g);}}page.Add(new KeyValuePair<Block,float>(block,y));y+=h;}
    if(page.Count>0){pages.Add(page);wideOf.Add(wide);tabsOf.Add(tabs);}}
   bool big=a3,cmp=Compact;compactNow=false;Frame(a3);
-  /* side tabs run on down the edge: each part's tab starts where the previous part's tab ended (owner, 30 November 2026: "DAPAT KUNG SAAN NAG
-     END DOON DIN MAGSTART YUNG TAB"); its length follows its text; past the bottom of the page it starts again at the top */
-  var spans=new Dictionary<string,PointF>();float tabEnd=0;
-  using(var paperType=new ReportPaperScope())using(var mb=new Bitmap(10,10))using(var mg=Graphics.FromImage(mb))using(var tf=ReportPaperScope.MakeFont(7.5f,FontStyle.Bold,GraphicsUnit.Point)){mg.PageUnit=GraphicsUnit.Point;
-   foreach(var list in tabsOf)foreach(var t in list){if(spans.ContainsKey(t))continue;float len=Math.Max(70,Math.Min(400,mg.MeasureString(t,tf).Width+40));if(tabEnd+len>841.89f)tabEnd=0;spans[t]=new PointF(tabEnd,len);tabEnd+=len;}}
+  /* side tabs (owner, 30 November 2026: "SARILING IKOT, PAGPAREPAREHASIN YUNG SIZE, PERO IFILL YUNG ISANG ROUND NG BUONG HEIGHT NG A4 OR WIDTH NG A3";
+     "IDISTRIBUTE MO YUNG WIDTH NIYA SA ISANG PAGE"): each round (the sections, the column groups ...) runs down the page edge on its own; its tabs are
+     all one size and one round fills the whole page height; a round with more tabs than fit with their full names (18 pt kept at the paper edges) is
+     split into equal rounds */
+  var spans=new Dictionary<string,PointF>();var order=new List<string>();foreach(var list in tabsOf)foreach(var t in list)if(!order.Contains(t))order.Add(t);
+  if(order.Count>0)using(var paperType=new ReportPaperScope())using(var mb=new Bitmap(10,10))using(var mg=Graphics.FromImage(mb))using(var tf=ReportPaperScope.MakeFont(7f,FontStyle.Bold,GraphicsUnit.Point)){mg.PageUnit=GraphicsUnit.Point;const float H=841.89f;
+   foreach(var round in order.GroupBy(t=>{string r;return tabRound.TryGetValue(t,out r)?r:"";})){var names=round.ToList();float text=names.Max(t=>mg.MeasureString(t,tf).Width)+6;
+    int per=Math.Max(1,(int)Math.Floor(H/(text+18)));int rounds=(int)Math.Ceiling(names.Count/(double)per);per=(int)Math.Ceiling(names.Count/(double)rounds);float len=H/per;
+    for(int k=0;k<names.Count;k++)spans[names[k]]=new PointF((k%per)*len,len);}}
   for(int pi=0;pi<pages.Count;pi++){var items=pages[pi];bool w=wideOf[pi]&&!big;if(w)doc.A3Pages.Add(doc.Sheets.Count);
    if(tabsOf[pi].Count>0){if(doc.PageTabs==null)doc.PageTabs=new Dictionary<int,List<KeyValuePair<string,PointF>>>();doc.PageTabs[doc.Sheets.Count]=tabsOf[pi].Select(t=>new KeyValuePair<string,PointF>(t,spans[t])).ToList();}doc.Sheets.Add(g=>{Frame(big||w);compactNow=cmp;foreach(var item in items)item.Key.Draw(g,item.Value);compactNow=false;Frame(big);});}
   if(doc.Sheets.Count==0)doc.Sheets.Add(g=>{});return doc;}
