@@ -11,7 +11,13 @@ partial class ProgramOfWorksForm {
  internal double UnlinkedPlasterDeduction,UnlinkedPaintDeduction;
  void ApplyUnlinkedFinishDeductions(List<string> errors){UnlinkedPlasterDeduction=UnlinkedPaintDeduction=0;
   foreach(var f in finishItems.Where(x=>x.Category=="Wall"&&string.IsNullOrWhiteSpace(x.Wall))){double area;try{area=f.Total(null,wallOpenings,finishItems);}catch(Exception){continue;}if(area<=0)continue;
-   /* owner, 20 November 2026: "agad na lang idededuct sa plaster at paint lahat ng nasa wall finishes"; owner, 1 December 2026: "sa masonry paint lang ibawas" - a paint row lies on plaster, so it comes off the masonry paint only */if(f.Kind!="Paint")UnlinkedPlasterDeduction+=area;UnlinkedPaintDeduction+=area;}
+   /* owner, 20 November 2026: "agad na lang idededuct sa plaster at paint lahat ng nasa wall finishes"; owner, 1 December 2026: "sa masonry paint lang ibawas" - a paint row lies on plaster, so it comes off the masonry paint only */string grp=(f.MaterialName??"").ToUpperInvariant();
+   /* plaster finish rows (cement plaster paper / float finish) are the plaster itself: off the plaster only, never off the paint that lies on it */
+   if(grp.Contains("PLASTER")){UnlinkedPlasterDeduction+=area;continue;}
+   if(f.Kind=="Paint"){/* only coatings that replace the masonry paint on CHB / concrete (masonry or concrete painting, textured finish) come off it;
+      wood, metal, automotive, Ducco and varnish coats are not on the CHB faces and leave the masonry paint as it is */
+    if(grp==""||grp.Contains("MASON")||grp.Contains("CONCRETE")||grp.Contains("TEXTURED"))UnlinkedPaintDeduction+=area;continue;}
+   UnlinkedPlasterDeduction+=area;UnlinkedPaintDeduction+=area;}
   Share(plasterResults,UnlinkedPlasterDeduction,"net plaster",errors,15);Share(paintResults,UnlinkedPaintDeduction,"masonry paint",errors,17);}
  void Share(Dictionary<string,PlasterTakeoff> results,double deduction,string what,List<string> errors,int column){if(deduction<=0||results.Count==0)return;double total=results.Values.Sum(p=>p.Net);if(total<=0)return;
   if(deduction>total+1e-9)errors.Add("Wall finishes without a Wall ID ("+deduction.ToString("0.00",CultureInfo.InvariantCulture)+" m2) exceed the "+what+" ("+total.ToString("0.00",CultureInfo.InvariantCulture)+" m2); "+what+" counted as 0.");

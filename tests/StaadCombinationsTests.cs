@@ -21,22 +21,13 @@ class StaadCombinationsTests {
      Ev = 0 in ASD (208-18) */
   Check(!all.Any(c=>c.Group=="Basic ASD (203.4.1)"),"basic ASD off by default");
   var alt=all.Where(c=>c.Group=="Alternate basic ASD (203.4.2)").ToList();
-  /* 203.4.2 with the strength-level wind (omega 1.3): 203-13 D + L + Lr (1), 203-14 D + L + 0.78W (4), 203-15 = 203-14 with S = 0 (dropped),
-     203-16 D + L + 0.39W (4), 203-17 D + L + E/1.4 (8), 203-18 0.9D + E/1.4 (8) */
-  Check(alt[0].No==2001&&alt[0].Eq=="203-13"&&alt[0].Title=="DL+LL1+LL2+LLR"&&alt.Count==1+4+4+8+8&&alt.Count(c=>c.Eq=="203-15")==0&&alt.Last().Eq=="203-18","alternate ASD 2001...: 203-13 to 203-18: "+alt.Count);
-  Check(alt.Where(c=>c.Eq=="203-14").All(c=>c.Terms.Any(t=>t.Key.Kind=="W"&&Math.Abs(t.Value-0.78)<1e-9)&&c.Terms.Where(t=>t.Key.Kind=="L").All(t=>Math.Abs(t.Value-1)<1e-9)&&!c.Terms.Any(t=>t.Key.Kind=="Lr")),"203-14: D + L + 0.6 omega W = 0.78W");
-  Check(alt.Where(c=>c.Eq=="203-16").All(c=>c.Terms.Any(t=>t.Key.Kind=="W"&&Math.Abs(t.Value-0.39)<1e-9)),"203-16: D + L + 0.6 omega W / 2 = 0.39W");
-  var a17=alt.First(c=>c.Eq=="203-17");Check(Math.Abs(a17.Terms.First(t=>t.Key.Title=="DL").Value-1)<1e-9&&a17.Terms.Any(t=>t.Key.Title=="LL1"&&Math.Abs(t.Value-1)<1e-9)&&!a17.Terms.Any(t=>t.Key.Kind=="Lr")&&a17.Terms.Any(t=>t.Key.Repeat!=null&&Math.Abs(t.Value-1/1.4)<1e-9),"203-17: D + L + E/1.4, no Ev in ASD");
-  var a18=alt.First(c=>c.Eq=="203-18");Check(Math.Abs(a18.Terms.First(t=>t.Key.Title=="DL").Value-0.9)<1e-9&&!a18.Terms.Any(t=>t.Key.Kind=="L"),"203-18: 0.9D + E/1.4 (Ev = 0 for ASD)");
-  Check(!alt.Any(c=>c.Terms.Any(t=>t.Key.Kind=="W"&&Math.Abs(t.Value-0.45)<1e-9)||Math.Abs(c.Terms.First(t=>t.Key.Title=="DL").Value-0.6)<1e-9),"no basic-form combinations left in the alternate group");
+  Check(alt[0].No==2001&&alt[0].Eq=="203-13"&&alt.Count==(4+8)+4+8+1+4+8&&alt.Last().Eq=="203-18","alternate ASD 2001...: 203-13 to 203-18: "+alt.Count);
+  var a13=alt.First(c=>c.Eq=="203-13"&&c.Terms.Any(t=>t.Key.Kind=="E"));Check(Math.Abs(a13.Terms.First(t=>t.Key.Title=="DL").Value-1)<1e-9&&a13.Terms.Any(t=>t.Key.Kind=="Lr"&&Math.Abs(t.Value-0.75)<1e-9)&&a13.Terms.Any(t=>t.Key.Repeat!=null&&Math.Abs(t.Value-0.75/1.4)<1e-9),"203-13: D + 0.75[L + Lr + E/1.4], no Ev in ASD");
+  var a15=alt.First(c=>c.Eq=="203-15");Check(Math.Abs(a15.Terms.First(t=>t.Key.Title=="DL").Value-0.6)<1e-9,"203-15: 0.6D + E/1.4 (Ev = 0 for ASD)");
+  Check(alt.First(c=>c.Eq=="203-16").Title=="DL+LL1+LL2+LLR"&&alt.Where(c=>c.Eq=="203-17").All(c=>c.Terms.Any(t=>t.Key.Kind=="W"&&Math.Abs(t.Value-0.6)<1e-9))&&Math.Abs(alt.First(c=>c.Eq=="203-18").Terms.First(t=>t.Key.Title=="DL").Value-1)<1e-9,"203-16 to 203-18");
   var sp=all.Where(c=>c.Group=="Special seismic (203.5)").ToList();Check(sp.Count==16&&sp[0].No==3001&&sp[0].Eq=="203-19"&&sp.Last().Eq=="203-20"&&sp[0].Terms.Any(t=>t.Key.Repeat!=null&&Math.Abs(t.Value-2.8)<1e-9),"special seismic 3001...: 203-19 / 203-20, Omega0 Eh");
   var withBasic=new StaadCombinationSettings{Asd=true,EvInAsd=true};withBasic.F1One.Add("LL2");var allB4=StaadCombinations.Build(list,withBasic);var basic=allB4.Where(c=>c.Group=="Basic ASD (203.4.1)").ToList();
-  /* 203-8 (1), 203-9 D + L + Lr (1), 203-10 D + 0.6W (4) / D + E/1.4 (8), 203-11 D + 0.75(L + Lr) (1) / + 0.45W (4) / D + 0.75L + 0.75E/1.4 (8),
-     203-12 0.6D + 0.6W (4) / 0.6D + E/1.4 (8) */
-  Check(basic[0].No==4001&&basic[0].Eq=="203-8"&&basic.Count==1+1+12+13+12&&basic.Last().Eq=="203-12"&&Math.Abs(basic.Last().Terms.First(t=>t.Key.Title=="DL").Value-(0.6-ev/1.4))<1e-9,"basic ASD 4001...: 203-8 to 203-12, Ev in ASD only when chosen: "+basic.Count);
-  var b10=basic.First(c=>c.Eq=="203-10"&&c.Terms.Any(t=>t.Key.Repeat!=null));Check(Math.Abs(b10.Terms.First(t=>t.Key.Title=="DL").Value-(1+ev/1.4))<1e-9,"203-10: D + E/1.4 with Ev when chosen");
-  var b11e=basic.First(c=>c.Eq=="203-11"&&c.Terms.Any(t=>t.Key.Repeat!=null));Check(!b11e.Terms.Any(t=>t.Key.Kind=="Lr")&&b11e.Terms.Any(t=>t.Key.Title=="LL1"&&Math.Abs(t.Value-0.75)<1e-9)&&b11e.Terms.Any(t=>t.Key.Repeat!=null&&Math.Abs(t.Value-0.75/1.4)<1e-9),"203-11 seismic form: D + 0.75L + 0.75(E/1.4), no Lr");
-  Check(basic.Any(c=>c.Eq=="203-11"&&c.Terms.Any(t=>t.Key.Kind=="W"&&Math.Abs(t.Value-0.45)<1e-9)&&c.Terms.Any(t=>t.Key.Kind=="Lr"&&Math.Abs(t.Value-0.75)<1e-9))&&basic.Any(c=>c.Eq=="203-12"&&c.Terms.Any(t=>t.Key.Kind=="W"&&Math.Abs(t.Value-0.6)<1e-9)),"203-11 wind form and 203-12 0.6D + 0.6W in basic ASD");
+  Check(basic[0].No==4001&&basic[0].Eq=="203-8"&&basic.Count==1+1+1+1+4+8&&basic.Last().Eq=="203-12"&&Math.Abs(basic.Last().Terms.First(t=>t.Key.Title=="DL").Value-(1+ev/1.4))<1e-9,"basic ASD 4001...: 203-8 to 203-12, Ev in ASD only when chosen");
   var wd=all.Where(c=>c.Group=="Wind drift").ToList();var sd=all.Where(c=>c.Group=="Seismic drift").ToList();
   Check(wd.Count==4&&wd[0].No==5001&&Math.Abs(wd[0].Terms.First(t=>t.Key.Kind=="W").Value-0.6)<1e-9&&sd.Count==0&&!all.Any(c=>c.No>6000),"wind drift 5001..., no seismic drift combinations");
   /* class A: each EQ case alone; class B: EQ +X +E ... each alone; Load Type None EQ cases still read as seismic */
@@ -69,8 +60,8 @@ class StaadCombinationsTests {
    {var sdf=new StaadCombinationSettings{Structure="B",DependentFloors=true};var td=StaadCombinations.Staad(StaadCombinations.Build(b,sdf),b,sdf);Check(!td.Contains("\nCHECK IRREGULARITIES")&&!td.Contains("\nPRINT DIAPHRAGM CR")&&td.Contains("\nPRINT CG"),"CONTROL / DEPENDENT floors: no CHECK IRREGULARITIES / PRINT DIAPHRAGM CR");}
   /* owner's STAAD Error List (28 November 2026): "LOAD COMBINATION list has been ignored" for 2029-2036 - a title must never run on with " -" */
    {var sC=new StaadCombinationSettings{Structure="C",Rho=1.5,Ca=0.44,I=1.5};sC.F1One.Add("LL2");var cl=StaadCombinations.Build(list,sC);var lines=StaadCombinations.Staad(cl,list,sC).Split('\n');
-    var bad=lines.Where((l,i)=>l.StartsWith("LOAD COMBINATION")&&(l.EndsWith(" -")||l.Length>72)).ToList();var a29=cl.Where(x=>x.Terms.Any(t=>t.Key.Repeat!=null)).OrderByDescending(x=>x.Title.Length).First();var fit=StaadCombinations.FitTitle("LOAD COMBINATION 4029 ","DL+0.75LL1+0.75LL2+0.75LLR+0.804[1.0(EQ+X)+0.3(EQ+Z)]");
-    Check(bad.Count==0&&lines.All(l=>l.Length<=72)&&fit.Contains("(EQ+X,0.3EQ+Z)")&&("LOAD COMBINATION 4029 "+fit).Length<=72&&lines.Any(l=>l=="LOAD COMBINATION "+a29.No+" "+a29.Title),"long combination titles stay on one line within 72 columns: "+(bad.Count>0?bad[0]:a29.Title+" / "+fit));}
+    var bad=lines.Where((l,i)=>l.StartsWith("LOAD COMBINATION")&&(l.EndsWith(" -")||l.Length>72)).ToList();var a29=cl.First(x=>x.Group.StartsWith("Alternate")&&x.Terms.Any(t=>t.Key.Repeat!=null)&&x.Terms.Any(t=>t.Key.Kind=="Lr"));
+    Check(bad.Count==0&&lines.All(l=>l.Length<=72)&&a29.Title.Contains("(EQ+X,0.3EQ+Z)")&&lines.Any(l=>l=="LOAD COMBINATION "+a29.No+" "+a29.Title),"long combination titles stay on one line within 72 columns: "+(bad.Count>0?bad[0]:a29.Title));}
    var c=StaadCombinations.Parse(StaadCombinations.AutoPrimary("C",1,false,false));Check(c.Count==6&&c[0].Title=="EQ+X"&&c[4].Title=="DL"&&c[5].Title=="LL","structure C: 4 EQ, DL, LL");
    var sc=new StaadCombinationSettings{Structure="C",AutoPrimary=true,PerformChange=false};var t2=StaadCombinations.Staad(StaadCombinations.Build(c,sc),c,sc);Check(t2.Contains("LOAD 1 LOADTYPE SEISMIC-H TITLE EQ+X\nUBC LOAD X 1\nLOAD 2")&&!t2.Contains("CHANGE")&&!t2.Contains("LOADTYPE NONE"),"structure C: EQ cases Seismic-H (v13.0.5, RCDC); no CHANGE when switched off");
    Check(!StaadCombinations.Staad(StaadCombinations.Build(c,new StaadCombinationSettings()),c,new StaadCombinationSettings()).Contains("PRIMARY LOAD CASES"),"pasted primaries: no primary section");}

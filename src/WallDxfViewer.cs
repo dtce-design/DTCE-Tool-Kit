@@ -151,7 +151,7 @@ partial class ProgramOfWorksForm {
   wallFinishes.Columns[10].HeaderText="Deduction m2 (total)";wallFinishes.Columns[10].ToolTipText="Total excluded / opening area for all units in this entry. Deducted once, not once per unit.";
   wallFinishes.Columns[11].HeaderText="Gross m2";wallFinishes.Columns[12].HeaderText="Net finish m2";}
  /* the finish type from its BOQ group (Type column hidden): painting -> Paint, tiles -> Tiles, else the stored type or Other */
- internal static string WallFinishKind(string group,string stored){string g=(group??"").ToUpperInvariant();if(g.Contains("PAINT"))return "Paint";if(g.Contains("TILE"))return "Tiles";return string.IsNullOrWhiteSpace(stored)?"Tiles":stored;}
+ internal static string WallFinishKind(string group,string stored){string g=(group??"").ToUpperInvariant();/* owner, 1 December 2026: textured, Ducco and varnish are coatings like paint (their own pay items), not tiles */if(g.Contains("PAINT")||g.Contains("TEXTURED FINISH")||g.Contains("DUCCO")||g.Contains("DUCO")||g.Contains("VARNISH"))return "Paint";if(g.Contains("TILE"))return "Tiles";return string.IsNullOrWhiteSpace(stored)?"Tiles":stored;}
  /* Wall Finishes: the drawing with its Wall IDs; a click gives the ID to the selected finish row */
  void ShowWallsForFinishes(){if(wallViewer==null||wallViewer.IsDisposed){string path=lastWallDxf;if(path==null||!File.Exists(path)){using(var open=new OpenFileDialog{Title="Open the floor plan DXF (with Wall IDs)",Filter="AutoCAD DXF (*.dxf)|*.dxf"}){if(open.ShowDialog(this)!=DialogResult.OK)return;path=open.FileName;}}
    try{OpenWallDxfViewer(path);}catch(Exception ex){AppMessage.Show(this,"Cannot open the DXF: "+ex.Message,"Show walls on DXF");return;}}
