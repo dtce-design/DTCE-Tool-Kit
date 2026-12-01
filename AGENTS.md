@@ -1011,3 +1011,5 @@ v14.1.23: wind case figures draw the arrows of the full-face lines on exposed fa
 shielded faces); staircase beam notes boxed and right-anchored (StaircaseViews.Boxed).
 Owner (1 December 2026, chose "Upload v14.1.23"): the release and Store upload are v14.1.23 (v14.1.22 plus the wind figure / staircase labels), the
 same way (PR #55, replace_pending_store_submission=true for this release only; User visibility stays Public). Later versions again need a new request.
+v14.1.24 (owner: "isama mo pa din yung computation pero banggitin mo na lang na may geotechnical report"): the Earthquake report keeps the whole source
+computation (type of the fault from FaultTraces.SourceType) and states the geotechnical type last as the value used.

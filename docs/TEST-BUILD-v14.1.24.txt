@@ -1,0 +1,8 @@
+DTCE Tool Kit v14.1.24 (1 December 2026) - PATCH
+
+Owner (Earthquake report, 3 Seismic source): "isama mo pa din yung computation pero banggitin mo na lang na may geotechnical report na ito ang value na
+binigay".
+- The seismic source computation is shown in full (Mmax from the rupture length, Mmax used, Table 208-3, the source type of the site fault from its Mmax
+  and slip rate) and ends with "Seismic source type used: the geotechnical report (...) gives Type X; this site-specific value is used". Before, the
+  geotechnical type came first and the fault line showed the geotechnical type instead of the computed one.
+Checks (Mono): EarthquakeSiteTests 25; the report page rendered and checked.
