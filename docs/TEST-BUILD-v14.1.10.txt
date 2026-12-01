@@ -1,0 +1,10 @@
+DTCE Tool Kit v14.1.10 (1 December 2026) - PATCH
+
+Owner: "lagyan naman ng animation na nagsasave na tapos successful".
+- Save project (Ctrl+S / Save project in every workspace): a notice with a turning spinner shows "Saving project…" while the workspaces are
+  written (ProjectSave.SaveAll -> SaveToast.Begin); the same notice then turns into the result - a check mark drawn stroke by stroke and
+  "Project saved in …" (teal), or a cross and the reason (red). It fades in and out; a spinner that gets no result fades out after 1.5 s.
+Owner: "alisin mo na itong tables ni NSCP, yung LL1, LL2, LL3 hindi nakikita".
+- Live Loads report: the reprinted NSCP Table 205-1 (and its notes) and Table 205-3 are left out (each space still cites its Table 205-1 row);
+  LL1, LL2, LL3 and roofs are group titles ("LL1 / Live loads with f1 = 0.5 · STAAD load case LL1 · n spaces") over their tables.
+Checks: LiveLoadsTests 548 passed; save notice frames captured in a Mono window (spinner, check drawing, done). Windows CI not run yet.

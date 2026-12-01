@@ -948,3 +948,6 @@ New owner request (1 December 2026, "push at upload sa store"; chose "Replace v1
 report zoom, line spacing, faster BOQ Excel link, purlin cuts over 6 m) after its Windows CI passes (PR to main for the GitHub release, then
 publish_microsoft_store=true with replace_pending_store_submission=true for this release only; User visibility stays Public). Later versions again need a
 new explicit request.
+Owner (1 December 2026, v14.1.10, "lagyan naman ng animation na nagsasave na tapos successful"): SaveToast.Begin shows a spinner "Saving project…" during
+ProjectSave.SaveAll; SaveToast.Show turns it into the result with a drawn check mark (or cross), fading in / out. ("alisin mo na itong tables ni NSCP, yung LL1, LL2,
+LL3 hindi nakikita") the Live Loads report no longer reprints Tables 205-1 / 205-3; LL1 / LL2 / LL3 / roofs are group titles.

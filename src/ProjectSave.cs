@@ -43,9 +43,9 @@ static class ProjectSave {
  internal static async Task<string> SaveAll(IWin32Window owner){if(Saving)return "";var ws=Open().Where(w=>{try{return w.CanSaveToProject;}catch(Exception){return false;}}).ToList();
   if(ws.Count==0)return "Nothing to save yet: open a workspace and enter its data first.";
   if(ProjectPackage.PathFor(ws[0].ProjectKind,owner)==null)return "";
-  Saving=true;var names=new List<string>();var failed=new List<string>();var done=new HashSet<string>();
+  Saving=true;SaveToast.Begin(owner);/* spinner while the workspaces are written (owner, 1 December 2026) */var names=new List<string>();var failed=new List<string>();var done=new HashSet<string>();
   try{foreach(var w in ws){if(!done.Add(w.ProjectKind))continue;try{string path=ProjectPackage.PathFor(w.ProjectKind,owner);if(path==null)continue;await w.SaveToProject(path);names.Add(w.WorkspaceName);}catch(Exception ex){failed.Add(w.WorkspaceName+": "+ex.Message);}}}
-  finally{Saving=false;}
+  finally{Saving=false;SaveToast.EndBusy();}
   try{ProjectPackage.Pack();}catch(Exception ex){failed.Add("project file: "+ex.Message);}
   string file=ProjectPackage.CurrentPath==null?"":Path.GetFileName(ProjectPackage.CurrentPath);
   return (names.Count>0?"Project saved in "+file+": "+string.Join(", ",names)+".":"")+(failed.Count>0?" Not saved - "+string.Join("; ",failed):"");}
