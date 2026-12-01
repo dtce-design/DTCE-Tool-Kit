@@ -1,0 +1,8 @@
+DTCE Tool Kit v14.1.19 (1 December 2026) - PATCH
+
+Owner: "hindi na siguro lagyan ng unneccesssary no. sa step by step calculation"; "pati yung sa iba hindi lang yan sheet na yan".
+- No step numbers in the step-by-step calculations of any report (RichReport calculation lines: Dead / Live Loads, Earthquake, Load Combinations,
+  design sheets, BOQ and BBS calculation sheets; the Wind pressure substitution). The step name, formula with values and the result on the right
+  stay; the formula column is wider by the old number column.
+- Numbers that identify things stay: contents, load case and combination numbers, notes, section and sub-section numbers.
+Checks (Mono): Staircase 44, SlabReport 18, StructuralReport 39, DeadLoads 13, WindAudit passed; Staircase pages rendered and checked.

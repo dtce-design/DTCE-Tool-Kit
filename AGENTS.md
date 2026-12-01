@@ -990,3 +990,5 @@ Owner (1 December 2026, v14.1.18, "lahat ayusin yung presentation ng calculation
 name, formula with values, result on the right, final value as total. Beam Deflection prints through BeamDeflectionReport.Document (RichReport).
 RichReport.Wrapped breaks lines at the width Measure uses, so calculation results never sit on an empty line. Never present a computation as a
 run-on paragraph.
+Owner (1 December 2026, v14.1.19, "hindi na siguro lagyan ng unneccesssary no. sa step by step calculation"; "pati yung sa iba"): calculation lines
+draw no step numbers (RichReport CalcBlock NoW = 0, WindAuditPages.CalcLine); identifying numbers (contents, load cases, sections) stay.

@@ -31,7 +31,7 @@ static class WindAuditPages {
  /* one calculation-sheet line (owner, 1 December 2026: "lahat ayusin yung presentation ng calculation"): step number, step name (bold),
     the formula with its symbols and then the values, the result with its unit on the right; the final result of a part is ruled and bold */
  internal static float CalcLine(Graphics g,float y,string no,string label,string text,string result,bool total=false){
-  const float noW=20,resW=112,indent=12,gap=8;float x=Left+noW,w=Width-noW-resW-gap;
+  /* no step numbers (owner, 1 December 2026: "hindi na siguro lagyan ng unneccessary no. sa step by step calculation") */no=null;const float noW=0,resW=112,indent=12,gap=8;float x=Left+noW,w=Width-noW-resW-gap;
   using(var f=ReportPaperScope.MakeFont(7f,total?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Point))using(var b=ReportPaperScope.MakeFont(7f,FontStyle.Bold,GraphicsUnit.Point))using(var ink=new SolidBrush(PowTheme.Ink))using(var muted=new SolidBrush(PowTheme.Muted)){
    if(total)using(var pen=new Pen(PowTheme.Ink,.8f))g.DrawLine(pen,x,y+1.5f,Left+Width,y+1.5f);
    float y0=y+(total?4:1);
