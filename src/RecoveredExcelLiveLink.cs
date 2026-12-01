@@ -972,8 +972,7 @@ internal void WriteMappedBackup(List<BackupDemand> demands,List<BackupTarget> ta
  dynamic sheet=BackupSheet();bool changed=false;
  /* Excel stays quiet (no screen updates, events or recalculation) from the first target check on (owner, 1 December 2026: "mabagal mag link yung
     excel file sa boq"); its own settings are kept once, outside any busy retry, and put back each with its own retry (EndQuiet) */
- BeginQuiet();
- try{var byRow=new Dictionary<int,BackupTarget>();foreach(var t in targets)if(!byRow.ContainsKey(t.Row))byRow[t.Row]=t;
+ try{BeginQuiet();var byRow=new Dictionary<int,BackupTarget>();foreach(var t in targets)if(!byRow.ContainsKey(t.Row))byRow[t.Row]=t;
   /* one read of the item rows: item no., description, unit and the quantity cell (value and formula) */
   BackupBlock block=targets.Count==0?null:BackupBlock.Read(sheet,targets.Min(t=>t.Row),targets.Max(t=>t.Row));
   VerifyQuantityTargets(targets,groups.Keys,block);var totals=groups.ToDictionary(g=>g.Key,g=>BackupMapping.FinalQuantity(g.Value,byRow[g.Key].Unit));var basisOnly=new HashSet<int>(groups.Where(g=>g.Value.Count>0&&BackupMapping.BasisOnly(byRow[g.Key],g.Value)).Select(g=>g.Key));if(totals.Values.Any(v=>double.IsNaN(v)||double.IsInfinity(v)||v<0))throw new Exception("Invalid final BACKUP quantity.");
