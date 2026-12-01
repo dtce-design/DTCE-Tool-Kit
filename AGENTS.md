@@ -1051,3 +1051,6 @@ User 1152921505702563640 (visibility Public) first failed on an HTTP 500 from th
 and committed it, "accepted for processing". Certification is not guaranteed. v14.1.34 and later need a new explicit request.
 v14.1.34 (owner: "supplier weights na lang"): steel and railing unit weights are the supplier values as listed; SteelCatalog.CheckWeights is off
 (UseGeometry = false) - do not replace them by the geometry. Not uploaded to the Store.
+New owner request (1 December 2026, "upload sa store"): release v14.1.34 (User and Admin; supplier steel weights) after its Windows CI passes (PR to
+main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true as the owner asked for the last release
+("kung may submission ireplace mo") - the v14.1.33 submissions are replaced; User visibility stays Public). Later versions again need a new request.
