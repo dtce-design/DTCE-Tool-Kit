@@ -1,0 +1,10 @@
+DTCE Tool Kit v14.1.27 (1 December 2026) - PATCH
+
+Owner: "icheck yung load combo sa mga forces na kailangan ng analysis isama na lahat, isang button na lang siguro sa primary cases pag upload ng std
+file at anl file".
+- Primary loads tab: one button "Open STAAD files (.std and / or .ANL)…" (select one or both files in the same dialog); the .std becomes the model,
+  then the .ANL fills ρ, Ax, the wall shears and the period. The separate Open .std / Open .ANL buttons are gone.
+- The generated STAAD output prints everything the sheet reads back from the .ANL: PRINT JOINT DISPLACEMENTS ALL (Ax, torsional irregularity) and
+  PRINT MEMBER FORCES ALL (ρ, soft storey) for the EQ cases, plus PRINT ELEMENT FORCE when the model has walls - the walls are now found from the
+  model however it was given on the Primary loads tab (.std or the Nodes / Beams tables; before, only from a pasted .std).
+Checks (Mono): StaadCombinationsTests 40, RedundancyFactorTests 35; both editions compile.

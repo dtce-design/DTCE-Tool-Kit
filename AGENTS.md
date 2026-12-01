@@ -1025,3 +1025,5 @@ were created and committed, replacing the v14.1.13 submissions; Partner Center r
 guaranteed. v14.1.26 and later need a new explicit request.
 v14.1.26: the Open .ANL message states whether ρ was really computed and, for wall models without plate forces, the STAAD lines to add
 (LOAD LIST <EQ cases> / PRINT ELEMENT FORCE); the rho result box sizes itself to its text. Not uploaded (needs a new Store request).
+v14.1.27 (owner: "isang button na lang ... pag upload ng std file at anl file"): Primary loads has one "Open STAAD files (.std and / or .ANL)…" button
+(multi-select; .std = model, .ANL -> LoadCombinationsForm.OpenAnlPath); StaadCombinationSettings.WallPlates comes from PrimaryModelText (std or tables).

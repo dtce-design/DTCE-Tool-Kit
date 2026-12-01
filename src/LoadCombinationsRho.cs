@@ -40,7 +40,9 @@ partial class LoadCombinationsForm {
   if(tab!=null)tab.VisibleChanged+=(s,e)=>{if(tab.Visible&&!Restoring&&!IsDisposed)ComputeRho();};}
  /* the STAAD output file instead of copy and paste (owner, 28 November 2026: "i open ko na lang yung ANL file tapos bahala na yung app";
     "para di ko na copy paste"): its JOINT DISPLACEMENT blocks go to the Ax tab and its MEMBER END FORCES blocks to the ρ tab */
- internal void OpenAnl(){using(var d=new OpenFileDialog{Title="STAAD output file (after the run)",Filter="STAAD output (*.anl)|*.anl|All files (*.*)|*.*"}){if(d.ShowDialog(this)!=DialogResult.OK)return;
+ internal void OpenAnl(){using(var d=new OpenFileDialog{Title="STAAD output file (after the run)",Filter="STAAD output (*.anl)|*.anl|All files (*.*)|*.*"}){if(d.ShowDialog(this)!=DialogResult.OK)return;OpenAnlPath(d.FileName);}}
+ /* reads a STAAD output file (also from the one "Open STAAD files" button of the Primary loads tab) */
+ internal void OpenAnlPath(string path){var d=new{FileName=path};{
    try{string disp,forces,elems,all=StaadAnl.Read(d.FileName);StaadAnl.Split(all,out disp,out forces,out elems);Inputs["RhoElements"].Text=elems;string period=StaadPeriod.Keep(all);if(period!="")Inputs["AnlPeriod"].Text=period;ComputePeriod();
     if(disp==""&&forces==""&&period=="")throw new Exception("The file has no JOINT DISPLACEMENT or MEMBER END FORCES output. Keep the PRINT JOINT DISPLACEMENTS / PRINT MEMBER FORCES commands of the generated STAAD input (ANALYSIS AND REPORTS) and run STAAD again.");
     if(forces!="")Inputs["RhoForces"].Text=forces;if(disp!="")Inputs["AxDisplacements"].Text=disp;
