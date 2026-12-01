@@ -1045,3 +1045,7 @@ owner's printed NSCP 203.4 tables (v8.0.3) - do not "correct" them to the IBC om
 without a Wall ID come off the masonry paint only; textured / Ducco / varnish are paint ("may kanya kanya silang pay item"); steel plates and
 steel doors / windows get no automatic painting ("imamap pa lang"); roofing keeps the laps. Steel tube weights: supplier values kept (owner
 choice pending); only listed weights more than 3 % below the geometry are raised.
+Done 1 December 2026: v14.1.33 merged to main (PR #56, Windows CI green; GitHub release v14.1.33-build-493). Store run 46688725294
+(replace_pending_store_submission=true): Admin 1152921505702563905 (visibility Private) created and committed, "accepted for processing";
+User 1152921505702563640 (visibility Public) first failed on an HTTP 500 from the Store API before commit, the re-run of the failed job updated
+and committed it, "accepted for processing". Certification is not guaranteed. v14.1.34 and later need a new explicit request.
