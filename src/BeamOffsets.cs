@@ -20,12 +20,14 @@ static class BeamOffsets {
  internal static string F(double v){return Math.Abs(v)<5e-7?"0":v.ToString("0.###",Ci);}
  static double Num(string s){double v;return double.TryParse(s,NumberStyles.Float,Ci,out v)?v:double.NaN;}
  /* PRIS YD / ZD and BETA per member (model length units of the MEMBER PROPERTY block) */
- internal static void ReadSections(string text,StaadModel m,Dictionary<int,double[]> sections,Dictionary<int,double> beta){string block="";double unit=1,coordUnit=m.ToMetre;
+ internal static void ReadSections(string text,StaadModel m,Dictionary<int,double[]> sections,Dictionary<int,double> beta){ReadSections(text,m,sections,beta,null);}
+ /* round: the members given PRIS YD alone (a circular section in STAAD) */
+ internal static void ReadSections(string text,StaadModel m,Dictionary<int,double[]> sections,Dictionary<int,double> beta,HashSet<int> round){string block="";double unit=1,coordUnit=m.ToMetre;
   foreach(var raw in Joined(text)){string u=Regex.Replace(raw.Trim(),@"^\d+\.\s+","").ToUpperInvariant();if(u==""||u.StartsWith("*"))continue;
    if(u.StartsWith("UNIT")){if(Regex.IsMatch(u,@"\bMMS?\b"))unit=0.001;else if(Regex.IsMatch(u,@"\bCMS?\b"))unit=0.01;else if(Regex.IsMatch(u,@"\b(METER|METRES?|METERS?|M)\b"))unit=1;else if(Regex.IsMatch(u,@"\b(FEET|FT)\b"))unit=0.3048;else if(Regex.IsMatch(u,@"\b(INCH|INCHES|IN)\b"))unit=0.0254;continue;}
    if(u.StartsWith("MEMBER PROP")){block="P";continue;}if(u.StartsWith("CONSTANT")){block="C";continue;}
    if(block=="P"){var pm=Regex.Match(u,@"^(.*?)\s*PRIS\s+(.*)$");if(pm.Success){var yd=Regex.Match(pm.Groups[2].Value,@"\bYD\s+([\d.Ee+-]+)");var zd=Regex.Match(pm.Groups[2].Value,@"\bZD\s+([\d.Ee+-]+)");
-      if(yd.Success){double y=Num(yd.Groups[1].Value)*unit/coordUnit,z=zd.Success?Num(zd.Groups[1].Value)*unit/coordUnit:y;foreach(var no in List(pm.Groups[1].Value,m))sections[no]=new[]{y,z};}continue;}
+      if(yd.Success){double y=Num(yd.Groups[1].Value)*unit/coordUnit,z=zd.Success?Num(zd.Groups[1].Value)*unit/coordUnit:y;foreach(var no in List(pm.Groups[1].Value,m)){sections[no]=new[]{y,z};if(round!=null){if(zd.Success)round.Remove(no);else round.Add(no);}}}continue;}
      if(Regex.IsMatch(u,@"^[A-Z]")&&!u.StartsWith("ALL")&&!u.StartsWith("MEMB"))block="";else continue;}
    if(block=="C"){var bm=Regex.Match(u,@"^BETA\s+(-?[\d.Ee+-]+)\s+(.*)$");if(bm.Success){double b=Num(bm.Groups[1].Value);foreach(var no in List(Regex.Replace(bm.Groups[2].Value,@"^MEMB\w*",""),m))beta[no]=b;continue;}if(Regex.IsMatch(u,@"^[A-Z]")&&!Regex.IsMatch(u,@"^(E|POISSON|DENSITY|ALPHA|DAMP|G|MATERIAL)\b"))block="";}}}
  /* STAAD continues a line that ends with " -" on the next one (long member lists before PRIS): joined here, so those members get their

@@ -13,9 +13,9 @@ static class StoreyWeights {
  static readonly CultureInfo Ci=CultureInfo.InvariantCulture;
  static double Num(string s){double v;return double.TryParse(s,NumberStyles.Float,Ci,out v)?v:double.NaN;}
  /* force in kN of one unit of the given UNIT line word */
- static double ForceOf(string u,double cur){if(Regex.IsMatch(u,@"\bKNS?\b|\bKILONEWTON"))return 1;if(Regex.IsMatch(u,@"\bMTONS?\b|\bTONNES?\b"))return 9.80665;if(Regex.IsMatch(u,@"\bKGS?\b|\bKILOGRAMS?\b"))return 0.00980665;
+ internal static double ForceOf(string u,double cur){if(Regex.IsMatch(u,@"\bKNS?\b|\bKILONEWTON"))return 1;if(Regex.IsMatch(u,@"\bMTONS?\b|\bTONNES?\b"))return 9.80665;if(Regex.IsMatch(u,@"\bKGS?\b|\bKILOGRAMS?\b"))return 0.00980665;
   if(Regex.IsMatch(u,@"\bNEWTONS?\b|\bN\b"))return 0.001;if(Regex.IsMatch(u,@"\bKIPS?\b"))return 4.448222;if(Regex.IsMatch(u,@"\bPOUNDS?\b|\bLBS?\b"))return 0.004448222;return cur;}
- static double LengthOf(string u,double cur){if(Regex.IsMatch(u,@"\bMMS?\b|\bMILLIMETERS?\b"))return 0.001;if(Regex.IsMatch(u,@"\bCMS?\b|\bCENTIMETERS?\b"))return 0.01;if(Regex.IsMatch(u,@"\b(METER|METRES?|METERS?|M)\b"))return 1;
+ internal static double LengthOf(string u,double cur){if(Regex.IsMatch(u,@"\bMMS?\b|\bMILLIMETERS?\b"))return 0.001;if(Regex.IsMatch(u,@"\bCMS?\b|\bCENTIMETERS?\b"))return 0.01;if(Regex.IsMatch(u,@"\b(METER|METRES?|METERS?|M)\b"))return 1;
   if(Regex.IsMatch(u,@"\b(FEET|FT|FOOT)\b"))return 0.3048;if(Regex.IsMatch(u,@"\b(INCH|INCHES|IN)\b"))return 0.0254;return cur;}
  /* member / element / joint groups of START GROUP DEFINITION: _NAME -> numbers (owner, 29 November 2026: "may mga niload din akong walls sa reference load na DL") */
  [ThreadStatic]static Dictionary<string,List<int>> groups;
