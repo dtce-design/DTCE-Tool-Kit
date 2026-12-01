@@ -1,0 +1,8 @@
+DTCE Tool Kit v14.1.7 (1 December 2026) - PATCH
+
+Owner: "yung line spacing adjust mo siguro ng slight".
+- Report text that wraps onto more lines (paragraphs, table cells, calculation sheets) is drawn line by line with a pitch of 1.12 x the
+  measured line height (RichReport.Wrapped / Lines / Leading); the layout measures the same lines, so rows and paragraphs never overlap.
+  Single-line text is drawn as before. Sample slab report: 56 -> 57 pages.
+Checks: SlabReportTests 18, StructuralReportTests 39, ProfessionalReportTests, OffcutReuseReportTests, MemberBbsTests, DeadLoadsTests passed
+(Mono, rendered with Bahnschrift SemiCondensed). Windows CI not run for this build yet.

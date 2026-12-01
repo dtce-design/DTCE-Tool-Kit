@@ -2,7 +2,7 @@ using System;using System.Collections.Generic;using System.Drawing;using System.
 namespace BeamScheduleFormatter {
 /* Live Loads (NSCP 2015) design sheet, a sub tab of Design Loads (owner, 26 November 2026: "include Live Loads ... Government Buildings
    all spaces and Rooms ... summarize them per space. based on NSCP 2015"): the live load of every space of the chosen government building
-   types with its Table 205-1 row, the concentrated load, f1 and whether it may be reduced; the complete Table 205-1 and Table 205-3. */
+   types with its Table 205-1 row, the concentrated load, f1 and whether it may be reduced, grouped by STAAD live case (the NSCP tables are not reprinted). */
 sealed class LiveLoadsForm:DesignSheetForm {
  internal const string AllBuildings="All building types";
  readonly DataGridView spaces=Grid(),table=Grid(),roofs=Grid();
@@ -90,13 +90,13 @@ sealed class LiveLoadsForm:DesignSheetForm {
   /* LL1 and LL2 apart, as the STAAD live load cases */
   /* the two STAAD live cases are always there (owner, 28 November 2026: "automatic na 2 ang liveload"; "kaya susunod na din ang LL report") */
   rep.Paragraph("STAAD live load cases: LL1 (f1 = 0.5) and LL2 (f1 = 1.0) are both always in the load combinations; each checked space is assigned to one of them below.");
+  /* each STAAD live case is its own group title, so LL1 / LL2 / LL3 stand out (owner, 1 December 2026: "yung LL1, LL2, LL3 hindi nakikita"); the
+     NSCP Table 205-1 / 205-3 reprints are left out (owner: "alisin mo na itong tables ni NSCP") - each space cites its own Table 205-1 row */
   foreach(var lc in new[]{"LL1","LL2","LL3","-"}){var part=chosen.Where(x=>x[4]==lc).ToList();if(part.Count==0&&(lc=="-"||lc=="LL3"&&!StorageOn()))continue;
-   if(part.Count==0){rep.Paragraph(lc=="LL1"?"LL1 - live loads with f1 = 0.5 (STAAD load case LL1)":lc=="LL3"?"LL3 - storage, f1 = 1.0; 25 % in the seismic weight W (STAAD load case LL3)":"LL2 - places of public assembly, live loads over 4.8 kPa and garages, f1 = 1.0 (STAAD load case LL2)",false,true);rep.Paragraph("No checked space is in "+lc+"; the case stays in the combinations and carries the loads assigned to it in the STAAD model.");continue;}
-   rep.Paragraph(lc=="LL1"?"LL1 - live loads with f1 = 0.5 (STAAD load case LL1)":lc=="LL2"?"LL2 - places of public assembly, live loads over 4.8 kPa and garages, f1 = 1.0 (STAAD load case LL2)":lc=="LL3"?"LL3 - storage, f1 = 1.0; 25 % in the seismic weight W (STAAD load case LL3)":"Roofs and roof decks (Section 205.4 / as the area served)",false,true);
+   string what=lc=="LL1"?"Live loads with f1 = 0.5":lc=="LL2"?"Places of public assembly, live loads over 4.8 kPa and garages, f1 = 1.0":lc=="LL3"?"Storage, f1 = 1.0; 25 % in the seismic weight W":"Roofs and roof decks (Section 205.4 / as the area served)";
+   rep.Space(10).GroupTitle((lc=="-"?"Roofs":lc)+"\n"+what+(lc=="-"?"":"  ·  STAAD load case "+lc)+"  ·  "+(part.Count==1?"1 space":part.Count+" spaces"));
+   if(part.Count==0){rep.Paragraph("No checked space is in "+lc+"; the case stays in the combinations and carries the loads assigned to it in the STAAD model.");continue;}
    rep.Table(new[]{"Space","Uniform (kPa)","Conc. (kN)","f1","Why this load case, f1 and reduction","NSCP 2015 basis","Remarks"},part.Select(x=>new[]{x[0],x[1],x[2],x[3],Why(x),x[6],x[7]}),new float[]{17,7,7,4,29,20,16});}
-  rep.Heading("3  TABLE 205-1  MINIMUM UNIFORM AND CONCENTRATED LIVE LOADS").Table(new[]{"Use or occupancy","Description","Uniform (kPa)","Conc. (kN)","Note"},NscpLiveLoads.Table.Select(r=>new[]{r.Category,r.Description,r.UniformText,r.ConcentratedText,r.Note}),new float[]{28,32,10,9,21});
-  rep.Paragraph("Notes for Table 205-1",false,true);foreach(var n in NscpLiveLoads.Notes)rep.Paragraph(n);
-  rep.Heading("4  TABLE 205-3  MINIMUM ROOF LIVE LOADS (METHOD 1, kPa BY TRIBUTARY AREA)").Paragraph("Table 205-3 values to be checked against the printed NSCP 2015 Section 205.4 (not yet compared with the code page).").Table(new[]{"Roof slope","0 to 20 m²","21 to 60 m²","Over 60 m²"},NscpLiveLoads.RoofTable,new float[]{55,15,15,15});
   return rep.Build();}
 }
 }

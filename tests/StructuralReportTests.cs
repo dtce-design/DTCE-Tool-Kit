@@ -94,6 +94,8 @@ static class StructuralReportTests {
   /* a group name the owner gave replaces CGn */
   if(p.Groups.Count>0){var g0=p.Groups[0];string key=ColumnReport.Key(g0.Wall,g0.Columns);ColumnReport.MakeMarks(p);string auto=ColumnReport.Mark(g0.Wall,g0.Columns);p.Names[key]="C-A1";ColumnReport.MakeMarks(p);
    Check(ColumnReport.Mark(g0.Wall,g0.Columns)=="C-A1","renamed column group ("+auto+" -> C-A1)");p.Names.Clear();ColumnReport.MakeMarks(p);Check(ColumnReport.Mark(g0.Wall,g0.Columns)==auto,"automatic name back");}
+  /* sample pages for the CI artifact DTCE-Workspace-Previews, drawn with the Windows report font (Bahnschrift) - owner: "banschrift kasi ang imodel mo" */
+  try{System.IO.Directory.CreateDirectory("test-results");for(int i=0;i<Math.Min(4,doc.Sheets.Count);i++)using(var bmp=new System.Drawing.Bitmap((int)(doc.WidthOf(i)*2),(int)(doc.HeightOf(i)*2))){bmp.SetResolution(144,144);using(var g=System.Drawing.Graphics.FromImage(bmp))doc.Draw(g,i);bmp.Save("test-results/ui-report-column-p"+(i+1)+".png",System.Drawing.Imaging.ImageFormat.Png);}}catch(Exception ex){Console.WriteLine("sample pages not saved: "+ex.Message);}
   var empty=ColumnReport.Build(new RcdcProject(),opt).Build();Check(empty.Sheets.Count>=1,"empty project still gives the basis page");
   Console.WriteLine("StructuralReportTests: "+checks+" checks passed");}
 }

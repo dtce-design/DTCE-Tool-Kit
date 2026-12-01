@@ -1,0 +1,10 @@
+DTCE Tool Kit v14.1.5 (1 December 2026) - PATCH
+
+Owner: "gawin pong pt7 yung reports. tapos bat ang low quality".
+- Every report is 7 pt again on paper (ReportPaperScope.Ratio = 1; supersedes the 6/7 scale of v14.0.4): body 7 pt, headings and titles
+  at their full sizes. Reports run longer (sample slab report 64 -> 69 pages).
+- Report views in the app draw ClearType text (CalculationDocument.ScreenText, set by CalculationReportView), sharper on screen; the PDF
+  and printed pages keep grey anti-aliasing.
+Checks: SlabReportTests 18, StructuralReportTests 39, ProfessionalReportTests, OffcutReuseReportTests, RoofLiveReportTabTests, MemberBbsTests,
+DeadLoadsTests, LiveLoadsTests, WindAuditTests passed (Mono). DesignLoadsReportTests needs tools/qpdf (not on Linux; fails the same without
+this change). Windows CI not run for this build yet.

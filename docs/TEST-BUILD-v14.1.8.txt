@@ -1,0 +1,13 @@
+DTCE Tool Kit v14.1.8 (1 December 2026) - PATCH
+
+Owner: "pakicheck din mabagal mag link yung excel file sa boq sa user edition".
+Findings: the Excel link code is the same in both editions; its cost is the many one-by-one COM calls per BACKUP row / Excel name with a
+visible, macro-enabled Excel. The only User-only cost: three access windows in the Bill of Quantities each read and decrypt (DPAPI) the
+access record every second.
+- AccessCodes.Checkpoint reads the stored access record at most every 20 s (it is saved once a minute anyway); same protection.
+- ExcelLiveLink.WriteMappedBackup turns Excel's screen updating, events and calculation off before the target check
+  (VerifyQuantityTargets) instead of after it, and finds the BACKUP target of a row through a dictionary instead of a search per row.
+Not done yet (larger COM changes, waiting for the owner's timing on Windows): one bulk read of BACKUP instead of per-row merge / colour
+reads, and one pass per link instead of two.
+Checks: BackupPartialMappingTests 6 passed, SlabReportTests compiled and passed (Mono). AccessProtocolTests did not finish on Linux within
+10 min. No Excel here: the speed-up must be checked on Windows with the owner's workbook. Windows CI not run for this build yet.

@@ -3610,7 +3610,7 @@ namespace BeamScheduleFormatter
 		{
 			steelPurlins = SteelMemberGrid("Purlin");
 			steelAngles = SteelMemberGrid("Angle bar");
-			AddGrid(SteelPageNames[0], steelPurlins, "Select a profile, enter cut length and quantity. Stock is fixed at 6m. Matching profile/specification offcuts are shared across compatible members automatically. Cuts over 6m require an approved splice detail.");
+			AddGrid(SteelPageNames[0], steelPurlins, "Select a profile, enter cut length and quantity. Stock is fixed at 6m. Matching profile/specification offcuts are shared across compatible members automatically. Cuts longer than 6m are allocated as 6m stock portions for the purchase takeoff; no splice or lap length is added (provide an approved splice detail).");
 			AddGrid(SteelPageNames[1], steelAngles, "Angle-bar quantities use 6m stock and compatible profile/material offcut sharing. Longer entered lengths are allocated as stock portions for the purchase takeoff. No splice/lap length is added. This is a quantity allocation, not a connection design.");
 			machineBolts = SteelBoltGrid();
 			anchorBolts = SteelBoltGrid();
@@ -4088,7 +4088,8 @@ namespace BeamScheduleFormatter
 			}
 			SteelWeight.Positive(length, mass);
 			SteelWeight.Count(qty);
-			if (length > 6.000000001 && row.DataGridView!=steelAngles)
+			/* purlins may be longer than the 6 m stock too, like the angle bars (owner, 1 December 2026: "yung sa purlins allow mag input ng cut length more than commercial length") */
+			if (length > 6.000000001 && row.DataGridView!=steelAngles && row.DataGridView!=steelPurlins)
 			{
 				throw new Exception("Cut length exceeds 6m; enter an approved segmented detail separately.");
 			}
@@ -4100,7 +4101,7 @@ namespace BeamScheduleFormatter
 				Quantity = qty,
 				KgM = mass
 			};
-			if(row.DataGridView==steelAngles)steelDemands.AddRange(AngleSegments.Expand(steelCutDemand));else steelDemands.Add(steelCutDemand);
+			if(row.DataGridView==steelAngles||row.DataGridView==steelPurlins)steelDemands.AddRange(AngleSegments.Expand(steelCutDemand));else steelDemands.Add(steelCutDemand);
 			AddSteelPaint(row,profile,length,qty);
 			row.Tag = steelCutDemand;
 			return steelCutDemand;

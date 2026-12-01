@@ -925,3 +925,31 @@ New owner request (30 November 2026, "Push and uploas"; chose "Replace v14.1.1")
 row heights; v14.1.3 slab groups and column group names; v14.1.4 Export PDF) after its Windows CI passes (PR to main for the GitHub release, then
 publish_microsoft_store=true with replace_pending_store_submission=true for this release only; User visibility stays Public). Later versions again need a
 new explicit request.
+Done 30 November 2026: v14.1.4 merged to main (PR #52, Windows CI green; GitHub release v14.1.4-build-461). Store run 46512356688 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702554596; visibility Public) and Admin (1152921505702554597; visibility Private) submissions were
+created and committed, replacing the v14.1.1 submissions; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed.
+v14.1.5 and later need a new explicit request.
+Owner (1 December 2026, v14.1.5, "gawin pong pt7 yung reports"; supersedes the 6 pt / 6/7 scale of v14.0.4): every report is 7 pt on paper again
+(ReportPaperScope.Ratio = 1). ("bat ang low quality") report views on screen draw ClearType text (CalculationDocument.ScreenText); PDF / print keep
+grey anti-aliasing.
+Owner (1 December 2026, v14.1.6, "6.5pt"; supersedes the 7 pt of v14.1.5): report text is 6.5 pt on paper (ReportPaperScope.Ratio = 6.5/7). ("allow mo
+magzoom yung reports or fit 1 page sa screen") CalculationReportView zooms: Ctrl+wheel, Ctrl+plus / minus, Ctrl+0 fit width, Ctrl+1 fit one page, right-click /
+zoom box menu. ("banschrift kasi ang imodel mo") report samples are rendered on the Windows CI (test-results/ui-report-*.png in DTCE-Workspace-Previews) -
+Linux has no Bahnschrift; never download or commit the font.
+Owner (1 December 2026, v14.1.7, "yung line spacing adjust mo siguro ng slight"): wrapped report text is drawn line by line at 1.12 x the line height
+(RichReport.Wrapped / Lines / Leading) and measured the same way; single lines unchanged.
+Owner (1 December 2026, v14.1.8, "mabagal mag link yung excel file sa boq sa user edition"): the Excel link is the same in both editions (cost: per-row
+COM calls); AccessCodes.Checkpoint reads the DPAPI access record at most every 20 s (three 1 s AccessRenewal timers in the BOQ, User only);
+WriteMappedBackup quiets Excel (screen, events, manual calculation) before VerifyQuantityTargets and looks targets up by row. Next if still slow: bulk
+BACKUP read, one pass per link.
+Owner (1 December 2026, v14.1.9, "yung sa purlins allow mag input ng cut length more than commercial length"): purlin cuts longer than the 6 m stock are
+allocated as 6 m stock portions (AngleSegments.Expand, as for angle bars); no splice / lap length is added.
+New owner request (1 December 2026, "push at upload sa store"; chose "Replace v14.1.4"): release v14.1.9 (User and Admin; v14.1.5-v14.1.9: report text 6.5 pt,
+report zoom, line spacing, faster BOQ Excel link, purlin cuts over 6 m) after its Windows CI passes (PR to main for the GitHub release, then
+publish_microsoft_store=true with replace_pending_store_submission=true for this release only; User visibility stays Public). Later versions again need a
+new explicit request.
+Owner (1 December 2026, v14.1.10, "lagyan naman ng animation na nagsasave na tapos successful"): SaveToast.Begin shows a spinner "Saving project…" during
+ProjectSave.SaveAll; SaveToast.Show turns it into the result with a drawn check mark (or cross), fading in / out. ("alisin mo na itong tables ni NSCP, yung LL1, LL2,
+LL3 hindi nakikita") the Live Loads report no longer reprints Tables 205-1 / 205-3; LL1 / LL2 / LL3 / roofs are group titles.
+Owner (1 December 2026, added the save animation and the Live Loads report change before the v14.1.9 upload ran; "ibigay ang admin zip link pagkatapos"): the
+release and Store upload are v14.1.10, the same way (PR #53, replace_pending_store_submission=true for this release only); give the Admin zip link after.
