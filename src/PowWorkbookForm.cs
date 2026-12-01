@@ -59,7 +59,12 @@ sealed partial class PowWorkbookForm : Form {
   BuildStudio(formula);
   KeyDown+=(s,e)=>{if(e.Control&&e.KeyCode==Keys.S){if(e.Shift)SaveProject(true);else SaveProjectAll();e.SuppressKeyPress=true;}else if(e.Control&&e.KeyCode==Keys.O){OpenProject();e.SuppressKeyPress=true;}else if(e.Control&&e.KeyCode==Keys.P){PrintSheets(false);e.SuppressKeyPress=true;}};
   FormClosing+=(s,e)=>{if(!ConfirmDiscard())e.Cancel=true;};
-  Shown+=(s,e)=>{string last=null;try{if(File.Exists(LastProjectPath))last=File.ReadAllText(LastProjectPath).Trim();}catch(IOException){}LoadTemplate(last!=null&&File.Exists(last)?last:null);};}
+  Shown+=(s,e)=>{string first=pendingOpen;pendingOpen=null;if(first==null)first=StartProject();LoadTemplate(first);};}
+ /* a project file chosen before the workbook had loaded opens once it has (it was dropped before) */
+ string pendingOpen;
+ /* the POW to start with: the open project file's own POW (none = the template), otherwise the last one opened (owner, 1 December 2026:
+    "bakit nawawala yung file sa workspace") - never the last POW of another project while a project file is open */
+ static string StartProject(){try{if(ProjectPackage.HasFile){string own=ProjectPackage.PathIfOpen("pow");return own!=null&&File.Exists(own)?own:null;}string last=File.Exists(LastProjectPath)?File.ReadAllText(LastProjectPath).Trim():null;return last!=null&&File.Exists(last)?last:null;}catch(Exception){return null;}}
  sealed class DupaItem{public string Sheet,Label;public override string ToString(){return Label;}}
  static readonly string[] Front={"FRONT PAGE","BOQ","DETAILED","ABC","SUM","SOQ","ITEMIZED","OSH","EQUIPMENT","BACKUP","CD","Contract Duration","Labor","PERR","CMPD","Indirect Cost"};
  bool IsDupa(WbSheet s){var v=s.Get(4,1);return v!=null&&"DETAILED UNIT PRICE ANALYSIS".Equals(Convert.ToString(v.Cached),StringComparison.OrdinalIgnoreCase);}
@@ -76,7 +81,7 @@ sealed partial class PowWorkbookForm : Form {
    if(error!=null){status.Text="Could not open the POW workbook: "+error.Message;MessageBox.Show(this,error.Message,Text);return;}
    book=loaded;calc=c;templateName=custom!=null?Path.GetFileName(custom):"built-in DPWH POW V6.02";render=new WbRender(book,calc);render.RowHidden=RowHidden;view.Render=render;edits.Clear();originals.Clear();
    string note="";if(projectEdits!=null){int applied=Apply(projectEdits);projectPath=project;note=", "+applied+" saved value(s) from "+Path.GetFileName(project);WbCalc.RunWithLargeStack(()=>{calc.Reset();calc.CalculateAll();});}else projectPath=null;
-   dirty=false;boqSignature=null;BuildTabs();FillRates();UpdateTitle();ShowStep(currentStep);status.Text=templateName+": "+book.Sheets.Count+" sheets, "+calc.Evaluated.ToString("N0")+" formulas computed"+note+". Double-click an input cell to change it.";SyncBoq(false);};timer.Start();}
+   dirty=false;boqSignature=null;BuildTabs();FillRates();UpdateTitle();ShowStep(currentStep);status.Text=templateName+": "+book.Sheets.Count+" sheets, "+calc.Evaluated.ToString("N0")+" formulas computed"+note+". Double-click an input cell to change it.";SyncBoq(false);if(pendingOpen!=null){string p=pendingOpen;pendingOpen=null;if(!string.Equals(p,projectPath,StringComparison.OrdinalIgnoreCase))OpenProjectFile(p);}};timer.Start();}
  bool RowHidden(WbSheet s,int r){if(!hideX.Checked)return false;var c=s.Get(r,1);if(c==null)return false;var v=c.Formula!=null||c.ArrayMaster!=null?calc.CellValue(s,c):c.Cached;return v is string&&((string)v).Trim().Equals("X",StringComparison.OrdinalIgnoreCase);}
  /* sheets grouped in main tabs; each group shows its sheets as sub tabs (full captions at the top) */
  static readonly string[][] Groups={new[]{"Summary","FRONT PAGE","SUM","ABC","BOQ","SOQ"},new[]{"Detailed","DETAILED","ITEMIZED","BACKUP","OSH","EQUIPMENT"},new[]{"DUPA"},
@@ -140,7 +145,7 @@ sealed partial class PowWorkbookForm : Form {
   projectPath=path;dirty=false;Remember(path);UpdateTitle();status.Text="Saved "+Path.GetFileName(path)+" ("+edits.Count+" value(s) changed from the template).";return true;}
  void OpenProject(){OpenProjectFile(null);}
  /* a file chosen elsewhere (the project's files from Project Information) */
- internal void OpenProjectFile(string chosen){if(book==null||!ConfirmDiscard())return;var d=new OpenFileDialog{Title="Open POW",Filter="Program of Works (POW)|*.pow.xml|All files|*.*",FileName=chosen??""};using(d){if(chosen==null&&d.ShowDialog(this)!=DialogResult.OK)return;
+ internal void OpenProjectFile(string chosen){if(book==null){if(chosen!=null)pendingOpen=chosen;return;}if(!ConfirmDiscard())return;var d=new OpenFileDialog{Title="Open POW",Filter="Program of Works (POW)|*.pow.xml|All files|*.*",FileName=chosen??""};using(d){if(chosen==null&&d.ShowDialog(this)!=DialogResult.OK)return;
    Dictionary<string,object> values;try{values=ReadProject(d.FileName);}catch(Exception ex){MessageBox.Show(this,ex.Message,Text);return;}
    foreach(var at in originals.Keys.ToList())Restore(at);edits.Clear();originals.Clear();formulaOriginals.Clear();Apply(values);projectPath=d.FileName;dirty=false;Remember(d.FileName);Recalculate(null);UpdateTitle();status.Text="Opened "+Path.GetFileName(d.FileName)+" ("+values.Count+" saved value(s)).";}}
  void NewProject(){if(book==null||!ConfirmDiscard())return;foreach(var at in originals.Keys.ToList())Restore(at);edits.Clear();originals.Clear();formulaOriginals.Clear();projectPath=null;dirty=false;try{File.Delete(LastProjectPath);}catch(IOException){}Recalculate(null);UpdateTitle();status.Text="New POW from the template. Change input cells, then Save POW.";}

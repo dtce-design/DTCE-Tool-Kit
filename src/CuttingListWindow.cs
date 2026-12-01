@@ -56,7 +56,7 @@ class CuttingListForm:Form,IProjectWorkspace {
   Controls.Add(tabs);Controls.Add(status);
   SetupEditing();
   debounce.Tick+=(s,e)=>{debounce.Stop();Calculate();};EventHandler changed=(s,e)=>{if(!filling)Schedule();};foreach(var c in new Control[]{config,frame,longest,topExtension,allowance})((ComboBox)c).SelectedIndexChanged+=changed;foreach(var c in new[]{cover,endZone,offset,spacerDia,spacerSpacing})c.ValueChanged+=changed;stocks.TextChanged+=changed;
-  FormClosing+=(s,e)=>{if(State()!=saved&&schedule.Count>0){var answer=MessageBox.Show(this,"Save the cutting list before closing?","Beam Cutting List",MessageBoxButtons.YesNoCancel,MessageBoxIcon.Question);if(answer==DialogResult.Cancel)e.Cancel=true;else if(answer==DialogResult.Yes){try{if(!SaveDialog())e.Cancel=true;}catch(Exception ex){MessageBox.Show(this,ex.Message,"Beam Cutting List");e.Cancel=true;}}}};
+  FormClosing+=(s,e)=>{if(State()!=saved&&schedule.Count>0){var answer=MessageBox.Show(this,"Save the cutting list before closing?","Beam Cutting List",MessageBoxButtons.YesNoCancel,MessageBoxIcon.Question);if(answer==DialogResult.Cancel)e.Cancel=true;else if(answer==DialogResult.Yes){try{/* while a project file is open the cutting list goes back into it (owner, 1 December 2026) */string into=ProjectPackage.IsWorking(cuttingPath)?cuttingPath:ProjectPackage.PathIfOpen("bbs");if(into!=null){SaveToProject(into);ProjectPackage.Pack();}else if(!SaveDialog())e.Cancel=true;}catch(Exception ex){MessageBox.Show(this,ex.Message,"Beam Cutting List");e.Cancel=true;}}}};
   FormClosed+=(s,e)=>debounce.Dispose();
   #if !ADMIN_APP
   var renewal=new AccessRenewal(this);FormClosed+=(s,e)=>renewal.Dispose();

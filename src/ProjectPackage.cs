@@ -19,12 +19,21 @@ static class ProjectPackage {
  static bool SameProject(){try{return CurrentPath!=null&&projectKey==ProjectFiles.Key(ProjectInfoStore.Read());}catch(Exception){return false;}}
  /* the path a workspace saves to when it has none yet: the working copy of the open project file; with no project file for the current
     project, the owner names it once (null when cancelled) */
- internal static string PathFor(string kind,IWin32Window owner){if(FileName(kind)==null)return null;if(!SameProject()&&!Create(owner))return null;return Path.Combine(working,FileName(kind));}
+ internal static string PathFor(string kind,IWin32Window owner){if(FileName(kind)==null)return null;if(!SameProject()&&!Reattach()&&!Create(owner))return null;return Path.Combine(working,FileName(kind));}
  /* a workspace's own path belongs to the open project when it is one of its working copies */
  /* the working copy only while the current project has its file open (no question asked) */
- internal static string PathIfOpen(string kind){return SameProject()&&FileName(kind)!=null?Path.Combine(working,FileName(kind)):null;}
+ internal static string PathIfOpen(string kind){return (SameProject()||Reattach())&&FileName(kind)!=null?Path.Combine(working,FileName(kind)):null;}
+ /* the working copy without opening anything (checks made often, e.g. unsaved changes) */
+ internal static string WorkingIfOpen(string kind){return SameProject()&&FileName(kind)!=null?Path.Combine(working,FileName(kind)):null;}
  /* the current project has its project file open */
- internal static bool HasFile{get{return SameProject();}}
+ internal static bool HasFile{get{return SameProject()||Reattach();}}
+ /* the current project already has its project file (owner, 1 December 2026: "bakit nawawala yung file sa workspace"): after its details were
+    renamed the open file follows the new name; after the app was restarted the file remembered for the project is opened again (its working
+    copies unpacked, no window opened) - never a new file over it, never empty workspaces saved over its parts */
+ static bool Reattach(){try{var p=ProjectInfoStore.Read();if(p==null||!p.Complete)return false;string key=ProjectFiles.Key(p);
+   var file=ProjectFiles.Of(p).FirstOrDefault(f=>f.Kind=="project"&&f.Exists);if(file==null)return false;string full=Path.GetFullPath(file.Path);
+   if(CurrentPath!=null&&working!=null&&Directory.Exists(working)&&string.Equals(CurrentPath,full,StringComparison.OrdinalIgnoreCase)){projectKey=key;Pack();return true;}
+   var info=ReadInfo(full);if(info==null||ProjectFiles.Key(info)!=key)return false;Open(full);return SameProject();}catch(Exception){return false;}}
  internal static bool IsWorking(string path){try{return working!=null&&path!=null&&string.Equals(Path.GetDirectoryName(Path.GetFullPath(path)),working,StringComparison.OrdinalIgnoreCase);}catch(Exception){return false;}}
  internal static bool Create(IWin32Window owner){var p=ProjectInfoStore.Read();if(p==null||!p.Complete){/* a new project: its details are asked now */if(!ProjectSave.AskDetails(owner))return false;p=ProjectInfoStore.Read();}
   string name=new string((p.Name.Length>60?p.Name.Substring(0,60):p.Name).Select(c=>Path.GetInvalidFileNameChars().Contains(c)||c=='\n'||c=='\r'?' ':c).ToArray()).Trim();if(name=="")name="Project";
@@ -44,7 +53,7 @@ static class ProjectPackage {
  static XmlDocument Load(string path){var d=new XmlDocument{XmlResolver=null};using(var r=XmlReader.Create(path,new XmlReaderSettings{DtdProcessing=DtdProcessing.Prohibit,XmlResolver=null}))d.Load(r);if(d.DocumentElement==null||d.DocumentElement.Name!="DtceProject")throw new Exception("This is not a DTCE project file.");return d;}
  /* opens a project file: the project information becomes the current project (and is put back on the saved list), the parts are
     unpacked into a new working folder; returns the working copies for the workspaces to open */
- internal static List<ProjectFile> Open(string path){var d=Load(path);var info=ReadInfo(path);if(info==null||!info.Complete)throw new Exception("The project file has no complete project information.");
+ internal static List<ProjectFile> Open(string path){var d=Load(path);/* sheets kept from the last project do not carry over */DesignLoadsFile.Clear();var info=ReadInfo(path);if(info==null||!info.Complete)throw new Exception("The project file has no complete project information.");
   ProjectFiles.Suspended=true;try{ProjectInfoStore.Save(info.Name,info.Location,info.Office,info.OfficeAddress,info.DatePrepared??"",info.FiscalYear??"",info.Abc??"");}finally{ProjectFiles.Suspended=false;}
   Start(path,info);var list=new List<ProjectFile>();
   foreach(XmlElement part in d.DocumentElement.SelectNodes("Part")){string kind=part.GetAttribute("kind"),name=FileName(kind);if(name==null)continue;string file=Path.Combine(working,name);File.WriteAllBytes(file,Convert.FromBase64String(part.InnerText));list.Add(new ProjectFile{Kind=kind,Path=file});}

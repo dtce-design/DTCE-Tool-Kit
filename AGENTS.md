@@ -968,3 +968,8 @@ Done 1 December 2026: v14.1.13 merged to main (PR #54, Windows CI green; GitHub 
 46565049490 (first attempt, replace_pending_store_submission=true): new User (1152921505702556355; visibility Public) and Admin (1152921505702556860; visibility
 Private) submissions were created and committed, replacing the v14.1.4 submissions; Partner Center reported "accepted for processing". Certification is not
 guaranteed. v14.1.14 and later need a new explicit request.
+Owner (1 December 2026, v14.1.14, "bakit kapag clinose ko yung workspace while still active or open yung file sa buong app, nawawala"): a workspace
+opened again while the project file is open loads its saved part (LauncherForm.RestoreSaved after UseTool / OpenDesign / OpenLcPart; Design Loads
+sheets only their own part, DesignLoadsFile.LoadOne; POW StartProject); ProjectSave.SaveAll skips a workspace with no change whose working copy
+exists; DesignLoadsFile.Bundle keeps the saved part of a closed sheet; ProjectPackage.Reattach reuses the project file remembered for the current
+project (restart / rename) instead of Create. New workspaces that save into the project must load their part when opened again.

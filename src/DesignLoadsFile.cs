@@ -10,10 +10,20 @@ static class DesignLoadsFile {
  internal static int Count;
  internal static void Register(DesignSheetForm f){open[f.Kind]=f;}
  internal static void Unregister(DesignSheetForm f){DesignSheetForm cur;if(open.TryGetValue(f.Kind,out cur)&&cur==f)open.Remove(f.Kind);}
- internal static void ApplyPending(DesignSheetForm f){string xml;if(!pending.TryGetValue(f.Kind,out xml))return;pending.Remove(f.Kind);try{f.Restore(xml);}catch(Exception){}}
+ internal static bool ApplyPending(DesignSheetForm f){string xml;if(!pending.TryGetValue(f.Kind,out xml))return false;pending.Remove(f.Kind);try{f.Restore(xml);}catch(Exception){}return true;}
+ internal static void Clear(){pending.Clear();savedParts=null;savedStamp=null;}
+ /* a sheet opened again while the project file is open takes its own part of the saved Design Loads (owner, 1 December 2026: "kapag clinose ko
+    yung workspace while still open yung file ... nawawala"); the other open sheets are left as they are */
+ internal static bool LoadOne(string path,DesignSheetForm f){string xml;if(!SavedParts(path).TryGetValue(f.Kind,out xml))return false;f.Restore(xml);return true;}
+ /* the parts of the saved Design Loads working copy, read again only when the file changed */
+ static Dictionary<string,string> savedParts;static string savedStamp;
+ static Dictionary<string,string> SavedParts(string path){var none=new Dictionary<string,string>();try{if(path==null||!System.IO.File.Exists(path))return none;string stamp=path+"|"+System.IO.File.GetLastWriteTimeUtc(path).Ticks;if(stamp==savedStamp&&savedParts!=null)return savedParts;
+   var doc=new XmlDocument{XmlResolver=null};using(var r=XmlReader.Create(new System.IO.StringReader(DesignLoadsLink.XmlTextSafe(System.IO.File.ReadAllText(path))),new XmlReaderSettings{DtdProcessing=DtdProcessing.Prohibit,XmlResolver=null}))doc.Load(r);
+   var parts=new Dictionary<string,string>();var list=doc.DocumentElement.Name=="DesignLoads"?doc.DocumentElement.SelectNodes("DesignSheet").Cast<XmlElement>().ToList():new List<XmlElement>{doc.DocumentElement};foreach(var e in list){string k=e.GetAttribute("type");if(Kinds.Contains(k))parts[k]=e.OuterXml;}
+   savedParts=parts;savedStamp=stamp;return parts;}catch(Exception){return none;}}
  /* the open sheets' current inputs, plus the parts kept for sheets not opened since */
  internal static string Bundle(){var doc=new XmlDocument();var root=doc.CreateElement("DesignLoads");root.SetAttribute("version","1");doc.AppendChild(root);Count=0;
-  foreach(var k in Kinds){string xml=null;DesignSheetForm f;if(open.TryGetValue(k,out f)&&!f.IsDisposed)xml=f.Snapshot();else pending.TryGetValue(k,out xml);if(xml==null)continue;
+  foreach(var k in Kinds){string xml=null;DesignSheetForm f;if(open.TryGetValue(k,out f)&&!f.IsDisposed)xml=f.Snapshot();else pending.TryGetValue(k,out xml);/* a sheet closed since keeps its saved part */if(xml==null)SavedParts(ProjectPackage.WorkingIfOpen("design:loads")).TryGetValue(k,out xml);if(xml==null)continue;
    /* a sheet holding a character XML cannot carry (0x05 from a pasted .ANL; owner, 30 November 2026: "hexadecimal value 0x05, is an invalid character") still loads */var part=new XmlDocument{XmlResolver=null};using(var pr=XmlReader.Create(new System.IO.StringReader(DesignLoadsLink.XmlTextSafe(xml)),new XmlReaderSettings{DtdProcessing=DtdProcessing.Prohibit,XmlResolver=null}))part.Load(pr);root.AppendChild(doc.ImportNode(part.DocumentElement,true));Count++;}
   using(var w=new System.IO.StringWriter()){doc.Save(w);return w.ToString();}}
  /* a Design Loads file into all five sheets, or a single sheet into its own */
