@@ -1030,3 +1030,5 @@ v14.1.27 (owner: "isang button na lang ... pag upload ng std file at anl file"):
 v14.1.28 (owner: "pwede gumawa ka rin ng check if kailangan ang ortho?"): Structural irregularities sub tab "Orthogonal effects" (src/OrthogonalEffects.cs):
 required for Type 5 or a two-system column with P_EQ >= 0.20 Po (UBC 1633.1 via NSCP 208); check and suggestion only - never changes the combinations or
 the A / B / C choice. Accidental torsion stays required for rigid diaphragms (told to the owner; the A / B / C scheme decision is the owner's, pending).
+v14.1.29 (owner: "automatic lagyan ng reference load R1 R2 R3 R4 magkakasunod"): without reference loads in the model, StaadCombinations.ReferenceLoads(model,
+primary, out assumed) gives R1 = DL, then R2, R3, R4 = the live cases in order (StaadCombinationSettings.RefDefault; noted in the primary section).
