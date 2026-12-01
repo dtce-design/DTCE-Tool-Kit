@@ -1019,3 +1019,7 @@ v14.1.25 (owner: "truss support at truss connection pagsamahin na lang sa isang 
 TrussSheets: Truss Connections, Truss Support on RC). Truss Support drawing labels are boxed and kept off the geometry (TrussSupportDetail / Sketch).
 Owner (1 December 2026, chose "Upload v14.1.25"): the release and Store upload are v14.1.25, the same way (PR #55, replace_pending_store_submission=true
 for this release only; User visibility stays Public). Later versions again need a new explicit request.
+Done 1 December 2026: v14.1.25 merged to main (PR #55, Windows CI green; GitHub release v14.1.25-build-489). Store run 46600074265 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702558874; visibility Public) and Admin (1152921505702559172; visibility Private) submissions
+were created and committed, replacing the v14.1.13 submissions; Partner Center reported "accepted for processing" (PreProcessing). Certification is not
+guaranteed. v14.1.26 and later need a new explicit request.
