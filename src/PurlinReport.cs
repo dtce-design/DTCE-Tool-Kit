@@ -22,7 +22,7 @@ static class CalcText {
   m=Verdict.Match(t);if(m.Success&&m.Groups["t"].Value.Contains("="))return new[]{m.Groups["t"].Value.Trim(),m.Groups["v"].Value.Trim()};
   int k=-1;for(int j=t.Length-1;j>=0;j--)if(t[j]=='='&&(j==0||"<>!=".IndexOf(t[j-1])<0)&&(j+1>=t.Length||t[j+1]!='=')){k=j;break;}if(k<0)return null;
   string head=t.Substring(0,k).Trim(),tail=t.Substring(k+1).Trim().TrimEnd('.').Trim();if(tail.Length==0||tail.Length>Fit||!Value.IsMatch(tail))return null;
-  if(head.Length==0&&t.StartsWith("="))head="=";if(head.Length==0||head.Contains(";"))return null;return new[]{head,tail};}
+  if(head.Length==0&&t.StartsWith("="))head="=";if(head.Length==0||head.Contains(";")||System.Text.RegularExpressions.Regex.IsMatch(head,@"=\s*[-+]?\d[\d.]*\s*[^\s=;,]*\s*,\s"))return null;return new[]{head,tail};}
  /* one calculation line; a result too long for the result column is set out on lines of its own */
  internal static void Put(RichReport rep,string no,string label,string text,string result,bool total=false){result=(result??"").Trim();
   string verdict=null;if(result.Length>12)foreach(var v in new[]{" NOT OK"," OK"," NG"})if(result.EndsWith(v)){verdict=v.Trim();result=result.Substring(0,result.Length-v.Length).Trim();break;}

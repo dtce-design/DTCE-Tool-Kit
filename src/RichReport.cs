@@ -43,10 +43,12 @@ sealed class RichReport {
  static float Measure(Graphics g,string text,Font f,float width){float lh=LineH(g,f);int n=Lines(g,text??"",f,width*0.96f).Count;return lh+(n-1)*lh*Leading;}
  /* draws wrapped text inside the rectangle with the extra leading; text that fits on one line is drawn as before */
  static void Wrapped(Graphics g,string text,Font f,Brush b,RectangleF r,bool justify=false){if(string.IsNullOrEmpty(text))return;
-  if(text.IndexOf('\n')<0&&g.MeasureString(text,f).Width<=r.Width){g.DrawString(text,f,b,r);return;}float lh=LineH(g,f);
+  /* lines broken at the same width Measure counts them with (4 % narrower than the box), so a block is exactly as tall as it was laid out: a
+     result placed beside the last line never lands on an empty line below it (owner, 1 December 2026: "lahat ayusin yung presentation ng calculation") */
+  if(text.IndexOf('\n')<0&&g.MeasureString(text,f).Width<=r.Width*0.96f){g.DrawString(text,f,b,r);return;}float lh=LineH(g,f);
   /* justified (owner, 1 December 2026: "napupunta sa susunod na line yung dapat 1 word lang pero justify"): every wrapped line but the last of
      its paragraph spreads its words to the full width; a line with very wide gaps stays left-aligned */
-  List<bool> ends;var lines=Lines(g,text,f,r.Width,out ends);float y=r.Y;
+  List<bool> ends;var lines=Lines(g,text,f,r.Width*0.96f,out ends);float y=r.Y;
   for(int i=0;i<lines.Count;i++){if(y+lh>r.Bottom+lh*0.4f)break;string line=lines[i];if(!justify||ends[i]||!Justify(g,line,f,b,r.X,y,r.Width,lh))g.DrawString(line,f,b,new RectangleF(r.X,y,r.Width,lh+2));y+=lh*Leading;}}
  static bool Justify(Graphics g,string line,Font f,Brush b,float x,float y,float width,float lh){var words=line.Split(new[]{' '},StringSplitOptions.RemoveEmptyEntries);if(words.Length<2)return false;
   var fmt=StringFormat.GenericTypographic;float pad=g.MeasureString("Ag",f).Width-g.MeasureString("Ag",f,PointF.Empty,fmt).Width;float[] w=new float[words.Length];float sum=0;for(int i=0;i<words.Length;i++){w[i]=g.MeasureString(words[i],f,PointF.Empty,fmt).Width;sum+=w[i];}
@@ -153,7 +155,7 @@ sealed class RichReport {
  public RichReport Table(string[] headers,IEnumerable<string[]> rows,float[] widths,Func<string[],Color?> rowColor=null){float sum=widths.Sum();var w=widths.Select(x=>x/sum*Width).ToArray();blocks.Add(new TableBlock{Headers=headers,Rows=rows.ToList(),Widths=w,RowColor=rowColor});return this;}
  /* a table with one drawn column (a bar sketch in each row of a bar bending schedule) */
  public RichReport Table(string[] headers,IEnumerable<string[]> rows,float[] widths,int paintColumn,float minRowHeight,Action<Graphics,RectangleF,int> painter,Func<string[],Color?> rowColor=null){float sum=widths.Sum();var w=widths.Select(x=>x/sum*Width).ToArray();blocks.Add(new TableBlock{Headers=headers,Rows=rows.ToList(),Widths=w,RowColor=rowColor,PaintCol=paintColumn,MinRow=minRowHeight,Painter=painter});return this;}
- public RichReport Calc(string no,string label,string text,string result,bool total=false){blocks.Add(new CalcBlock{No=no,Label=label,Text=text,Result=result,Total=total});return this;}
+ public RichReport Calc(string no,string label,string text,string result,bool total=false){/* no empty line under the formula */if(text!=null)text=text.TrimEnd('\n','\r',' ');blocks.Add(new CalcBlock{No=no,Label=label,Text=text,Result=result,Total=total});return this;}
  /* a table too wide for A4: it goes on A3 landscape pages between the A4 pages, with its title (widths over the A3 line) */
  public RichReport WideTable(string title,string[] headers,IEnumerable<string[]> rows,float[] widths,Func<string[],Color?> rowColor=null){if(a3)return (title==null?this:Paragraph(title,false,true)).Table(headers,rows,widths,rowColor);
   float sum=widths.Sum(),aw=ContentWidth(true);if(title!=null){Paragraph(title,false,true);blocks[blocks.Count-1].Wide=true;}blocks.Add(new TableBlock{Headers=headers,Rows=rows.ToList(),Widths=widths.Select(x=>x/sum*aw).ToArray(),RowColor=rowColor,Wide=true});return this;}

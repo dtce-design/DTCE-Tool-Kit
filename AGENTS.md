@@ -985,3 +985,8 @@ supersedes the 6.5 pt of v14.1.6): RichReport.Lines breaks between words only; P
 Owner (1 December 2026, v14.1.17, "mas ayusin yung presentation ng computation"): Dead Loads purlin weight / elevator and the Live Loads elevator are
 RichReport.Calc calculation sheets (numbered step, name, formula with values, result on the right, final value as total) - not run-on paragraphs.
 Write new report computations this way.
+Owner (1 December 2026, v14.1.18, "lahat ayusin yung presentation ng calculation"): every report shows computations as calculation-sheet lines
+(RichReport.Calc; the Wind document WindAuditPages.CalcLine; RichText-style reports through CalcText.Add in src/PurlinReport.cs) - numbered step,
+name, formula with values, result on the right, final value as total. Beam Deflection prints through BeamDeflectionReport.Document (RichReport).
+RichReport.Wrapped breaks lines at the width Measure uses, so calculation results never sit on an empty line. Never present a computation as a
+run-on paragraph.
