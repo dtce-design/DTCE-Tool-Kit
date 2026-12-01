@@ -44,5 +44,14 @@ class OrthogonalEffectsTests {
   /* a circular column (PRIS YD alone): Ag = π d² / 4 */
   var round=Model(true,"","","MEMBER PROPERTY\n1 TO 4 6 TO 9 PRIS YD 0.4 ZD 0.4\n5 PRIS YD 0.5\n10 TO 21 PRIS YD 0.5 ZD 0.3\n");var rc=OrthogonalEffects.Check(RedundancyFactor.ReadModel(round),new[]{round},Forces(1000,300),eq,0,0,0.01,1).Columns.First(c=>c.Member==5);
   Check(rc.Round&&Math.Abs(rc.Ag-Math.PI*500*500/4)<1e-6,"circular column: Ag "+rc.Ag);
+  /* pinned beams (owner, 1 December 2026: "icheck yung mga releases for pinned beams"): the Z beams at column 5's top released in MZ - column 5 is
+     only in the X frame; MEMBER TRUSS counts the same */
+  string rel=Model(true).Replace("FINISH\n","MEMBER RELEASE\n18 END MZ\n19 START MY MZ\nFINISH\n");var pr=OrthogonalEffects.Check(RedundancyFactor.ReadModel(rel),new[]{rel},Forces(1000,300),eq,0,0,0.01,1);var c5=pr.Columns.First(c=>c.Member==5);
+  Check(!c5.TwoSystems&&c5.Systems=="X only"&&pr.PinnedBeams==2&&pr.Result==OrthogonalEffects.NotRequired,"pinned Z beams at column 5: X only, not required - "+c5.Systems+" / "+pr.Result+" / "+pr.PinnedBeams);
+  Check(OrthogonalEffects.PinnedEnds("MEMBER TRUSS\n18 19\n",RedundancyFactor.ReadModel(Model(true)))[18]==3,"MEMBER TRUSS: both ends pinned");
+  Check(!OrthogonalEffects.PinnedEnds("MEMBER RELEASE\n18 END MX\n",RedundancyFactor.ReadModel(Model(true))).ContainsKey(18),"a torsion-only release (MX) is not a pinned beam");
+  /* f'c per member from the .std: column 5 has its own (lower) f'c */
+  string perM=Model(true).Replace("FC 28000 ALL\n","FC 28000 ALL\nFC 21000 MEMB 5\n");var pm=OrthogonalEffects.Check(RedundancyFactor.ReadModel(perM),new[]{perM},Forces(800,300),eq,0,0,0.01,1).Columns.First(c=>c.Member==5);
+  Check(Math.Abs(pm.Fc-21)<1e-9&&Math.Abs(pm.Po-(0.85*21*(160000-1600)+415*1600)/1000)<1e-6,"column 5 uses its own f'c 21 MPa: Po "+pm.Po);
   Console.WriteLine("OrthogonalEffectsTests passed: "+checks+" checks");}
 }

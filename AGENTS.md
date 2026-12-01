@@ -1032,3 +1032,5 @@ required for Type 5 or a two-system column with P_EQ >= 0.20 Po (UBC 1633.1 via 
 the A / B / C choice. Accidental torsion stays required for rigid diaphragms (told to the owner; the A / B / C scheme decision is the owner's, pending).
 v14.1.29 (owner: "automatic lagyan ng reference load R1 R2 R3 R4 magkakasunod"): without reference loads in the model, StaadCombinations.ReferenceLoads(model,
 primary, out assumed) gives R1 = DL, then R2, R3, R4 = the live cases in order (StaadCombinationSettings.RefDefault; noted in the primary section).
+v14.1.30 (owner: "icheck yung mga releases for pinned beams"; "fc and fy sa std file"; "minimum steel ratio"): the orthogonal check skips beam ends released in
+MZ / MP >= 0.99 and truss / cable members (OrthogonalEffects.PinnedEnds), uses f'c / fy per member from the .std (MaterialsPerMember), Ast = 0.01 Ag minimum.
