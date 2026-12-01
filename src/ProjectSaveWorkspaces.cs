@@ -17,6 +17,6 @@ partial class PowWorkbookForm:IProjectWorkspace {
  public bool CanSaveToProject{get{return book!=null;}}
  public bool ProjectDirty{get{return dirty;}}
  public Task SaveToProject(string path){projectPath=path;if(!SaveProject(false))throw new Exception("not saved");return Task.FromResult(0);}
- async void SaveProjectAll(){string msg=await ProjectSave.SaveAll(this);if(msg!="")status.Text=msg;}
+ async void SaveProjectAll(){string msg=await ProjectSave.SaveAll(this);bool ok=msg!=""&&!msg.Contains("Not saved");if(msg=="")msg="Not saved (cancelled).";status.Text=SaveToast.Short(msg,ok);SaveToast.Show(this,msg,ok);}
 }
 }

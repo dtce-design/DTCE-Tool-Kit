@@ -977,3 +977,8 @@ Owner (1 December 2026, v14.1.15, "kapag na move or nawala yung file sa project 
 project whose .dtce is missing shows "File not found"; using it asks Link project file… / Delete from the list / Cancel (ProjectFileLink.Check in
 src/ProjectFiles.cs; ProjectFiles.MissingProjectFile / Link / Forget); Project details has a "Link project file…" button; deleting a project never
 deletes files on disk.
+Owner (1 December 2026, v14.1.16, "pag ctrl s ko may animation na sana nag sasave, tapos confirmation, pangit ... ang haba haba ng text"): SaveToast is a
+small card centred on the window - spinner "Saving…" (at least 0.7 s), then a check mark "Saved" with only the file name and time (SaveToast.Summarize /
+Short); workspace status lines use SaveToast.Short; never show the long saved-workspace list. ("yung pinuputol yung text"; "pero justify"; "gawin pt 7",
+supersedes the 6.5 pt of v14.1.6): RichReport.Lines breaks between words only; ParagraphBlock text is justified (Wrapped justify); report text is 7 pt
+(ReportPaperScope.Ratio = 1).

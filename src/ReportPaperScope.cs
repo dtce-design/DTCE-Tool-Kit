@@ -15,7 +15,8 @@ sealed class ReportPaperScope:IDisposable {
     SIZE DITO"; supersedes the 7 pt minimum): 7 pt body -> 6 pt, headings and titles in the same proportion.
     Owner, 1 December 2026: "gawin pong pt7 yung reports", then "6.5pt" (supersedes the 6 pt of 30 November): body 6.5 pt on paper,
     headings and titles in the same proportion */
- internal const float Ratio=6.5f/7f;
+ /* 7 pt on paper (owner, 1 December 2026: "gawin pt 7"; supersedes the 6.5 pt of v14.1.6) */
+ internal const float Ratio=1f;
  internal static float Size(float size){return Active?size*Ratio:size;}
  internal static System.Drawing.Font MakeFont(float size){return new System.Drawing.Font(Font,Size(size));}
  internal static System.Drawing.Font MakeFont(float size,System.Drawing.FontStyle style){return new System.Drawing.Font(Font,Size(size),style);}
