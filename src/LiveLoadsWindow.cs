@@ -44,7 +44,7 @@ sealed class LiveLoadsForm:DesignSheetForm {
      ilalagay"; the owner's sheet: rated load 1350 kg on a 3 x 3 shaft = 1.4715 kPa, x 2 for impact = 2.943 kPa): rated load Q x 9.81 / shaft area, increased
      for impact; its STAAD case follows f1 - LL2 when the load is over 4.8 kPa, else LL1 */
   var lift=Section("Elevator","Elevator live load: the rated load of the chosen capacity on the shaft area, increased for impact; its load case (LL1 / LL2) follows f1 of Eq. 203-3 / 203-5.");
-  Choice(lift,"LlElevCapacity","Elevator capacity (rated load)",new[]{"None"}.Concat(DeadLoadsForm.ElevatorCapacities.Skip(1)).ToArray()).SelectedIndex=0;
+  Choice(lift,"LlElevCapacity","MRL elevator capacity (rated load)",new[]{"None"}.Concat(DeadLoadsForm.ElevatorCapacities.Skip(1)).ToArray()).SelectedIndex=0;
   NumberField(lift,"LlElevLength","Elevator shaft length (m)","3");NumberField(lift,"LlElevWidth","Elevator shaft width (m)","3");NumberField(lift,"LlElevImpact","Impact increase for elevators (%)","100");
   lift.Controls.Add(liftNote);((ComboBox)Inputs["LlElevCapacity"]).SelectedIndexChanged+=(s0,e0)=>{if(!Restoring){LiftNote();SaveLink();}};foreach(var k in new[]{"LlElevLength","LlElevWidth","LlElevImpact"})Inputs[k].TextChanged+=(s0,e0)=>{if(!Restoring){LiftNote();SaveLink();}};
   spaces.ReadOnly=false;spaces.Columns.Add(new DataGridViewCheckBoxColumn{Name="In report",HeaderText="In report",FillWeight=28});

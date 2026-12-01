@@ -956,3 +956,5 @@ release and Store upload are v14.1.10, the same way (PR #53, replace_pending_sto
 Owner (1 December 2026, v14.1.11, elevator capacity list): Dead Loads ElevCapacity fills ElevMass = 2P + 1.5Q (P = 0.8Q + 300 kg, rounded up to 50 kg;
 DeadLoadsForm.RecommendedMass), Custom keeps a typed weight; Live Loads tab Elevator (LlElevCapacity / LlElevLength / LlElevWidth / LlElevImpact): Q x 9.81 / area x
 (1 + impact), case LL2 over 4.8 kPa else LL1 (LiveLoadsForm.ElevatorLive / ElevatorCase, in CheckedCases). New keys are optional in older saved sheets.
+Owner (1 December 2026, v14.1.12, "MRL ang elevator ha"): elevators are MRL; the Dead Loads weight adds the machine / controller in the hoistway,
+M = 0.25Q + 200 kg (DeadLoadsForm.MachineMass): 2P + 1.75Q + 200, rounded up to 50 kg (supersedes the 2P + 1.5Q of v14.1.11).

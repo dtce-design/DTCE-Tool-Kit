@@ -1,0 +1,8 @@
+DTCE Tool Kit v14.1.12 (1 December 2026) - PATCH
+
+Owner: "MRL ang elevator ha".
+- The elevator capacity lists are for MRL (machine-room-less) elevators. Dead Loads adds the traction machine and controller in the hoistway:
+  M = 0.25 Q + 200 kg; elevator weight = car P + Q + counterweight + M = 2P + 1.75Q + 200, rounded up to 50 kg (630 kg -> 2950 kg,
+  1000 kg -> 4150 kg, 1600 kg -> 6200 kg). The note and the report show the machine mass. Planning values: the manufacturer's reactions govern.
+- Live Loads: unchanged load (rated load on the shaft with impact), labelled MRL.
+Checks: DeadLoadsTests 13, LiveLoadsTests 550 passed (Mono). Windows CI not run yet.
