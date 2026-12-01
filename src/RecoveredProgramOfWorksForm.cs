@@ -4573,8 +4573,8 @@ var userRenewal=new AccessRenewal(this);FormClosed+=(sender,args)=>userRenewal.D
             /* owner (19 November 2026, "isummarize yung buttons"): Undo, Redo and Save stay on the bar; the other commands are grouped
                in a File menu and a Report menu */
             /* separate files under Export (owner, 30 November 2026: "iallow mo din magsave ng separate each soon sa export option, tapos open din doon yung separate") */
-            MenuButton(flowLayoutPanel,"Export",new KeyValuePair<string,Action>("Save the Bill of Quantities as a separate file…\tCtrl+Shift+S",SaveAs),new KeyValuePair<string,Action>("Open a separate Bill of Quantities file…\tCtrl+O",Open));
-            MenuButton(flowLayoutPanel,"File",new KeyValuePair<string,Action>("Close Bill of Quantities",CloseProgramOfWorks),null,new KeyValuePair<string,Action>("Project files…",ManageProjectFiles),new KeyValuePair<string,Action>("Restore backup…",RestoreBackup));
+            /* separate files in a File menu, not under Export (owner, 1 December 2026: "mejo nagugulhan ako yung open separate file nasa export?") */
+            MenuButton(flowLayoutPanel,"File",new KeyValuePair<string,Action>("Save the Bill of Quantities as a separate file…\tCtrl+Shift+S",SaveAs),new KeyValuePair<string,Action>("Open a separate Bill of Quantities file…\tCtrl+O",Open),null,new KeyValuePair<string,Action>("Close Bill of Quantities",CloseProgramOfWorks),null,new KeyValuePair<string,Action>("Project files…",ManageProjectFiles),new KeyValuePair<string,Action>("Restore backup…",RestoreBackup));
             /* No Report menu in the command bar: the Reports main tab has them (owner, 19 November 2026). *//* Save status lives in the bottom status bar (owner, 17 November 2026), not between the command buttons. */powSaveIndicator=new Label{Name="PowSaveStatus",AccessibleName="Bill of Quantities save status",Text=""};
 			beam = new EstimatorForm(null);
 			slab = new SlabEstimatorForm();

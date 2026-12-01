@@ -992,3 +992,5 @@ RichReport.Wrapped breaks lines at the width Measure uses, so calculation result
 run-on paragraph.
 Owner (1 December 2026, v14.1.19, "hindi na siguro lagyan ng unneccesssary no. sa step by step calculation"; "pati yung sa iba"): calculation lines
 draw no step numbers (RichReport CalcBlock NoW = 0, WindAuditPages.CalcLine); identifying numbers (contents, load cases, sections) stay.
+Owner (1 December 2026, v14.1.20, "mejo nagugulhan ako yung open separate file nasa export?"; supersedes the v13.0.2 placement under Export): separate
+save / open of a workspace file live in a "File ▾" menu (BOQ, design sheets, BBS, POW); "Export ▾" holds only PDF / report / Excel exports.

@@ -1,0 +1,12 @@
+DTCE Tool Kit v14.1.20 (1 December 2026) - PATCH
+
+Owner: "mejo nagugulhan ako yung open separate file nasa export?".
+- Saving / opening a workspace as a separate file is in a "File ▾" menu, no longer under "Export":
+  - Bill of Quantities: File ▾ = Save the Bill of Quantities as a separate file… (Ctrl+Shift+S), Open a separate Bill of Quantities file… (Ctrl+O),
+    Close Bill of Quantities, Project files…, Restore backup… (the separate Export button is gone).
+  - Design sheets: File ▾ = Save project (Ctrl+S), Save this sheet / Design Loads as a separate file…, Open a separate sheet / Design Loads file…;
+    Export ▾ keeps only Export PDF…, Export report file…, Export report to Excel….
+  - Bar Bending Schedule: File ▾ = Save project, Save the BBS as a separate file…, Open a separate BBS file….
+  - POW: File ▾ = Save the POW as a separate file…, Open a separate POW file….
+- Shortcuts unchanged: Ctrl+S project, Ctrl+Shift+S separate save, Ctrl+O separate open.
+Checks: compiles (Mono); DxfLinkedTablesTests updated to the File menu (its window dispose fails on Mono as before). Windows CI not run yet.
