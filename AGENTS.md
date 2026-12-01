@@ -929,3 +929,6 @@ Done 30 November 2026: v14.1.4 merged to main (PR #52, Windows CI green; GitHub 
 replace_pending_store_submission=true): new User (1152921505702554596; visibility Public) and Admin (1152921505702554597; visibility Private) submissions were
 created and committed, replacing the v14.1.1 submissions; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed.
 v14.1.5 and later need a new explicit request.
+Owner (1 December 2026, v14.1.5, "gawin pong pt7 yung reports"; supersedes the 6 pt / 6/7 scale of v14.0.4): every report is 7 pt on paper again
+(ReportPaperScope.Ratio = 1). ("bat ang low quality") report views on screen draw ClearType text (CalculationDocument.ScreenText); PDF / print keep
+grey anti-aliasing.
