@@ -953,3 +953,6 @@ ProjectSave.SaveAll; SaveToast.Show turns it into the result with a drawn check 
 LL3 hindi nakikita") the Live Loads report no longer reprints Tables 205-1 / 205-3; LL1 / LL2 / LL3 / roofs are group titles.
 Owner (1 December 2026, added the save animation and the Live Loads report change before the v14.1.9 upload ran; "ibigay ang admin zip link pagkatapos"): the
 release and Store upload are v14.1.10, the same way (PR #53, replace_pending_store_submission=true for this release only); give the Admin zip link after.
+Owner (1 December 2026, v14.1.11, elevator capacity list): Dead Loads ElevCapacity fills ElevMass = 2P + 1.5Q (P = 0.8Q + 300 kg, rounded up to 50 kg;
+DeadLoadsForm.RecommendedMass), Custom keeps a typed weight; Live Loads tab Elevator (LlElevCapacity / LlElevLength / LlElevWidth / LlElevImpact): Q x 9.81 / area x
+(1 + impact), case LL2 over 4.8 kPa else LL1 (LiveLoadsForm.ElevatorLive / ElevatorCase, in CheckedCases). New keys are optional in older saved sheets.
