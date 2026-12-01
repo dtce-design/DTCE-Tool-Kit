@@ -77,12 +77,11 @@ partial class LoadCombinationsForm {
   rep.Paragraph(text+" Used in the combinations: "+CaseSet(Value("Structure").Substring(0,1))+".");
   /* the full check of each irregularity: criterion, data table, calculations, figure, result (owner, 28 November 2026: "yung sa irregularities sana
      full check naman with tables diagrams calculations") */
-  int sub=1;foreach(var r in rows){rep.Paragraph(no+"."+(sub++)+"  Table "+r.Table+" type "+r.Type,false,true).Paragraph("Criterion: "+r.Criterion+".");
+  int sub=1;foreach(var r in rows){string id=no+"."+(sub++);rep.SubTitle(id+"  Table "+r.Table+" type "+r.Type).Paragraph("Criterion: "+r.Criterion+".",true);int step=1;
    if(r.Head!=null&&r.Rows.Count>0)rep.Table(r.Head,r.Rows,r.Widths??r.Head.Select(h=>1f).ToArray(),x=>x.Length>0&&x[x.Length-1]==StructuralIrregularity.Irregular?(System.Drawing.Color?)System.Drawing.Color.FromArgb(255,235,232):null);
-   foreach(var c in r.Calcs)rep.Calc("",c[0],c[1],c[2]);
+   foreach(var c in r.Calcs)rep.Calc((step++).ToString(),c[0],c[1],c[2]);
    if(r.Figure!=null)rep.Figure(r.FigureH,RichReport.Raster(r.Figure),r.Caption);
-   if(r.Head==null&&r.Calcs.Count==0)rep.Paragraph("Value: "+r.Value+".");
-   rep.Paragraph("Result: "+r.Result+".",false,true);if(r.Recommend!="")rep.Paragraph("Recommendation: "+r.Recommend);}
+   rep.Calc((step++).ToString(),"Result",r.Head==null&&r.Calcs.Count==0?r.Value:"",r.Result,true);if(r.Recommend!="")rep.Paragraph("Recommendation: "+r.Recommend);}
   if(rows.Any(r=>r.Result.StartsWith(StructuralIrregularity.Irregular))&&!Value("Structure").StartsWith("C"))rep.Paragraph("Recommendation: the structure has an irregularity - choose the orthogonal seismic load cases (C) under EQ primary cases on the Primary loads tab; the cases now used are "+CaseSet(Value("Structure").Substring(0,1))+".",false,true);
   return true;}
 }

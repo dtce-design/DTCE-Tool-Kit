@@ -38,7 +38,15 @@ partial class LoadCombinationsForm {
  void PeriodReport(RichReport rep,int no){var eq=EarthquakeLink.Load();var lines=StaadPeriod.Read(Value("AnlPeriod"));
   rep.Heading(no+"  PERIOD AND STORY DRIFT LIMITS").Paragraph("NSCP 2015 208.5.2.2: Method A, Ta = Ct hn^(3/4); the period from the structural analysis (Method B) may be used but not more than 30 % above Ta in Zone 4 (40 % in Zone 2). NSCP 2015 208.6.4.2: dM = 0.7 R dS shall not exceed 0.025 h for T < 0.7 s and 0.020 h for T ≥ 0.7 s; STAAD prints the elastic drift dS, so its PRINT STORY DRIFT factor is the limit divided by 0.7 R. Wind: NSCP 2015 sets no drift limit; the serviceability limit h/400 (0.0025) or h/500 (0.0020) is used with D + 0.5L + 0.6W.");
   if(eq!=null&&eq.T>0){var rows=StaadPeriod.Check(lines,eq.T,eq.Zone);if(rows.Count>0)rep.Table(new[]{"Direction","Ta (s)","T STAAD (s)","T / Ta","Limit (s)","T to use (s)","Check"},rows.Select(r=>new[]{r.Dir,r.Ta.ToString("0.###",PCi),r.TStaad.ToString("0.###",PCi),r.Ratio.ToString("0.###",PCi),r.Limit.ToString("0.###",PCi),r.TUsed.ToString("0.###",PCi),r.OverLimit?"over the limit":"OK"}),new float[]{14,10,12,10,10,12,16});
-   else rep.Paragraph("Ta = "+eq.T.ToString("0.###",PCi)+" s; no STAAD period read.");}
-  string note;double f=SeismicDriftFactor(out note);rep.Paragraph("Seismic: "+note+(double.IsNaN(f)?"":" (PRINT STORY DRIFT "+StaadPeriod.F(f)+")")+". Wind: "+(WindDriftFactor()==0.002?"h/500":"h/400")+" (PRINT STORY DRIFT "+StaadPeriod.F(WindDriftFactor())+").");}
+   else rep.Calc("","Method A period (Eq. 208-12)","Ta = Ct hn^(3/4); no STAAD period read","Ta = "+eq.T.ToString("0.###",PCi)+" s");}
+  string note;double f=SeismicDriftFactor(out note);
+  if(double.IsNaN(f))rep.Paragraph("Seismic: "+note+".");
+  else{string src;double t=DriftPeriod(out src);double r=eq.R,lim=StaadPeriod.SeismicLimit(t);
+   rep.SubTitle("Story drift limits");
+   rep.Calc("1","Period for the drift limit","T ("+src+")","T = "+t.ToString("0.###",PCi)+" s");
+   rep.Calc("2","Inelastic drift limit (208.6.4.2)",t<0.7?"T < 0.7 s: dM ≤ 0.025 h":"T ≥ 0.7 s: dM ≤ 0.020 h","dM / h ≤ "+lim.ToString("0.000",PCi));
+   rep.Calc("3","Seismic PRINT STORY DRIFT factor","dM = 0.7 R dS, so dS / h ≤ "+lim.ToString("0.000",PCi)+" / (0.7 × "+r.ToString("0.##",PCi)+")",StaadPeriod.F(f),true);}
+  if(double.IsNaN(f))rep.SubTitle("Story drift limits");
+  rep.Calc(double.IsNaN(f)?"1":"4","Wind PRINT STORY DRIFT factor","no NSCP 2015 limit; serviceability "+(WindDriftFactor()==0.002?"h/500":"h/400"),StaadPeriod.F(WindDriftFactor()),true);}
 }
 }

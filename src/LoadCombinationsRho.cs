@@ -108,16 +108,16 @@ partial class LoadCombinationsForm {
   rep.Calc(no+"."+step++,"Ground floor area A_B",rhoAreaTyped?"typed":"ground floor plan of the model",Fr(rhoArea,"0.#")+" m²   √A_B = "+Fr(Math.Sqrt(rhoArea),"0.##"));
   double governing=1;
   foreach(var g in rhoResults.GroupBy(x=>x.Axis)){var worst=g.OrderByDescending(x=>x.RMax).First();string dir=g.Key==""?"":"direction "+g.Key+", ";
-   rep.Heading(no+"."+step+"  "+(g.Key==""?"Shear walls":"Direction "+g.Key)+" - governing load case "+worst.Case);int sub=1;
+   rep.SubTitle(no+"."+step+"  "+(g.Key==""?"Shear walls":"Direction "+g.Key)+" - governing load case "+worst.Case);int sub=1;
    var stories=worst.Stories.Where(x=>x.Shear>1e-9).ToList();
    if(stories.Count>0&&!double.IsNaN(stories[0].Top))rep.Figure(Math.Min(300,70+stories.Count*46),(gr,rc)=>DrawRhoStories(gr,rc,stories,worst),"Story shears and the share of the governing element (r_i) - "+worst.Case+"; dashed line: two-thirds of the height");
    foreach(var st in stories){string label="Story "+Fr(st.Bottom,"0.##")+(double.IsNaN(st.Top)?"":" – "+Fr(st.Top,"0.##"))+" m"+(st.Counted?"":" (above 2/3 h, not counted)");
     bool wall=st.Element0.StartsWith("wall");double raw=dual?st.Ratio/0.8:st.Ratio;
     string formula=wall?"r_i = V_wall × 3.05 / l_w / V_story = ("+st.Element0.Substring(st.Element0.IndexOf(':')+1).Trim()+") / "+Fr(st.Shear,"0.##")+" kN":"r_i = V_element / V_story = "+Fr(st.Element,"0.##")+" / "+Fr(st.Shear,"0.##")+" kN";
-    rep.Calc(no+"."+step+"."+sub++,label,(wall?"":st.Element0+": ")+formula+(dual?" = "+Fr(raw)+" × 0.8":""),"r_i = "+Fr(st.Ratio));}
-   rep.Calc(no+"."+step+"."+sub++,"r_max","largest r_i at or below two-thirds of the height: "+worst.Governing.Substring(Math.Max(0,worst.Governing.IndexOf("r_max"))),"r_max = "+Fr(worst.RMax),true);
+    rep.Calc((sub++).ToString(),label,(wall?"":st.Element0+": ")+formula+(dual?" = "+Fr(raw)+" × 0.8":""),"r_i = "+Fr(st.Ratio));}
+   rep.Calc((sub++).ToString(),"r_max","largest r_i at or below two-thirds of the height: "+worst.Governing.Substring(Math.Max(0,worst.Governing.IndexOf("r_max"))),"r_max = "+Fr(worst.RMax),true);
    double rawRho;string note;double rd=RedundancyFactor.Rho(worst.RMax,rhoArea,rhoKind,rhoZone2,out rawRho,out note);governing=Math.Max(governing,rd);
-   rep.Calc(no+"."+step+"."+sub++,"ρ "+(g.Key==""?"":"("+g.Key+")"),"2 − 6.1 / ("+Fr(worst.RMax)+" × "+Fr(Math.Sqrt(rhoArea),"0.##")+") = 2 − "+Fr(6.1/(worst.RMax*Math.Sqrt(rhoArea)))+" = "+Fr(rawRho)+(note!=""?";  "+note:""),"ρ = "+Fr(rd),true);step++;}
+   rep.Calc((sub++).ToString(),"ρ "+(g.Key==""?"":"("+g.Key+")"),"2 − 6.1 / ("+Fr(worst.RMax)+" × "+Fr(Math.Sqrt(rhoArea),"0.##")+") = 2 − "+Fr(6.1/(worst.RMax*Math.Sqrt(rhoArea)))+" = "+Fr(rawRho)+(note!=""?";  "+note:""),"ρ = "+Fr(rd),true);step++;}
   rep.Calc(no+"."+step,"ρ used","the larger of the directions (ρ = 1.0 for drift)","ρ = "+Fr(governing,"0.0##"),true);}
  /* storys as bands: total story shear (grey), the governing element's share (teal), r_i at the right; the 2/3 height line dashed */
  static void DrawRhoStories(Graphics g,RectangleF rc,List<RhoStory> stories,RhoResult res){g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
