@@ -964,3 +964,7 @@ Result 1 December 2026: v14.1.10 merged to main (PR #53, Windows CI green). Owne
 46560876925 was cancelled while still pending (no job started; nothing uploaded, nothing changed in Partner Center). The release and Store upload are v14.1.13
 (v14.1.10 plus the MRL elevator capacity lists for dead / live load), the same way (PR to main, then publish_microsoft_store=true with
 replace_pending_store_submission=true for this release only; User visibility stays Public); give the User and Admin zip links after.
+Done 1 December 2026: v14.1.13 merged to main (PR #54, Windows CI green; GitHub release v14.1.13-build-471, User / Admin zip given to the owner). Store run
+46565049490 (first attempt, replace_pending_store_submission=true): new User (1152921505702556355; visibility Public) and Admin (1152921505702556860; visibility
+Private) submissions were created and committed, replacing the v14.1.4 submissions; Partner Center reported "accepted for processing". Certification is not
+guaranteed. v14.1.14 and later need a new explicit request.
