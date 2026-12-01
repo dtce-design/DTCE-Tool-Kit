@@ -958,3 +958,5 @@ DeadLoadsForm.RecommendedMass), Custom keeps a typed weight; Live Loads tab Elev
 (1 + impact), case LL2 over 4.8 kPa else LL1 (LiveLoadsForm.ElevatorLive / ElevatorCase, in CheckedCases). New keys are optional in older saved sheets.
 Owner (1 December 2026, v14.1.12, "MRL ang elevator ha"): elevators are MRL; the Dead Loads weight adds the machine / controller in the hoistway,
 M = 0.25Q + 200 kg (DeadLoadsForm.MachineMass): 2P + 1.75Q + 200, rounded up to 50 kg (supersedes the 2P + 1.5Q of v14.1.11).
+Owner (1 December 2026, v14.1.13, "lahat ng capacity ng elevator rated capacity"): DeadLoadsForm.ElevatorCapacities lists every standard rated load (passenger
+320-2500 kg, persons = Q / 75; bed; service / goods to 5000 kg); keep earlier entry texts unchanged so saved sheets open.

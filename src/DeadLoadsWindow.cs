@@ -82,7 +82,12 @@ sealed class DeadLoadsForm:DesignSheetForm {
  internal List<string[]> LineLoads(out string[] header){var wt=Parse(wallText.Text).Skip(1).Where(r=>r.Length>=2&&r[0].Trim()!="").ToList();var lv=Parse(levelText.Text).Skip(1).Where(r=>r.Length>=2&&r[0].Trim()!="").ToList();
   header=new[]{"Level / wall","Height (m)"}.Concat(wt.Select(w=>w[0]+" ("+Num(w[1]).ToString("0.###",Ci)+" kPa)")).ToArray();
   return lv.Select(l=>new[]{l[0],Num(l[1]).ToString("0.00",Ci)}.Concat(wt.Select(w=>(Num(l[1])*Num(w[1])).ToString("0.00",Ci))).ToArray()).ToList();}
- internal static readonly string[] ElevatorCapacities={"Custom (type the elevator weight)","450 kg - 6 persons","630 kg - 8 persons","800 kg - 10 persons","1000 kg - 13 persons","1150 kg - 15 persons","1275 kg - 17 persons","1350 kg - 18 persons","1600 kg - 21 persons","2000 kg - 26 persons","2500 kg - 33 persons","1600 kg - hospital bed","2000 kg - hospital bed","2500 kg - service / goods"};
+ /* every standard rated capacity (owner, 1 December 2026: "lahat ng capacity ng elevator rated capacity"): passenger rated loads with persons = Q / 75 kg
+    rounded down (EN 81-20 / ISO 4190 series), bed and service / goods lifts; the earlier entries keep their exact text so saved sheets still open */
+ internal static readonly string[] ElevatorCapacities=new[]{"Custom (type the elevator weight)"}
+  .Concat(new[]{320,400,450,525,600,630,675,750,800,825,900,975,1000,1050,1125,1150,1200,1275,1350,1425,1500,1600,1800,2000,2250,2500}.Select(q=>q+" kg - "+(q/75)+" persons"))
+  .Concat(new[]{"1275 kg - hospital bed","1600 kg - hospital bed","2000 kg - hospital bed","2500 kg - hospital bed"})
+  .Concat(new[]{"1000 kg - service / goods","1600 kg - service / goods","2000 kg - service / goods","2500 kg - service / goods","3000 kg - service / goods","4000 kg - service / goods","5000 kg - service / goods"}).ToArray();
  /* rated load Q (kg) of a capacity choice; 0 for Custom */
  internal static double RatedLoad(string choice){var m=System.Text.RegularExpressions.Regex.Match(choice??"",@"^(\d+)\s*kg");return m.Success?double.Parse(m.Groups[1].Value,Ci):0;}
  /* MRL (machine-room-less) elevator (owner, 1 December 2026: "MRL ang elevator ha"): the traction machine and controller sit in the hoistway, so their
