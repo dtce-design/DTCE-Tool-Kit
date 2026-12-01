@@ -994,3 +994,7 @@ Owner (1 December 2026, v14.1.19, "hindi na siguro lagyan ng unneccesssary no. s
 draw no step numbers (RichReport CalcBlock NoW = 0, WindAuditPages.CalcLine); identifying numbers (contents, load cases, sections) stay.
 Owner (1 December 2026, v14.1.20, "mejo nagugulhan ako yung open separate file nasa export?"; supersedes the v13.0.2 placement under Export): separate
 save / open of a workspace file live in a "File ▾" menu (BOQ, design sheets, BBS, POW); "Export ▾" holds only PDF / report / Excel exports.
+New owner request (1 December 2026, "publish mo na sa store"; chose "Hintayin ang v14.1.21" and "Replace v14.1.13"): release v14.1.21 (User and Admin;
+v14.1.14-v14.1.20 plus the BOQ row-exclusion and Excel sync / link fixes) after its Windows CI passes (PR to main for the GitHub release, then
+publish_microsoft_store=true with replace_pending_store_submission=true for this release only; User visibility stays Public). Later versions again
+need a new explicit request.
