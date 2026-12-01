@@ -960,3 +960,7 @@ Owner (1 December 2026, v14.1.12, "MRL ang elevator ha"): elevators are MRL; the
 M = 0.25Q + 200 kg (DeadLoadsForm.MachineMass): 2P + 1.75Q + 200, rounded up to 50 kg (supersedes the 2P + 1.5Q of v14.1.11).
 Owner (1 December 2026, v14.1.13, "lahat ng capacity ng elevator rated capacity"): DeadLoadsForm.ElevatorCapacities lists every standard rated load (passenger
 320-2500 kg, persons = Q / 75; bed; service / goods to 5000 kg); keep earlier entry texts unchanged so saved sheets open.
+Result 1 December 2026: v14.1.10 merged to main (PR #53, Windows CI green). Owner then: "isama mo na yung v14.1.13 sa upload" - the v14.1.10 Store run
+46560876925 was cancelled while still pending (no job started; nothing uploaded, nothing changed in Partner Center). The release and Store upload are v14.1.13
+(v14.1.10 plus the MRL elevator capacity lists for dead / live load), the same way (PR to main, then publish_microsoft_store=true with
+replace_pending_store_submission=true for this release only; User visibility stays Public); give the User and Admin zip links after.
