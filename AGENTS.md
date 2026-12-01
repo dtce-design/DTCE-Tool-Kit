@@ -1009,3 +1009,5 @@ Owner (1 December 2026, chose "Upload v14.1.22"): the release and Store upload a
 replace_pending_store_submission=true for this release only; User visibility stays Public). Later versions again need a new explicit request.
 v14.1.23: wind case figures draw the arrows of the full-face lines on exposed faces of upper levels (STAAD loads every exposed face; R lines only for
 shielded faces); staircase beam notes boxed and right-anchored (StaircaseViews.Boxed).
+Owner (1 December 2026, chose "Upload v14.1.23"): the release and Store upload are v14.1.23 (v14.1.22 plus the wind figure / staircase labels), the
+same way (PR #55, replace_pending_store_submission=true for this release only; User visibility stays Public). Later versions again need a new request.
