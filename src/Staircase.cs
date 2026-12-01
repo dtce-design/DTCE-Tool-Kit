@@ -69,7 +69,8 @@ static class Staircase {
  static double MinThickness(string support,double L){double div=support.StartsWith("Both")?28:support.StartsWith("One")?24:20;return L*1000/div;}
  /* moments by the ACI moment coefficients (NSCP 2015 406.5.2), w = the mean factored load of the span, L = the span:
     - simply supported: statics only (wL²/8);
-    - one end continuous: wL²/10 hogging at the continuous end; at least wL²/14 sagging when the discontinuous end is integral with its support
+    - one end continuous: wL²/9 hogging at the continuous end (exterior face of the first interior support, two spans - the sheet does not
+      know the number of spans, so the larger two-span value; wL²/10 would hold only for more than two spans); at least wL²/14 sagging when the discontinuous end is integral with its support
       (stair on beams, with wL²/24 hogging there) or wL²/11 when it is unrestrained (on a wall);
     - both ends continuous (interior span): wL²/11 hogging at each support face, at least wL²/16 sagging.
     The diagram is the statics of the loads with those end moments (piecewise loads, landing overhangs); the sagging envelope also takes the
@@ -78,14 +79,15 @@ static class Staircase {
  internal sealed class StairMoments {public double[] X,V,M,Pos;public double PosMax,NegStart,NegEnd,Vmax,VStart,VEnd,Wavg,CPos,CNegStart,CNegEnd;public string Basis="";}
  internal static void Coefficients(StairMember m,out double cPos,out double cNegStart,out double cNegEnd,out string basis){string sup=m.Support??"";
   if(sup.StartsWith("Both")){cPos=1/16.0;cNegStart=cNegEnd=1/11.0;basis="both ends continuous (interior span): Mu- = wL²/11 at each support face, Mu+ >= wL²/16 (406.5.2)";}
-  else if(sup.StartsWith("One")){cNegEnd=1/10.0;if(m.Integral){cPos=1/14.0;cNegStart=1/24.0;basis="one end continuous, discontinuous end integral with its support beam: Mu- = wL²/10 at the continuous end, wL²/24 at the discontinuous end, Mu+ >= wL²/14 (406.5.2)";}
-   else{cPos=1/11.0;cNegStart=0;basis="one end continuous, discontinuous end unrestrained (wall): Mu- = wL²/10 at the continuous end, Mu+ >= wL²/11 (406.5.2)";}}
+  else if(sup.StartsWith("One")){cNegEnd=1/9.0;const string first="Mu- = wL²/9 at the continuous end (exterior face of the first interior support, two spans; wL²/10 only for more than two spans)";if(m.Integral){cPos=1/14.0;cNegStart=1/24.0;basis="one end continuous, discontinuous end integral with its support beam: "+first+", wL²/24 at the discontinuous end, Mu+ >= wL²/14 (406.5.2)";}
+   else{cPos=1/11.0;cNegStart=0;basis="one end continuous, discontinuous end unrestrained (wall): "+first+", Mu+ >= wL²/11 (406.5.2)";}}
   else{cPos=1/8.0;cNegStart=cNegEnd=0;basis="simply supported: statics, Mu+ = wL²/8 for a uniform load";}}
- /* statics of the member with its end moments: the continuity moments times scale, an overhang moment where it is larger */
- static double[][] Statics(StairMember m,bool factored,double cStart,double cEnd,double scale,out double vo){double L=m.Length;int n=Math.Max(60,(int)(L*100));Func<StairSegment,double> w=s=>factored?1.2*s.Wd+1.6*s.Wl:s.Wd+s.Wl;
+ /* statics of the member with its end moments: the continuity moments times scale, an overhang moment where it is larger; relief = the
+    overhang carries its dead load only (0.9D factored, D service), so the overhang does not lower the sagging moment more than it can */
+ static double[][] Statics(StairMember m,bool factored,double cStart,double cEnd,double scale,out double vo,bool relief=false){double L=m.Length;int n=Math.Max(60,(int)(L*100));Func<StairSegment,double> w=s=>factored?1.2*s.Wd+1.6*s.Wl:s.Wd+s.Wl;
   double W=0,Mo=0;foreach(var s in m.Segs){double a=m.X0(s);W+=w(s)*s.Length;Mo+=w(s)*s.Length*(a+s.Length/2);}double Rb=Mo/L,Ra=W-Rb;double wavg=W/L;
   double Ml=-scale*cStart*wavg*L*L,Mr=-scale*cEnd*wavg*L*L;
-  /* a landing overhang beyond its beam hogs the end: the larger of the continuity and the overhang moment */double wo=factored?1.2*m.OverWd+1.6*m.OverWl:m.OverWd+m.OverWl;if(m.OverStart>0)Ml=Math.Min(Ml,-wo*m.OverStart*m.OverStart/2);if(m.OverEnd>0)Mr=Math.Min(Mr,-wo*m.OverEnd*m.OverEnd/2);double dV=(Mr-Ml)/L;vo=wo*Math.Max(m.OverStart,m.OverEnd);
+  /* a landing overhang beyond its beam hogs the end: the larger of the continuity and the overhang moment */double wo=relief?(factored?0.9*m.OverWd:m.OverWd):factored?1.2*m.OverWd+1.6*m.OverWl:m.OverWd+m.OverWl;if(m.OverStart>0)Ml=Math.Min(Ml,-wo*m.OverStart*m.OverStart/2);if(m.OverEnd>0)Mr=Math.Min(Mr,-wo*m.OverEnd*m.OverEnd/2);double dV=(Mr-Ml)/L;vo=wo*Math.Max(m.OverStart,m.OverEnd);
   var xs=new double[n+1];var vs=new double[n+1];var ms=new double[n+1];
   for(int k=0;k<=n;k++){double x=L*k/n,V=Ra+dV,M=Ra*x+Ml+dV*x;/* end moments vary linearly from Ml at x = 0 to Mr at x = L */foreach(var s in m.Segs){double a=m.X0(s),b=a+s.Length;if(x<=a)continue;double len=Math.Min(x,b)-a;V-=w(s)*len;M-=w(s)*len*(x-a-len/2);}xs[k]=x;vs[k]=V;ms[k]=M;}
   return new[]{xs,vs,ms};}
@@ -93,11 +95,17 @@ static class Staircase {
   Func<StairSegment,double> w=s=>factored?1.2*s.Wd+1.6*s.Wl:s.Wd+s.Wl;double L=m.Length,wavg=m.Segs.Sum(q=>w(q)*q.Length)/L,target=cP*wavg*L*L;
   var r=new StairMoments{X=d1[0],V=d1[1],M=d1[2],Wavg=wavg,CPos=cP,CNegStart=cS,CNegEnd=cE,Basis=basis};int n=d1[0].Length;r.Pos=new double[n];for(int k=0;k<n;k++)r.Pos[k]=Math.Max(0,d1[2][k]);
   double vmax=Math.Max(d1[1].Select(Math.Abs).Max(),vo);
+  /* sagging with a landing overhang: the overhang relief from its dead load only (0.9D), the span fully loaded */
+  bool over=m.OverStart>0||m.OverEnd>0;if(over){double vr;var dr=Statics(m,factored,cS,cE,1,out vr,true);for(int k=0;k<n;k++)r.Pos[k]=Math.Max(r.Pos[k],dr[2][k]);vmax=Math.Max(vmax,dr[1].Select(Math.Abs).Max());}
   if((cS>0||cE>0)&&r.Pos.Max()<target){double lo=0,hi=1;double[][] dl=null;
-   for(int it=0;it<50;it++){double mid=(lo+hi)/2;double v2;var dm=Statics(m,factored,cS,cE,mid,out v2);if(dm[2].Max()>=target){lo=mid;dl=dm;}else hi=mid;}
-   if(dl==null)dl=Statics(m,factored,cS,cE,0,out vo);for(int k=0;k<n;k++)r.Pos[k]=Math.Max(r.Pos[k],dl[2][k]);vmax=Math.Max(vmax,dl[1].Select(Math.Abs).Max());
+   for(int it=0;it<50;it++){double mid=(lo+hi)/2;double v2;var dm=Statics(m,factored,cS,cE,mid,out v2,over);if(dm[2].Max()>=target){lo=mid;dl=dm;}else hi=mid;}
+   if(dl==null){double v3;dl=Statics(m,factored,cS,cE,0,out v3,over);}for(int k=0;k<n;k++)r.Pos[k]=Math.Max(r.Pos[k],dl[2][k]);vmax=Math.Max(vmax,dl[1].Select(Math.Abs).Max());
    double pm=r.Pos.Max();if(pm>0&&pm<target)for(int k=0;k<n;k++)r.Pos[k]*=target/pm;}
-  r.PosMax=r.Pos.Max();r.NegStart=Math.Max(0,-d1[2][0]);r.NegEnd=Math.Max(0,-d1[2][n-1]);r.Vmax=vmax;r.VStart=Math.Abs(d1[1][0]);r.VEnd=Math.Abs(d1[1][n-1]);if(m.OverStart>0)r.VStart=Math.Max(r.VStart,vo);if(m.OverEnd>0)r.VEnd=Math.Max(r.VEnd,vo);return r;}
+  r.PosMax=r.Pos.Max();r.NegStart=Math.Max(0,-d1[2][0]);r.NegEnd=Math.Max(0,-d1[2][n-1]);r.Vmax=vmax;r.VStart=Math.Abs(d1[1][0]);r.VEnd=Math.Abs(d1[1][n-1]);if(m.OverStart>0)r.VStart=Math.Max(r.VStart,vo);if(m.OverEnd>0)r.VEnd=Math.Max(r.VEnd,vo);
+  /* shear by 406.5.4: 1.15 wu ln / 2 at the face of the first interior support (the continuous end of an end span), wu ln / 2 at the others */
+  string sup=m.Support??"";if(sup.StartsWith("One")){r.VEnd=Math.Max(r.VEnd,1.15*wavg*L/2);r.VStart=Math.Max(r.VStart,wavg*L/2);r.Basis+="; Vu >= 1.15 wL/2 at the continuous end, wL/2 at the other (406.5.4)";}
+  else if(sup.StartsWith("Both")){r.VStart=Math.Max(r.VStart,wavg*L/2);r.VEnd=Math.Max(r.VEnd,wavg*L/2);r.Basis+="; Vu >= wL/2 at each support (406.5.4)";}
+  r.Vmax=Math.Max(r.Vmax,Math.Max(r.VStart,r.VEnd));return r;}
  /* the diagram (x, V, M) and the design moments: mpos from the sagging envelope, mneg the larger end moment */
  internal static double[][] Analyse(StairMember m,bool factored,out double mpos,out double mneg,out double vmax){var a=Moments(m,factored);mpos=a.PosMax;mneg=Math.Max(a.NegStart,a.NegEnd);vmax=a.Vmax;return new[]{a.X,a.V,a.M};}
  /* the steel of a slab strip b wide and h thick for Mu (kN·m) */
@@ -146,7 +154,7 @@ static class Staircase {
   if(!i.Slabless&&i.OnBeams)r.Notes.Add("Supports: beams "+F(i.BeamB,"0")+" x "+F(i.BeamH,"0")+" mm"+(i.LandingBeamAt>0?"; each landing beam "+F(i.LandingBeamAt,"0")+" mm from the flight - the landing beyond it is an overhang that hogs the end over the beam (top bars)":" at the landing ends")+". Spans are measured to the beam lines.");
   if(i.Rail>0)r.Notes.Add("Railing "+F(i.Rail,"0.00")+" kN/m along the slope ("+F(RailPlan(i),"0.00")+" kN/m on plan) is a dead load on each flight, spread over the flight width (1.2D).");
   foreach(var m in members)DesignStrip(i,r,m);}
- static void DesignStrip(StairInput i,StairResult r,StairMember m){var mo=Moments(m,true);double mp=mo.PosMax,mn=Math.Max(mo.NegStart,mo.NegEnd),v=mo.Vmax;r.Members.Add(m);r.Diagrams[m]=new[]{mo.X,mo.V,mo.M};double L=m.Length;
+ static void DesignStrip(StairInput i,StairResult r,StairMember m){var mo=Moments(m,true);double mp=mo.PosMax,mn=Math.Max(mo.NegStart,mo.NegEnd),v=mo.Vmax;r.Members.Add(m);r.Diagrams[m]=new[]{mo.X,mo.V,mo.M,mo.Pos};/* with the design sagging envelope */double L=m.Length;
   /* each part at its own thickness (flight: waist, landing: landing slab); the main thickness (deflection, nominal steel) is the waist when the
      member has a flight */
   Func<StairSegment,double> hOf=sg=>sg.Flight?i.Waist:i.LandingT;Func<double,double> dOf=hh=>hh-i.Cover-i.MainDia/2;
@@ -181,13 +189,18 @@ static class Staircase {
   /* a larger shear from the reduced-continuity case: with the thinner end */if(v>Math.Max(mo.VStart,mo.VEnd)+1e-9){vU=v;vD=Math.Min(dS,dE);}double phiVc=vc(vD);
   r.Checks.Add(new StairCheck{Name="One-way shear",Clause="422.5.5.1",Member=m.Name,Demand=vU,Capacity=phiVc,Unit="kN/m",Detail="φVc = 0.75 × 0.17 √f'c b d, d = "+F(vD,"0")+" mm at the support"});
   double hmin=MinThickness(m.Support,L)*(0.4+i.Fy/700);r.Checks.Add(new StairCheck{Name="Minimum thickness (deflection)",Clause="Table 407.3.1.1",Member=m.Name,Demand=hmin,Capacity=h,Unit="mm",Detail="L = "+F(L*1000,"0")+" mm, "+m.Support.ToLowerInvariant()+(i.Fy!=420?", × (0.4 + fy/700)":"")});
-  double sd=Math.Min(Math.Floor(Math.Min(Ab(i.DistDia)*1000/MinSteel(i,b,h),Math.Min(5*h,450))/25)*25,450);r.Steel.Add(new[]{m.Name,"Distribution bars across the flight","Ø"+F(i.DistDia,"0")+" @ "+F(sd,"0")+" mm"});
+  /* distribution bars at the thickness of each part (a landing thicker than the waist needs more) */
+  Func<double,double> sdOf=hh=>Math.Min(Math.Floor(Math.Min(Ab(i.DistDia)*1000/MinSteel(i,b,hh),Math.Min(5*hh,450))/25)*25,450);double sd=sdOf(h);
+  var parts=m.Segs.Select(q=>hOf(q)).Distinct().ToList();bool twoParts=parts.Count>1;
+  r.Steel.Add(new[]{m.Name,"Distribution bars across the flight"+(twoParts?" (waist h = "+F(i.Waist,"0")+" mm)":""),"Ø"+F(i.DistDia,"0")+" @ "+F(sd,"0")+" mm"});
+  if(twoParts)r.Steel.Add(new[]{m.Name,"Distribution bars across the landing (h = "+F(i.LandingT,"0")+" mm)","Ø"+F(i.DistDia,"0")+" @ "+F(sdOf(i.LandingT),"0")+" mm"});
   r.Checks.Add(new StairCheck{Name="Main bar spacing",Clause="407.7.2.3",Member=m.Name,Demand=sp,Capacity=Math.Min(3*h,450),Unit="mm"});
   /* complete calculation for the report (owner, 23 November 2026: "complete detailed calculation report") */
   Action<string,string,string> c=(step,formula,result)=>r.Calc.Add(new[]{m.Name,step,formula,result});
   foreach(var sg in m.Segs)c("Load - "+sg.Name.ToLowerInvariant(),"wu = 1.2 wD + 1.6 wL = 1.2 × "+F(sg.Wd,"0.00")+" + 1.6 × "+F(sg.Wl,"0.00")+" (length "+F(sg.Length,"0.000")+" m"+(sg.Flight&&i.Rail>0?"; wD includes the railing "+F(RailPlan(i),"0.00")+" kN/m / "+F(m.Width/1000,"0.00")+" m = "+F(RailKpa(i,m.Width),"0.00")+" kPa":"")+")",F(1.2*sg.Wd+1.6*sg.Wl,"0.00")+" kN/m per m width");
-  if(m.OverStart>0||m.OverEnd>0)c("Landing overhang beyond the beam","Mu,over = wu a² / 2, a = "+F(Math.Max(m.OverStart,m.OverEnd),"0.000")+" m",F((1.2*m.OverWd+1.6*m.OverWl)*Math.Pow(Math.Max(m.OverStart,m.OverEnd),2)/2,"0.00")+" kN·m/m");
+  if(m.OverStart>0||m.OverEnd>0){double oa=Math.Max(m.OverStart,m.OverEnd);c("Landing overhang beyond the beam","Mu,over = wu a² / 2, a = "+F(oa,"0.000")+" m (hogging, 1.2D + 1.6L); for the sagging of the span the overhang carries 0.9D only: 0.9 × "+F(m.OverWd,"0.00")+" × a² / 2 = "+F(0.9*m.OverWd*oa*oa/2,"0.00")+" kN·m/m",F((1.2*m.OverWd+1.6*m.OverWl)*oa*oa/2,"0.00")+" kN·m/m");}
   {double W=m.Segs.Sum(q=>(1.2*q.Wd+1.6*q.Wl)*q.Length),Mo=0;foreach(var q in m.Segs)Mo+=(1.2*q.Wd+1.6*q.Wl)*q.Length*(m.X0(q)+q.Length/2);c("Reactions (simple span)","W = Σ wu l = "+F(W,"0.00")+" kN; Rb = Σ wu l x / L = "+F(Mo,"0.00")+" / "+F(L,"0.000"),"Ra = "+F(W-Mo/L,"0.00")+", Rb = "+F(Mo/L,"0.00")+" kN/m");}
+  if(mo.CNegStart>0||mo.CNegEnd>0){double ld=m.Segs.Max(q=>q.Wd>0?q.Wl/q.Wd:99);c("Moment coefficients - conditions (406.5.1)","(a) members prismatic - the flight and landing are taken as one slab"+(i.Waist!=i.LandingT?" (waist "+F(i.Waist,"0")+", landing "+F(i.LandingT,"0")+" mm)":"")+"; (b) loads uniformly distributed - the statics of the piecewise loads is used with the coefficient moments; (c) L ≤ 3D: L / D = "+F(ld,"0.00")+"; (d) at least two spans and (e) adjacent spans within 20 % - the adjoining span is not part of this sheet, check them on the drawings",ld<=3?"L / D ≤ 3 OK":"L / D > 3 - coefficients not valid, analyse the frame");}
   c("Moment coefficients",mo.Basis+"; w = mean wu = "+F(mo.Wavg,"0.00")+" kN/m, wL² = "+F(mo.Wavg*L*L,"0.00")+" kN·m/m","Mu+ >= "+F(mo.CPos*mo.Wavg*L*L,"0.00")+(mo.CNegStart>0||mo.CNegEnd>0?", Mu- = "+F(Math.Max(mo.CNegStart,mo.CNegEnd)*mo.Wavg*L*L,"0.00"):"")+" kN·m/m");
   c("Design moments and shear","from the load, shear and moment diagram (span "+F(L,"0.000")+" m, "+m.Support.ToLowerInvariant()+") with the sagging envelope of the coefficients","Mu+ = "+F(mp,"0.00")+" kN·m/m, Mu- = "+F(mn,"0.00")+" kN·m/m, Vu = "+F(v,"0.00")+" kN/m");
   c("Effective depth","d = h - cover - db/2 = "+F(govH,"0")+" - "+F(i.Cover,"0")+" - "+F(i.MainDia/2,"0.#")+(m.Segs.Count>1?" ("+gov.Name.ToLowerInvariant()+", governing bottom bars; waist "+F(i.Waist,"0")+", landing "+F(i.LandingT,"0")+" mm)":""),F(govD,"0")+" mm");
@@ -200,7 +213,8 @@ static class Staircase {
   else c("Top bars (nominal)","no hogging moment: As,min = "+F(Amin,"0")+" mm²/m","Ø"+F(i.MainDia,"0")+" @ "+F(Spacing(Amin,i.MainDia,h),"0")+" mm");
   c("One-way shear","φVc = 0.75 × 0.17 √f'c b d = 0.75 × 0.17 × √"+F(i.Fc,"0.#")+" × 1000 × "+F(vD,"0")+" / 1000","φVc = "+F(phiVc,"0.00")+" ≥ Vu = "+F(vU,"0.00")+" kN/m "+(phiVc>=vU?"OK":"NG"));
   c("Minimum thickness","h,min = L / "+(m.Support.StartsWith("Both")?"28":m.Support.StartsWith("One")?"24":"20")+(i.Fy!=420?" × (0.4 + fy/700)":"")+" = "+F(L*1000,"0")+" / ...",F(hmin,"0")+" mm ≤ h = "+F(h,"0")+" mm "+(h>=hmin?"OK":"NG"));
-  c("Distribution bars","As = ρmin b h = "+RhoMinText(i)+" × 1000 × "+F(h,"0")+" = "+F(MinSteel(i,b,h),"0")+" mm²/m (Table 424.4.3.2); s ≤ 5h and 450 mm","Ø"+F(i.DistDia,"0")+" @ "+F(sd,"0")+" mm");
+  c("Distribution bars"+(twoParts?" - flight":""),"As = ρmin b h = "+RhoMinText(i)+" × 1000 × "+F(h,"0")+" = "+F(MinSteel(i,b,h),"0")+" mm²/m (Table 424.4.3.2); s ≤ 5h and 450 mm","Ø"+F(i.DistDia,"0")+" @ "+F(sd,"0")+" mm");
+  if(twoParts)c("Distribution bars - landing","As = ρmin b h = "+RhoMinText(i)+" × 1000 × "+F(i.LandingT,"0")+" = "+F(MinSteel(i,b,i.LandingT),"0")+" mm²/m; s ≤ 5h and 450 mm","Ø"+F(i.DistDia,"0")+" @ "+F(sdOf(i.LandingT),"0")+" mm");
   c("Anchorage of the top bars","ldh = 0.24 fy / √f'c × db = 0.24 × "+F(i.Fy,"0")+" / √"+F(i.Fc,"0.#")+" × "+F(i.MainDia,"0")+" (≥ 8db, 150 mm); ld = fy / (2.1 √f'c) db",F(HookLength(i),"0")+" mm hook, "+F(DevLength(i),"0")+" mm straight");}
  static double rho0(StairInput i,double Rn){double q=1-2*Rn/(0.85*i.Fc);return q<0?double.NaN:0.85*i.Fc/i.Fy*(1-Math.Sqrt(q));}
  /* each step spans the width between walls / beams, or the waist spans between two stringer beams */
@@ -216,11 +230,18 @@ static class Staircase {
      and the railing it carries is a dead load too (the same section is used on both sides) */
   double going=(i.N1-1)*T/1000,cosT=Math.Cos(i.Theta),selfW=24*i.StringerB*i.StringerH/1e6/cosT;var sm=new StairMember{Name="Stringer beam (each side)",Support=i.Support,Integral=i.OnBeams,Segs=new List<StairSegment>{new StairSegment{Name="Stringer",Length=going,Wd=r.Wd*i.Width/2000+selfW+RailPlan(i),Wl=r.Wl*i.Width/2000,Flight=true}}};
   r.Calc.Add(new[]{"Stringer beam (each side)","Load on plan","wD = half the flight "+F(r.Wd,"0.00")+" × "+F(i.Width/2000,"0.000")+" + self weight 24 b h / cos θ = 24 × "+F(i.StringerB/1000,"0.000")+" × "+F(i.StringerH/1000,"0.000")+" / "+F(cosT,"0.000")+" + railing "+F(RailPlan(i),"0.00"),F(sm.Segs[0].Wd,"0.00")+" kN/m dead, "+F(sm.Segs[0].Wl,"0.00")+" kN/m live"});
-  double smp,smn,sv;r.Diagrams[sm]=Analyse(sm,true,out smp,out smn,out sv);r.Members.Add(sm);double sd=i.StringerH-40-i.StirrupDia-i.StringerDia/2;double sAs=AsRequired(smp,i.StringerB,sd,i.Fc,i.Fy,out rho);double sAmin=Math.Max(0.25*Math.Sqrt(i.Fc)/i.Fy,1.4/i.Fy)*i.StringerB*sd;
+  var smo=Moments(sm,true);double smp=smo.PosMax,smn=Math.Max(smo.NegStart,smo.NegEnd),sv=smo.Vmax;r.Diagrams[sm]=new[]{smo.X,smo.V,smo.M,smo.Pos};r.Members.Add(sm);
+  r.Calc.Add(new[]{sm.Name,"Moment coefficients",smo.Basis+"; w = "+F(smo.Wavg,"0.00")+" kN/m, L = "+F(going,"0.000")+" m","Mu+ = "+F(smp,"0.00")+" kN·m, Mu- = "+F(smn,"0.00")+" kN·m, Vu = "+F(sv,"0.00")+" kN"});double sd=i.StringerH-40-i.StirrupDia-i.StringerDia/2;double sAs=AsRequired(smp,i.StringerB,sd,i.Fc,i.Fy,out rho);double sAmin=Math.Max(0.25*Math.Sqrt(i.Fc)/i.Fy,1.4/i.Fy)*i.StringerB*sd;
   int sn=Math.Max(2,(int)Math.Ceiling(Math.Max(double.IsNaN(sAs)?1e9:sAs,sAmin)/Ab(i.StringerDia)));r.Checks.Add(new StairCheck{Name="Stringer flexure",Clause="409.5 / 422.2",Member=sm.Name,Demand=smp,Capacity=PhiMn(sn*Ab(i.StringerDia),i.StringerB,sd,i.Fc,i.Fy),Unit="kN·m",Detail=F(i.StringerB,"0")+" x "+F(i.StringerH,"0")+", "+sn+" - Ø"+F(i.StringerDia,"0")+" bottom"});
   double Vc=0.17*Math.Sqrt(i.Fc)*i.StringerB*sd/1000,Vs=Math.Max(0,sv/0.75-Vc);double Av=2*Ab(i.StirrupDia);double ss=Vs<=0?Math.Min(sd/2,600):Math.Min(Av*i.Fyt*sd/(Vs*1000),Math.Min(sd/2,600));ss=Math.Max(75,Math.Floor(ss/25)*25);
   r.Checks.Add(new StairCheck{Name="Stringer shear",Clause="422.5",Member=sm.Name,Demand=sv,Capacity=0.75*(Vc+Av*i.Fyt*sd/ss/1000),Unit="kN",Detail="Ø"+F(i.StirrupDia,"0")+" stirrups @ "+F(ss,"0")});
-  r.Steel.Add(new[]{sm.Name,"Bottom bars",sn+" - Ø"+F(i.StringerDia,"0")});r.Steel.Add(new[]{sm.Name,"Top bars (hangers)","2 - Ø"+F(i.StringerDia,"0")});r.Steel.Add(new[]{sm.Name,"Stirrups","Ø"+F(i.StirrupDia,"0")+" @ "+F(ss,"0")+" mm"});
+  r.Steel.Add(new[]{sm.Name,"Bottom bars",sn+" - Ø"+F(i.StringerDia,"0")});
+  /* hogging at continuous / integral supports: top bars like the slab strips (the hangers otherwise) */
+  if(smn>1e-9){double tAs=AsRequired(smn,i.StringerB,sd,i.Fc,i.Fy,out rho);int tn=Math.Max(2,(int)Math.Ceiling(Math.Max(double.IsNaN(tAs)?1e9:tAs,sAmin)/Ab(i.StringerDia)));double tCap=PhiMn(tn*Ab(i.StringerDia),i.StringerB,sd,i.Fc,i.Fy);
+   r.Checks.Add(new StairCheck{Name="Stringer flexure - support (top bars)",Clause="409.5 / 422.2",Member=sm.Name,Demand=smn,Capacity=tCap,Unit="kN·m",Detail=F(i.StringerB,"0")+" x "+F(i.StringerH,"0")+", "+tn+" - Ø"+F(i.StringerDia,"0")+" top, extend L/4 past the support face"});
+   r.Calc.Add(new[]{sm.Name,"Top bars at the supports","Mu- = "+F(smn,"0.00")+" kN·m; As = "+(double.IsNaN(tAs)?"(section too small)":F(tAs,"0"))+" mm², As,min = "+F(sAmin,"0")+" mm² (409.6.1.2)",tn+" - Ø"+F(i.StringerDia,"0")+", φMn = "+F(tCap,"0.00")+" kN·m "+(tCap>=smn?"OK":"NG")});
+   r.Steel.Add(new[]{sm.Name,"Top bars over the supports, L/4 into the span",tn+" - Ø"+F(i.StringerDia,"0")});}
+  else r.Steel.Add(new[]{sm.Name,"Top bars (hangers)","2 - Ø"+F(i.StringerDia,"0")});r.Steel.Add(new[]{sm.Name,"Stirrups","Ø"+F(i.StirrupDia,"0")+" @ "+F(ss,"0")+" mm"});
   r.Checks.Add(new StairCheck{Name="Stringer minimum depth (deflection)",Clause="Table 409.3.1.1",Member=sm.Name,Demand=going*1000/(i.Support.StartsWith("Both")?21:i.Support.StartsWith("One")?18.5:16)*(0.4+i.Fy/700),Capacity=i.StringerH,Unit="mm"});}
  /* each step cantilevers from the wall / spine beam: top bars, the uniform load or the 1.33 kN tread load at the tip */
  static void DesignCantilever(StairInput i,StairResult r){double T=i.Tread,L=i.Width/1000,heff=i.Waist+i.Riser/2;double wD=r.Wd*T/1000,wL=r.Wl*T/1000+0;/* per step */
@@ -237,7 +258,7 @@ static class Staircase {
  /* spiral stair: tapered treads cantilever from the central column */
  static void DesignSpiral(StairInput i,StairResult r){double rc=i.ColumnDia/2000,Ro=i.OuterRadius/1000,ang=2*Math.PI/i.TreadsPerTurn,L=Ro-rc;double q=1.2*(i.Gamma*(i.Waist+i.Riser/2)/1000+i.Finish)+1.6*i.LL;/* kPa */
   /* tread width grows with the radius: w(x) = q × ang × (rc + x) per metre of the cantilever */double Mu=0,Vu=0;int n0=60;var xs=new double[n0+1];var vs=new double[n0+1];var ms=new double[n0+1];
-  /* the railing at the outer edge: a dead load (1.2D) over the outer arc of one tread, at the tip */double Pr=Math.Max(0,i.Rail)*ang*Ro;
+  /* the railing at the outer edge: a dead load (1.2D) over the outer arc of one tread, at the tip */double Pr=Math.Max(0,i.Rail)*Math.Sqrt(Math.Pow(ang*Ro,2)+Math.Pow(i.Riser/1000,2));/* the railing length of one tread on the slope: arc and rise */
   for(int k=0;k<=n0;k++){double x=L*k/n0;double V=0,M=0;for(int j=0;j<200;j++){double u=x+(L-x)*(j+0.5)/200,dx=(L-x)/200;double ww=q*ang*(rc+u);V+=ww*dx;M+=ww*dx*(u-x);}xs[k]=x;vs[k]=V+1.2*Pr;ms[k]=-M-1.2*Pr*(L-x);}
   double Mpt=Math.Max(-ms[0],1.2*(i.Gamma*(i.Waist+i.Riser/2)/1000+i.Finish)*ang*(rc*L*L/2+L*L*L/3)+1.6*i.Point*L+1.2*Pr*L);Mu=Mpt;Vu=Math.Max(vs[0],1.6*i.Point+vs[0]*0.6);
   double band=ang*(rc+L/2);var mem=new StairMember{Name="Spiral tread (cantilever from the column)",Support="Cantilever",Segs=new List<StairSegment>{new StairSegment{Name="Tread (mean width)",Length=L,Wd=(i.Gamma*(i.Waist+i.Riser/2)/1000+i.Finish)*band,Wl=i.LL*band}}};r.Members.Add(mem);r.Diagrams[mem]=new[]{xs,vs,ms};

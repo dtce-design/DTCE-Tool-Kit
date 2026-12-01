@@ -49,8 +49,22 @@ class StrapFootingTests {
   {var fx=list.First(x=>x.Name=="Footing flexure, bars along X"&&x.Node=="F2");Check(fx.Demand>=0.0020*2.6*1000*600-1e-6,"footing As req at least 0.0020 b h for fy 415 ("+fx.Demand+")");}
   /* rectangular footing F1 (1.6 x 2.8): bars along X span the short side; γs = 2 / (β + 1) of them in the 1.6 m central band (413.3.3.3) */
   {var fx=list.First(x=>x.Name=="Footing flexure, bars along X"&&x.Node=="F1");var band=list.First(x=>x.Name=="Footing short-direction central band, bars along X"&&x.Node=="F1");var outer=list.First(x=>x.Name=="Footing short-direction outer bars, along X"&&x.Node=="F1");double gs=2/(2.8/1.6+1);
-   Near(band.Demand,Math.Max(gs*fx.Demand,0.0020*1.6*1000*600),"band steel γs As req");Near(outer.Demand,Math.Max((1-gs)*fx.Demand,0.0020*1.2*1000*600),"outer steel");Near(band.Capacity,StrapFooting.ParseBars("16@150").Area*1.6,"band provided at the uniform spacing");
+   /* F1 1.6 x 2.8 x 0.6, fy 415, 16@150: ρmin b h = 0.0020 x 2800 x 600 = 3360 mm² governs the flexure check; γs applies to the flexural As only,
+      so the uniform bars pass the band check (the band holds its own ρmin b h) */
+   Near(fx.Demand,0.0020*2.8*1000*600,"ρmin governs F1");Check(fx.Ok,"F1 16@150 meets ρmin over the whole width");
+   Check(band.Demand<=0.0020*1.6*1000*600+1e-6&&band.Ok&&outer.Ok,"ρmin-governed F1 16@150 passes the band check ("+band.Demand+" / "+band.Capacity+")");Near(band.Capacity,StrapFooting.ParseBars("16@150").Area*1.6,"band provided at the uniform spacing");
    Check(steps[band].Any(l=>l.Contains("γs = 2 / (β + 1) = 0.727"))&&steps[band].Any(l=>l.Contains("in the band")),"band bars and spacing reported");
+   /* flexure governs (heavier load): the band still needs γs of the flexural As */
+   var hv=new List<SupportReaction>{new SupportReaction{Node="1",Case="1 DL+LL",Fy=600},new SupportReaction{Node="2",Case="1 DL+LL",Fy=900},new SupportReaction{Node="1",Case="2 1.2DL+1.6LL",Fy=2000},new SupportReaction{Node="2",Case="2 1.2DL+1.6LL",Fy=2400}};
+   var hst=new Dictionary<SupportCheck,List<string>>();var hl=StrapFooting.Check(full,StrapFooting.Cases(full,hv,new List<string>()),new List<string>(),hst);var hfx=hl.First(x=>x.Name=="Footing flexure, bars along X"&&x.Node=="F1");var hb=hl.First(x=>x.Name=="Footing short-direction central band, bars along X"&&x.Node=="F1");
+   Check(hfx.Demand>0.0020*2.8*1000*600+1,"flexure governs the heavier F1 ("+hfx.Demand+")");Near(hb.Demand,gs*hfx.Demand,"band steel = γs As flexure");Check(hb.Demand>hb.Capacity==(gs*hfx.Demand>StrapFooting.ParseBars("16@150").Area*1.6),"band checked against γs As flexure");}
+  /* footing bars typed as a count, n-dia: the total over the width, not per metre */
+  {var nb=new StrapInput();nb.Nodes.Add(new StrapNode{Node="1",B=1.6,L=2.8,T=.6,Ex=.6,Bars="20-16"});nb.Nodes.Add(new StrapNode{Node="2",X=6,B=2.6,L=2.6,T=.6});nb.Straps.Add(new StrapBeam{From="1",To="2",Width=.4,Depth=.8,Top="4-25",Bottom="3-20"});
+   var ns=new Dictionary<SupportCheck,List<string>>();var nl=StrapFooting.Check(nb,StrapFooting.Cases(nb,rows,new List<string>()),new List<string>(),ns);double a20=20*Math.PI*16*16/4;
+   Near(nl.First(x=>x.Name=="Footing flexure, bars along X"&&x.Node=="F1").Capacity,a20,"20-16 is 20 bars over the width along X");Near(nl.First(x=>x.Name.StartsWith("Footing flexure, bars along Z")&&x.Node=="F1").Capacity,a20,"20-16 is 20 bars over the width along Z");
+   Near(nl.First(x=>x.Name=="Footing short-direction central band, bars along X"&&x.Node=="F1").Capacity,a20*1.6/2.8,"band share of 20 evenly spread bars");
+   Near(nl.First(x=>x.Name=="Footing bar spacing"&&x.Node=="F1").Demand,(2800-150-16)/19.0,"spacing of 20 bars across 2.8 m");}
+  {
    Check(!list.Any(x=>x.Name.StartsWith("Footing short-direction")&&x.Node=="F2")&&!list.Any(x=>x.Name=="Footing short-direction central band, bars along Z"&&x.Node=="F1"),"no band for a square footing or the long-direction bars");}
   /* strap flexure: φ from εt, never a silent 0.90 */
   {double phi,et;double As=StrapFooting.AsReq(900,400,700,21,415,out phi,out et);Check(et<0.005&&phi<0.9&&Math.Abs(phi-StrapFooting.PhiOf(et,415))<1e-6,"heavy strap moment: transition φ = "+phi+" at εt = "+et);

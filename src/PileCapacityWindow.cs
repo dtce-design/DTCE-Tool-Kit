@@ -60,9 +60,9 @@ sealed class PileCapacityForm:DesignSheetForm {
   int k=5;foreach(var r in latest){rep.Heading(k+"  PILE Ø "+F(r.D)+" mm");
    rep.SubTitle(k+".1  Section").Calc("1","Area","A = π D² / 4",F(r.Area)+" m²").Calc("2","Perimeter","p = π D",F(r.Perimeter)+" m");
    {var rr=r;rep.Space(8).Figure(230,RichReport.Raster((g,rc)=>PileFigures.Friction(g,rc,rr,9f)),"Skin friction along the Ø "+F(r.D)+" mm pile and the end bearing at the tip.");}
-   rep.SubTitle(k+".2  Skin friction by layer").Table(new[]{"Layer","From - to (m)","σ'v mid (kPa)","Basis","fs (kPa)","Qs (kN)"},r.Layers.Select(l=>new[]{l.Layer.Name,F(l.From)+" - "+F(l.To),F(l.SigmaV),l.Basis,F(l.Fs),F(l.Qs)}),new float[]{12,12,10,42,10,10});
+   rep.SubTitle(k+".2  Skin friction by layer").Table(new[]{"Layer","From - to (m)","σ'v mid (kPa)","Basis","fs (kPa)","Δz effective (m)","Qs = fs p Δz (kN)"},r.Layers.Select(l=>new[]{l.Layer.Name,F(l.From)+" - "+F(l.To),F(l.SigmaV),l.Basis,F(l.Fs),l.Effective>0&&l.Effective<l.To-l.From-1e-9?F(l.Effective)+" ("+F(l.EffFrom)+" - "+F(l.EffTo)+")":F(l.Effective),F(l.Qs)}),new float[]{11,11,9,35,8,13,13});
    rep.Space(10).SubTitle(k+".3  Compression capacity");
-   rep.Calc("1","Skin friction","Qs = Σ fs p Δz",F(r.Qs)+" kN").Calc("2","End bearing ("+r.TipLayer+")",r.BaseBasis+"\nQb = qb A = "+F(r.qb)+" × "+F(r.Area),F(r.Qb)+" kN")
+   rep.Calc("1","Skin friction","Qs = Σ fs p Δz = "+string.Join(" + ",r.Layers.Select(l=>F(l.Fs)+" × "+F(r.Perimeter)+" × "+F(l.Effective))),F(r.Qs)+" kN").Calc("2","End bearing ("+r.TipLayer+")",r.BaseBasis+"\nQb = qb A = "+F(r.qb)+" × "+F(r.Area),F(r.Qb)+" kN")
     .Calc("3","Ultimate capacity","Qult = Qs + Qb",F(r.Qult)+" kN").Calc("4","Allowable (soil)","Qa = Qult / FS = "+F(r.Qult)+" / "+F(inp.FsCompression),F(r.QaSoil)+" kN")
     .Calc("5","Structural capacity (ACI 318-14 Table 13.4.1.1)","Pstr: "+r.StructuralBasis,F(r.QaStructural)+" kN").Calc("6","Compression capacity","Qc = min(Qa, Pstr), governed by "+r.Governing,r.Compression.ToString("0",Ci)+" kN",true);
    rep.Space(10).SubTitle(k+".4  Tension capacity").Calc("1","Tension capacity","Qt = Qs / FSt + W' = "+F(r.Qs)+" / "+F(inp.FsTension)+" + "+F(r.Weight),r.Tension.ToString("0",Ci)+" kN",true);

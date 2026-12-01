@@ -31,6 +31,18 @@ static class PileCapacityTests {
   {var ps=new PileInput{Type="Driven precast prestressed concrete",Diameters=new List<double>{400},Length=12,CutOff=1,Layers=layers,Fc=40,Fpc=5};var rp=PileCapacity.Single(ps,400);Near(rp.QaStructural,(0.33*40-0.27*5)*Math.PI*0.16/4*1000,1e-6,"prestressed 0.33 fc' - 0.27 fpc");}
   {var thin=new PileInput{Type="Bored cast-in-place",Length=19,CutOff=0,Layers=layers,SteelRatio=0.004};var rt=PileCapacity.Single(thin,600);Check(rt.Checks.Any(c=>c.Contains("30 D"))&&rt.Checks.Any(c=>c.Contains("Zone 4")),"length and Zone 4 steel checks ("+string.Join(" / ",rt.Checks)+")");}
   {var pc=new PileInput{Type="Driven precast concrete",Length=12,CutOff=1,Layers=layers,SteelRatio=0.008};Check(PileCapacity.Single(pc,400).Checks.Any(c=>c.Contains("1 %")),"precast Zone 4 minimum 1 %");}
+  /* a tip on a layer boundary bears on the layer below (clay 0-4 / sand 4-20, tip at 4.000 m) */
+  {var bt=PileCapacity.Single(new PileInput{Type="Bored cast-in-place",Length=4,CutOff=0,Layers=layers},600);Check(bt.TipLayer=="sand"&&Math.Abs(bt.qb-1725)<1e-9,"tip at the boundary: sand below, qb = 57.5 N ("+bt.TipLayer+", "+bt.qb+")");
+   var dt=PileCapacity.Single(new PileInput{Type="Driven precast concrete",Length=4,CutOff=0,Layers=layers},400);Check(dt.TipLayer=="sand"&&Math.Abs(dt.Lb)<1e-9,"driven tip at the top of the sand: Lb = 0");
+   var bt2=PileCapacity.Single(new PileInput{Type="Bored cast-in-place",Length=3.9995,CutOff=0,Layers=layers},600);Check(bt2.TipLayer=="sand","within 1 mm of the boundary: the layer below");
+   var bt3=PileCapacity.Single(new PileInput{Type="Bored cast-in-place",Length=3.95,CutOff=0,Layers=layers},600);Check(bt3.TipLayer=="clay","50 mm above the boundary: the clay");}
+  /* Lb through consecutive sand layers: sand 4-8 and 8-20 are one bearing stratum (tip 13 m: Lb = 9 m, as for one sand layer) */
+  {var two=PileCapacity.ReadLayers("0\t4\tclay\t5\t18\t50\t\n4\t8\tsand\t30\t19\t\t\n8\t20\tsand\t30\t19\t\t\n",new List<string>());var r2=PileCapacity.Single(new PileInput{Type="Driven precast concrete",Length=12,CutOff=1,WaterTable=2,Layers=two},400);
+   Near(r2.Lb,9,1e-9,"Lb through two sand layers");Near(r2.qb,rd.qb,1e-9,"same qb as one sand layer");}
+  /* the effective length per layer is reported: Qs = fs p Δz */
+  {var cl=PileCapacity.ReadLayers("0\t20\tclay\t8\t18\t60\t\n",new List<string>());var rc=PileCapacity.Single(new PileInput{Type="Bored cast-in-place",Length=10,CutOff=0,Layers=cl},800);var l0=rc.Layers[0];
+   Near(l0.EffFrom,1.5,1e-9,"effective from 1.5 m");Near(l0.EffTo,10-0.8,1e-9,"effective to 1 D above the base");Near(l0.Qs,l0.Fs*rc.Perimeter*l0.Effective,1e-9,"Qs = fs p Δz");
+   Near(r.Layers[1].EffFrom,4,1e-9,"sand: the whole layer");}
   var big=PileCapacity.All(new PileInput{Type="Bored cast-in-place",Diameters=PileCapacity.ReadDiameters("600, 750, 900"),Length=12,CutOff=1,WaterTable=2,Layers=layers});
   Check(big.Count==3&&big[1].Compression>big[0].Compression&&big[2].Compression>big[1].Compression,"capacity grows with the diameter");
   /* the sheet: Calculate fills the STAAD / RCDC table and the copy text */

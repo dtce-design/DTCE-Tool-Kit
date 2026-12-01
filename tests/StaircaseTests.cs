@@ -3,7 +3,7 @@
 class StaircaseTests {
  static int checks;static void Check(bool ok,string why){checks++;if(!ok)throw new Exception(why);}
  static bool Near(double a,double b,double tol=0.01){return Math.Abs(a-b)<=tol*Math.Max(1,Math.Abs(b));}
- static void Main(){
+ [STAThread]static void Main(){
   foreach(var ty in StairInput.Types){var r=Staircase.Design(new StairInput{Type=ty});Check(r.Members.Count>0&&r.Checks.Count>=7&&r.Steel.Count>0,"designs "+ty);Check(r.Checks.All(c=>c.Ok),"default "+ty+" passes: "+string.Join("; ",r.Checks.Where(c=>!c.Ok).Select(c=>c.Name)));}
   /* straight flight, 9 risers 175 / 275, waist 175, no landings: hand check */
   var i=new StairInput{Type="Straight flight (waist slab)",N1=9};var s=Staircase.Design(i);double R=.175,T=.275,t=.175;double wd=23.6*(t*Math.Sqrt(R*R+T*T)/T+R/2)+1.1*(R+T)/T;
@@ -23,11 +23,16 @@ class StaircaseTests {
    Check(Math.Abs(r1.Members[0].Length-(r0.Members[0].Length-0.4))<1e-9&&Math.Abs(r1.Members[0].OverEnd-0.4)<1e-9,"landing beam 900 mm from the flight: span to the beam, 400 mm overhang beyond it");
    double bp,bn,bv;Staircase.Analyse(r1.Members[0],true,out bp,out bn,out bv);Check(bn>0&&bn>=(1.2*r1.WdLanding+1.6*r1.WlLanding)*0.4*0.4/2-1e-9,"the overhang hogs the end over the beam");
    Check(new StairInput{LandingBeamAt=2000}.LandingSpan(1300)==1300&&new StairInput().OnBeams,"a beam beyond the landing end, or 0, is at the landing end; beams are the default support");}
-  {var oc=Staircase.Design(new StairInput{Support="One end continuous"});var m=oc.Members[0];double p1,n1,v1;var dd=Staircase.Analyse(m,true,out p1,out n1,out v1);double W=m.Segs.Sum(q=>(1.2*q.Wd+1.6*q.Wl)*q.Length);double expect=-W/m.Length*m.Length*m.Length/10;
-   Check(Math.Abs(dd[2][0]-expect*10/24)<1e-6&&Math.Abs(dd[2][dd[2].Length-1]-expect)<1e-6,"one end continuous on beams (integral): wL²/24 at the discontinuous end, wL²/10 hogging at the continuous end ("+dd[2][dd[2].Length-1]+" vs "+expect+")");
-   Check(p1>=-expect*10/14-1e-6,"one end continuous, integral: Mu+ >= wL²/14 ("+p1+")");
+  {var oc=Staircase.Design(new StairInput{Support="One end continuous"});var m=oc.Members[0];double p1,n1,v1;var dd=Staircase.Analyse(m,true,out p1,out n1,out v1);double W=m.Segs.Sum(q=>(1.2*q.Wd+1.6*q.Wl)*q.Length);double expect=-W/m.Length*m.Length*m.Length/9;
+   Check(Math.Abs(dd[2][0]-expect*9/24)<1e-6&&Math.Abs(dd[2][dd[2].Length-1]-expect)<1e-6,"one end continuous on beams (integral): wL²/24 at the discontinuous end, wL²/9 hogging at the continuous end (two spans, 406.5.2) ("+dd[2][dd[2].Length-1]+" vs "+expect+")");
+   Check(p1>=-expect*9/14-1e-6,"one end continuous, integral: Mu+ >= wL²/14 ("+p1+")");
+   /* 406.5.4: Vu at the continuous end at least 1.15 wu ln / 2; the shear check carries it */
+   var mo=Staircase.Moments(m,true);double wl2=W/m.Length*m.Length/2;Check(mo.VEnd>=1.15*wl2-1e-9&&mo.VStart>=wl2-1e-9,"one end continuous: Vu >= 1.15 wL/2 at the continuous end ("+mo.VEnd+" vs "+1.15*wl2+")");
+   Check(oc.Checks.First(q=>q.Name=="One-way shear"&&q.Member==m.Name).Demand>=1.15*wl2-1e-9,"the one-way shear check uses 1.15 wL/2");
+   Check(oc.Calc.Any(q=>q[1].StartsWith("Moment coefficients - conditions (406.5.1)")&&q[2].Contains("L ≤ 3D")&&q[2].Contains("two spans")),"the report states the 406.5.1 conditions");
+   Check(oc.Diagrams[m].Length==4&&Math.Abs(oc.Diagrams[m][3].Max()-p1)<1e-9,"the diagram carries the design sagging envelope Mu+");
    var ow=Staircase.Design(new StairInput{Support="One end continuous",Supports="Walls / simple supports"});double p2,n2,v2;var d2=Staircase.Analyse(ow.Members[0],true,out p2,out n2,out v2);double W2=ow.Members[0].Segs.Sum(q=>(1.2*q.Wd+1.6*q.Wl)*q.Length),L2=ow.Members[0].Length;
-   Check(Math.Abs(d2[2][0])<1e-9&&p2>=W2/L2*L2*L2/11-1e-6&&Near(n2,W2/L2*L2*L2/10,1e-6),"one end continuous on a wall (unrestrained): 0 there, Mu+ >= wL²/11, wL²/10 at the continuous end");
+   Check(Math.Abs(d2[2][0])<1e-9&&p2>=W2/L2*L2*L2/11-1e-6&&Near(n2,W2/L2*L2*L2/9,1e-6),"one end continuous on a wall (unrestrained): 0 there, Mu+ >= wL²/11, wL²/9 at the continuous end");
    Check(oc.Calc.Any(q=>q[1]=="Moment coefficients"&&q[2].Contains("wL²/14")),"the report names the coefficients used");}
   /* the landing part and the landing-beam support use the landing thickness (not the waist) */
   {var lt=Staircase.Design(new StairInput{Support="Both ends continuous",LandingT=120});var top=lt.Checks.First(q=>q.Name=="Flexure - support (top bars)"&&q.Member==lt.Members[0].Name);Check(top.Detail.Contains("h = 120 mm"),"top bars over the landing beam with d of the 120 mm landing: "+top.Detail);
@@ -52,5 +57,25 @@ class StaircaseTests {
    Check(Math.Abs(ro.Members[0].Length-(8*275+1500)/1000.0)<1e-9&&Math.Abs(ro.Members[1].Length-(600+8*275+500)/1000.0)<1e-9,"open-well landings follow the flight widths");
    var wl=Staircase.Design(new StairInput{Supports="Walls / simple supports"});Check(wl.Steel.Any(q=>q[1].StartsWith("Anchorage of the bottom")&&q[2].Contains("onto the support wall"))&&wl.Notes.Any(n=>n.StartsWith("Supports: walls")),"wall supports: anchorage onto the wall, note");
    Check(rs.Steel.Any(q=>q[1].StartsWith("Step bars")&&q[2].Contains("bent along the bottom bars, lapped 300 mm")),"chair bars lapped along the bottom bars");}
+  /* simply supported with a landing overhang: the sagging is not lowered by the overhang's full factored load - only its 0.9D relief */
+  {var ov=Staircase.Design(new StairInput{LandingBeamAt=900});var m=ov.Members[0];var mo=Staircase.Moments(m,true);double full=mo.M.Max();
+   Check(mo.PosMax>full+1e-6,"overhang relief for the sagging from 0.9D only: Mu+ "+mo.PosMax+" > statics with 1.2D + 1.6L on the overhang "+full);
+   double Ls=m.Length,W=0,Mo=0;foreach(var q in m.Segs){double wq=1.2*q.Wd+1.6*q.Wl;W+=wq*q.Length;Mo+=wq*q.Length*(m.X0(q)+q.Length/2);}double Rb=Mo/Ls,Ra=W-Rb,Mr=-0.9*m.OverWd*m.OverEnd*m.OverEnd/2,best=0;
+   for(int k=0;k<=400;k++){double x=Ls*k/400,M=Ra*x+Mr*x/Ls;foreach(var q in m.Segs){double a=m.X0(q),b=a+q.Length;if(x<=a)continue;double len=Math.Min(x,b)-a;M-=(1.2*q.Wd+1.6*q.Wl)*len*(x-a-len/2);}best=Math.Max(best,M);}
+   Check(Near(mo.PosMax,best,0.003),"sagging with the 0.9D overhang: "+mo.PosMax+" / "+best);}
+  /* stringer on continuous supports: hogging gets its own top-bar check; simply supported keeps the hangers */
+  {var st=Staircase.Design(new StairInput{Type="Stringer beams (waist spans between two stringers)",Support="Both ends continuous"});var tb=st.Checks.FirstOrDefault(q=>q.Name=="Stringer flexure - support (top bars)");var sm=st.Members.First(q=>q.Name.StartsWith("Stringer"));double sp,sn,sv;Staircase.Analyse(sm,true,out sp,out sn,out sv);
+   Check(tb!=null&&tb.Ok&&Near(tb.Demand,sn,1e-9)&&sn>0&&st.Steel.Any(q=>q[0]==sm.Name&&q[1].StartsWith("Top bars over the supports")),"stringer top bars for Mu- = "+sn);
+   var ss=Staircase.Design(new StairInput{Type="Stringer beams (waist spans between two stringers)"});Check(!ss.Checks.Any(q=>q.Name=="Stringer flexure - support (top bars)")&&ss.Steel.Any(q=>q[1]=="Top bars (hangers)"),"simply supported stringer: hangers only");}
+  /* distribution bars at the thickness of each part */
+  {var dl=Staircase.Design(new StairInput{LandingT=250});var m=dl.Members[0];Check(dl.Steel.Any(q=>q[0]==m.Name&&q[1].StartsWith("Distribution bars across the landing (h = 250 mm)")&&q[2]=="Ø10 @ 150 mm"),"landing 250 mm: 0.0020 x 1000 x 250 = 500 mm²/m -> Ø10 @ 150: "+string.Join(" | ",dl.Steel.Where(q=>q[1].StartsWith("Distribution")).Select(q=>q[1]+" "+q[2])));}
+  /* the railing is a visible input: default 0.5, sheets saved without it open with 0.5, shown in the report */
+  {System.Windows.Forms.Application.SetUnhandledExceptionMode(System.Windows.Forms.UnhandledExceptionMode.CatchException);AccessCodes.Granted=true;var bf=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+   using(var f=new StaircaseForm()){var inputs=(System.Collections.Generic.Dictionary<string,System.Windows.Forms.Control>)typeof(DesignSheetForm).GetField("Inputs",bf).GetValue(f);Check(inputs.ContainsKey("Rail")&&inputs["Rail"].Text=="0.5"&&f.Input().Rail==0.5,"railing input, default 0.5");
+    inputs["Rail"].Text="1.2";Check(f.Input().Rail==1.2,"railing typed");string xml=f.Snapshot();Check(xml.Contains("key=\"Rail\""),"railing saved");
+    string old=System.Text.RegularExpressions.Regex.Replace(xml,"<Input key=\"Rail\">[^<]*</Input>","");using(var g2=new StaircaseForm()){g2.Restore(old);Check(g2.Input().Rail==0.5,"an older sheet without the railing opens with 0.5");}
+    using(var g3=new StaircaseForm()){g3.Restore(xml);Check(g3.Input().Rail==1.2,"railing restored");}
+    string rep=(string)typeof(StaircaseForm).GetMethod("BuildReport",bf).Invoke(f,null);Check(rep.Contains("Railing load: 1.20 kN/m"),"railing in the report");
+    var doc=(CalculationDocument)typeof(StaircaseForm).GetMethod("BuildDocument",bf).Invoke(f,null);Check(doc.Sheets.Count>0,"report document");}}
   Console.WriteLine("PASS: "+checks+" staircase design checks");}
 }

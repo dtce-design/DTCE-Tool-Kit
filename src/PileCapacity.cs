@@ -22,7 +22,7 @@ sealed class PileInput {
  public double FsCompression=2.5,FsTension=3.0,FsLateral=2.5,Fc=28,Fy=414,SteelRatio=0.01,ConcreteUnit=24,Fpc;public bool Zone4=true;public bool FixedHead=true;public double HeadEccentricity;
  public bool Bored{get{return Type.StartsWith("Bored");}}public bool Prestressed{get{return Type.Contains("prestressed");}}}
 sealed class PileLayerResult {public PileLayer Layer;public double From,To,SigmaV,Fs,Qs,Alpha=double.NaN,Beta=double.NaN,Cu;public string Basis="";
- /* the length that carries skin friction (bored piles in clay: less the top 1.5 m and the bottom 1 D) */public double Effective;}
+ /* the length that carries skin friction (bored piles in clay: less the top 1.5 m and the bottom 1 D), from EffFrom to EffTo; Qs = fs p Effective */public double Effective,EffFrom,EffTo;}
 sealed class PileResult {
  public double D,Area,Perimeter,Qs,Qb,qb,Nbase=double.NaN,Lb=double.NaN,Qult,QaSoil,QaStructural,Qa,Weight,Qt,Hu,Ha,My;public string TipLayer="",BaseBasis="",LateralBasis="",Governing="";
  public List<PileLayerResult> Layers=new List<PileLayerResult>();public string StructuralBasis="";public List<string> Checks=new List<string>();
@@ -61,8 +61,8 @@ static class PileCapacity {
  internal static PileResult Single(PileInput inp,double dMm){var r=new PileResult{D=dMm};double D=dMm/1000.0;r.Area=Math.PI*D*D/4;r.Perimeter=Math.PI*D;
   double top=inp.CutOff,tip=inp.CutOff+inp.Length;
   foreach(var l in inp.Layers){double a=Math.Max(l.Top,top),b=Math.Min(l.Bottom,tip);if(b<=a+1e-9)continue;var lr=new PileLayerResult{Layer=l,From=a,To=b};double zm=(a+b)/2;lr.SigmaV=SigmaV(inp.Layers,zm,inp.WaterTable);
-   lr.Effective=b-a;
-   if(l.Clay){double cu=CuOf(l);lr.Cu=cu;double alpha;if(inp.Bored){alpha=AlphaBored(cu);double ea=Math.Max(a,top+1.5),eb=Math.Min(b,tip-D);lr.Effective=Math.Max(0,eb-ea);
+   lr.Effective=b-a;lr.EffFrom=a;lr.EffTo=b;
+   if(l.Clay){double cu=CuOf(l);lr.Cu=cu;double alpha;if(inp.Bored){alpha=AlphaBored(cu);double ea=Math.Max(a,top+1.5),eb=Math.Min(b,tip-D);lr.Effective=Math.Max(0,eb-ea);if(lr.Effective>0){lr.EffFrom=ea;lr.EffTo=eb;}else lr.EffFrom=lr.EffTo=a;
      lr.Basis="clay, bored: α = "+(cu/Pa<=1.5?"0.55 (cu / pa = "+F(cu/Pa)+" <= 1.5)":"0.55 - 0.1 (cu / pa - 1.5) = "+F(alpha)+" (cu / pa = "+F(cu/Pa)+")")+", fs = α cu; "+(lr.Effective<b-a-1e-9?"skin friction over "+F(lr.Effective)+" m of "+F(b-a)+" m (not the top 1.5 m / bottom 1 D)":"full layer")+" (FHWA-NHI-10-016)";}else{double psi=lr.SigmaV>0?cu/lr.SigmaV:1;alpha=psi<=1?0.5/Math.Sqrt(psi):0.5/Math.Pow(psi,0.25);alpha=Math.Min(1.0,alpha);lr.Basis="clay, driven: alpha = "+(psi<=1?"0.5 psi^-0.5":"0.5 psi^-0.25")+", psi = cu / sigma'v = "+F(psi)+" (API)";}
     lr.Alpha=alpha;lr.Fs=alpha*cu;}
    else{if(inp.Bored){double beta=1.5-0.245*Math.Sqrt(zm);beta=Math.Max(0.25,Math.Min(1.2,beta));if(l.N<15)beta*=l.N/15.0;lr.Beta=beta;lr.Fs=Math.Min(200,beta*lr.SigmaV);lr.Basis="sand, bored: beta = 1.5 - 0.245 sqrt(z)"+(l.N<15?" x N/15":"")+", fs = beta sigma'v <= 200 kPa (Reese & O'Neill)";}
@@ -70,11 +70,13 @@ static class PileCapacity {
    lr.Qs=lr.Fs*r.Perimeter*lr.Effective;r.Layers.Add(lr);}
   r.Qs=r.Layers.Sum(x=>x.Qs);
   /* end bearing at the tip */
-  var tl=inp.Layers.FirstOrDefault(l=>tip>=l.Top-1e-9&&tip<=l.Bottom+1e-9)??inp.Layers.LastOrDefault();
+  /* the layer below the tip: a tip on a layer boundary (within 1 mm) bears on the lower layer */
+  const double tol=0.001;int ti=inp.Layers.FindIndex(l=>l.Top<=tip+tol&&l.Bottom>tip+tol);if(ti<0)ti=inp.Layers.FindIndex(l=>tip>=l.Top-tol&&tip<=l.Bottom+tol);if(ti<0)ti=inp.Layers.Count-1;var tl=ti>=0?inp.Layers[ti]:null;
   if(tl!=null){r.TipLayer=tl.Name;
    if(tl.Clay){double cu=CuOf(tl);r.qb=9*cu;if(inp.Bored)r.qb=Math.Min(r.qb,3830);r.BaseBasis="clay: qb = 9 cu = 9 x "+F(cu)+(inp.Bored?" <= 3830 kPa":"")+" kPa";}
    else if(inp.Bored){r.qb=Math.Min(2900,57.5*Math.Min(50,tl.N));r.BaseBasis="sand, bored: qb = 57.5 N <= 2900 kPa (Reese & O'Neill), N = "+F(tl.N);}
-   else{/* Meyerhof: Lb = embedment into the bearing stratum, N averaged near the tip */double Lb=Math.Max(0,tip-Math.Max(tl.Top,top)),N=AverageN(inp.Layers,tip,D,top);if(double.IsNaN(N))N=tl.N;r.Lb=Lb;r.Nbase=N;
+   else{/* Meyerhof: Lb = embedment into the bearing stratum, N averaged near the tip *//* the bearing stratum: consecutive layers of the same soil type down to the tip (two sand layers are one stratum) */int si=ti;while(si>0&&inp.Layers[si-1].Clay==tl.Clay&&Math.Abs(inp.Layers[si-1].Bottom-inp.Layers[si].Top)<tol)si--;
+    double Lb=Math.Max(0,tip-Math.Max(inp.Layers[si].Top,top)),N=AverageN(inp.Layers,tip,D,top);if(double.IsNaN(N))N=tl.N;r.Lb=Lb;r.Nbase=N;
     double lim=400*N;r.qb=Math.Min(lim,40*N*Lb/D);r.BaseBasis="sand, driven: qb = 40 N Lb/D = 40 x "+F(N)+" x "+F(Lb)+" / "+F(D)+" <= 400 N = "+F(lim)+" kPa (Meyerhof 1976; Lb = embedment into the bearing layer, N = average from 10 D above to 4 D below the tip)";}}
   r.Qb=r.qb*r.Area;r.Qult=r.Qs+r.Qb;r.QaSoil=r.Qult/inp.FsCompression;
   /* structural: allowable axial compressive strength of deep foundation members, NSCP 2015 Chapter 4 = ACI 318-14 Section 13.4, Table 13.4.1.1
