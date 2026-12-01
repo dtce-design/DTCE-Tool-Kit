@@ -11,8 +11,8 @@ class UnlinkedFinishTests {
   var sched=(DataGridView)typeof(ProgramOfWorksForm).GetField("finishSchedule",F).GetValue(pow);sched.Rows.Add("FT-1","Wall tiles","Ceramic tiles 300x600");sched.Rows.Add("PT-1","Wall paint","Masonary/Concrete Painting Works");
     add("WF001","Tiles","2");add("WF002","Paint","3");pow.Recalculate();
   double plaster1=Total(pow,"plasterResults"),paint1=Total(pow,"paintResults");
-  Check(Math.Abs(pow.UnlinkedPlasterDeduction-5)<1e-6&&Math.Abs(pow.UnlinkedPaintDeduction-5)<1e-6,"every wall finish off plaster and paint ("+pow.UnlinkedPlasterDeduction+", "+pow.UnlinkedPaintDeduction+")");
-  Check(Math.Abs(plaster0-plaster1-5)<1e-6&&Math.Abs(paint0-paint1-5)<1e-6,"totals reduced: plaster "+plaster0+" -> "+plaster1+", paint "+paint0+" -> "+paint1);
+  /* owner, 1 December 2026: paint rows come off the masonry paint only (tiles 2 off plaster and paint, paint 3 off paint) */Check(Math.Abs(pow.UnlinkedPlasterDeduction-2)<1e-6&&Math.Abs(pow.UnlinkedPaintDeduction-5)<1e-6,"tiles off plaster and paint, paint off paint only ("+pow.UnlinkedPlasterDeduction+", "+pow.UnlinkedPaintDeduction+")");
+  Check(Math.Abs(plaster0-plaster1-2)<1e-6&&Math.Abs(paint0-paint1-5)<1e-6,"totals reduced: plaster "+plaster0+" -> "+plaster1+", paint "+paint0+" -> "+paint1);
   var p1=((Dictionary<string,PlasterTakeoff>)typeof(ProgramOfWorksForm).GetField("plasterResults",F).GetValue(pow));Check(p1.Values.All(p=>p.Net>0)&&Math.Abs(p1["W001"].Net/p1["W002"].Net-1.5)<1e-6,"shared in proportion; every wall stays positive");
   /* v5.1.5: Wall Finishes columns like Ceiling / Floor; type from the BOQ group; every Part I item no. offered as a BOQ group */
   Check(!fin.Columns[3].Visible&&!fin.Columns[4].Visible&&!fin.Columns[5].Visible&&!fin.Columns[6].Visible&&fin.Columns[10].HeaderText=="Deduction m2 (total)"&&fin.Columns[11].HeaderText=="Gross m2"&&fin.Columns[12].HeaderText=="Net finish m2","Wall Finishes columns match Ceiling / Floor");

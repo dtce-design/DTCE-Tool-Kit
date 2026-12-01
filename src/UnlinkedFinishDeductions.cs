@@ -3,7 +3,7 @@ namespace BeamScheduleFormatter {
 /* Wall finishes without a Wall ID (owner, 20 November 2026: "iminus na lang sa plaster at paint yung mga wall tiles and finishes?";
    "check mo if ano ang maganda. sa lumang set up pwede kasing madaming wall ID sa isang wall finish"). Since v5.1.3 a wall finish
    row is not tied to one wall, so its area cannot be taken off a particular wall face. It is taken off the project totals instead:
-   every wall finish (tiles, paint or other) comes off both the net plaster and the masonry paint (owner, 20 November 2026:
+   every wall finish (tiles or other) comes off both the net plaster and the masonry paint; paint rows (1 December 2026) only the masonry paint (owner, 20 November 2026:
    "agad na lang idededuct sa plaster at paint lahat ng nasa wall finishes").
    The deduction is shared over the walls in proportion to their plaster / paint area, so every wall source in the BOQ stays
    positive and the totals are right. Rows that still carry a Wall ID (older projects) keep their per-wall deduction. */
@@ -11,7 +11,7 @@ partial class ProgramOfWorksForm {
  internal double UnlinkedPlasterDeduction,UnlinkedPaintDeduction;
  void ApplyUnlinkedFinishDeductions(List<string> errors){UnlinkedPlasterDeduction=UnlinkedPaintDeduction=0;
   foreach(var f in finishItems.Where(x=>x.Category=="Wall"&&string.IsNullOrWhiteSpace(x.Wall))){double area;try{area=f.Total(null,wallOpenings,finishItems);}catch(Exception){continue;}if(area<=0)continue;
-   /* owner, 20 November 2026: "agad na lang idededuct sa plaster at paint lahat ng nasa wall finishes" */UnlinkedPlasterDeduction+=area;UnlinkedPaintDeduction+=area;}
+   /* owner, 20 November 2026: "agad na lang idededuct sa plaster at paint lahat ng nasa wall finishes"; owner, 1 December 2026: "sa masonry paint lang ibawas" - a paint row lies on plaster, so it comes off the masonry paint only */if(f.Kind!="Paint")UnlinkedPlasterDeduction+=area;UnlinkedPaintDeduction+=area;}
   Share(plasterResults,UnlinkedPlasterDeduction,"net plaster",errors,15);Share(paintResults,UnlinkedPaintDeduction,"masonry paint",errors,17);}
  void Share(Dictionary<string,PlasterTakeoff> results,double deduction,string what,List<string> errors,int column){if(deduction<=0||results.Count==0)return;double total=results.Values.Sum(p=>p.Net);if(total<=0)return;
   if(deduction>total+1e-9)errors.Add("Wall finishes without a Wall ID ("+deduction.ToString("0.00",CultureInfo.InvariantCulture)+" m2) exceed the "+what+" ("+total.ToString("0.00",CultureInfo.InvariantCulture)+" m2); "+what+" counted as 0.");
