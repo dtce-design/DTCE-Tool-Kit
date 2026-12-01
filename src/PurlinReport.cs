@@ -6,29 +6,35 @@ namespace BeamScheduleFormatter {
    the figures section by section. */
 /* A step-by-step text calculation (the "## NN  TITLE" detailed reports) set out as calculation-sheet lines (owner, 1 December 2026:
    "lahat ayusin yung presentation ng calculation"): a step label with its indented substitutions becomes a numbered RichReport.Calc
-   step - the label in bold, each substitution on its own line with the value it gives in the result column, "USE / ADOPT" values ruled
-   as the adopted result, a check verdict (PASS / REVIEW ...) in the result column; a one-line "x = ... = value" statement is a step of
+   step - the label in bold, each substitution on its own line with the value it gives in the result column (an adopted "USE" value
+   too), a check verdict (PASS / REVIEW ...) in the result column; a one-line "x = ... = value" statement is a step of
    its own; fixed-width column blocks become tables; other lines stay paragraphs. Every line of the text is kept. */
 static class CalcText {
- const int Fit=26;
+ const int Fit=20;
+ /* a continuation line of a step lines up with the step's first formula line (RichReport.Calc indents the formula under a label by 12 pt) */
+ internal const string Indent="\u00A0\u00A0\u00A0\u00A0\u00A0";
  static readonly System.Text.RegularExpressions.Regex Value=new System.Text.RegularExpressions.Regex(@"^[-+]?\d[\d,]*(\.\d+)?([eE][-+]?\d+)?\s*[A-Za-z%°²³⁴/.·^0-9]{0,10}$");
  static readonly System.Text.RegularExpressions.Regex Use=new System.Text.RegularExpressions.Regex(@"^(?<t>.*?)\s*->\s*(?<v>(USE|ADOPT)\s+[-+]?\d[\d.,]*\s*[A-Za-z%°²³]{0,6})\.?$");
  static readonly System.Text.RegularExpressions.Regex Verdict=new System.Text.RegularExpressions.Regex(@"^(?<t>.*?)\s+:\s+(?<v>(PASS|REVIEW|WITHIN|EXCEEDED|NOT OK|OK|NG)[^:]{0,24})$");
  /* a statement split into its working and its result: "a = b = 1.23 kN." -> ("a = b", "1.23 kN"); null when it has no single result */
  internal static string[] Split(string line){string t=line.Trim();if(t.Length==0||t.Contains("  ")||t.Contains(" | "))return null;
-  var m=Use.Match(t);if(m.Success&&m.Groups["t"].Value.Contains("="))return new[]{m.Groups["t"].Value.Trim(),m.Groups["v"].Value.Trim(),"use"};
+  var m=Use.Match(t);if(m.Success&&m.Groups["t"].Value.Contains("="))return new[]{m.Groups["t"].Value.Trim(),m.Groups["v"].Value.Trim()};
   m=Verdict.Match(t);if(m.Success&&m.Groups["t"].Value.Contains("="))return new[]{m.Groups["t"].Value.Trim(),m.Groups["v"].Value.Trim()};
   int k=-1;for(int j=t.Length-1;j>=0;j--)if(t[j]=='='&&(j==0||"<>!=".IndexOf(t[j-1])<0)&&(j+1>=t.Length||t[j+1]!='=')){k=j;break;}if(k<0)return null;
   string head=t.Substring(0,k).Trim(),tail=t.Substring(k+1).Trim().TrimEnd('.').Trim();if(tail.Length==0||tail.Length>Fit||!Value.IsMatch(tail))return null;
   if(head.Length==0&&t.StartsWith("="))head="=";if(head.Length==0||head.Contains(";"))return null;return new[]{head,tail};}
  /* one calculation line; a result too long for the result column is set out on lines of its own */
  internal static void Put(RichReport rep,string no,string label,string text,string result,bool total=false){result=(result??"").Trim();
+  string verdict=null;if(result.Length>12)foreach(var v in new[]{" NOT OK"," OK"," NG"})if(result.EndsWith(v)){verdict=v.Trim();result=result.Substring(0,result.Length-v.Length).Trim();break;}
+  if(verdict!=null){rep.Calc(no,label,(string.IsNullOrEmpty(text)?"":text+"\n")+result,verdict,total);return;}
   if(result.Length<=Fit){rep.Calc(no,label,text,result,total);return;}
-  string verdict=null;foreach(var v in new[]{" OK"," NG"," NOT OK"})if(result.EndsWith(v)){verdict=v.Trim();result=result.Substring(0,result.Length-v.Length).Trim();break;}
+  /* "13.25 kN/m per m width": the value in the result column, the words after it with the step name */
+  var vm=System.Text.RegularExpressions.Regex.Match(result,@"^(?<v>[-+]?\d[\d.,]*\s*[^\s,;]+)\s+(?<w>[A-Za-z][A-Za-z ]*)$");
+  if(vm.Success&&vm.Groups["v"].Value.Length<=Fit){string w=vm.Groups["w"].Value;if(!string.IsNullOrEmpty(label))rep.Calc(no,label+" ("+w+")",text,vm.Groups["v"].Value,total);else rep.Calc(no,label,text+" ("+w+")",vm.Groups["v"].Value,total);return;}
   var parts=result.Split(new[]{", "},StringSplitOptions.None).Select(x=>x.Trim()).ToList();
-  if(verdict==null&&parts.Count>1&&parts.All(x=>x.Length<=Fit+8)){rep.Calc(no,label,text,"",false);string unit="";var last=parts[parts.Count-1];int eq=last.LastIndexOf(" = ");var um=System.Text.RegularExpressions.Regex.Match(eq>=0?last.Substring(eq+3):last,@"^[-+]?\d[\d.,]*\s+(?<u>\S.*)$");if(um.Success)unit=" "+um.Groups["u"].Value;
-   for(int k=0;k<parts.Count;k++){var q=parts[k];int e=q.LastIndexOf(" = ");if(e>0){string v=q.Substring(e+3).Trim();if(System.Text.RegularExpressions.Regex.IsMatch(v,@"^[-+]?\d[\d.,]*$"))v+=unit;rep.Calc("","",q.Substring(0,e).Trim(),v,total&&k==parts.Count-1);}else rep.Calc("",""," ",q,total&&k==parts.Count-1);}return;}
-  rep.Calc(no,label,(string.IsNullOrEmpty(text)?"":text+"\n")+result,verdict??"",total);}
+  if(verdict==null&&parts.Count>1&&parts.All(x=>x.Length<=Fit+8)){/* a first part without a name ("Ø12 @ 225 mm") is the step's own result */bool own=!parts[0].Contains(" = ")&&parts[0].Length<=Fit;rep.Calc(no,label,text,own?parts[0]:"",false);if(own)parts.RemoveAt(0);string unit="";var last=parts[parts.Count-1];int eq=last.LastIndexOf(" = ");var um=System.Text.RegularExpressions.Regex.Match(eq>=0?last.Substring(eq+3):last,@"^[-+]?\d[\d.,]*\s+(?<u>\S.*)$");if(um.Success)unit=" "+um.Groups["u"].Value;
+   for(int k=0;k<parts.Count;k++){var q=parts[k];int e=q.LastIndexOf(" = ");if(e>0){string v=q.Substring(e+3).Trim();if(System.Text.RegularExpressions.Regex.IsMatch(v,@"^[-+]?\d[\d.,]*$"))v+=unit;rep.Calc("","",Indent+q.Substring(0,e).Trim(),v,total&&k==parts.Count-1);}else rep.Calc("","",Indent,q,total&&k==parts.Count-1);}return;}
+  rep.Calc(no,label,(string.IsNullOrEmpty(text)?"":text+"\n")+result,"",total);}
  static bool Ruler(string t){return t.Length>0&&t.Trim('-','=').Length==0;}
  static string[] Cells(string t){return System.Text.RegularExpressions.Regex.Split(t.Trim(),@"\s{2,}");}
  static bool Numeric(string c){return System.Text.RegularExpressions.Regex.IsMatch(c,@"^[-+]?\d[\d.,]*$");}
@@ -50,7 +56,7 @@ static class CalcText {
     var own=Split(t);bool first=true;no++;
     if(own!=null){Put(rep,no.ToString(),"",own[0],own[1],own.Length>2);first=false;}
     for(int q=0;q<formula.Count;q++){var f=Split(formula[q]);string body=f==null?formula[q]:f[0],res=f==null?"":f[1];bool tot=f!=null&&f.Length>2;
-     if(first){Put(rep,no.ToString(),t,body,res,tot);first=false;}else Put(rep,"","",body,res,tot);}
+     if(first){Put(rep,no.ToString(),t,body,res,tot);first=false;}else Put(rep,"","",Indent+body,res,tot);}
     continue;}
    var one=Split(t);if(one!=null){no++;Put(rep,no.ToString(),"",one[0],one[1],one.Length>2);continue;}
    bool strong=t.Length<90&&t==t.ToUpperInvariant()&&t.Any(char.IsLetter);rep.Paragraph(t,false,strong);}}

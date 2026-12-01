@@ -30,7 +30,7 @@ static class TrussConnectionReport {
   else if(i.VerifiedU>0)rep.Calc("1","Shear-lag factor (verified input)","U",N(r.U,"0.###"),true);
   else{rep.Calc("1","Connection length",(weld?"L = (LL1 + LL2) / 2":"L = (n - 1) s"),N(L,"0.#")+" mm");
    rep.Calc("2","Shear-lag factor (AISC Table D3.1 case 2)","U = 1 - x̄ / L = 1 - "+N(i.Offset,"0.#")+" / "+N(L,"0.#"),N(r.U,"0.###"),true);}
-  rep.Figure(120,RichReport.Raster((g,rc)=>ShearLag(g,rc,i,r,L)),"Figure 4 - shear lag: only the connected leg is loaded at the joint; U reduces the effective net area");
+  rep.Space(8).Figure(120,RichReport.Raster((g,rc)=>ShearLag(g,rc,i,r,L)),"Figure 4 - shear lag: only the connected leg is loaded at the joint; U reduces the effective net area");
   /* block shear */
   rep.Heading("5  BLOCK SHEAR");
   rep.Paragraph("Block shear is the tearing out of a block of steel along the "+(weld?"weld outline":"line of bolt holes")+": shear on the planes along the force (Agv gross, Anv net of holes) plus tension on the plane across it (Ant). Rn = min(0.6Fu Anv + Ubs Fu Ant, 0.6Fy Agv + Ubs Fu Ant), Ubs = 1.");

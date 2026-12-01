@@ -59,7 +59,7 @@ sealed class PileCapacityForm:DesignSheetForm {
   /* calculation-sheet lines per diameter (owner, 1 December 2026: "lahat ayusin yung presentation ng calculation") */
   int k=5;foreach(var r in latest){rep.Heading(k+"  PILE Ø "+F(r.D)+" mm");
    rep.SubTitle(k+".1  Section").Calc("1","Area","A = π D² / 4",F(r.Area)+" m²").Calc("2","Perimeter","p = π D",F(r.Perimeter)+" m");
-   {var rr=r;rep.Figure(230,RichReport.Raster((g,rc)=>PileFigures.Friction(g,rc,rr,9f)),"Skin friction along the Ø "+F(r.D)+" mm pile and the end bearing at the tip.");}
+   {var rr=r;rep.Space(8).Figure(230,RichReport.Raster((g,rc)=>PileFigures.Friction(g,rc,rr,9f)),"Skin friction along the Ø "+F(r.D)+" mm pile and the end bearing at the tip.");}
    rep.SubTitle(k+".2  Skin friction by layer").Table(new[]{"Layer","From - to (m)","σ'v mid (kPa)","Basis","fs (kPa)","Qs (kN)"},r.Layers.Select(l=>new[]{l.Layer.Name,F(l.From)+" - "+F(l.To),F(l.SigmaV),l.Basis,F(l.Fs),F(l.Qs)}),new float[]{12,12,10,42,10,10});
    rep.Space(10).SubTitle(k+".3  Compression capacity");
    rep.Calc("1","Skin friction","Qs = Σ fs p Δz",F(r.Qs)+" kN").Calc("2","End bearing ("+r.TipLayer+")",r.BaseBasis+"\nQb = qb A = "+F(r.qb)+" × "+F(r.Area),F(r.Qb)+" kN")
