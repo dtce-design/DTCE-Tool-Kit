@@ -1049,3 +1049,5 @@ Done 1 December 2026: v14.1.33 merged to main (PR #56, Windows CI green; GitHub 
 (replace_pending_store_submission=true): Admin 1152921505702563905 (visibility Private) created and committed, "accepted for processing";
 User 1152921505702563640 (visibility Public) first failed on an HTTP 500 from the Store API before commit, the re-run of the failed job updated
 and committed it, "accepted for processing". Certification is not guaranteed. v14.1.34 and later need a new explicit request.
+v14.1.34 (owner: "supplier weights na lang"): steel and railing unit weights are the supplier values as listed; SteelCatalog.CheckWeights is off
+(UseGeometry = false) - do not replace them by the geometry. Not uploaded to the Store.

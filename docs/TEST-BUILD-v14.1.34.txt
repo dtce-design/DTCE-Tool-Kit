@@ -1,0 +1,5 @@
+DTCE Tool Kit v14.1.34 (1 December 2026)
+
+Owner: "supplier weights na lang". Steel catalogue and railing tube unit weights are the listed (supplier) values as they are; the v14.1.33
+check that raised weights below the section geometry is off (SteelCatalog.UseGeometry = false). RailingTests, SteelPaintingTests and
+SteelSectionGeometryTests pass on Mono. Not uploaded to the Store (needs a new request).
