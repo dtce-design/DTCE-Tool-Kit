@@ -5,7 +5,7 @@ namespace BeamScheduleFormatter {
    interpolation between the tabulated distances); spectrum shape: Figure 208-3 (Section 208.5.2). */
 static class NscpSpectrum {
  internal static readonly string[] Soils={"SA","SB","SC","SD","SE"};
- static readonly double[] CaZone2={.16,.20,.24,.28,.34},CaZone4={.32,.40,.40,.44,.44};
+ static readonly double[] CaZone2={.16,.20,.24,.28,.34},CaZone4={.32,.40,.40,.44,.36};
  static readonly double[] CvZone2={.16,.20,.32,.40,.64},CvZone4={.32,.40,.56,.64,.96};
  static double Interpolate(double[] at,double[] values,double x){if(x<=at[0])return values[0];for(int i=1;i<at.Length;i++)if(x<=at[i])return values[i-1]+(values[i]-values[i-1])*(x-at[i-1])/(at[i]-at[i-1]);return values[values.Length-1];}
  internal static double Na(string source,double km){double[] at={2,5,10};switch(source){case "A":return Interpolate(at,new[]{1.5,1.2,1.0},km);case "B":return Interpolate(at,new[]{1.3,1.0,1.0},km);default:return 1.0;}}
@@ -97,7 +97,11 @@ partial class RsaCurveForm:DesignSheetForm {
   b.AppendLine("* Ca = "+F(c.Ca,"0.####")+", Cv = "+F(c.Cv,"0.####")+", Na = "+F(c.Na,"0.###")+", Nv = "+F(c.Nv,"0.###")+", I = "+F(c.I,"0.##")+", R = "+F(c.R,"0.##"));
   if(st!=null){b.AppendLine("* T (Method A) = Ct hn^3/4 = "+F(st.Ct,"0.####")+" x "+F(st.Hn,"0.##")+"^0.75 = "+F(st.T,"0.###")+" s");b.AppendLine("* sheet check: W = "+F(st.W,"0.#")+" kN, V = "+F(st.V,"0.##")+" kN ("+F(st.Cs,"0.####")+" W), Ft = "+F(st.Ft,"0.##")+" kN");}
   else b.AppendLine("* period not computed ("+err+"); STAAD computes it");
-  b.AppendLine("DEFINE UBC LOAD");b.AppendLine("ZONE "+(c.Zone==4?"0.4":"0.2")+" I "+F(c.I,"0.##")+" RWX "+F(c.R,"0.##")+" RWZ "+F(c.R,"0.##")+" STYP "+(c.Soil+1)+" NA "+F(c.Na,"0.###")+" NV "+F(c.Nv,"0.###"));/* no PX / PZ: STAAD computes the period itself (owner, 29 November 2026: "yung period huwag lagyan ng value sa define ubc.. automatic na sa staad") */
+  /* CT of Method A (208.5.2.2): STAAD's default is the steel value in ft (0.035), so the sheet's system is written; the metric values of
+     Table 208 hold for heights in metres, so the block must be read under UNIT METER */
+  string sys=Value("System");double ct=StaticLateralForce.CtOf(sys);int cut=(sys??"").IndexOf(" (Ct");
+  b.AppendLine("* CT = "+F(ct,"0.####")+" for METER units ("+(cut>0?sys.Substring(0,cut):"all other buildings")+"); keep this block under UNIT METER");
+  b.AppendLine("DEFINE UBC LOAD");b.AppendLine("ZONE "+(c.Zone==4?"0.4":"0.2")+" I "+F(c.I,"0.##")+" RWX "+F(c.R,"0.##")+" RWZ "+F(c.R,"0.##")+" STYP "+(c.Soil+1)+" NA "+F(c.Na,"0.###")+" NV "+F(c.Nv,"0.###")+" CT "+F(ct,"0.####"));/* no PX / PZ: STAAD computes the period itself (owner, 29 November 2026: "yung period huwag lagyan ng value sa define ubc.. automatic na sa staad") */
   b.AppendLine("* seismic weight W (208.5.1.1): dead + 25 % storage live");/* the seismic weight: the Dead reference loads at 1.0 (owner, 29 November 2026: "dapat kasama ang DL sa reference load"; slabs not modelled are in
      their FLOOR LOADs) and the storage live load LL3 at 0.25 (v10.0.87); SELFWEIGHT 1 only when no Dead reference load has SELFWEIGHT already */
   var sw=DesignLoadsLink.Get("seismic-weight");string r3="",dead="";bool storage=false,inside=false;if(sw!=null){string v;storage=sw.TryGetValue("storage",out v)&&v=="1";if(sw.TryGetValue("ref",out v))r3=v;if(sw.TryGetValue("dead",out v))dead=v.Trim();inside=sw.TryGetValue("deadSelfweight",out v)&&v=="1";}

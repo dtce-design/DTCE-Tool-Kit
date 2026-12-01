@@ -28,7 +28,7 @@ static class WindBuildingLoads {
   if(n>=1)return .925*(1+1.7*3.4*iz*q)/(1+1.7*3.4*iz);
   if(n<=1.0/3600)throw new Exception("Natural frequency is outside this gust-response formulation.");
   double vz=new[]{.45,.65,.8}[i]*Math.Pow(z/10,new[]{.25,1.0/6.5,1.0/9}[i])*speed/3.6,n1=n*lz/vz,rn=7.47*n1/Math.Pow(1+10.3*n1,5.0/3);
-  double r=Math.Sqrt(rn/b.Damping*Response(4.6*n*b.Height/vz)*Response(4.6*n*breadth/vz)*(.53+.47*Response(4.6*n*depth/vz))),gr=Math.Sqrt(2*Math.Log(3600*n))+.577/Math.Sqrt(2*Math.Log(3600*n));
+  double r=Math.Sqrt(rn/b.Damping*Response(4.6*n*b.Height/vz)*Response(4.6*n*breadth/vz)*(.53+.47*Response(15.4*n*depth/vz))),/* R_L: eta = 15.4 n1 L / Vz (207A.9.5); R_h, R_B use 4.6 */gr=Math.Sqrt(2*Math.Log(3600*n))+.577/Math.Sqrt(2*Math.Log(3600*n));
   return .925*(1+1.7*iz*Math.Sqrt(3.4*3.4*q*q+gr*gr*r*r))/(1+1.7*3.4*iz);
  }
  // Figure 207B.4-1, workbook Calculation!D139:K145. High h/L row applies at >=1.

@@ -27,9 +27,10 @@ sealed class StaadCombinationSettings {/* the reference loads are the automatic 
     design-level displacement of the design seismic forces, then dM = 0.7 R dS against 0.025h / 0.020h) */public bool Drift=true,DriftGravity=false;public double DriftWind=0.6;
  /* the factors after PRINT STORY DRIFT (owner, 30 November 2026): EQ cases limit / (0.7 R), NaN = none; wind drift h/400 or h/500 */public double SeismicDriftFactor=double.NaN,WindDriftFactor=0.0025;public string SeismicDriftNote="";
  /* the rigid floors of the model are CONTROL / DEPENDENT (or SLAVE / MASTER) lines, not FLOOR DIAPHRAGM (owner, 30 November 2026: "kung gusto ko nga gamitin yung dependent control"; "gusto ko walang warning"): the commands that need a FLOOR DIAPHRAGM are left out */public bool DependentFloors;/* the model has plate walls: their corner forces are printed for the EQ cases (wall shears in rho) */public bool WallPlates;
- /* owner (25 November 2026: "diba may basic at alternative tapos may additional loads sa eq?"): 9000 the alternative basic ASD
-    combinations (NSCP 2015 203.4.2: D + L + Lr; D + L + 0.6 omega W; D + L + E/1.4; 0.9D + E/1.4 - allowable stresses may then be
-    increased by one-third for wind or seismic), 10000 the special seismic combinations (203.5: 1.2D + f1L + 1.0Em; 0.9D + 1.0Em,
+ /* owner (25 November 2026: "diba may basic at alternative tapos may additional loads sa eq?"): 2000 the alternative basic ASD
+    combinations (NSCP 2015 203.4.2: 203-13 D + L + Lr; 203-14 / 203-15 D + L + 0.6 omega W (omega 1.3, S = 0); 203-16 D + L + 0.6 omega W / 2;
+    203-17 D + L + E/1.4; 203-18 0.9D + E/1.4 - allowable stresses may then be increased by one-third for wind or seismic), 3000 the
+    special seismic combinations (203.5: 1.2D + f1L + 1.0Em; 0.9D + 1.0Em,
     Em = Omega0 Eh, Section 208.5.1.2) */public bool AltAsd=true,Special=true;public double Omega0=2.8;public HashSet<string> F1One=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
  public double F1(StaadPrimary p){return F1One.Contains(p.Title)||F1One.Contains(p.Title.Replace(" ",""))?1.0:0.5;}}
 static class StaadCombinations {
@@ -109,21 +110,24 @@ static class StaadCombinations {
    eqNow="203-5";foreach(var e in eh)add(0,LRFD,c=>{put(c,d,1.2+ev0);putL(c,1.0);putE(c,e,1.0);put(c,ev,1.0);});
    eqNow="203-6";foreach(var wi in w){var one=new[]{wi};add(0,LRFD,c=>{put(c,d,0.9);put(c,one,1.0);});}
    eqNow="203-7";foreach(var e in eh)add(0,LRFD,c=>{put(c,d,0.9-ev0);putE(c,e,1.0);put(c,ev,-1.0);});}
-  if(s.AltAsd){
-   eqNow="203-13";foreach(var wi in w){var one=new[]{wi};add(1,ALT,c=>{put(c,d,1.0);put(c,l,0.75);put(c,lr,0.75);put(c,one,0.45);});}foreach(var e in eh)add(1,ALT,c=>{put(c,d,1.0+0.75*eva/1.4);put(c,l,0.75);put(c,lr,0.75);putE(c,e,0.75/1.4);put(c,evAsd,0.75/1.4);});
-   eqNow="203-14";foreach(var wi in w){var one=new[]{wi};add(1,ALT,c=>{put(c,d,0.6);put(c,one,0.6);});}
-   eqNow="203-15";foreach(var e in eh)add(1,ALT,c=>{put(c,d,0.6-eva/1.4);putE(c,e,1/1.4);put(c,evAsd,-1/1.4);});
-   eqNow="203-16";add(1,ALT,c=>{put(c,d,1.0);put(c,l,1.0);put(c,lr,1.0);});
-   eqNow="203-17";foreach(var wi in w){var one=new[]{wi};add(1,ALT,c=>{put(c,d,1.0);put(c,l,1.0);put(c,one,0.6);});}
-   eqNow="203-18";foreach(var e in eh)add(1,ALT,c=>{put(c,d,1.0+eva/1.4);put(c,l,1.0);putE(c,e,1/1.4);put(c,evAsd,1/1.4);});}
+  /* 203.4.2 alternate basic ASD with the strength-level wind of Section 207 (omega = 1.3: 0.6 omega W = 0.78W); S = 0 (no snow), so
+     203-15 equals 203-14 and is dropped as a duplicate; L = every live case at 1.0 */
+  if(s.AltAsd){const double ow=0.6*1.3;
+   eqNow="203-13";add(1,ALT,c=>{put(c,d,1.0);put(c,l,1.0);put(c,lr,1.0);});
+   eqNow="203-14";foreach(var wi in w){var one=new[]{wi};add(1,ALT,c=>{put(c,d,1.0);put(c,l,1.0);put(c,one,ow);});}
+   eqNow="203-15";foreach(var wi in w){var one=new[]{wi};add(1,ALT,c=>{put(c,d,1.0);put(c,l,1.0);put(c,one,ow);});}
+   eqNow="203-16";foreach(var wi in w){var one=new[]{wi};add(1,ALT,c=>{put(c,d,1.0);put(c,l,1.0);put(c,one,ow/2);});}
+   eqNow="203-17";foreach(var e in eh)add(1,ALT,c=>{put(c,d,1.0+eva/1.4);put(c,l,1.0);putE(c,e,1/1.4);put(c,evAsd,1/1.4);});
+   eqNow="203-18";foreach(var e in eh)add(1,ALT,c=>{put(c,d,0.9-eva/1.4);putE(c,e,1/1.4);put(c,evAsd,-1/1.4);});}
   if(s.Special){eqNow="203-19";foreach(var e in eh)add(2,SPECIAL,c=>{put(c,d,1.2);putL(c,1.0);foreach(var t in e)c.Terms.Add(new KeyValuePair<StaadPrimary,double>(t.Key,s.Omega0*t.Value));});
    eqNow="203-20";foreach(var e in eh)add(2,SPECIAL,c=>{put(c,d,0.9);foreach(var t in e)c.Terms.Add(new KeyValuePair<StaadPrimary,double>(t.Key,s.Omega0*t.Value));});}
   if(s.Asd){
    eqNow="203-8";add(3,BASIC,c=>put(c,d,1.0));
-   eqNow="203-9";if(l.Count>0)add(3,BASIC,c=>{put(c,d,1.0);put(c,l,1.0);});
-   eqNow="203-10";if(lr.Count>0)add(3,BASIC,c=>{put(c,d,1.0);put(c,lr,1.0);});
-   eqNow="203-11";if(l.Count>0&&lr.Count>0)add(3,BASIC,c=>{put(c,d,1.0);put(c,l,0.75);put(c,lr,0.75);});
-   eqNow="203-12";foreach(var wi in w){var one=new[]{wi};add(3,BASIC,c=>{put(c,d,1.0);put(c,one,0.6);});}foreach(var e in eh)add(3,BASIC,c=>{put(c,d,1.0+eva/1.4);putE(c,e,1/1.4);put(c,evAsd,1/1.4);});}
+   eqNow="203-9";if(l.Count>0||lr.Count>0)add(3,BASIC,c=>{put(c,d,1.0);put(c,l,1.0);put(c,lr,1.0);});
+   eqNow="203-10";foreach(var wi in w){var one=new[]{wi};add(3,BASIC,c=>{put(c,d,1.0);put(c,one,0.6);});}foreach(var e in eh)add(3,BASIC,c=>{put(c,d,1.0+eva/1.4);putE(c,e,1/1.4);put(c,evAsd,1/1.4);});
+   /* 203-11 D + 0.75[L + Lr + (0.6W or E/1.4)]: the seismic form carries no Lr */
+   eqNow="203-11";if(l.Count>0&&lr.Count>0)add(3,BASIC,c=>{put(c,d,1.0);put(c,l,0.75);put(c,lr,0.75);});foreach(var wi in w){var one=new[]{wi};add(3,BASIC,c=>{put(c,d,1.0);put(c,l,0.75);put(c,lr,0.75);put(c,one,0.45);});}foreach(var e in eh)add(3,BASIC,c=>{put(c,d,1.0+0.75*eva/1.4);put(c,l,0.75);putE(c,e,0.75/1.4);put(c,evAsd,0.75/1.4);});
+   eqNow="203-12";foreach(var wi in w){var one=new[]{wi};add(3,BASIC,c=>{put(c,d,0.6);put(c,one,0.6);});}foreach(var e in eh)add(3,BASIC,c=>{put(c,d,0.6-eva/1.4);putE(c,e,1/1.4);put(c,evAsd,-1/1.4);});}
   if(s.Drift){eqNow="D + 0.5L + "+F(s.DriftWind)+"W";foreach(var wi in w){var one=new[]{wi};add(4,WD,c=>{put(c,d,1.0);put(c,l,0.5);put(c,one,s.DriftWind);});}
    /* no 6000 seismic drift combinations (owner, 28 November 2026: "huwag ka na gumawa ng load combo for seismic drift sa envelope na lang"):
       the drift is the 1.0 Eh of the primary EQ cases themselves, enveloped in Staad (SeismicDriftCases) */}
