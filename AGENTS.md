@@ -1045,3 +1045,12 @@ owner's printed NSCP 203.4 tables (v8.0.3) - do not "correct" them to the IBC om
 without a Wall ID come off the masonry paint only; textured / Ducco / varnish are paint ("may kanya kanya silang pay item"); steel plates and
 steel doors / windows get no automatic painting ("imamap pa lang"); roofing keeps the laps. Steel tube weights: supplier values kept (owner
 choice pending); only listed weights more than 3 % below the geometry are raised.
+Done 1 December 2026: v14.1.33 merged to main (PR #56, Windows CI green; GitHub release v14.1.33-build-493). Store run 46688725294
+(replace_pending_store_submission=true): Admin 1152921505702563905 (visibility Private) created and committed, "accepted for processing";
+User 1152921505702563640 (visibility Public) first failed on an HTTP 500 from the Store API before commit, the re-run of the failed job updated
+and committed it, "accepted for processing". Certification is not guaranteed. v14.1.34 and later need a new explicit request.
+v14.1.34 (owner: "supplier weights na lang"): steel and railing unit weights are the supplier values as listed; SteelCatalog.CheckWeights is off
+(UseGeometry = false) - do not replace them by the geometry. Not uploaded to the Store.
+New owner request (1 December 2026, "upload sa store"): release v14.1.34 (User and Admin; supplier steel weights) after its Windows CI passes (PR to
+main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true as the owner asked for the last release
+("kung may submission ireplace mo") - the v14.1.33 submissions are replaced; User visibility stays Public). Later versions again need a new request.
