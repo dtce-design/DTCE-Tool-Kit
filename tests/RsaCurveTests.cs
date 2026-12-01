@@ -21,6 +21,7 @@ class RsaCurveTests {
    Check(report.Contains("Ca (Table 208-7) = 0.44")&&report.Contains("Cv (Table 208-8) = 0.768")&&report.Contains("Ts = Cv / (2.5 Ca)"),"defaults: zone 4, SD, source A at 10 km (Na 1.0, Nv 1.2)");
    /* ELF beside the dynamic input (owner, 28 November 2026): DEFINE UBC LOAD with the sheet's zone, I, R, soil, Na / Nv and the Method A period */
    Check(report.Contains("DEFINE UBC LOAD")&&report.Contains("ZONE 0.4 I 1 RWX 8.5 RWZ 8.5 STYP 4 NA 1 NV 1.2")&&!report.Contains(" PX ")&&!report.Contains(" PZ ")&&report.Contains("SELFWEIGHT 1")&&report.Contains("STYP 4 NA 1 NV 1.2 CT 0.0731")&&report.Contains("CT = 0.0731 for METER units (Reinforced concrete"),"ELF input: DEFINE UBC LOAD from the sheet, CT of the chosen system (METER)");
+   Check(System.Text.RegularExpressions.Regex.IsMatch(report,@"UNIT METER KN\r?\nDEFINE UBC LOAD"),"UNIT METER KN right before DEFINE UBC LOAD (CT in metres)");
    Check(report.IndexOf("ELF (static lateral force)")>report.IndexOf("SPECTRUM CQC Z 1"),"report: dynamic first, then ELF");}
   Console.WriteLine("PASS: "+checks+" NSCP 2015 response spectrum checks");}
 }
