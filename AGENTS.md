@@ -998,3 +998,7 @@ New owner request (1 December 2026, "publish mo na sa store"; chose "Hintayin an
 v14.1.14-v14.1.20 plus the BOQ row-exclusion and Excel sync / link fixes) after its Windows CI passes (PR to main for the GitHub release, then
 publish_microsoft_store=true with replace_pending_store_submission=true for this release only; User visibility stays Public). Later versions again
 need a new explicit request.
+v14.1.21 (owner: "paki check yung automatic sync, yung pag exclude"; "mabilis na pag link sa excel file. dapat di pumapalya"): excluded rows keep held
+IDs / links / formulas (RowExclusion.Held, GridFormulas.Quiet) and never raise issues; Excel sync stamp includes mapping overrides, backupBillRoutes
+merged (never erased at 0), Excel settings restored with retry and reported (BeginQuiet / EndQuiet / RestoreSettings), one 45 s busy deadline plus
+3 / 10 / 30 s automatic retries, 0 empties BACKUP!BC, block reads and batched clears (tests/BackupExcelSyncTests.cs, tests/RowExclusionEdgeTests.cs).

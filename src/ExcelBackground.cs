@@ -49,7 +49,6 @@ sealed class BackupBlock {
  public int First,Last;object[] code,description,unit,quantity,formula;
  static object[] Column(dynamic sheet,string column,int first,int last,bool formulas){dynamic range=sheet.Range[column+first+":"+column+last];object v=formulas?range.Formula:range.Value2;var result=new object[last-first+1];var a=v as object[,];if(a==null){result[0]=v;return result;}int r0=a.GetLowerBound(0),c0=a.GetLowerBound(1);for(int i=0;i<result.Length&&r0+i<=a.GetUpperBound(0);i++)result[i]=a[r0+i,c0];return result;}
  internal static BackupBlock Read(dynamic sheet,int first,int last){var b=new BackupBlock{First=first,Last=last};b.code=Column(sheet,"B",first,last,false);b.description=Column(sheet,"H",first,last,false);b.unit=Column(sheet,"BK",first,last,false);b.quantity=Column(sheet,"BC",first,last,false);b.formula=Column(sheet,"BC",first,last,true);return b;}
- internal static BackupBlock FromColumns(int first,object[] code,object[] description,object[] unit,object[] quantity,object[] formula){return new BackupBlock{First=first,Last=first+code.Length-1,code=code,description=description,unit=unit,quantity=quantity,formula=formula};}
  internal bool Has(int row){return row>=First&&row<=Last;}
  internal BackupTarget Target(int row){int i=row-First;var o=new BackupTarget{Code=Convert.ToString(code[i]).Trim(),Description=Convert.ToString(description[i]).Trim()};o.Unit=BackupMapping.EffectiveUnit(o.Code,o.Description,Convert.ToString(unit[i]).Trim());return o;}
  internal object Value(int row){return quantity[row-First];}
