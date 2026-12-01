@@ -34,6 +34,34 @@ class TrussSupportTests {
   Near(cr.First(x=>x.Name=="Chord-to-plate welds").Capacity,.75*.6*482*.707*6/1000,1e-9,"chord weld capacity per mm");var leg=cr.First(x=>x.Name=="Chord leg bending - uplift");Near(leg.Demand,Math.Sqrt(4*(25*1000/2.0*(50-5))/(.9*248*250)),1e-6,"chord leg bending under 25 kN uplift");Check(leg.Capacity==5,"leg thickness");
   Near(cr.First(x=>x.Name=="Plate thickness - bearing").Demand,(300-106)/2.0*Math.Sqrt(2*42*1000/(.9*248*300*250)),1e-6,"bearing cantilever from the angle toes: (B - footprint)/2");
   bool tight=false;try{chordIn.BoltS2=130;TrussSupport.Check(chordIn,rows,new List<string>());}catch(Exception ex){tight=ex.Message.Contains("not clear of the chord");}Check(tight,"anchors that hit the angle legs are refused");
+
+  /* base metal at the welds (AISC J4.2): the smaller of shear yielding 1.00 x 0.6 Fy t L and rupture 0.75 x 0.6 Fu t L */
+  Near(c("Angle base metal at welds").Capacity,Math.Min(1.0*.6*248*input.Angle.T*160*2,.75*.6*400*input.Angle.T*160*2)/1000,1e-9,"angle base metal: yielding governs for Fy 248 / Fu 400");
+  Near(c("Gusset base metal at welds").Capacity,.6*248*10*160/1000,1e-9,"gusset base metal: shear yielding");
+  Near(dr.First(x=>x.Name=="Diagonal: gusset base metal").Capacity,.6*248*6*160/1000,1e-9,"other members: base metal yielding too");
+  /* hooked bolt: eh below 3da gives no pullout strength (417.4.3.5), above 4.5da counts as 4.5da */
+  Func<double,TrussSupportInput> hooked=eh=>new TrussSupportInput{PlateB=250,PlateN=300,PlateT=12,SupportB=300,SupportN=400,SupportDepth=400,Fc=21,BoltDia=20,BoltColumns=1,BoltS2=150,Hef=300,Headed=false,HookEh=eh,Angle=input.Angle,Angles=2};
+  var hn=new List<string>();var hs=TrussSupport.Check(hooked(50),rows,hn).First(x=>x.Name=="Anchor pullout");
+  Check(hs.Capacity==0&&!hs.Ok&&hn.Any(x=>x.StartsWith("Hook too short")),"eh = 50 < 3da = 60: hook too short, NG");
+  Near(TrussSupport.Check(hooked(200),rows,new List<string>()).First(x=>x.Name=="Anchor pullout").Capacity,.70*2*.9*21*90*20/1000,1e-9,"eh above 4.5da counted as 4.5da");
+  Near(TrussSupport.Check(hooked(70),rows,new List<string>()).First(x=>x.Name=="Anchor pullout").Capacity,.70*2*.9*21*70*20/1000,1e-9,"eh within 3da to 4.5da");
+  /* seismic: 0.75 on the concrete tension strengths (417.2.3.4.4) for load cases with E */
+  bool un;Check(TrussSupport.LooksSeismic("103 1.2D+1.0E+1.0L",out un)&&TrussSupport.LooksSeismic("EQ+X",out un)&&TrussSupport.LooksSeismic("1.2DL+1.0EQX+LL",out un)&&!TrussSupport.LooksSeismic("102 0.9D+1.6W",out un)&&!TrussSupport.LooksSeismic("1.2D+1.6L+0.5Lr",out un)&&!TrussSupport.LooksSeismic("LIVE",out un),"seismic load cases recognised from their titles");
+  Check(TrussSupport.LooksSeismic("7",out un)&&un,"a case without a title is taken as seismic");
+  var eqRows=TrussSupport.Reactions("Node\tL/C\tFx kN\tFy kN\tFz kN\n1\t103 0.9D+1.0EQX\t-8\t-25\t3\n",out unit);var en=new List<string>();var er=TrussSupport.Check(input,eqRows,en);
+  Near(er.First(x=>x.Name=="Concrete breakout - tension").Capacity,.75*c("Concrete breakout - tension").Capacity,1e-9,"seismic breakout x 0.75");
+  Near(er.First(x=>x.Name=="Anchor pullout").Capacity,.75*c("Anchor pullout").Capacity,1e-9,"seismic pullout x 0.75");
+  Near(er.First(x=>x.Name=="Anchor steel - tension").Capacity,c("Anchor steel - tension").Capacity,1e-9,"anchor steel not reduced");
+  Check(en.Any(x=>x.Contains("417.2.3.4.4"))&&!c("Concrete breakout - tension").Note.Contains("0.75 (E"),"seismic note; the wind case keeps the full strength");
+  var un2=new List<string>();var ur=TrussSupport.Check(input,TrussSupport.Reactions("1 7 0 -25 0\n",out unit),un2);Near(ur.First(x=>x.Name=="Concrete breakout - tension").Capacity,.75*c("Concrete breakout - tension").Capacity,1e-9,"untitled case taken as seismic");Check(un2.Any(x=>x.Contains("cannot be read")),"untitled case note");
+  var noEq=hooked(70);noEq.Headed=true;noEq.Seismic="No";var ne=TrussSupport.Check(noEq,eqRows,new List<string>());noEq.Seismic="Auto";Check(ne.First(x=>x.Name=="Concrete breakout - tension").Capacity>TrussSupport.Check(noEq,eqRows,new List<string>()).First(x=>x.Name=="Concrete breakout - tension").Capacity,"Seismic = No keeps the full strength");
+  /* ANc: the anchor spacing counts up to 3 hef (417.4.2.1) */
+  var wide=new TrussSupportInput{PlateB=1100,PlateN=300,PlateT=12,SupportB=2000,SupportN=400,SupportDepth=400,Fc=21,BoltDia=20,BoltColumns=1,BoltS2=1000,Hef=200,Angle=input.Angle,Angles=2};
+  Near(TrussSupport.Check(wide,rows,new List<string>()).First(x=>x.Name=="Concrete breakout - tension").Capacity,.70*((300*2+600)*(200*2.0)/(9*200*200))*(.7+.3*200/300.0)*(10*Math.Sqrt(21)*Math.Pow(200,1.5)/1000),1e-6,"ANc with s2 capped at 3hef");
+  /* plate bearing: cantilever l = max(m across B, n along N beyond the gusset) */
+  var longP=new TrussSupportInput{PlateB=250,PlateN=400,PlateT=12,SupportB=300,SupportN=400,SupportDepth=400,Fc=21,BoltDia=20,BoltColumns=1,BoltS2=150,Hef=300,GussetL=100,Angle=input.Angle,Angles=2};
+  Near(TrussSupport.Check(longP,rows,new List<string>()).First(x=>x.Name=="Plate thickness - bearing").Demand,150*Math.Sqrt(2*42*1000/(.9*248*250*400)),1e-6,"n = (N - gusset)/2 = 150 governs over m = 114");
+  Near(c("Plate thickness - bearing").Demand,(250-22)/2.0*Math.Sqrt(2*42*1000/(.9*248*250*300)),1e-6,"m governs when the gusset is long");
   AccessCodes.Granted=true;using(var form=new TrussSupportForm()){Typical(form);var ti=form.Input();Check(ti.PlateN==250&&ti.PlateB==300&&ti.PlateT==16&&Math.Abs(ti.BoltDia-19.05)<1e-9&&ti.BoltName.StartsWith("Ø3/4\" x 12\"")&&ti.BoltColumns==2&&!ti.Headed&&ti.GussetL==320&&ti.GussetT==6&&Math.Abs(ti.HookEh-101.6)<.5&&Math.Abs(ti.Hef-(12*25.4-(25+16+Math.Max(3,.15*19.05)+19.05+6)-19.05))<1,"Typical detail fills Detail 6 with a Powersteel 3/4 x 12 anchor bolt");
    /* interactive model: dragging and typing on the drawing change the inputs (owner: "Gawin mong interactive ang input may model") */
    form.StartPosition=FormStartPosition.Manual;form.ClientSize=new System.Drawing.Size(1400,900);form.Show();var pages=(TabControl)typeof(DesignSheetForm).GetField("Pages",flags2()).GetValue(form);pages.SelectedIndex=1;for(int k=0;k<20;k++)Application.DoEvents();

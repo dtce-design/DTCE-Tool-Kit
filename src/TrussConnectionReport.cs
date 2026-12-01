@@ -9,7 +9,8 @@ static class TrussConnectionReport {
  static string N(double v,string f="0.##"){return v.ToString(f,Ci);}
  /* the clause of each limit state (AISC 360-16 / NSCP 2015 Chapter 5) */
  internal static string Clause(string name){string n=name.ToLowerInvariant();
-  if(n.Contains("block shear"))return "J4.3 / NSCP 510.4.3";if(n.Contains("weld"))return "J2.4 / NSCP 510.2.4";if(n.Contains("bolt shear"))return "J3.6 / NSCP 510.3.6";if(n.Contains("bearing"))return "J3.10 / NSCP 510.3.10";
+  if(n.Contains("block shear"))return "J4.3 / NSCP 510.4.3";
+if(n.Contains("base metal"))return "J4.2 / NSCP 510.4.2";if(n.Contains("weld"))return "J2.4 / NSCP 510.2.4";if(n.Contains("bolt shear"))return "J3.6 / NSCP 510.3.6";if(n.Contains("bearing"))return "J3.10 / NSCP 510.3.10";
   if(n.Contains("gusset gross"))return "J4.1(a) / NSCP 510.4.1";if(n.Contains("gusset net"))return "J4.1(b) / NSCP 510.4.1";if(n.Contains("yield"))return "D2(a) / NSCP 504.2";if(n.Contains("rupture"))return "D2(b), D3 / NSCP 504.2";return "AISC 360-16";}
  internal static CalculationDocument Build(ConnectionInput i,ConnectionResult r,SteelProfile p,string audit,IDictionary<string,Control> inputs){
   bool weld=i.Connection=="Weld",pair=i.Family=="Double angle";int legs=pair?2:1;double gross=i.Area*legs;
@@ -41,7 +42,7 @@ static class TrussConnectionReport {
   else rep.Paragraph(i.Family.StartsWith("HSS")?"A gusset slotted into an HSS / pipe has no block-shear path; check the wall and gusset shear along the welds separately.":"No block-shear path could be formed from the inputs.",true);
   /* limit states */
   rep.Heading("6  LIMIT STATES");
-  foreach(var c in r.Checks){double phi=c.Name.IndexOf("yield",StringComparison.OrdinalIgnoreCase)>=0?.9:.75,om=phi==.9?1.67:2,rn=i.Method=="LRFD"?c.Capacity/phi:c.Capacity*om;
+  foreach(var c in r.Checks){double phi=c.Phi>0?c.Phi:c.Name.IndexOf("yield",StringComparison.OrdinalIgnoreCase)>=0?.9:.75,om=c.Omega>0?c.Omega:phi==.9?1.67:2,rn=c.Nominal>0?c.Nominal:i.Method=="LRFD"?c.Capacity/phi:c.Capacity*om;
    rep.Check(c.Name,Clause(c.Name),new[]{"Rn = "+N(rn,"0.0")+" kN; "+(i.Method=="LRFD"?"φRn = "+N(phi)+" × "+N(rn,"0.0"):"Rn/Ω = "+N(rn,"0.0")+" / "+N(om))+" = "+N(c.Capacity,"0.0")+" kN",c.Note},"",c.Demand,c.Capacity,"kN",c.Pass);}
   foreach(var e in r.DetailErrors)rep.Paragraph("DETAIL: "+e,false,true);
   /* summary and chart */
@@ -51,7 +52,7 @@ static class TrussConnectionReport {
   var gov=ordered.FirstOrDefault();rep.Paragraph(r.ListedChecksPass?"All listed limit states pass. Governing: "+(gov==null?"-":gov.Name+", ratio "+N(gov.Demand/gov.Capacity,"0.00"))+".":"The connection does NOT pass: "+string.Join("; ",ordered.Where(c=>!c.Pass).Select(c=>c.Name).Concat(r.DetailErrors.Count>0?new[]{"detail limits"}:new string[0]))+".",false,true);
   /* the complete calculation with the values */
   rep.Heading("8  DETAILED CALCULATION");
-  CalcText.Add(rep,string.Join("\n",DetailedDesignReports.Truss(i,r,p.Name,p.Source).Split('\n').Select(x=>x.TrimEnd('\r')).Where(x=>x.Trim()!="").Skip(3)),0,"8");
+  CalcText.Add(rep,string.Join("\n",TrussConnectionDesigner.Report(i,r,p.Name,p.Source).Split('\n').Select(x=>x.TrimEnd('\r')).Where(x=>x.Trim()!="").Skip(3)),0,"8");
   rep.Heading("9  DEMAND SOURCE");foreach(var line in audit.Split('\n').Where(x=>x.Trim()!=""))rep.Paragraph(line.Trim(),true);
   rep.Paragraph("Scope: axial, concentric connection only. Member buckling, combined bending / shear, gusset buckling (Whitmore), HSS chord / joint limit states, prying, fatigue and seismic detailing are outside this sheet.",true);
   rep.Signatures("Prepared by","Checked by");return rep.Build();}
