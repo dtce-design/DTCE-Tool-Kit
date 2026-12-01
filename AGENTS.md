@@ -942,3 +942,5 @@ Owner (1 December 2026, v14.1.8, "mabagal mag link yung excel file sa boq sa use
 COM calls); AccessCodes.Checkpoint reads the DPAPI access record at most every 20 s (three 1 s AccessRenewal timers in the BOQ, User only);
 WriteMappedBackup quiets Excel (screen, events, manual calculation) before VerifyQuantityTargets and looks targets up by row. Next if still slow: bulk
 BACKUP read, one pass per link.
+Owner (1 December 2026, v14.1.9, "yung sa purlins allow mag input ng cut length more than commercial length"): purlin cuts longer than the 6 m stock are
+allocated as 6 m stock portions (AngleSegments.Expand, as for angle bars); no splice / lap length is added.
