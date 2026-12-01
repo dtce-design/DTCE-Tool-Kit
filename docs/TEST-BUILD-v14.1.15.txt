@@ -1,0 +1,10 @@
+DTCE Tool Kit v14.1.15 (1 December 2026) - PATCH
+
+Owner: "kapag na move or nawala yung file sa project details manual link ng file or delete kung wala na talaga".
+- Project details: a saved project whose project file (*.dtce) is no longer where it was saved shows "File not found" in red in the list.
+- Using it (double-click or Save project information) asks: "Link project file…" (choose the file where it is now), "Delete from the list"
+  (only the saved entry and its kept file paths; no file on the computer is deleted) or Cancel.
+- "Link project file…" button under the saved list links the file of the selected project at any time; a file saved for another project is
+  linked only after a question.
+- "Remove from the list" also forgets the project's kept file paths.
+Checks: ProjectPackageTests 20 passed (Mono). Windows CI not run yet.

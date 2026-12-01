@@ -973,3 +973,7 @@ opened again while the project file is open loads its saved part (LauncherForm.R
 sheets only their own part, DesignLoadsFile.LoadOne; POW StartProject); ProjectSave.SaveAll skips a workspace with no change whose working copy
 exists; DesignLoadsFile.Bundle keeps the saved part of a closed sheet; ProjectPackage.Reattach reuses the project file remembered for the current
 project (restart / rename) instead of Create. New workspaces that save into the project must load their part when opened again.
+Owner (1 December 2026, v14.1.15, "kapag na move or nawala yung file sa project details manual link ng file or delete kung wala na talaga"): a saved
+project whose .dtce is missing shows "File not found"; using it asks Link project file… / Delete from the list / Cancel (ProjectFileLink.Check in
+src/ProjectFiles.cs; ProjectFiles.MissingProjectFile / Link / Forget); Project details has a "Link project file…" button; deleting a project never
+deletes files on disk.
