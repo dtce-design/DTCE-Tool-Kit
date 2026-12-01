@@ -25,7 +25,11 @@ static class TrussConnectionReport {
   rep.Figure(240,(g,rc)=>{if(weld)TrussWeldDrawing.Render(inputs,g,rc);else TrussBoltDrawing.Render(inputs,g,rc);},"Figure 3 - "+(weld?"weld detail":"bolt layout with the block-shear paths, drawn to scale"));
   /* shear lag */
   double L=weld?(i.LL1+i.LL2)/2:(i.Bolts-1)*i.Spacing;
-  rep.Heading("4  SHEAR LAG").Paragraph(i.AllElementsConnected?"All elements of the section are connected: U = 1.0.":i.VerifiedU>0?"Shear-lag factor U = "+N(r.U,"0.###")+" (verified input).":"U = 1 - x̄ / L = 1 - "+N(i.Offset,"0.#")+" / "+N(L,"0.#")+" = "+N(r.U,"0.###")+"   (L = "+(weld?"(LL1 + LL2) / 2":"(n - 1) s")+" = "+N(L,"0.#")+" mm; AISC Table D3.1 case 2).");
+  rep.Heading("4  SHEAR LAG");
+  if(i.AllElementsConnected)rep.Paragraph("All elements of the section are connected: U = 1.0.");
+  else if(i.VerifiedU>0)rep.Calc("1","Shear-lag factor (verified input)","U",N(r.U,"0.###"),true);
+  else{rep.Calc("1","Connection length",(weld?"L = (LL1 + LL2) / 2":"L = (n - 1) s"),N(L,"0.#")+" mm");
+   rep.Calc("2","Shear-lag factor (AISC Table D3.1 case 2)","U = 1 - x̄ / L = 1 - "+N(i.Offset,"0.#")+" / "+N(L,"0.#"),N(r.U,"0.###"),true);}
   rep.Figure(120,RichReport.Raster((g,rc)=>ShearLag(g,rc,i,r,L)),"Figure 4 - shear lag: only the connected leg is loaded at the joint; U reduces the effective net area");
   /* block shear */
   rep.Heading("5  BLOCK SHEAR");
@@ -47,7 +51,7 @@ static class TrussConnectionReport {
   var gov=ordered.FirstOrDefault();rep.Paragraph(r.ListedChecksPass?"All listed limit states pass. Governing: "+(gov==null?"-":gov.Name+", ratio "+N(gov.Demand/gov.Capacity,"0.00"))+".":"The connection does NOT pass: "+string.Join("; ",ordered.Where(c=>!c.Pass).Select(c=>c.Name).Concat(r.DetailErrors.Count>0?new[]{"detail limits"}:new string[0]))+".",false,true);
   /* the complete calculation with the values */
   rep.Heading("8  DETAILED CALCULATION");
-  foreach(var line in DetailedDesignReports.Truss(i,r,p.Name,p.Source).Split('\n').Select(x=>x.TrimEnd('\r')).Where(x=>x.Trim()!="").Skip(3)){bool head=line.Length>3&&char.IsDigit(line[0])&&char.IsDigit(line[1])&&line[2]==' ';rep.Paragraph(head?line.Trim():line,false,head);}
+  CalcText.Add(rep,string.Join("\n",DetailedDesignReports.Truss(i,r,p.Name,p.Source).Split('\n').Select(x=>x.TrimEnd('\r')).Where(x=>x.Trim()!="").Skip(3)),0,"8");
   rep.Heading("9  DEMAND SOURCE");foreach(var line in audit.Split('\n').Where(x=>x.Trim()!=""))rep.Paragraph(line.Trim(),true);
   rep.Paragraph("Scope: axial, concentric connection only. Member buckling, combined bending / shear, gusset buckling (Whitmore), HSS chord / joint limit states, prying, fatigue and seismic detailing are outside this sheet.",true);
   rep.Signatures("Prepared by","Checked by");return rep.Build();}

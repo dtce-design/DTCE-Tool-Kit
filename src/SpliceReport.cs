@@ -15,12 +15,12 @@ static class SpliceReport {
   rep.Table(new[]{"Bar","fy MPa","Ld other","Ld top","Lap A / B other","Lap A / B top","Ldh","Ldc","Comp. lap","Hook cut 90° / 180°"},rows,new[]{.6f,.6f,.7f,.7f,1.1f,1.1f,.6f,.6f,.7f,1.2f});
   rep.Paragraph("Top bars: more than 300 mm of fresh concrete below (ψt = 1.3). Class A lap when As provided ≥ 2 As required and no more than half the bars are spliced at one place; otherwise Class B. Lengths are rounded up to "+N(c.Input.Round)+" mm; the cutting lengths are along the bar centreline.",true);
   rep.Figure(150,RichReport.Raster((g,rc)=>Chart(g,rc,c,straight)),"Figure 1 - adopted tension development Ld, Class B lap and hooked development Ldh of every diameter (other bars)");
-  RichText.Add(rep,c.Review(),null,1);
+  CalcText.Add(rep,c.Review(),1);
   foreach(int d in Diameters){var i=c.ForDiameter(d,top);i.Straight=straight;var r=RebarLengths.Calculate(i);rep.PageBreak();rep.Heading("BAR Ø"+d+" - "+(top?"TOP":"OTHER")+" BARS");
    var ii=i;var rr=r;double round=c.Input.Round;
    rep.Figure(170,RichReport.Raster((g,rc)=>Lengths(g,rc,ii,rr,round)),"Ø"+d+": straight development Ld into the support, tension lap splice (Class "+r.LapClass+") and hooked development Ldh - to scale");
    rep.Figure(190,RichReport.Raster((g,rc)=>Hooks(g,rc,ii,rr)),"Ø"+d+": standard hooks to scale - inside bend diameter, tail and centreline cutting length (straight leg "+N(straight)+" mm)");
-   RichText.Add(rep,RebarLengths.Report(i),null,2);}
+   CalcText.Add(rep,RebarLengths.Report(i),2);}
   rep.Signatures("Prepared by","Checked by");return rep.Build();}
  static void Chart(Graphics g,RectangleF rc,LengthConfiguration c,double straight){g.SmoothingMode=SmoothingMode.AntiAlias;var data=Diameters.Select(d=>{var i=c.ForDiameter(d,false);i.Straight=straight;var r=RebarLengths.Calculate(i);return new{D=d,Ld=c.Rounded(r.Ld),Lap=c.Rounded(r.LapB),Ldh=c.Rounded(r.Ldh)};}).ToList();
   double max=data.Max(q=>Math.Max(q.Ld,q.Lap))*1.1;float left=rc.X+40,bottom=rc.Bottom-22,h=rc.Height-40,slot=(rc.Width-60)/data.Count,bw=slot/4.2f;
