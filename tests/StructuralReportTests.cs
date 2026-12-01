@@ -88,6 +88,9 @@ static class StructuralReportTests {
   double a0=ColumnInteraction.PhiMnAt(ColumnInteraction.AtAngle(mer,0),cap,0,1);Check(Math.Abs(a0-m0)/m0<0.03,"resultant angle 0 = major axis ("+a0+" / "+m0+")");
   double my0=ColumnInteraction.PhiMnAt(ColumnInteraction.Curve(sd,35,420,false,out cap),cap,0,1),a90=ColumnInteraction.PhiMnAt(ColumnInteraction.AtAngle(mer,Math.PI/2),cap,0,1);Check(Math.Abs(a90-my0)/my0<0.03,"resultant angle 90 = minor axis ("+a90+" / "+my0+")");
   double a45=ColumnInteraction.PhiMnAt(ColumnInteraction.AtAngle(mer,Math.PI/4),cap,0,1);Check(Math.Abs(a45-0.9*275.07)/(0.9*275.07)<0.03,"resultant angle 45 = fiber check ("+a45+")");
+  /* phi from the net tensile strain, NSCP 2015 Table 421.2.2: 0.65 at ety, 0.90 from 0.005 (not ety + 0.003 of ACI 318-19: for fy 275 that gave 0.90 at 0.0044) */
+  {double ey=275/200000.0;Check(Math.Abs(ColumnInteraction.Phi(ey,ey)-0.65)<1e-12&&Math.Abs(ColumnInteraction.Phi(0.005,ey)-0.90)<1e-12&&ColumnInteraction.Phi(ey+0.003,ey)<0.88,"tension-controlled limit 0.005 (Table 421.2.2), phi("+(ey+0.003)+") = "+ColumnInteraction.Phi(ey+0.003,ey));
+   Check(Math.Abs(ColumnInteraction.Phi(0.0035,0.0021)-(0.65+0.25*0.0014/0.0029))<1e-12,"transition phi linear between ety and 0.005");}
   var opt=new ColumnReportOptions();var doc=ColumnReport.Build(p,opt).Build();Check(doc.Sheets.Count>=3,"report pages ("+doc.Sheets.Count+")");
   using(var bmp=new System.Drawing.Bitmap(600,850))using(var g=System.Drawing.Graphics.FromImage(bmp))for(int i=0;i<doc.Sheets.Count;i++)doc.Draw(g,i);
   var small=ColumnReport.Build(p,new ColumnReportOptions{Steps=false,Joints=false,Governing=false}).Build();Check(small.Sheets.Count<=doc.Sheets.Count,"shorter report without the steps");

@@ -4,10 +4,13 @@ namespace BeamScheduleFormatter {
    advanced foundation at sa rcdc ... ibigay mo options for different diameters"): compression, tension and lateral (shear) capacity in kN for each
    pile diameter, from the borehole layers.
    Axial (static method, layer by layer):
-   - Clay (undrained): unit skin friction fs = alpha cu; bored alpha = 0.55 (Reese & O'Neill 1999, FHWA-IF-99-025); driven alpha by API RP 2A:
+   - Clay (undrained): unit skin friction fs = alpha cu; bored (FHWA-NHI-10-016, Brown et al. 2010, Eq. 13-7 / 13-8, after Reese & O'Neill
+     1999): alpha = 0.55 for cu / pa <= 1.5, 0.55 - 0.1 (cu / pa - 1.5) for 1.5 < cu / pa <= 2.5 (0.45 beyond), pa = 101.3 kPa; no skin friction
+     over the top 1.5 m of the shaft and the bottom 1 D above the base (Section 13.3.5.1); driven alpha by API RP 2A:
      alpha = 0.5 psi^-0.5 (psi <= 1) or 0.5 psi^-0.25 (psi > 1), psi = cu / sigma'v, alpha <= 1.0. End bearing qb = 9 cu (bored <= 3830 kPa).
    - Sand (drained): bored beta = 1.5 - 0.245 sqrt(z) (0.25 <= beta <= 1.2; N < 15: times N/15), fs = beta sigma'v <= 200 kPa, qb = 57.5 N
-     <= 2900 kPa (Reese & O'Neill); driven (Meyerhof 1976, SPT): fs = 2 N kPa <= 100 kPa, qb = 40 N L/D <= 400 N kPa.
+     <= 2900 kPa (Reese & O'Neill); driven (Meyerhof 1976, SPT): fs = 2 N kPa <= 100 kPa, qb = 40 N Lb/D <= 400 N kPa,
+     Lb = embedment into the bearing (tip) stratum, N = the average over 10 D above to 4 D below the tip.
    - cu from SPT when not given: cu = 6 N kPa (Stroud). N is the field SPT N (N60 when the borehole log gives it).
    Qult = Qs + Qb; Qa compression = Qult / FS (default 2.5), limited by the structural capacity of the pile.
    Tension: Qt = Qs / FSt (default 3.0) + effective weight of the pile.
@@ -18,9 +21,10 @@ sealed class PileInput {
  public string Type="Bored cast-in-place";public List<double> Diameters=new List<double>();public double Length,CutOff,WaterTable=double.NaN;public List<PileLayer> Layers=new List<PileLayer>();
  public double FsCompression=2.5,FsTension=3.0,FsLateral=2.5,Fc=28,Fy=414,SteelRatio=0.01,ConcreteUnit=24,Fpc;public bool Zone4=true;public bool FixedHead=true;public double HeadEccentricity;
  public bool Bored{get{return Type.StartsWith("Bored");}}public bool Prestressed{get{return Type.Contains("prestressed");}}}
-sealed class PileLayerResult {public PileLayer Layer;public double From,To,SigmaV,Fs,Qs,Alpha=double.NaN,Beta=double.NaN,Cu;public string Basis="";}
+sealed class PileLayerResult {public PileLayer Layer;public double From,To,SigmaV,Fs,Qs,Alpha=double.NaN,Beta=double.NaN,Cu;public string Basis="";
+ /* the length that carries skin friction (bored piles in clay: less the top 1.5 m and the bottom 1 D) */public double Effective;}
 sealed class PileResult {
- public double D,Area,Perimeter,Qs,Qb,qb,Qult,QaSoil,QaStructural,Qa,Weight,Qt,Hu,Ha,My;public string TipLayer="",BaseBasis="",LateralBasis="",Governing="";
+ public double D,Area,Perimeter,Qs,Qb,qb,Nbase=double.NaN,Lb=double.NaN,Qult,QaSoil,QaStructural,Qa,Weight,Qt,Hu,Ha,My;public string TipLayer="",BaseBasis="",LateralBasis="",Governing="";
  public List<PileLayerResult> Layers=new List<PileLayerResult>();public string StructuralBasis="";public List<string> Checks=new List<string>();
  /* STAAD / RCDC take whole kN: rounded down to 5 kN */
  public double Compression{get{return Floor5(Qa);}}public double Tension{get{return Floor5(Qt);}}public double Shear{get{return Floor5(Ha);}}
@@ -45,23 +49,33 @@ static class PileCapacity {
  internal static double SigmaV(List<PileLayer> layers,double z,double gwt){double s=0;foreach(var l in layers){if(z<=l.Top)break;double a=l.Top,b=Math.Min(z,l.Bottom);
    if(double.IsNaN(gwt)||b<=gwt)s+=l.Gamma*(b-a);else if(a>=gwt)s+=(l.Gamma-GammaW)*(b-a);else s+=l.Gamma*(gwt-a)+(l.Gamma-GammaW)*(b-gwt);}
   if(z>(layers.Count>0?layers.Last().Bottom:0)){var last=layers.Count>0?layers.Last():null;double g=last==null?18:last.Gamma;double a=layers.Count>0?last.Bottom:0;s+=(double.IsNaN(gwt)||z<=gwt?g:g-GammaW)*(z-a);}return s;}
+ const double Pa=101.3;
+ /* bored shafts in clay, FHWA-NHI-10-016 Eq. 13-7 / 13-8 */
+ internal static double AlphaBored(double cu){double r=cu/Pa;return r<=1.5?0.55:Math.Max(0.45,0.55-0.1*(r-1.5));}
+ /* the average SPT N from 10 D above to 4 D below the tip, by the thickness of each layer in that zone (Meyerhof 1976) */
+ internal static double AverageN(List<PileLayer> layers,double tip,double D,double from){double a=Math.Max(from,tip-10*D),b=tip+4*D,sum=0,len=0;
+  foreach(var l in layers){double x=Math.Max(a,l.Top),y=Math.Min(b,l.Bottom);if(y>x){sum+=l.N*(y-x);len+=y-x;}}
+  if(layers.Count>0&&b>layers.Last().Bottom){double x=Math.Max(a,layers.Last().Bottom);if(b>x){sum+=layers.Last().N*(b-x);len+=b-x;}}return len>0?sum/len:double.NaN;}
  internal static double CuOf(PileLayer l){return !double.IsNaN(l.Cu)&&l.Cu>0?l.Cu:6.0*l.N;}
  static double PhiOf(PileLayer l){return !double.IsNaN(l.Phi)&&l.Phi>0?l.Phi:Math.Min(45,27.1+0.3*l.N-0.00054*l.N*l.N);/* Peck, Hanson & Thornburn */}
  internal static PileResult Single(PileInput inp,double dMm){var r=new PileResult{D=dMm};double D=dMm/1000.0;r.Area=Math.PI*D*D/4;r.Perimeter=Math.PI*D;
   double top=inp.CutOff,tip=inp.CutOff+inp.Length;
   foreach(var l in inp.Layers){double a=Math.Max(l.Top,top),b=Math.Min(l.Bottom,tip);if(b<=a+1e-9)continue;var lr=new PileLayerResult{Layer=l,From=a,To=b};double zm=(a+b)/2;lr.SigmaV=SigmaV(inp.Layers,zm,inp.WaterTable);
-   if(l.Clay){double cu=CuOf(l);lr.Cu=cu;double alpha;if(inp.Bored){alpha=0.55;lr.Basis="clay, bored: fs = 0.55 cu (Reese & O'Neill)";}else{double psi=lr.SigmaV>0?cu/lr.SigmaV:1;alpha=psi<=1?0.5/Math.Sqrt(psi):0.5/Math.Pow(psi,0.25);alpha=Math.Min(1.0,alpha);lr.Basis="clay, driven: alpha = "+(psi<=1?"0.5 psi^-0.5":"0.5 psi^-0.25")+", psi = cu / sigma'v = "+F(psi)+" (API)";}
+   lr.Effective=b-a;
+   if(l.Clay){double cu=CuOf(l);lr.Cu=cu;double alpha;if(inp.Bored){alpha=AlphaBored(cu);double ea=Math.Max(a,top+1.5),eb=Math.Min(b,tip-D);lr.Effective=Math.Max(0,eb-ea);
+     lr.Basis="clay, bored: α = "+(cu/Pa<=1.5?"0.55 (cu / pa = "+F(cu/Pa)+" <= 1.5)":"0.55 - 0.1 (cu / pa - 1.5) = "+F(alpha)+" (cu / pa = "+F(cu/Pa)+")")+", fs = α cu; "+(lr.Effective<b-a-1e-9?"skin friction over "+F(lr.Effective)+" m of "+F(b-a)+" m (not the top 1.5 m / bottom 1 D)":"full layer")+" (FHWA-NHI-10-016)";}else{double psi=lr.SigmaV>0?cu/lr.SigmaV:1;alpha=psi<=1?0.5/Math.Sqrt(psi):0.5/Math.Pow(psi,0.25);alpha=Math.Min(1.0,alpha);lr.Basis="clay, driven: alpha = "+(psi<=1?"0.5 psi^-0.5":"0.5 psi^-0.25")+", psi = cu / sigma'v = "+F(psi)+" (API)";}
     lr.Alpha=alpha;lr.Fs=alpha*cu;}
    else{if(inp.Bored){double beta=1.5-0.245*Math.Sqrt(zm);beta=Math.Max(0.25,Math.Min(1.2,beta));if(l.N<15)beta*=l.N/15.0;lr.Beta=beta;lr.Fs=Math.Min(200,beta*lr.SigmaV);lr.Basis="sand, bored: beta = 1.5 - 0.245 sqrt(z)"+(l.N<15?" x N/15":"")+", fs = beta sigma'v <= 200 kPa (Reese & O'Neill)";}
     else{lr.Fs=Math.Min(100,2.0*l.N);lr.Basis="sand, driven: fs = 2 N <= 100 kPa (Meyerhof)";}}
-   lr.Qs=lr.Fs*r.Perimeter*(b-a);r.Layers.Add(lr);}
+   lr.Qs=lr.Fs*r.Perimeter*lr.Effective;r.Layers.Add(lr);}
   r.Qs=r.Layers.Sum(x=>x.Qs);
   /* end bearing at the tip */
   var tl=inp.Layers.FirstOrDefault(l=>tip>=l.Top-1e-9&&tip<=l.Bottom+1e-9)??inp.Layers.LastOrDefault();
-  if(tl!=null){r.TipLayer=tl.Name;double L=inp.Length;
+  if(tl!=null){r.TipLayer=tl.Name;
    if(tl.Clay){double cu=CuOf(tl);r.qb=9*cu;if(inp.Bored)r.qb=Math.Min(r.qb,3830);r.BaseBasis="clay: qb = 9 cu = 9 x "+F(cu)+(inp.Bored?" <= 3830 kPa":"")+" kPa";}
    else if(inp.Bored){r.qb=Math.Min(2900,57.5*Math.Min(50,tl.N));r.BaseBasis="sand, bored: qb = 57.5 N <= 2900 kPa (Reese & O'Neill), N = "+F(tl.N);}
-   else{double lim=400*tl.N;r.qb=Math.Min(lim,40*tl.N*Math.Max(0,L)/D);r.BaseBasis="sand, driven: qb = 40 N L/D = 40 x "+F(tl.N)+" x "+F(L)+" / "+F(D)+" <= 400 N = "+F(lim)+" kPa (Meyerhof)";}}
+   else{/* Meyerhof: Lb = embedment into the bearing stratum, N averaged near the tip */double Lb=Math.Max(0,tip-Math.Max(tl.Top,top)),N=AverageN(inp.Layers,tip,D,top);if(double.IsNaN(N))N=tl.N;r.Lb=Lb;r.Nbase=N;
+    double lim=400*N;r.qb=Math.Min(lim,40*N*Lb/D);r.BaseBasis="sand, driven: qb = 40 N Lb/D = 40 x "+F(N)+" x "+F(Lb)+" / "+F(D)+" <= 400 N = "+F(lim)+" kPa (Meyerhof 1976; Lb = embedment into the bearing layer, N = average from 10 D above to 4 D below the tip)";}}
   r.Qb=r.qb*r.Area;r.Qult=r.Qs+r.Qb;r.QaSoil=r.Qult/inp.FsCompression;
   /* structural: allowable axial compressive strength of deep foundation members, NSCP 2015 Chapter 4 = ACI 318-14 Section 13.4, Table 13.4.1.1
      (owner, 29 November 2026: "ACI 318"): uncased cast-in-place 0.30 fc' Ag + 0.4 fy As; precast nonprestressed 0.33 fc' Ag + 0.4 fy As; precast

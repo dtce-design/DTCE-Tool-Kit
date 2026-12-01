@@ -2,12 +2,16 @@
 namespace BeamScheduleFormatter {
 /* the standard P-M interaction diagram of a column section (owner, 30 November 2026: "DAPAT YUNG P-M DIAGRAM DAPAT PARANG YUNG STANDARD"):
    computed here from the section, the bars as placed and f'c / fy by strain compatibility (NSCP 2015 422.2: ecu = 0.003, rectangular stress
-   block 0.85 f'c over a = beta1 c, steel elastic-plastic Es = 200 000 MPa), phi from the net tensile strain (421.2.2, tied: 0.65 to 0.90
-   between ety and ety + 0.003), phi Pn capped at 0.80 phi Po (422.4.2.1, tied). One curve per axis, both signs of moment; the demand points
+   block 0.85 f'c over a = beta1 c, steel elastic-plastic Es = 200 000 MPa), phi from the net tensile strain (Table 421.2.2, tied: 0.65 at
+   ety to 0.90 at 0.005), phi Pn capped at 0.80 phi Po (422.4.2.1, tied). One curve per axis, both signs of moment; the demand points
    are RCDC's (Pu, Mux) and (Pu, Muy) of every load combination. */
 sealed class InteractionPoint {public double Pn,Mn,Phi;public double PhiPn{get{return Phi*Pn;}}public double PhiMn{get{return Phi*Mn;}}}
 static class ColumnInteraction {
  const double Es=200000,Ecu=0.003;
+ /* strength reduction factor of a tied column from the net tensile strain et (NSCP 2015 Table 421.2.2 = ACI 318-14 Table 21.2.2): compression
+    controlled et <= ety (0.65), tension controlled et >= 0.005 (0.90), linear between - not ety + 0.003 of ACI 318-19, which reaches 0.90
+    too early when fy < 420 MPa */
+ internal static double Phi(double et,double ey){return et<=ey?0.65:et>=0.005?0.90:0.65+0.25*(et-ey)/(0.005-ey);}
  internal static double Beta1(double fc){return fc<=28?0.85:Math.Max(0.65,0.85-0.05*(fc-28)/7);}
  /* bars as (position along the bending depth from the face at 0, area) for bending "along D" (major: depth D) or "along B" (minor: depth B) */
  internal static List<double[]> Bars(ColumnReport.SectionData s,bool major){var list=new List<double[]>();bool wall;var pts=ColumnReport.BarPoints(s,out wall);
@@ -23,7 +27,7 @@ static class ColumnInteraction {
    one.Add(new InteractionPoint{Pn=-fy*ast/1000,Mn=0,Phi=0.90});
    for(int k=0;k<=160;k++){double c=h*0.02*Math.Pow(60/0.02,k/160.0);double a=Math.Min(b1*c,h);double cc=0.85*fc*a*b,p=cc,m=cc*(h/2-a/2);
     foreach(var x in d){double es=Ecu*(c-x[0])/c;double fs=Math.Max(-fy,Math.Min(fy,Es*es));double f=(x[0]<a?fs-0.85*fc:fs)*x[1];p+=f;m+=f*(h/2-x[0]);}
-    double et=Ecu*(dt-c)/c;double phi=et<=ey?0.65:et>=ey+0.003?0.90:0.65+0.25*(et-ey)/0.003;
+    double et=Ecu*(dt-c)/c;double phi=Phi(et,ey);
     one.Add(new InteractionPoint{Pn=p/1000,Mn=side*m/1e6,Phi=phi});}
    one.Add(new InteractionPoint{Pn=po/1000,Mn=0,Phi=0.65});pts.AddRange(side==1?one:Enumerable.Reverse(one));}
   return pts;}
@@ -69,7 +73,7 @@ static class ColumnInteraction {
   double dmin=Math.Min(Math.Min(0,B*nx),Math.Min(D*ny,B*nx+D*ny)),h=Math.Max(Math.Max(0,B*nx),Math.Max(D*ny,B*nx+D*ny))-dmin;double b1=Beta1(fc),ey=fy/Es;
   double a=Math.Min(b1*c,h),area,cx,cy;Block(B,D,nx,ny,dmin,a,out area,out cx,out cy);double cc=0.85*fc*area,p=cc,mx=cc*(D/2-cy),my=cc*(B/2-cx),dt=0;
   foreach(var x in bars){double dd=x[0]*nx+x[1]*ny-dmin;dt=Math.Max(dt,dd);double es=Ecu*(c-dd)/c;double fs=Math.Max(-fy,Math.Min(fy,Es*es));double f=(dd<a?fs-0.85*fc:fs)*x[2];p+=f;mx+=f*(D/2-x[1]);my+=f*(B/2-x[0]);}
-  double et=Ecu*(dt-c)/c;double phi=et<=ey?0.65:et>=ey+0.003?0.90:0.65+0.25*(et-ey)/0.003;return new Point3{Pn=p/1000,Mx=mx/1e6,My=my/1e6,Phi=phi};}
+  double et=Ecu*(dt-c)/c;double phi=Phi(et,ey);return new Point3{Pn=p/1000,Mx=mx/1e6,My=my/1e6,Phi=phi};}
  /* meridians of the nominal surface, one per neutral-axis angle (5 degrees), each from pure tension to Po */
  internal static List<List<Point3>> Surface(ColumnReport.SectionData s,double fc,double fy,out double phiPnMax){var mer=new List<List<Point3>>();phiPnMax=0;
   if(double.IsNaN(s.B)||double.IsNaN(s.D)||s.Bars.Count==0||!(fc>0)||!(fy>0))return mer;var bars=Bars2(s);double ast=bars.Sum(x=>x[2]),po=0.85*fc*(s.B*s.D-ast)+fy*ast;phiPnMax=0.80*0.65*po/1000;
