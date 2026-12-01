@@ -21,7 +21,23 @@ class RedundancyFactorTests {
   Check(Math.Abs(r.Stories[0].Element-24)<1e-9&&Math.Abs(r.Stories[0].Ratio-0.3)<1e-9&&r.Stories[0].Element0.Contains("70 %"),"70 % of an interior column: "+r.Stories[0].Element+" "+r.Stories[0].Element0);
   Check(r.Stories[0].Counted&&r.Stories[1].Counted&&Math.Abs(r.Stories[1].Shear-48)<1e-9&&Math.Abs(r.RMax-0.3)<1e-9,"storeys starting at or below 2/3 h = 4.67 m count (0 and 3.5 m): "+r.RMax);
   /* along Z the beams join one column of each frame line: no 70 % (one beam each side only along X) */
-  var rz=RedundancyFactor.Compute(model,f,5,"5 EQ+X","Z","Moment");Check(Math.Abs(rz.Stories[0].Element-40)<1e-9&&Math.Abs(rz.RMax-0.5)<1e-9,"Z frames: 20 + 20 = 40, r = 0.5: "+rz.RMax);
+  /* EQ+Z: the same shears as local Fz (BETA 0: local z = global Z) */
+  var anlZ=new StringBuilder();for(int c=1;c<=12;c++){bool interior=(c-1)%3==1;double v=c<=6?(interior?20:10):(interior?12:6);anlZ.AppendLine(c+" 5 "+c+" 100 0 "+v+" 0 0 0");anlZ.AppendLine("  "+(c+6)+" -100 0 "+(-v)+" 0 0 0");}
+  var fZ=RedundancyFactor.ReadForces(anlZ.ToString());
+  var rz=RedundancyFactor.Compute(model,fZ,5,"5 EQ+X","Z","Moment");Check(Math.Abs(rz.Stories[0].Element-40)<1e-9&&Math.Abs(rz.RMax-0.5)<1e-9,"Z frames: 20 + 20 = 40, r = 0.5: "+rz.RMax);
+  /* only the shear along the loading direction counts: a cross shear Fz of 50 kN in every column changes nothing along X */
+  var anlX=new StringBuilder();for(int c=1;c<=12;c++){bool interior=(c-1)%3==1;double v=c<=6?(interior?20:10):(interior?12:6);anlX.AppendLine(c+" 5 "+c+" 100 "+v+" 50 0 0 0");anlX.AppendLine("  "+(c+6)+" -100 "+(-v)+" -50 0 0 0");}
+  var rx=RedundancyFactor.Compute(model,RedundancyFactor.ReadForces(anlX.ToString()),5,"5","X","Moment");Check(Math.Abs(rx.Stories[0].Shear-80)<1e-9&&Math.Abs(rx.RMax-0.3)<1e-9,"shear along X only: "+rx.Stories[0].Shear);
+  /* BETA 90: local z along global X - the X shear is the local Fz */
+  var mb=RedundancyFactor.ReadModel(std.ToString().Replace("DEFINE MATERIAL","CONSTANTS\nBETA 90 MEMB 1 TO -\n12\nDEFINE MATERIAL"));Check(mb.Beta.Count==12&&mb.Beta[7]==90,"BETA read: "+mb.Beta.Count);
+  var rb=RedundancyFactor.Compute(mb,fZ,5,"5","X","Moment");Check(Math.Abs(rb.Stories[0].Shear-80)<1e-9&&Math.Abs(rb.RMax-0.3)<1e-9,"BETA 90 swaps the local shears: "+rb.Stories[0].Shear);
+  /* pinned X beams 13 and 14 (storey 1 level, front frame): that frame has no moment bay at the floor above storey 1 - the other frame governs */
+  var mp=RedundancyFactor.ReadModel(std.ToString().Replace("DEFINE MATERIAL","MEMBER RELEASE\n13 14 START MZ\nDEFINE MATERIAL"));Check(mp.Pins.Count==2,"releases read: "+mp.Pins.Count);
+  var fp=new Dictionary<string,double[]>(f);foreach(var k in fp.Keys.ToList()){var p=k.Split('|');int mem=int.Parse(p[0]);if(mem>=1&&mem<=3)fp[k]=new[]{fp[k][0],fp[k][1]*3,0.0};}
+  var rpin=RedundancyFactor.Compute(mp,fp,5,"5","X","Moment");var rfix=RedundancyFactor.Compute(model,fp,5,"5","X","Moment");
+  Check(rfix.Stories[0].Element0.Contains("columns 1 + 2")||rfix.Stories[0].Element0.Contains("columns 2 + 3"),"without releases the heavy front frame governs: "+rfix.Stories[0].Element0);
+  Check(!rpin.Stories[0].Element0.Contains("columns 1 ")&&!rpin.Stories[0].Element0.Contains(" 2 +")&&rpin.Governing.Contains("2 beam(s) along X have pinned ends"),"pinned front beams: not a bay: "+rpin.Stories[0].Element0+" / "+rpin.Governing);
+  Check(rpin.Stories[0].Element<rfix.Stories[0].Element,"pinned bays leave the heavy columns out: "+rpin.Stories[0].Element+" < "+rfix.Stories[0].Element);
   /* table copy (tab separated: Beam, L/C, Node, Fx, Fy, Fz, Mx, My, Mz) gives the same */
   var tab=new StringBuilder();for(int c=1;c<=12;c++){bool interior=(c-1)%3==1;double v=c<=6?(interior?20:10):(interior?12:6);tab.AppendLine(c+"\t5 EQ+X\t"+c+"\t100\t"+v+"\t0\t0\t0\t0");tab.AppendLine("\t\t"+(c+6)+"\t-100\t"+(-v)+"\t0\t0\t0\t0");}
   var r2=RedundancyFactor.Compute(model,RedundancyFactor.ReadForces(tab.ToString()),5,"5 EQ+X","X","Moment");Check(Math.Abs(r2.RMax-0.3)<1e-9,"STAAD table copy: "+r2.RMax);

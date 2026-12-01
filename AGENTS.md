@@ -1034,3 +1034,6 @@ v14.1.29 (owner: "automatic lagyan ng reference load R1 R2 R3 R4 magkakasunod"):
 primary, out assumed) gives R1 = DL, then R2, R3, R4 = the live cases in order (StaadCombinationSettings.RefDefault; noted in the primary section).
 v14.1.30 (owner: "icheck yung mga releases for pinned beams"; "fc and fy sa std file"; "minimum steel ratio"): the orthogonal check skips beam ends released in
 MZ / MP >= 0.99 and truss / cable members (OrthogonalEffects.PinnedEnds), uses f'c / fy per member from the .std (MaterialsPerMember), Ast = 0.01 Ag minimum.
+v14.1.31 (owner: "yung rho siguraduhin tama ang computation"): rho bays only through beams without pinned ends (StaadModel.Pins from
+OrthogonalEffects.PinnedEnds); column / story shears along the loading direction from the local shears and CONSTANTS BETA (StaadModel.Beta;
+resultant only for other angles / Z up, noted); brace component along the loading direction.

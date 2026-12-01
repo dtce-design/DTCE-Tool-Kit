@@ -1,0 +1,12 @@
+DTCE Tool Kit v14.1.31 (1 December 2026)
+
+Owner: "yung rho siguraduhin tama ang computation".
+
+Redundancy factor (NSCP 2015 208.5.1.1, src/RedundancyFactor.cs):
+- Moment-frame bays only through beams with moment connections: a beam with a pinned end (MEMBER RELEASE MZ / MP >= 0.99,
+  MEMBER TRUSS / CABLE) is no bay, also not for the 70 % of an interior column. Noted under the result.
+- Column and story shears along the loading direction: the local shears are turned to the global axes by the CONSTANTS BETA
+  of each column (0 / 180: local y = X; 90 / 270: local z = X). Other BETA angles and Z-up models use the resultant (noted).
+- Braces: the horizontal component along the loading direction (braces of the other direction carry none of it).
+Tests: RedundancyFactorTests 42 checks (cross shear ignored, BETA 90, pinned bays); OrthogonalEffectsTests 19,
+StructuralIrregularityTests 15 pass on Mono. Windows CI not yet run.
