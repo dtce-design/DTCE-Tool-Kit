@@ -44,6 +44,36 @@ class StrapFootingTests {
   foreach(var name in new[]{"Footing depth above the bottom bars","Footing bar spacing","Bearing at the column base","Sliding of the footing (service), FS >= 1.5","Strap minimum stirrups","Strap top bar arrangement"})Check(list.Any(x=>x.Name==name),"NSCP check present: "+name);
   Check(list.Count(x=>x.Name.StartsWith("Development of bars"))==4,"development length both ways for both footings");
   var p2=list.First(x=>x.Name.StartsWith("Footing punching")&&x.Node=="F2");Check(steps[p2].Any(l=>l.Contains("interior"))&&p2.Unit=="MPa","interior column punching as a stress with the unbalanced moment");
+  /* minimum steel, Table 424.4.3.2: 0.0020 for fy < 420 (fy 415 -> 0.0020, not 0.0018), 0.0018 x 420 / fy >= 0.0014 */
+  Check(StrapFooting.RhoMin(415)==0.0020&&StrapFooting.RhoMin(400)==0.0020&&Math.Abs(StrapFooting.RhoMin(420)-0.0018)<1e-12&&Math.Abs(StrapFooting.RhoMin(600)-0.0014)<1e-12,"footing ρmin by Table 424.4.3.2");
+  {var fx=list.First(x=>x.Name=="Footing flexure, bars along X"&&x.Node=="F2");Check(fx.Demand>=0.0020*2.6*1000*600-1e-6,"footing As req at least 0.0020 b h for fy 415 ("+fx.Demand+")");}
+  /* rectangular footing F1 (1.6 x 2.8): bars along X span the short side; γs = 2 / (β + 1) of them in the 1.6 m central band (413.3.3.3) */
+  {var fx=list.First(x=>x.Name=="Footing flexure, bars along X"&&x.Node=="F1");var band=list.First(x=>x.Name=="Footing short-direction central band, bars along X"&&x.Node=="F1");var outer=list.First(x=>x.Name=="Footing short-direction outer bars, along X"&&x.Node=="F1");double gs=2/(2.8/1.6+1);
+   /* F1 1.6 x 2.8 x 0.6, fy 415, 16@150: ρmin b h = 0.0020 x 2800 x 600 = 3360 mm² governs the flexure check; γs applies to the flexural As only,
+      so the uniform bars pass the band check (the band holds its own ρmin b h) */
+   Near(fx.Demand,0.0020*2.8*1000*600,"ρmin governs F1");Check(fx.Ok,"F1 16@150 meets ρmin over the whole width");
+   Check(band.Demand<=0.0020*1.6*1000*600+1e-6&&band.Ok&&outer.Ok,"ρmin-governed F1 16@150 passes the band check ("+band.Demand+" / "+band.Capacity+")");Near(band.Capacity,StrapFooting.ParseBars("16@150").Area*1.6,"band provided at the uniform spacing");
+   Check(steps[band].Any(l=>l.Contains("γs = 2 / (β + 1) = 0.727"))&&steps[band].Any(l=>l.Contains("in the band")),"band bars and spacing reported");
+   /* flexure governs (heavier load): the band still needs γs of the flexural As */
+   var hv=new List<SupportReaction>{new SupportReaction{Node="1",Case="1 DL+LL",Fy=600},new SupportReaction{Node="2",Case="1 DL+LL",Fy=900},new SupportReaction{Node="1",Case="2 1.2DL+1.6LL",Fy=2000},new SupportReaction{Node="2",Case="2 1.2DL+1.6LL",Fy=2400}};
+   var hst=new Dictionary<SupportCheck,List<string>>();var hl=StrapFooting.Check(full,StrapFooting.Cases(full,hv,new List<string>()),new List<string>(),hst);var hfx=hl.First(x=>x.Name=="Footing flexure, bars along X"&&x.Node=="F1");var hb=hl.First(x=>x.Name=="Footing short-direction central band, bars along X"&&x.Node=="F1");
+   Check(hfx.Demand>0.0020*2.8*1000*600+1,"flexure governs the heavier F1 ("+hfx.Demand+")");Near(hb.Demand,gs*hfx.Demand,"band steel = γs As flexure");Check(hb.Demand>hb.Capacity==(gs*hfx.Demand>StrapFooting.ParseBars("16@150").Area*1.6),"band checked against γs As flexure");}
+  /* footing bars typed as a count, n-dia: the total over the width, not per metre */
+  {var nb=new StrapInput();nb.Nodes.Add(new StrapNode{Node="1",B=1.6,L=2.8,T=.6,Ex=.6,Bars="20-16"});nb.Nodes.Add(new StrapNode{Node="2",X=6,B=2.6,L=2.6,T=.6});nb.Straps.Add(new StrapBeam{From="1",To="2",Width=.4,Depth=.8,Top="4-25",Bottom="3-20"});
+   var ns=new Dictionary<SupportCheck,List<string>>();var nl=StrapFooting.Check(nb,StrapFooting.Cases(nb,rows,new List<string>()),new List<string>(),ns);double a20=20*Math.PI*16*16/4;
+   Near(nl.First(x=>x.Name=="Footing flexure, bars along X"&&x.Node=="F1").Capacity,a20,"20-16 is 20 bars over the width along X");Near(nl.First(x=>x.Name.StartsWith("Footing flexure, bars along Z")&&x.Node=="F1").Capacity,a20,"20-16 is 20 bars over the width along Z");
+   Near(nl.First(x=>x.Name=="Footing short-direction central band, bars along X"&&x.Node=="F1").Capacity,a20*1.6/2.8,"band share of 20 evenly spread bars");
+   Near(nl.First(x=>x.Name=="Footing bar spacing"&&x.Node=="F1").Demand,(2800-150-16)/19.0,"spacing of 20 bars across 2.8 m");}
+  {
+   Check(!list.Any(x=>x.Name.StartsWith("Footing short-direction")&&x.Node=="F2")&&!list.Any(x=>x.Name=="Footing short-direction central band, bars along Z"&&x.Node=="F1"),"no band for a square footing or the long-direction bars");}
+  /* strap flexure: φ from εt, never a silent 0.90 */
+  {double phi,et;double As=StrapFooting.AsReq(900,400,700,21,415,out phi,out et);Check(et<0.005&&phi<0.9&&Math.Abs(phi-StrapFooting.PhiOf(et,415))<1e-6,"heavy strap moment: transition φ = "+phi+" at εt = "+et);
+   double As9=StrapFooting.AsReq(100,400,700,21,415,out phi,out et);Check(phi==0.9&&et>=0.005,"light moment: tension controlled");
+   Check(list.Any(x=>x.Name=="Strap top bars, net tensile strain εt >= 0.004"&&x.Ok&&x.Unit=="‰"),"strap εt check present");
+   var heavy=new StrapInput();heavy.Nodes.Add(new StrapNode{Node="1",B=1.6,L=2.8,T=.6,Ex=.6});heavy.Nodes.Add(new StrapNode{Node="2",X=6,B=2.6,L=2.6,T=.6});heavy.Straps.Add(new StrapBeam{From="1",To="2",Width=.4,Depth=.6,Top="8-32",Bottom="3-20"});
+   var hs=new Dictionary<SupportCheck,List<string>>();var hl=StrapFooting.Check(heavy,StrapFooting.Cases(heavy,rows,new List<string>()),new List<string>(),hs);var he=hl.Single(x=>x.Name=="Strap top bars, net tensile strain εt >= 0.004");
+   Check(!he.Ok&&hs[he].Any(l=>l.Contains("over the maximum steel")),"8-32 in a 400 x 600 strap: εt < 0.004, over the maximum (409.3.3.1)");}
+  Check(notes.Any(n=>n.Contains("Punching includes the eccentric shear transfer"))&&!notes.Any(n=>n.Contains("does not include the eccentric")),"punching note matches the calculation");
   /* interior punching with a column moment: Jc of the ACI formula d b1³/6 + b1 d³/6 + d b2 b1²/2 */
   {var one=new StrapInput();one.Nodes.Add(new StrapNode{Node="1",B=3,L=3,T=.6,Cx=.4,Cz=.4,Bars="16@150"});var cs=new List<StrapCase>{StrapFooting.Solve(one,"U",Map(new SupportReaction{Node="1",Fy=1000,Mz=150}),true)};var st=new Dictionary<SupportCheck,List<string>>();var l2=StrapFooting.Check(one,cs,new List<string>(),st);var pc=l2.First(x=>x.Name.StartsWith("Footing punching"));
    double d=.6-.075-.016,b1=.4+d;double J=d*b1*b1*b1/6+b1*d*d*d/6+d*b1*b1*b1/2;double gv=1-1/(1+2.0/3);double Vu=1000*(1-b1*b1/9);double expect=Vu/(4*b1*d)/1000+gv*150*(b1/2)/J/1000;Near(pc.Demand,expect,"punching stress with γv M c / Jc",1e-6);}

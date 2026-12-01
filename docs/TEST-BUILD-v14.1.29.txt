@@ -1,0 +1,8 @@
+DTCE Tool Kit v14.1.29 (1 December 2026) - PATCH
+
+Owner: "automatic lagyan ng reference load R1 R2 R3 R4 magkakasunod din yan" (STAAD tree: 9 DL, 10 LL1, 11 LL2, 12 LL3).
+- When the model on the Primary loads tab has no DEFINE REFERENCE LOADS (or no model is given), the automatic primary cases point at R1, R2, R3, R4 in
+  order: DL = R1, LL1 = R2, LL2 = R3, LL3 = R4 (only the cases present; LL3 with the storage option). Each case gets "REFERENCE LOAD / Rn 1.0", and the
+  primary section notes the order to define in STAAD. A model with its own reference loads keeps its own (matched by type / title as before).
+- The Earthquake DEFINE UBC LOAD weights follow: Dead = R1, storage LL3 = R4 at 0.25.
+Checks (Mono): StaadCombinationsTests 40, DesignLoadsFileTests 26; output checked (DL R1, LL1 R2, LL2 R3, LL3 R4).

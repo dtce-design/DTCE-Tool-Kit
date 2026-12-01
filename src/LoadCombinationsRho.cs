@@ -29,6 +29,7 @@ partial class LoadCombinationsForm {
   var rhoTabs=new NavigationTabs{Dock=DockStyle.Fill};var tTable=new TabPage("Table"){BackColor=Color.White};tTable.Controls.Add(rhoGrid);var tCalc=new TabPage("Step-by-step calculation"){BackColor=Color.White};tCalc.Controls.Add(rhoCalcView);rhoTabs.TabPages.Add(tCalc);rhoTabs.TabPages.Add(tTable);
   tCalc.VisibleChanged+=(s9,e9)=>{if(tCalc.Visible)ShowRhoCalc();};
   var split=new SplitContainer{Dock=DockStyle.Fill,Orientation=Orientation.Vertical,SplitterWidth=6,FixedPanel=FixedPanel.None};split.Panel1.Controls.Add(pastes);split.Panel1.Controls.Add(rhoStatus);split.Panel1.Controls.Add(bar);split.Panel2.Controls.Add(rhoTabs);
+  /* the result box grows to its text, so every line shows (the "not computed" reason and what to do) */Action fitStatus=()=>{if(rhoStatus.IsDisposed||rhoStatus.Width<50)return;var sz=TextRenderer.MeasureText(rhoStatus.Text??"",rhoStatus.Font,new Size(rhoStatus.Width-rhoStatus.Padding.Horizontal,0),TextFormatFlags.WordBreak);rhoStatus.Height=Math.Max(40,sz.Height+rhoStatus.Padding.Vertical+6);};rhoStatus.TextChanged+=(s7,e7)=>fitStatus();rhoStatus.SizeChanged+=(s7,e7)=>{if(rhoStatus.Height<40)fitStatus();};split.Panel1.SizeChanged+=(s7,e7)=>fitStatus();
   split.SizeChanged+=(s8,e8)=>{if(!split.IsDisposed&&split.Width>200&&!splitSet){splitSet=true;try{split.SplitterDistance=(int)(split.Width*0.42);}catch(Exception){}}};
   var body=new Panel{Dock=DockStyle.Fill};body.Controls.Add(split);if(tab!=null){tab.Controls.Clear();tab.Controls.Add(body);}
   go.Click+=(s,e)=>ComputeRho();rhoTimer.Tick+=(s,e)=>{rhoTimer.Stop();if(!IsDisposed)ComputeRho();};
@@ -39,12 +40,18 @@ partial class LoadCombinationsForm {
   if(tab!=null)tab.VisibleChanged+=(s,e)=>{if(tab.Visible&&!Restoring&&!IsDisposed)ComputeRho();};}
  /* the STAAD output file instead of copy and paste (owner, 28 November 2026: "i open ko na lang yung ANL file tapos bahala na yung app";
     "para di ko na copy paste"): its JOINT DISPLACEMENT blocks go to the Ax tab and its MEMBER END FORCES blocks to the ρ tab */
- internal void OpenAnl(){using(var d=new OpenFileDialog{Title="STAAD output file (after the run)",Filter="STAAD output (*.anl)|*.anl|All files (*.*)|*.*"}){if(d.ShowDialog(this)!=DialogResult.OK)return;
+ internal void OpenAnl(){using(var d=new OpenFileDialog{Title="STAAD output file (after the run)",Filter="STAAD output (*.anl)|*.anl|All files (*.*)|*.*"}){if(d.ShowDialog(this)!=DialogResult.OK)return;OpenAnlPath(d.FileName);}}
+ /* reads a STAAD output file (also from the one "Open STAAD files" button of the Primary loads tab) */
+ internal void OpenAnlPath(string path){var d=new{FileName=path};{
    try{string disp,forces,elems,all=StaadAnl.Read(d.FileName);StaadAnl.Split(all,out disp,out forces,out elems);Inputs["RhoElements"].Text=elems;string period=StaadPeriod.Keep(all);if(period!="")Inputs["AnlPeriod"].Text=period;ComputePeriod();
     if(disp==""&&forces==""&&period=="")throw new Exception("The file has no JOINT DISPLACEMENT or MEMBER END FORCES output. Keep the PRINT JOINT DISPLACEMENTS / PRINT MEMBER FORCES commands of the generated STAAD input (ANALYSIS AND REPORTS) and run STAAD again.");
     if(forces!="")Inputs["RhoForces"].Text=forces;if(disp!="")Inputs["AxDisplacements"].Text=disp;
     ComputeRho();ComputeAx();
-    AppMessage.Show(this,System.IO.Path.GetFileName(d.FileName)+" read:\r\n- member end forces: "+(forces!=""?"yes - Redundancy factor ρ computed":"not in the file")+"\r\n- joint displacements: "+(disp!=""?"yes - Torsional amplification Ax computed":"not in the file")+"\r\n- plate (wall) forces: "+(elems!=""?"yes - wall shears in ρ":"not in the file")+"\r\n- period: "+(period!=""?"yes - compared with Method A (Period and drift tab)":"not in the file"),"Open .ANL file",MessageBoxButtons.OK,MessageBoxIcon.Information);}
+    /* what was really computed (owner, 1 December 2026: the message said "ρ computed" while the tab said the wall shears were missing) */
+    bool rhoOk=!double.IsNaN(rhoFound);string why=rhoOk?"":(rhoStatus.Text??"").Split('\n')[0].Trim();
+    string fix="";if(!rhoOk&&elems==""&&why.IndexOf("wall shears",StringComparison.OrdinalIgnoreCase)>=0){string mt,ft;RhoTexts(out mt,out ft);var eqNos=RedundancyFactor.SeismicCases(mt).Select(p=>p.No).Distinct().OrderBy(x=>x).ToList();
+     fix="\r\n\r\nAdd these lines after PERFORM ANALYSIS in the STAAD input, run it again, then open the new .ANL:\r\n   LOAD LIST "+(eqNos.Count>0?string.Join(" ",eqNos):"<EQ load cases>")+"\r\n   PRINT ELEMENT FORCE\r\n(The Load Combinations STAAD output already has them.)";}
+    AppMessage.Show(this,System.IO.Path.GetFileName(d.FileName)+" read:\r\n- member end forces: "+(forces!=""?"yes":"not in the file")+"\r\n- joint displacements: "+(disp!=""?"yes - Ax computed":"not in the file")+"\r\n- plate (wall) forces: "+(elems!=""?"yes":"not in the file")+"\r\n- period: "+(period!=""?"yes":"not in the file")+"\r\n\r\nRedundancy factor ρ: "+(rhoOk?"computed, ρ = "+Fr(rhoFound,"0.0##"):"not computed - "+why)+fix,"Open .ANL file",MessageBoxButtons.OK,rhoOk?MessageBoxIcon.Information:MessageBoxIcon.Warning);}
    catch(Exception ex){AppMessage.Show(this,ex.Message,"Open .ANL file",MessageBoxButtons.OK,MessageBoxIcon.Warning);}}}
  static readonly CultureInfo Ci=CultureInfo.InvariantCulture;
  static string Fr(double v,string f="0.###"){return v.ToString(f,Ci);}
@@ -107,7 +114,7 @@ partial class LoadCombinationsForm {
  void RhoSteps(RichReport rep,int no,string text,double rho){
   rep.Heading(no+"  REDUNDANCY FACTOR ρ (NSCP 2015 Section 208.5.1.1)");
   rep.Paragraph("ρ = 2 − 6.1 / (r_max √A_B)   (Eq. 208-20),   1.0 ≤ ρ ≤ 1.5;   SMRF: ρ ≤ 1.25;   ρ = 1.0 for drift and in Seismic Zone 2.",false,true);
-  rep.Paragraph("r_i = the share of the story shear carried by the single element that carries the most: moment frame - the two columns of one bay (70 % of a column with bays on both sides); braced frame - the horizontal component of the most loaded brace; shear wall - V_wall × 3.05 / l_w (l_w in m). r_max = the largest r_i of the stories in the lower two-thirds of the height. A dual system takes 80 % of r_i. A_B = ground floor area (m²).");
+  rep.Paragraph("r_i = the share of the story shear carried by the single element that carries the most: moment frame - the two columns of one bay joined by beams with moment connections (beams with pinned ends, MEMBER RELEASE MZ / TRUSS, are no bay; 70 % of a column with bays on both sides); column and story shears along the loading direction (local shears turned by BETA); braced frame - the horizontal component along the loading direction of the most loaded brace; shear wall - V_wall × 3.05 / l_w (l_w in m). r_max = the largest r_i of the stories in the lower two-thirds of the height. A dual system takes 80 % of r_i. A_B = ground floor area (m²).");
   if(double.IsNaN(rho)||rhoResults.Count==0){foreach(var line in text.Split('\n'))if(line.Trim()!="")rep.Paragraph(line);return;}
   bool dual=rhoKind=="Dual";int step=1;
   rep.Calc(no+"."+step++,"Lateral system",rhoKind=="Auto"?"automatic":rhoKind=="Moment SMRF"?"special moment-resisting frame (SMRF), Zone 4":rhoKind=="Moment"?"moment-resisting frame":rhoKind=="Braced"?"braced frame":rhoKind=="Dual"?"dual system: walls / braces with moment frames - 80 % of r_i":"shear walls (typed)",dual?"× 0.8":"× 1.0");

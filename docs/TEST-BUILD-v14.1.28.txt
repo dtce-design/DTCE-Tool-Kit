@@ -1,0 +1,16 @@
+DTCE Tool Kit v14.1.28 (1 December 2026) - PATCH
+
+Owner: "pwede gumawa ka rin ng check if kailangan ang ortho? OA naman na ang design if both isasama".
+- Load Combinations > Structural irregularities: new sub tab "Orthogonal effects" (src/OrthogonalEffects.cs) - NSCP 2015 208 orthogonal effects (from
+  UBC 1633.1), Zones 2 and 4: required when there is a nonparallel system (plan irregularity Type 5) or when a column forming part of two intersecting
+  lateral systems (beams / walls along X and along Z at its ends) has a seismic axial load P_EQ = max(P_EQX, P_EQZ) >= 0.20 Po, Po = 0.85 f'c (Ag - Ast)
+  + fy Ast, Ast = rho_g Ag (rho_g input, default 0.01). P_EQ from the EQ primary end forces of the .ANL; sizes from MEMBER PROPERTY PRIS; f'c / fy from the
+  STAAD input (FC / FCU / FYMAIN) or typed (RegFc / RegFy, blank by default).
+- Result: Required / Not required (with the suggestion: seismic cases B - accidental torsion, no orthogonal effects) / Not checked (with the reason).
+  When required it warns that the orthogonal effects AND accidental torsion are both needed (set C has no accidental torsion). It is a check only: the
+  combinations and the A / B / C choice are not changed.
+- Summary row and report subsection (calculation lines for the governing column, column table, result).
+Limits: moment / pinned ends not told apart (MEMBER RELEASE ignored); Ast from rho_g, not the actual bars; one f'c / fy for all columns; plate columns
+not checked.
+Checks (Mono): OrthogonalEffectsTests 15 (new), StructuralIrregularityTests 15, RedundancyFactorTests 35, StaadCombinationsTests 40, BeamOffsetTests 40,
+StoreyWeightsTests 26, FloorDiaphragmTests 35.

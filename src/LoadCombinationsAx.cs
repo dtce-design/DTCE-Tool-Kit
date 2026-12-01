@@ -26,15 +26,16 @@ partial class LoadCombinationsForm {
    var results=new List<AxResult>();foreach(var p in eq){if(!disp.Keys.Any(k=>k.EndsWith("|"+p.No.ToString(CultureInfo.InvariantCulture))))continue;results.Add(TorsionAmplification.Compute(model,disp,p.No,p.No+" "+p.Title,p.Axis));}
    axResults=results;
    if(results.Count==0)throw new Exception("The pasted displacements have none of the EQ load cases ("+string.Join(", ",eq.Select(p=>p.No+" "+p.Title))+").");
-   Func<double,string> f3=v=>v.ToString("0.###",CultureInfo.InvariantCulture);
+   Func<double,string> f3=v=>double.IsPositiveInfinity(v)?"∞ (pure torsion)":v.ToString("0.###",CultureInfo.InvariantCulture);
    axRows=results.SelectMany(r=>r.Levels.Select(l=>new[]{r.Case,l.Level.ToString("0.##",CultureInfo.InvariantCulture),f3(l.D1),f3(l.D2),f3(l.DMax),f3(l.DAvg),f3(l.Ratio),f3(l.Ax)})).ToList();
-   var g=results.OrderByDescending(r=>r.Ax).First();summary="Governing: load case "+g.Case+", "+g.Governing+". Displacements in the load direction at the two extreme edges of each level (units as pasted).";
+   var g=results.OrderByDescending(r=>r.Ax).First();summary="Governing: load case "+g.Case+", "+g.Governing+". Signed displacements in the load direction at the two extreme edges (columns / walls) of each storey level (units as pasted).";
+   var axNotes=results.SelectMany(r=>r.Notes).Distinct().ToList();if(axNotes.Count>0)summary+=" Note: "+string.Join("; ",axNotes.Take(4))+(axNotes.Count>4?" (+"+(axNotes.Count-4)+" more)":"")+".";
    /* Ax only where a torsional irregularity exists (owner, 28 November 2026: "if required ba talaga ... pati yung amplification factor"): NSCP
       2015 208.5.7.6 [UBC 1630.7] amplifies the accidental torsion only for a structure with the torsional irregularity of Table 208-10 type 1 -
       storey drift at one end over 1.2 times the average of the two ends */
    var dr=results.SelectMany(r=>StructuralIrregularity.TorsionDrifts(r).Select(d=>new{r,d})).OrderByDescending(x=>x.d[5]).FirstOrDefault();
-   if(dr!=null&&dr.d[5]<=1.2){summary+=" No torsional irregularity (largest storey drift ratio "+dr.d[5].ToString("0.###",CultureInfo.InvariantCulture)+" ≤ 1.2 at "+dr.r.Case+"): Ax is not required, Ax = 1.0.";return 1.0;}
-   if(dr!=null)summary+=" Torsional irregularity (storey drift ratio "+dr.d[5].ToString("0.###",CultureInfo.InvariantCulture)+" > 1.2 at "+dr.r.Case+"): Ax applies.";
+   if(dr!=null&&dr.d[5]<=1.2){summary+=" No torsional irregularity (largest storey drift ratio "+f3(dr.d[5])+" ≤ 1.2 at "+dr.r.Case+"): Ax is not required, Ax = 1.0.";return 1.0;}
+   if(dr!=null)summary+=" Torsional irregularity (storey drift ratio "+f3(dr.d[5])+" > 1.2 at "+dr.r.Case+"): Ax applies.";
    return g.Ax;}
   catch(Exception ex){summary=ex.Message;return double.NaN;}}
  void AxReport(RichReport rep,int no){if(Value("AxDisplacements").Trim()=="")return;string text;double ax=ComputeAx(out text);

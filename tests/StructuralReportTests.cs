@@ -88,6 +88,9 @@ static class StructuralReportTests {
   double a0=ColumnInteraction.PhiMnAt(ColumnInteraction.AtAngle(mer,0),cap,0,1);Check(Math.Abs(a0-m0)/m0<0.03,"resultant angle 0 = major axis ("+a0+" / "+m0+")");
   double my0=ColumnInteraction.PhiMnAt(ColumnInteraction.Curve(sd,35,420,false,out cap),cap,0,1),a90=ColumnInteraction.PhiMnAt(ColumnInteraction.AtAngle(mer,Math.PI/2),cap,0,1);Check(Math.Abs(a90-my0)/my0<0.03,"resultant angle 90 = minor axis ("+a90+" / "+my0+")");
   double a45=ColumnInteraction.PhiMnAt(ColumnInteraction.AtAngle(mer,Math.PI/4),cap,0,1);Check(Math.Abs(a45-0.9*275.07)/(0.9*275.07)<0.03,"resultant angle 45 = fiber check ("+a45+")");
+  /* phi from the net tensile strain, NSCP 2015 Table 421.2.2: 0.65 at ety, 0.90 from 0.005 (not ety + 0.003 of ACI 318-19: for fy 275 that gave 0.90 at 0.0044) */
+  {double ey=275/200000.0;Check(Math.Abs(ColumnInteraction.Phi(ey,ey)-0.65)<1e-12&&Math.Abs(ColumnInteraction.Phi(0.005,ey)-0.90)<1e-12&&ColumnInteraction.Phi(ey+0.003,ey)<0.88,"tension-controlled limit 0.005 (Table 421.2.2), phi("+(ey+0.003)+") = "+ColumnInteraction.Phi(ey+0.003,ey));
+   Check(Math.Abs(ColumnInteraction.Phi(0.0035,0.0021)-(0.65+0.25*0.0014/0.0029))<1e-12,"transition phi linear between ety and 0.005");}
   var opt=new ColumnReportOptions();var doc=ColumnReport.Build(p,opt).Build();Check(doc.Sheets.Count>=3,"report pages ("+doc.Sheets.Count+")");
   using(var bmp=new System.Drawing.Bitmap(600,850))using(var g=System.Drawing.Graphics.FromImage(bmp))for(int i=0;i<doc.Sheets.Count;i++)doc.Draw(g,i);
   var small=ColumnReport.Build(p,new ColumnReportOptions{Steps=false,Joints=false,Governing=false}).Build();Check(small.Sheets.Count<=doc.Sheets.Count,"shorter report without the steps");
@@ -97,5 +100,48 @@ static class StructuralReportTests {
   /* sample pages for the CI artifact DTCE-Workspace-Previews, drawn with the Windows report font (Bahnschrift) - owner: "banschrift kasi ang imodel mo" */
   try{System.IO.Directory.CreateDirectory("test-results");for(int i=0;i<Math.Min(4,doc.Sheets.Count);i++)using(var bmp=new System.Drawing.Bitmap((int)(doc.WidthOf(i)*2),(int)(doc.HeightOf(i)*2))){bmp.SetResolution(144,144);using(var g=System.Drawing.Graphics.FromImage(bmp))doc.Draw(g,i);bmp.Save("test-results/ui-report-column-p"+(i+1)+".png",System.Drawing.Imaging.ImageFormat.Png);}}catch(Exception ex){Console.WriteLine("sample pages not saved: "+ex.Message);}
   var empty=ColumnReport.Build(new RcdcProject(),opt).Build();Check(empty.Sheets.Count>=1,"empty project still gives the basis page");
+  /* 1 December 2026: the design forces are read inside "Final Critical Design Forces" (another block's Pu came first), Q along D and along B,
+     "<" before a Greek letter is text, and the Design Summary row is the one of the design's level range (not the first) */
+  {var q=new RcdcProject();string sum2=Head+Header("COLUMN DESIGN SUMMARY")+Tab(Row("Levels :","1.","FOUNDATION"),Row("","2.","-1 m"),Row("","3.","0 m"),Row("","4.","5.1 m"))+Tab(Row("Column/Wall : C7"),Row("FrameType : Lateral"))+
+    Tab(Row("Level","Size (mm)","Material","LC","Analysis LC No","P (kN)","Mx (kNm)","My (kNm)","Pt (%)","Interaction Ratio","Main Reinforcement","Links"),
+     Row("1 TO 3","600 X 600","C35 : Fy420 : Fy420","83","1083","246.19","2.52","-83.42","1.15","0.3","8-#25","#10 @ 75"),Row("3 TO 4","400 X 400","C35 : Fy420 : Fy420","71","1071","-128.3","-0.18","-147.8","1.15","0.7","8-#16","#10 @ 100"))+"</body></html>";
+   Rcdc.Read(q,sum2,"DESIGN_SUMMARY.html");
+   string calc2=Head+Header("COLUMN DESIGN CALCULATIONS")+Tab(Row("General Data"),Row("Column No.",":","C7"),Row("Level",":","0 m To 5.1 m",""),Row("Column B","=","400","mm"),Row("Column D","=","400","mm"))+
+    Tab(Row("Flexural Design (Analysis Forces)",""),Row("Pu","=","999","kN"),Row("Mux","=","1","kNm"),Row("Muy","=","2","kNm"))+
+    Tab(Row("Check For Stability Index"),Row("Along D","",""),Row("Q","=","0.01"),Row("","0.01"),Row("Along B","",""),Row("Q","=","0.07"),Row("","0.07"))+
+    Tab(Row("Final Critical Design Forces",""),Row("Critical Case - Axial Load &amp; BiAxial Bending"),Row("Pu","=","246.19","kN"),Row("Mux","=","2.52","kNm"),Row("Muy","=","-83.42","kNm"))+
+    Tab(Row("Φ Pn, Max Check",""),Row("Pu","=","448.8","kN"),Row("φ Pn, Max","=","4448.92","kN"),Row("","","Vu<φVc","Hence, OK"))+"</body></html>";
+   Rcdc.Read(q,calc2,"DESIGN_CALCULATIONS.html");var dq=q.Designs.Single();
+   Check(dq.Final("Pu")=="246.19 kN"&&dq.Final("Mux")=="2.52 kNm"&&dq.Final("Muy")=="-83.42 kNm"&&Math.Abs(dq.FinalNumber("Pu")-246.19)<1e-9,"final design forces from their own block ("+dq.Final("Pu")+", first Pu "+dq.Value("Pu")+")");
+   Check(Math.Abs(dq.Q("D")-0.01)<1e-12&&Math.Abs(dq.Q("B")-0.07)<1e-12,"Q along D and along B ("+dq.Q("D")+", "+dq.Q("B")+")");
+   Check(dq.Tables.Any(t=>t.Rows.Any(r=>r.Contains("Vu<φVc"))),"\"Vu<φVc\" kept as text");
+   var gq=q.GroupFor("C7");var rq=ColumnReport.SummaryRow(q,gq,dq.Level);Check(rq!=null&&rq.Level=="3 TO 4"&&rq.Size=="400 X 400","summary row of the design level 0 m To 5.1 m (levels 3 to 4), not the first row ("+(rq==null?"none":rq.Level)+")");
+   Check(ColumnReport.SummaryRow(q,gq,"9 m To 12 m")==null,"no summary row for an unknown level range (never another level's row)");
+   var dqDoc=ColumnReport.Build(q,new ColumnReportOptions()).Build();Check(dqDoc.Sheets.Count>=2,"report with the scoped forces builds");}
+  /* 1 December 2026 review: "<" starts a tag only before a known tag name ("Mu<Mn", "Vu<Vc" are text); the final forces block runs on over
+     the next table and past location rows; a missing block is noted; Q over 0.05 is "Sway", not a failure; a group with an unread ratio is not OK */
+  {var tt=Rcdc.Tables("<table><tr><td>Mu<Mn</td><td>Vu<Vc <b>Hence</b> OK</td><td>a<br>b</td></tr></table>");
+   Check(tt.Count==1&&tt[0].Rows[0][0]=="Mu<Mn"&&tt[0].Rows[0][1]=="Vu<Vc Hence OK"&&tt[0].Rows[0][2]=="a b","\"Mu<Mn\" / \"Vu<Vc\" kept as text, real tags removed ("+string.Join(" | ",tt[0].Rows[0])+")");
+   Check(Rcdc.TagAt("<TD class=x>",0)&&Rcdc.TagAt("</tr>",0)&&Rcdc.TagAt("<!-- x -->",0)&&Rcdc.TagAt("<?xml?>",0)&&!Rcdc.TagAt("<Mn",0)&&!Rcdc.TagAt("<Vc",0)&&!Rcdc.TagAt("<td2",0)&&Rcdc.TagAt("<h3>",0),"tag starts");
+   var q2=new RcdcProject();string c3=Head+Header("COLUMN DESIGN CALCULATIONS")+Tab(Row("General Data"),Row("Column No.",":","C5"),Row("Level",":","0 m To 3 m",""),Row("Column B","=","400","mm"),Row("Column D","=","400","mm"))+
+    Tab(Row("Flexural Design (Analysis Forces)",""),Row("Pu","=","999","kN"),Row("Mux","=","1","kNm"),Row("Muy","=","2","kNm"))+
+    Tab(Row("Final Critical Design Forces",""))+Tab(Row("Top"),Row("Pu","=","321.5","kN"),Row("Mux","=","12.5","kNm"))+Tab(Row("Bottom",""),Row("Muy","=","-40.25","kNm"))+
+    Tab(Row("Check For Stability Index"),Row("Along D","",""))+Tab(Row("Q","=","0.08"))+Tab(Row("Φ Pn, Max Check",""),Row("Pu","=","448.8","kN"))+"</body></html>";
+   Rcdc.Read(q2,c3,"DESIGN_CALCULATIONS.html");var d3=q2.Designs.Single();
+   Check(d3.HasFinal&&d3.Final("Pu")=="321.5 kN"&&d3.Final("Mux")=="12.5 kNm"&&d3.Final("Muy")=="-40.25 kNm","final forces across tables and past Top / Bottom rows ("+d3.Final("Pu")+", "+d3.Final("Mux")+", "+d3.Final("Muy")+")");
+   Check(Math.Abs(d3.Q("D")-0.08)<1e-12,"Q along D across the next table ("+d3.Q("D")+")");
+   var ck=ColumnReport.Checks(d3,double.NaN);var qc=ck.Single(c=>c.Sway);Check(ColumnReport.CheckResult(qc)=="Sway (designed as sway by RCDC)","Q 0.08 > 0.05: sway, not NOT OK ("+ColumnReport.CheckResult(qc)+")");
+   Check(ColumnReport.CheckResult(new ColumnReport.CheckBar{Demand=0.03,Capacity=0.05,Sway=true})=="Non-sway"&&ColumnReport.CheckResult(new ColumnReport.CheckBar{Demand=2,Capacity=1})=="NOT OK","non-sway / ordinary check");
+   Check(!ck.Where(c=>c.Sway).Any(c=>ColumnReport.CheckResult(c)=="NOT OK"),"a Q check never reads NOT OK");
+   /* no final block: noted in the report */
+   var q3=new RcdcProject();Rcdc.Read(q3,c3.Replace("Final Critical Design Forces","Other Forces"),"DESIGN_CALCULATIONS.html");var d4=q3.Designs.Single();Check(!d4.HasFinal&&d4.Final("Pu")=="999 kN","no final block: the first Pu");
+   var rep4=ColumnReport.Build(q3,new ColumnReportOptions());var blocks=(System.Collections.IEnumerable)typeof(RichReport).GetField("blocks",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(rep4);
+   bool noted=false;foreach(var bl in blocks){var tf=bl.GetType().GetField("Text",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance);if(tf!=null&&(tf.GetValue(bl) as string)==ColumnReport.FinalNotFound)noted=true;}
+   Check(noted,"the report notes that the final design forces were not found");
+   /* summary status */
+   var gN=new RcdcGroup();gN.Rows.Add(new RcdcSummaryRow{Ratio=0.5});gN.Rows.Add(new RcdcSummaryRow{Ratio=double.NaN});Check(ColumnReport.GroupStatus(gN)=="partly read","a group with an unread ratio is partly read, not OK");
+   var gA=new RcdcGroup();gA.Rows.Add(new RcdcSummaryRow{Ratio=double.NaN});Check(ColumnReport.GroupStatus(gA)=="not read","no ratio read");
+   var gB=new RcdcGroup();gB.Rows.Add(new RcdcSummaryRow{Ratio=1.2});gB.Rows.Add(new RcdcSummaryRow{Ratio=double.NaN});Check(ColumnReport.GroupStatus(gB)=="NOT OK","over 1 stays NOT OK");
+   var gC=new RcdcGroup();gC.Rows.Add(new RcdcSummaryRow{Ratio=0.9});Check(ColumnReport.GroupStatus(gC)=="OK","all read under 1: OK");}
   Console.WriteLine("StructuralReportTests: "+checks+" checks passed");}
 }

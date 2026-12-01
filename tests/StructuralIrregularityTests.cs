@@ -35,7 +35,49 @@ class StructuralIrregularityTests {
   var heavy=StructuralIrregularity.Check(model,null,null,eq,null,new IrregularityInput{Weights="3.5;500\n7;900\n10.5;400"});Check(heavy[1].Result.StartsWith("Irregular"),"900 > 150 % of 500");
   /* a setback: the top storey half as wide; a skewed beam */
   var ms=RedundancyFactor.ReadModel(std.ToString().Replace("MEMBER INCIDENCES","99 3 3.5 2.5;\nMEMBER INCIDENCES")+"99 8 99;\n");
-  Check(StructuralIrregularity.NonParallel(ms)==1,"one horizontal member off the X / Z axes");
+  /* Table 208-10 type 5 counts lateral elements only: a skewed beam to a joint without a column is none; a skewed frame line (column to column) is */
+  Check(StructuralIrregularity.NonParallel(ms)==0,"a skewed secondary beam is no nonparallel system");
+  {var mk=RedundancyFactor.ReadModel(std.ToString().Replace("MEMBER INCIDENCES","99 9 0 9;100 9 3.5 9;\nMEMBER INCIDENCES")+"99 99 100;100 12 100;\n");Check(StructuralIrregularity.NonParallel(mk)==1,"a skewed frame line between two columns: "+StructuralIrregularity.NonParallel(mk));
+   /* the whole building turned 30 degrees against the global axes: still parallel to its own major axes */
+   var mr=RedundancyFactor.ReadModel(std.ToString());double c30=Math.Cos(Math.PI/6),s30=Math.Sin(Math.PI/6);foreach(var j in mr.Joints.Values){double x=j.X,z=j.Z;j.X=x*c30-z*s30;j.Z=x*s30+z*c30;}
+   List<string> off;double axis;Check(StructuralIrregularity.NonParallel(mr,out off,out axis)==0&&Math.Abs(axis-30)<0.01,"a rotated building is not nonparallel: axis "+axis+", "+off.Count);}
+  /* storey drift when the floor below has no displacements: skipped with a note, never the full displacement */
+  {var dPart=new StringBuilder();foreach(var j in model.Joints.Values.Where(j=>j.Y>5)){double lv=j.Y==7?13:15;dPart.AppendLine(j.No+"\t1 EQ+X\t"+lv+"\t0\t0\t0\t0\t0\t0");}List<string> notes;
+   var kp=StructuralIrregularity.Stiffness(model,forces,TorsionAmplification.ReadDisplacements(dPart.ToString()),1,"X",out notes);
+   Check(kp.Count==1&&Math.Abs(kp[0][3]-2)<1e-9&&notes.Count==2,"storeys without the floor below skipped: "+kp.Count+" / "+notes.Count);
+   /* only the shear along the load direction: a large local z shear does not count for EQ X */
+   var fz=new StringBuilder();for(int c=1;c<=18;c++){int st=(c-1)/6;double v=(st==0?20:st==1?14:8)*(((c-1)%3==1)?1.5:1);fz.AppendLine(c+" 1 "+c+" 100 "+v+" 500 0 0 0");fz.AppendLine("  "+(c+6)+" -100 "+(-v)+" -500 0 0 0");}
+   var kz=StructuralIrregularity.Stiffness(model,RedundancyFactor.ReadForces(fz.ToString()),disp,1,"X");Check(Math.Abs(kz[0][2]-140)<1e-6,"storey shear along X only: "+kz[0][2]);}
+  /* review: an X-brace split at the crossing joint counts in the storey shear (soft storey); a stair flight to a mid landing does not */
+  {var xs=RedundancyFactor.ReadModel(std.ToString().Replace("MEMBER INCIDENCES","25 3 1.75 0;26 8 1.75 5;\nMEMBER INCIDENCES")+"31 1 25;32 25 8;33 2 25;34 25 7;35 5 26;36 26 11;\n");/* flight 35 to the landing joint 26, flight 36 turning back */
+   var fx=new StringBuilder(f.ToString());foreach(var b0 in new[]{new[]{31,1,25},new[]{32,25,8},new[]{33,2,25},new[]{34,25,7},new[]{35,5,26}}){double ax=b0[0]==35?100:50;fx.AppendLine(b0[0]+" 1 "+b0[1]+" "+ax+" 0 0 0 0 0");fx.AppendLine("  "+b0[2]+" "+(-ax)+" 0 0 0 0 0");}
+   var kx=StructuralIrregularity.Stiffness(xs,RedundancyFactor.ReadForces(fx.ToString()),disp,1,"X");double hx=50*3/Math.Sqrt(9+1.75*1.75);
+   Check(kx.Count==3&&Math.Abs(kx[0][2]-(140+2*hx))<1e-6&&Math.Abs(kx[1][2]-98)<1e-6,"X-brace halves in the storey 1 shear, the stair flight not: "+string.Join(" | ",kx.Select(x=>x[2])));
+   var bs=StructuralIrregularity.Braces(xs,StructuralIrregularity.MergedLevels(xs),0.05);Check(bs.SetEquals(new[]{31,32,33,34}),"brace chains: "+string.Join(",",bs));}
+  /* review: pure torsion - the ends drift opposite ways by the same amount: infinite ratio, torsionally irregular (not skipped) */
+  {var axp=new AxResult{Case="1 EQ+X",Axis="X"};axp.Levels.Add(new AxLevel{Level=3.5,D1=-5,D2=5});var tp=StructuralIrregularity.TorsionDrifts(axp);
+   var rp=StructuralIrregularity.Check(model,forces,disp,eq,new List<AxResult>{axp},new IrregularityInput()).First(r=>r.Type.StartsWith("1 Torsional"));
+   Check(tp.Count==1&&double.IsPositiveInfinity(tp[0][5])&&rp.Result==StructuralIrregularity.Irregular&&rp.Value.Contains("pure torsion")&&rp.Rows.Any(x=>x[6].Contains("pure torsion")),"pure torsion is torsionally irregular: "+rp.Value);}
+  /* diaphragm openings against the floor of the same level: level 3.5 m is 24 x 5 = 120 m², level 7 m 12 x 5 = 60 m² */
+  {var pts=new Dictionary<string,int>();var sd=new StringBuilder("UNIT METER KN\nJOINT COORDINATES\n");var mem=new StringBuilder("MEMBER INCIDENCES\n");int no=1,mn=1;
+   Func<double,double,double,int> J=(x,y,z)=>{string key=x+","+y+","+z;int v;if(!pts.TryGetValue(key,out v)){v=no++;pts[key]=v;sd.AppendLine(v+" "+x+" "+y+" "+z+";");}return v;};
+   Action<int,int> M=(a,b)=>mem.AppendLine(mn++ +" "+a+" "+b+";");var open=new List<int>();
+   foreach(var lv in new[]{new{y=3.5,xs=new[]{0.0,8,12,18,24}},new{y=7.0,xs=new[]{0.0,8,12}}}){foreach(var x in lv.xs)foreach(var z in new[]{0.0,5}){M(J(x,lv.y-3.5,z),J(x,lv.y,z));}
+    for(int i=0;i+1<lv.xs.Length;i++)foreach(var z in new[]{0.0,5}){if(lv.y==7&&i==0)open.Add(mn);M(J(lv.xs[i],lv.y,z),J(lv.xs[i+1],lv.y,z));}
+    foreach(var x in lv.xs){if(lv.y==7&&x<=8)open.Add(mn);M(J(x,lv.y,0),J(x,lv.y,5));}}
+   string body=sd.ToString()+mem.ToString();var dm=RedundancyFactor.ReadModel(body);var da=StructuralIrregularity.DiaphragmAreas(dm);
+   Check(da.Count==2&&Math.Abs(da[0][1]-120)<1e-6&&Math.Abs(da[1][1]-60)<1e-6&&da.All(q=>q[2]==0),"gross area per level: "+string.Join(" | ",da.Select(q=>q[0]+": "+q[1]+" / "+q[2])));
+   Check(StructuralIrregularity.DiscontinuedColumns(dm).Count==0,"upper columns stand on columns");
+   var typed=StructuralIrregularity.Check(dm,null,null,eq,null,new IrregularityInput{Opening=35}).First(r=>r.Type.StartsWith("3 Diaphragm"));
+   Check(typed.Result==StructuralIrregularity.Irregular&&typed.Value.Contains("58 %"),"35 m² against the 60 m² floor of its level (not the 120 m² floor): "+typed.Value);
+   var dg=RedundancyFactor.ReadModel(body+"START GROUP DEFINITION\nMEMBER\n_OPENING "+string.Join(" ",open)+"\nEND GROUP DEFINITION\n");var da2=StructuralIrregularity.DiaphragmAreas(dg);
+   var grp=StructuralIrregularity.Check(dg,null,null,eq,null,new IrregularityInput()).First(r=>r.Type.StartsWith("3 Diaphragm"));
+   Check(Math.Abs(da2[1][2]-40)<1e-6&&grp.Result==StructuralIrregularity.Irregular&&grp.Value.Contains("67 %"),"the OPEN group panel 8 x 5 = 40 m² of 60 m²: "+grp.Value+" / "+string.Join(" | ",da2.Select(q=>q[0]+": "+q[2])));
+   var none=StructuralIrregularity.Check(dm,null,null,eq,null,new IrregularityInput()).First(r=>r.Type.StartsWith("3 Diaphragm"));Check(none.Result==StructuralIrregularity.NotChecked&&none.Value.Contains("effective diaphragm stiffness")&&none.Detail.Contains("Roof plans"),"no openings: the stiffness half is not checked: "+none.Value);
+   Check(none.Calcs.Any(c=>c[0]=="Openings"&&c[1].Contains("Roof plans"))&&none.Calcs.Any(c=>c[0]=="Stiffness"&&c[2]=="not checked"),"the report states the roof openings and the unchecked stiffness half");
+   var small=StructuralIrregularity.Check(dm,null,null,eq,null,new IrregularityInput{Opening=10}).First(r=>r.Type.StartsWith("3 Diaphragm"));Check(small.Result==StructuralIrregularity.NotChecked&&small.Value.Contains("17 %"),"openings under 50 %: still Not checked (stiffness half): "+small.Value);}
+  /* checks the app does not compute show Not checked, not Regular */
+  Check(rows[4].Result==StructuralIrregularity.NotChecked&&rows[3].Result==StructuralIrregularity.Regular,"weak storey not checked; in-plane regular when every column continues to the base: "+rows[3].Result+" / "+rows[4].Result);
   var re=StructuralIrregularity.Check(null,null,null,eq,null,new IrregularityInput{ProjX=4,PlanX=20,ProjZ=4,PlanZ=20,Opening=60,FloorArea=100,OutOfPlane=true});
   Check(re[6].Result.StartsWith("Irregular")&&re[7].Result.StartsWith("Irregular")&&re[8].Result.StartsWith("Irregular"),"re-entrant (20 %), diaphragm (60 %), out-of-plane");
   string why;Check(StructuralIrregularity.Suggest(rows,null,out why)=="C","any irregularity: structure C");

@@ -315,7 +315,7 @@ static class WindEdgeLoads {
  /* the ground: the lowest level of beams when it is within 2.5 m of the lowest joint (tie / grade beams over footings or pedestals,
     slab on grade) - never a roof (owner, 27 November 2026: "bat may rooflive load sa baba"); otherwise the lowest joint (supports) */
  internal static double GroundLevel(StaadModel m){if(m==null||m.Joints.Count==0)return 0;double k=m.ToMetre;double low=m.Joints.Values.Min(j=>m.H(j))*k;
-  var lv=Levels(m,0).Keys.OrderBy(y=>y).ToList();if(lv.Count>1&&lv[0]-low<=2.5+1e-6)return Math.Max(low,lv[0]);return low;}
+  /* a real floor of beams (at least 20 % of the largest level), not a stair landing beam */var lv=Levels(m,0.2).Keys.OrderBy(y=>y).ToList();if(lv.Count>1&&lv[0]-low<=2.5+1e-6)return Math.Max(low,lv[0]);return low;}
  /* inside a level's outline or on its edge (tolerance 2 cm) */
  internal static bool OnPlan(WindPlanLevel p,double x,double z){const double t=0.02;for(int i=0;i+1<p.Xs.Count;i++){if(x<p.Xs[i]-t||x>p.Xs[i+1]+t)continue;for(int j=0;j+1<p.Zs.Count;j++)if(z>=p.Zs[j]-t&&z<=p.Zs[j+1]+t&&p.Inside[i,j])return true;}return false;}
  internal static bool InsideAt(WindPlanLevel p,double x,double z){for(int i=0;i+1<p.Xs.Count;i++)if(x>p.Xs[i]&&x<p.Xs[i+1])for(int j=0;j+1<p.Zs.Count;j++)if(z>p.Zs[j]&&z<p.Zs[j+1])return p.Inside[i,j];return false;}

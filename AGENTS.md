@@ -1019,3 +1019,29 @@ v14.1.25 (owner: "truss support at truss connection pagsamahin na lang sa isang 
 TrussSheets: Truss Connections, Truss Support on RC). Truss Support drawing labels are boxed and kept off the geometry (TrussSupportDetail / Sketch).
 Owner (1 December 2026, chose "Upload v14.1.25"): the release and Store upload are v14.1.25, the same way (PR #55, replace_pending_store_submission=true
 for this release only; User visibility stays Public). Later versions again need a new explicit request.
+Done 1 December 2026: v14.1.25 merged to main (PR #55, Windows CI green; GitHub release v14.1.25-build-489). Store run 46600074265 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702558874; visibility Public) and Admin (1152921505702559172; visibility Private) submissions
+were created and committed, replacing the v14.1.13 submissions; Partner Center reported "accepted for processing" (PreProcessing). Certification is not
+guaranteed. v14.1.26 and later need a new explicit request.
+v14.1.26: the Open .ANL message states whether ρ was really computed and, for wall models without plate forces, the STAAD lines to add
+(LOAD LIST <EQ cases> / PRINT ELEMENT FORCE); the rho result box sizes itself to its text. Not uploaded (needs a new Store request).
+v14.1.27 (owner: "isang button na lang ... pag upload ng std file at anl file"): Primary loads has one "Open STAAD files (.std and / or .ANL)…" button
+(multi-select; .std = model, .ANL -> LoadCombinationsForm.OpenAnlPath); StaadCombinationSettings.WallPlates comes from PrimaryModelText (std or tables).
+v14.1.28 (owner: "pwede gumawa ka rin ng check if kailangan ang ortho?"): Structural irregularities sub tab "Orthogonal effects" (src/OrthogonalEffects.cs):
+required for Type 5 or a two-system column with P_EQ >= 0.20 Po (UBC 1633.1 via NSCP 208); check and suggestion only - never changes the combinations or
+the A / B / C choice. Accidental torsion stays required for rigid diaphragms (told to the owner; the A / B / C scheme decision is the owner's, pending).
+v14.1.29 (owner: "automatic lagyan ng reference load R1 R2 R3 R4 magkakasunod"): without reference loads in the model, StaadCombinations.ReferenceLoads(model,
+primary, out assumed) gives R1 = DL, then R2, R3, R4 = the live cases in order (StaadCombinationSettings.RefDefault; noted in the primary section).
+v14.1.30 (owner: "icheck yung mga releases for pinned beams"; "fc and fy sa std file"; "minimum steel ratio"): the orthogonal check skips beam ends released in
+MZ / MP >= 0.99 and truss / cable members (OrthogonalEffects.PinnedEnds), uses f'c / fy per member from the .std (MaterialsPerMember), Ast = 0.01 Ag minimum.
+v14.1.31 (owner: "yung rho siguraduhin tama ang computation"): rho bays only through beams without pinned ends (StaadModel.Pins from
+OrthogonalEffects.PinnedEnds); column / story shears along the loading direction from the local shears and CONSTANTS BETA (StaadModel.Beta;
+resultant only for other angles / Z up, noted); brace component along the loading direction.
+v14.1.32: rho bay beams with 50 mm level / 1 % alignment tolerance; leaning columns use the resultant shear; braces only floor to floor.
+v14.1.33 (owner: "lahat ng computation suriin ng mabuti"; chose "Lahat ng unconservative"; "ulitin mo ulit ireview ... tapos iupload mo na
+sa microsoft store"; "kung may submission ireplace mo"): two full reviews of every computation; unconservative errors fixed in Design Loads,
+RC / steel design sheets, BBS, Beam Offsets, RCDC reports and wall finishes (docs/TEST-BUILD-v14.1.33.txt). Load combinations stay as the
+owner's printed NSCP 203.4 tables (v8.0.3) - do not "correct" them to the IBC omega form. Wall finishes (owner, 1 December 2026): paint rows
+without a Wall ID come off the masonry paint only; textured / Ducco / varnish are paint ("may kanya kanya silang pay item"); steel plates and
+steel doors / windows get no automatic painting ("imamap pa lang"); roofing keeps the laps. Steel tube weights: supplier values kept (owner
+choice pending); only listed weights more than 3 % below the geometry are raised.

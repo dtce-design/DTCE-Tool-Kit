@@ -1,0 +1,11 @@
+DTCE Tool Kit v14.1.30 (1 December 2026) - PATCH
+
+Owner: "pwede mo naman icheck yung mga releases for pinned beams"; "pwede mo din naman icheck sa std file yung fc and fy. minimum steel ratio siguro gamitin".
+Orthogonal effects check (Structural irregularities):
+- Pinned beams: MEMBER RELEASE with MZ (bending in the frame plane) or MP 0.99+ at START / END / BOTH, and MEMBER TRUSS / CABLE members (both ends), do
+  not make a column part of a moment frame in that direction (OrthogonalEffects.PinnedEnds). Torsion-only (MX) or weak-axis-only (MY) releases do not
+  count. The report says how many beams had pinned ends.
+- f'c / fy from the .std per member: FC / FCU / FYMAIN with MEMB lists (or ALL) give each column its own strength (MaterialsPerMember); the calculation
+  lines use the governing column's own values. Typed values still win for every column.
+- Ast = minimum steel ratio rho_g x Ag (0.01, the NSCP minimum; field label says so).
+Checks (Mono): OrthogonalEffectsTests 19 (4 new: pinned Z beams, MEMBER TRUSS, MX-only release, per-member f'c), StructuralIrregularityTests 15.

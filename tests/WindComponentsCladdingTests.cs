@@ -7,6 +7,8 @@ static class WindComponentsCladdingTests {
   /* GCp end points and log interpolation */
   Near(WindComponentsCladding.RoofNeg(0.93,3,20),-2.6,1e-3,"roof 7-27 deg zone 3 at 10 sf");Near(WindComponentsCladding.RoofNeg(9.3,3,20),-2.0,1e-9,"roof 7-27 deg zone 3 at 100 sf");
   Near(WindComponentsCladding.RoofNeg(Math.Sqrt(0.9290304*9.290304),2,20),-1.45,1e-6,"zone 2 at the log midpoint");
+  /* C&C Kz: Exposure B at z = max(h, 9.144 m) (Table 207E.3-1 note); C / D at h */
+  Near(WindComponentsCladding.KzCc("B",6),WindBuildingLoads.Kz("B",9.144),1e-12,"C&C Kz exposure B below 9.144 m");Near(WindComponentsCladding.KzCc("B",6),0.70,0.005,"C&C Kz exposure B = 0.70");Near(WindComponentsCladding.KzCc("B",12),WindBuildingLoads.Kz("B",12),1e-12,"C&C Kz exposure B above 9.144 m");Near(WindComponentsCladding.KzCc("C",6),WindBuildingLoads.Kz("C",6),1e-12,"C&C Kz exposure C at h");
   Near(WindComponentsCladding.RoofNeg(0.5,3,5),-2.8,1e-9,"flat roof zone 3");Near(WindComponentsCladding.RoofPos(0.5,35),0.9,1e-9,"steep roof positive");
   Near(WindComponentsCladding.WallNeg(0.93,5,20),-1.4,1e-3,"wall zone 5");Near(WindComponentsCladding.WallNeg(0.93,5,8),-1.26,1e-3,"wall x 0.9 for slope <= 10 deg");Near(WindComponentsCladding.WallPos(100,20),0.7,1e-9,"wall positive at 500 sf");
   /* edge width a */

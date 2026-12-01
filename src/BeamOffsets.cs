@@ -10,6 +10,8 @@ namespace BeamScheduleFormatter {
      - beam half width), away from the centre of its floor. */
 sealed class OffsetBeam {public int No,A,B;public double Level,Length,Yd,Zd;public bool HasSection;public double StartCol,EndCol,StartColAcross,EndColAcross;/* the columns at the ends (0 = none) and the column a straight eccentric run is flushed with (owner, 30 November 2026: "yung pwede lahat ifluflush sa isang column seselect") */public int StartColNo,EndColNo,FlushColumn;public bool Eccentric;public int Side;/* sideways shift in plan when eccentric (x, z) */public double Sx,Sz;/* +1 / -1 / 0 = automatic */
  public double[] Start=new double[3],End=new double[3];public string Note="";}
+/* the units of a STAAD input (BeamOffsets.Units) */
+sealed class StaadUnits {public bool BeforeCoordinates;public string AfterProperties;}
 sealed class OffsetOptions {public bool TopFlush=true,RigidEnds=true;/* eccentric straight runs (owner, 30 November 2026: "or lagyan ng option"): "Smallest" one offset flush with the smallest column (default), "Largest" flush with the largest column, "Each" every span flush with its own column */public string Run="Smallest";}
 static class BeamOffsets {
  static readonly CultureInfo Ci=CultureInfo.InvariantCulture;
@@ -20,14 +22,27 @@ static class BeamOffsets {
  internal static string F(double v){return Math.Abs(v)<5e-7?"0":v.ToString("0.###",Ci);}
  static double Num(string s){double v;return double.TryParse(s,NumberStyles.Float,Ci,out v)?v:double.NaN;}
  /* PRIS YD / ZD and BETA per member (model length units of the MEMBER PROPERTY block) */
- internal static void ReadSections(string text,StaadModel m,Dictionary<int,double[]> sections,Dictionary<int,double> beta){string block="";double unit=1,coordUnit=m.ToMetre;
+ internal static void ReadSections(string text,StaadModel m,Dictionary<int,double[]> sections,Dictionary<int,double> beta){ReadSections(text,m,sections,beta,null);}
+ /* round: the members given PRIS YD alone (a circular section in STAAD) */
+ internal static void ReadSections(string text,StaadModel m,Dictionary<int,double[]> sections,Dictionary<int,double> beta,HashSet<int> round){StaadUnits units;ReadSections(text,m,sections,beta,round,out units);}
+ /* the STAAD length word of a UNIT line (MMS, CM, METER, FEET, INCHES), null when it names no length; its size in metres */
+ internal static string LengthWord(string u){u=(u??"").ToUpperInvariant();if(Regex.IsMatch(u,@"\bMMS?\b"))return "MMS";if(Regex.IsMatch(u,@"\bCMS?\b"))return "CM";if(Regex.IsMatch(u,@"\b(METER|METRES?|METERS?|M)\b"))return "METER";if(Regex.IsMatch(u,@"\b(FEET|FT)\b"))return "FEET";if(Regex.IsMatch(u,@"\b(INCH|INCHES|IN)\b"))return "INCHES";return null;}
+ static double WordMetre(string w){return w=="MMS"?0.001:w=="CM"?0.01:w=="FEET"?0.3048:w=="INCHES"?0.0254:1;}
+ /* the units of a STAAD input as the sections are read: whether a UNIT line stands before JOINT COORDINATES, and the length unit in effect at
+    the end of MEMBER PROPERTY (the last UNIT line when the input has no MEMBER PROPERTY block); null = no UNIT line */
+ internal static StaadUnits Units(string text){var m=new StaadModel();StaadUnits u;ReadSections(text,m,new Dictionary<int,double[]>(),new Dictionary<int,double>(),null,out u);return u;}
+ internal static void ReadSections(string text,StaadModel m,Dictionary<int,double[]> sections,Dictionary<int,double> beta,HashSet<int> round,out StaadUnits units){string block="";double unit=1,coordUnit=m.ToMetre;
+  units=new StaadUnits();string word=null;bool props=false,coords=false;
   foreach(var raw in Joined(text)){string u=Regex.Replace(raw.Trim(),@"^\d+\.\s+","").ToUpperInvariant();if(u==""||u.StartsWith("*"))continue;
-   if(u.StartsWith("UNIT")){if(Regex.IsMatch(u,@"\bMMS?\b"))unit=0.001;else if(Regex.IsMatch(u,@"\bCMS?\b"))unit=0.01;else if(Regex.IsMatch(u,@"\b(METER|METRES?|METERS?|M)\b"))unit=1;else if(Regex.IsMatch(u,@"\b(FEET|FT)\b"))unit=0.3048;else if(Regex.IsMatch(u,@"\b(INCH|INCHES|IN)\b"))unit=0.0254;continue;}
-   if(u.StartsWith("MEMBER PROP")){block="P";continue;}if(u.StartsWith("CONSTANT")){block="C";continue;}
+   if(u.StartsWith("UNIT")){string w=LengthWord(u);if(w!=null){word=w;unit=WordMetre(w);}if(!coords)units.BeforeCoordinates=true;continue;}
+   if(u.StartsWith("JOINT COORD"))coords=true;
+   if(block=="P"&&Regex.IsMatch(u,@"^[A-Z]")&&!u.StartsWith("ALL")&&!u.StartsWith("MEMB")&&!Regex.IsMatch(u,@"\bPRIS\b"))units.AfterProperties=word;
+   if(u.StartsWith("MEMBER PROP")){block="P";props=true;continue;}if(u.StartsWith("CONSTANT")){block="C";continue;}
    if(block=="P"){var pm=Regex.Match(u,@"^(.*?)\s*PRIS\s+(.*)$");if(pm.Success){var yd=Regex.Match(pm.Groups[2].Value,@"\bYD\s+([\d.Ee+-]+)");var zd=Regex.Match(pm.Groups[2].Value,@"\bZD\s+([\d.Ee+-]+)");
-      if(yd.Success){double y=Num(yd.Groups[1].Value)*unit/coordUnit,z=zd.Success?Num(zd.Groups[1].Value)*unit/coordUnit:y;foreach(var no in List(pm.Groups[1].Value,m))sections[no]=new[]{y,z};}continue;}
+      if(yd.Success){double y=Num(yd.Groups[1].Value)*unit/coordUnit,z=zd.Success?Num(zd.Groups[1].Value)*unit/coordUnit:y;foreach(var no in List(pm.Groups[1].Value,m)){sections[no]=new[]{y,z};if(round!=null){if(zd.Success)round.Remove(no);else round.Add(no);}}}continue;}
      if(Regex.IsMatch(u,@"^[A-Z]")&&!u.StartsWith("ALL")&&!u.StartsWith("MEMB"))block="";else continue;}
-   if(block=="C"){var bm=Regex.Match(u,@"^BETA\s+(-?[\d.Ee+-]+)\s+(.*)$");if(bm.Success){double b=Num(bm.Groups[1].Value);foreach(var no in List(Regex.Replace(bm.Groups[2].Value,@"^MEMB\w*",""),m))beta[no]=b;continue;}if(Regex.IsMatch(u,@"^[A-Z]")&&!Regex.IsMatch(u,@"^(E|POISSON|DENSITY|ALPHA|DAMP|G|MATERIAL)\b"))block="";}}}
+   if(block=="C"){var bm=Regex.Match(u,@"^BETA\s+(-?[\d.Ee+-]+)\s+(.*)$");if(bm.Success){double b=Num(bm.Groups[1].Value);foreach(var no in List(Regex.Replace(bm.Groups[2].Value,@"^MEMB\w*",""),m))beta[no]=b;continue;}if(Regex.IsMatch(u,@"^[A-Z]")&&!Regex.IsMatch(u,@"^(E|POISSON|DENSITY|ALPHA|DAMP|G|MATERIAL)\b"))block="";}}
+  /* still in MEMBER PROPERTY at the end, or no such block: the last length unit */if(block=="P"||!props)units.AfterProperties=word;}
  /* STAAD continues a line that ends with " -" on the next one (long member lists before PRIS): joined here, so those members get their
     sections (owner, 29 November 2026: "bat di nakikita yung columns") */
  internal static IEnumerable<string> Joined(string text){var acc=new StringBuilder();foreach(var raw in (text??"").Replace("\r","").Split('\n')){string l=Regex.Replace(raw.Trim(),@"^\d+\.\s+","");
@@ -106,10 +121,26 @@ static class BeamOffsets {
     b.Note=(b.Note.Length>0?b.Note+"; ":"")+(end==0?"START":"END")+(w>0?" rigid end at the face of girder ":" follows girder ")+g.No+(g.Sx!=0||g.Sz!=0?" (offset)":"");}}
   if(m.ZUp)foreach(var b in beams){/* Z up: the plan axes are X and Y, the height Z */var s=b.Start;b.Start=new[]{s[0],s[2],s[1]};var t=b.End;b.End=new[]{t[0],t[2],t[1]};}}
  /* STAAD input: members with the same START / END offsets share one line */
- internal static string Staad(List<OffsetBeam> beams){var b=new StringBuilder("* beam offsets (global, model units) - top of beam at the floor level, rigid ends at the column faces, eccentric beams\nMEMBER OFFSET\n");
+ internal static string Staad(List<OffsetBeam> beams){return Staad(beams,null);}
+ /* the STAAD length unit of the model's JOINT COORDINATES (ReadModel keeps it as metres per unit) */
+ internal static string UnitName(double toMetre){if(Math.Abs(toMetre-1)<1e-9)return "METER";if(Math.Abs(toMetre-0.001)<1e-12)return "MMS";if(Math.Abs(toMetre-0.01)<1e-12)return "CM";if(Math.Abs(toMetre-0.3048)<1e-9)return "FEET";if(Math.Abs(toMetre-0.0254)<1e-9)return "INCHES";return null;}
+ /* the offsets are in the coordinate unit of the model: the block states that length unit itself (a length alone - STAAD keeps the force unit;
+    a UNIT line after the coordinates may differ, the MEMBER PROPERTY block is often in MMS) and ends with a real UNIT line back to the length
+    unit in effect at the end of MEMBER PROPERTY (text: the model input; without it, the coordinate unit). A model with no UNIT line before its
+    coordinates: they were taken as metres (STAAD's default units are not metres), said so in a comment. */
+ internal static string Staad(List<OffsetBeam> beams,StaadModel m){return Staad(beams,m,null);}
+ internal static string Staad(List<OffsetBeam> beams,StaadModel m,string text){string unit=m==null?null:UnitName(m.ToMetre);StaadUnits units=text==null?null:Units(text);
+  bool none=units!=null&&!units.BeforeCoordinates;
+  var b=new StringBuilder("* beam offsets (global, model units) - top of beam at the floor level, rigid ends at the column faces, eccentric beams\n");
+  if(none){b.Append("* the model has no UNIT line before JOINT COORDINATES: the coordinates were taken as metres (STAAD's default units are not\n* metres) - check the model's units\n");unit="METER";}
+  if(unit!=null)b.Append("UNIT ").Append(unit).Append('\n');else b.Append("* offsets in the JOINT COORDINATES unit: add its UNIT line first\n");
+  b.Append("MEMBER OFFSET\n");
   Func<double[],string> key=v=>F(v[0])+" "+F(v[1])+" "+F(v[2]);
   foreach(var end in new[]{"START","END"})foreach(var g in beams.Where(x=>(end=="START"?x.Start:x.End).Any(v=>Math.Abs(v)>5e-7)).GroupBy(x=>key(end=="START"?x.Start:x.End))){var nos=g.Select(x=>x.No).OrderBy(x=>x).ToList();
    foreach(var chunk in Ranges(nos))b.Append(chunk).Append(' ').Append(end).Append(' ').Append(g.Key).Append('\n');}
+  if(unit!=null){string back=units!=null&&units.AfterProperties!=null?units.AfterProperties:none?null:unit;
+   if(back!=null)b.Append("* back to the length unit in effect at the end of MEMBER PROPERTY\nUNIT ").Append(back).Append('\n');
+   else b.Append("* no model UNIT line to restore: UNIT METER stays in effect after this block\n");}
   return StaadLines.Wrap(b.ToString().TrimEnd('\n'));}
  /* "1 TO 5 7 9 TO 12", kept short enough for one STAAD line */
  static IEnumerable<string> Ranges(List<int> nos){var parts=new List<string>();for(int i=0;i<nos.Count;){int j=i;while(j+1<nos.Count&&nos[j+1]==nos[j]+1)j++;parts.Add(j>i+1?nos[i]+" TO "+nos[j]:j==i+1?nos[i]+" "+nos[j]:nos[i].ToString());i=j+1;}

@@ -1,0 +1,9 @@
+DTCE Tool Kit v14.1.26 (1 December 2026) - PATCH
+
+Owner's screenshots: the Open .ANL message said "member end forces: yes - Redundancy factor ρ computed" while the tab said "ρ not computed yet - the wall
+shears are missing".
+- The Open .ANL message lists what the file holds and then the real result: "Redundancy factor ρ: computed, ρ = …" or "not computed - <reason>". When the
+  wall shears are missing it gives the lines to add after PERFORM ANALYSIS (LOAD LIST <the EQ cases of the model> / PRINT ELEMENT FORCE) and says the
+  Load Combinations STAAD output already has them.
+- The result box of the Redundancy factor tab grows to its text, so the reason and what to do show in full.
+Checks (Mono): RedundancyFactorTests 35; both editions compile.
