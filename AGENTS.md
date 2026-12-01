@@ -1005,3 +1005,5 @@ merged (never erased at 0), Excel settings restored with retry and reported (Beg
 Owner (1 December 2026, v14.1.22): message boxes go through AppMessage.Show (always in front; never call MessageBox.Show directly); short messages;
 a saved design sheet always opens (Restore catches Calculate errors into the status line); multiline inputs get \r\n back on restore; Redundancy factor
 tab = inputs left, step-by-step calculation right ("yung calculation pwede sa isang side?"); ρ is not computed for wall models without wall shears.
+Owner (1 December 2026, chose "Upload v14.1.22"): the release and Store upload are v14.1.22 (v14.1.21 plus the v14.1.22 fixes), the same way (PR #55,
+replace_pending_store_submission=true for this release only; User visibility stays Public). Later versions again need a new explicit request.
