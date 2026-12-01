@@ -1,0 +1,14 @@
+DTCE Tool Kit v14.1.25 (1 December 2026) - PATCH
+
+Owner (screenshot of the Truss Support drawings) and "truss support at truss connection pagsamahin na lang sa isang main tab".
+- Design Sheets main tab "Trusses" with the sub tabs Truss Connections and Truss Support on RC (like Design Loads and Foundations); access per sheet
+  as before.
+- Truss Support drawings (screen and report): no label crossed by a line or hidden by the geometry - every label on a light box; Section A-A:
+  "110" beside its dimension above the chord, "plate 300" / "anchor gauge 200" stacked above, chord and "6 mm fillet weld (typ.)" labels in a column on
+  the right with leaders, tp / grout / hef as one chain on the left, "RC support ..." below the break mark; Anchor bolt detail: "thread 102" outside the
+  plate and grout, "B 305" on the right, "hook eh = 102" clear of its dimension line; Plan / Elevation: chord label above the plate dimension, scale note
+  and elevation caption wrap inside their panels.
+- Fix: a saved design sheet with multi-line inputs reopens identical (line breaks saved as \n, given back as \r\n) - the Windows CI round-trip check
+  of StrapFootingTests failed on v14.1.24.
+Checks (Mono): TrussSupportTests 39, TrussConnectionLayoutTests 19, StrapFootingTests 80, DesignLoadsFileTests 26, ProjectPackageTests 20; drawings
+rendered before / after.

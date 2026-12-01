@@ -1015,3 +1015,5 @@ v14.1.24 (owner: "isama mo pa din yung computation pero banggitin mo na lang na 
 computation (type of the fault from FaultTraces.SourceType) and states the geotechnical type last as the value used.
 Owner (1 December 2026, chose "Upload v14.1.24"): the release and Store upload are v14.1.24 (v14.1.23 plus the geotechnical source wording), the same
 way (PR #55, replace_pending_store_submission=true for this release only; User visibility stays Public). Later versions again need a new request.
+v14.1.25 (owner: "truss support at truss connection pagsamahin na lang sa isang main tab"): Design Sheets main tab "Trusses" (LauncherForm.trussTabs /
+TrussSheets: Truss Connections, Truss Support on RC). Truss Support drawing labels are boxed and kept off the geometry (TrussSupportDetail / Sketch).
