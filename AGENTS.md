@@ -1027,3 +1027,6 @@ v14.1.26: the Open .ANL message states whether ρ was really computed and, for w
 (LOAD LIST <EQ cases> / PRINT ELEMENT FORCE); the rho result box sizes itself to its text. Not uploaded (needs a new Store request).
 v14.1.27 (owner: "isang button na lang ... pag upload ng std file at anl file"): Primary loads has one "Open STAAD files (.std and / or .ANL)…" button
 (multi-select; .std = model, .ANL -> LoadCombinationsForm.OpenAnlPath); StaadCombinationSettings.WallPlates comes from PrimaryModelText (std or tables).
+v14.1.28 (owner: "pwede gumawa ka rin ng check if kailangan ang ortho?"): Structural irregularities sub tab "Orthogonal effects" (src/OrthogonalEffects.cs):
+required for Type 5 or a two-system column with P_EQ >= 0.20 Po (UBC 1633.1 via NSCP 208); check and suggestion only - never changes the combinations or
+the A / B / C choice. Accidental torsion stays required for rigid diaphragms (told to the owner; the A / B / C scheme decision is the owner's, pending).

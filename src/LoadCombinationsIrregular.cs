@@ -115,12 +115,13 @@ partial class LoadCombinationsForm {
   if(rows.Any(r=>r.Result.StartsWith(StructuralIrregularity.Irregular))&&!Value("Structure").StartsWith("C"))rep.Paragraph("Recommendation: the structure has an irregularity - choose the orthogonal seismic load cases (C) under EQ primary cases on the Primary loads tab; the cases now used are "+CaseSet(Value("Structure").Substring(0,1))+".",false,true);
   return true;}
  /* the orthogonal effects check: criterion, calculation lines, the column table (columns in two systems, highest ratio first), result */
- void OrthoReport(RichReport rep,string id){var o=irrOrtho;rep.SubTitle(id+"  Orthogonal effects - "+OrthogonalEffects.Basis).Paragraph("Criterion: in Seismic Zones 2 and 4 the orthogonal effects (100 % of the forces in one direction + 30 % in the perpendicular direction) are considered when the structure has nonparallel systems (Table 208-10 type 5) or a column is part of two or more intersecting lateral-force-resisting systems, except columns whose axial load due to the seismic forces acting in either direction is less than 20 % of the column axial load capacity Po = 0.85 f'c (Ag - Ast) + fy Ast.",true);
+ void OrthoReport(RichReport rep,string id){var o=irrOrtho;rep.SubTitle(id+"  Orthogonal effects required? (NSCP 2015 208, from UBC 1633.1)").Paragraph("Criterion: in Seismic Zones 2 and 4 the orthogonal effects (100 % of the forces in one direction + 30 % in the perpendicular direction) are considered when the structure has nonparallel systems (Table 208-10 type 5) or a column is part of two or more intersecting lateral-force-resisting systems, except columns whose axial load due to the seismic forces acting in either direction is less than 20 % of the column axial load capacity Po = 0.85 f'c (Ag - Ast) + fy Ast.",true);
   foreach(var c in o.Calcs)rep.Calc("",c[0],c[1],c[2]);
   var two=o.Columns.Where(c=>c.TwoSystems).ToList();if(two.Count>0){const int max=30;
-   rep.Table(new[]{"Column","Joints","Level (m)","Size (mm)","Ag (mm²)","Po (kN)","0.20 Po (kN)","P_EQX (kN)","P_EQZ (kN)","P_EQ / Po","Two systems","Result"},two.Take(max).Select(OrthoCells),new float[]{6,8,9,8,8,8,8,8,8,7,11,11},x=>x[x.Length-1]=="Orthogonal required"?(Color?)Color.FromArgb(255,235,232):null);
+   /* compact for the page: no joints column, short system / result words */
+   rep.Table(new[]{"Member","Level (m)","Size (mm)","Ag (mm²)","Po (kN)","0.20 Po (kN)","P_EQX (kN)","P_EQZ (kN)","P_EQ / Po","Systems","Result"},two.Take(max).Select(c=>{var x=OrthoCells(c);return new[]{x[0],x[2],x[3],x[4],x[5],x[6],x[7],x[8],x[9],c.Systems.Replace("X and Z","X + Z"),x[11]=="Orthogonal required"?"Required":x[11].StartsWith("Exempt")?"Exempt":x[11]};}),new float[]{8,8,11,10,9,9,8,8,8,9,12},x=>x[x.Length-1]=="Required"?(Color?)Color.FromArgb(255,235,232):null);
    if(two.Count>max)rep.Paragraph((two.Count-max)+" more columns in two systems with a lower P_EQ / Po are not listed.",true);}
-  rep.Calc("","Result",o.Value,"Orthogonal effects "+o.Result.ToLowerInvariant(),true);
+  rep.Calc("","Result: orthogonal effects",o.Value,o.Result,true);
   if(o.Suggest!="")rep.Paragraph((o.IsRequired?"Warning: ":"Suggestion: ")+o.Suggest+" This is a check only; the seismic load cases now used are "+CaseSet(Value("Structure").Substring(0,1))+".",false,o.IsRequired);}
 }
 }
