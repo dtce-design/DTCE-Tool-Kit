@@ -982,3 +982,6 @@ small card centred on the window - spinner "Saving…" (at least 0.7 s), then a 
 Short); workspace status lines use SaveToast.Short; never show the long saved-workspace list. ("yung pinuputol yung text"; "pero justify"; "gawin pt 7",
 supersedes the 6.5 pt of v14.1.6): RichReport.Lines breaks between words only; ParagraphBlock text is justified (Wrapped justify); report text is 7 pt
 (ReportPaperScope.Ratio = 1).
+Owner (1 December 2026, v14.1.17, "mas ayusin yung presentation ng computation"): Dead Loads purlin weight / elevator and the Live Loads elevator are
+RichReport.Calc calculation sheets (numbered step, name, formula with values, result on the right, final value as total) - not run-on paragraphs.
+Write new report computations this way.

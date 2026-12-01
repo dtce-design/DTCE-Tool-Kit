@@ -109,10 +109,14 @@ sealed class LiveLoadsForm:DesignSheetForm {
    if(part.Count==0){rep.Paragraph("No checked space is in "+lc+"; the case stays in the combinations and carries the loads assigned to it in the STAAD model.");continue;}
    rep.Table(new[]{"Space","Uniform (kPa)","Conc. (kN)","f1","Why this load case, f1 and reduction","NSCP 2015 basis","Remarks"},part.Select(x=>new[]{x[0],x[1],x[2],x[3],Why(x),x[6],x[7]}),new float[]{17,7,7,4,29,20,16});}
   {double q,a,p;double w=ElevatorLive(out q,out a,out p);if(!double.IsNaN(w)){string lc=ElevatorCase();rep.Heading("3  ELEVATOR LIVE LOAD");
-   rep.Sheet(new List<string[]>{new[]{"\u0002Elevator - "+Value("LlElevCapacity")},new[]{"Rated load Q",q.ToString("0",Ci)+" kg","Shaft",Number("LlElevLength").ToString("0.##",Ci)+" × "+Number("LlElevWidth").ToString("0.##",Ci)+" = "+a.ToString("0.##",Ci)+" m²"},
-    new[]{"Load",q.ToString("0",Ci)+" × 9.81 / 1000 = "+(q*9.81/1000).ToString("0.####",Ci)+" kN","Uniform on the shaft",p.ToString("0.####",Ci)+" kPa"},
-    new[]{"Impact increase",Number("LlElevImpact").ToString("0",Ci)+" %","Elevator live load",w.ToString("0.###",Ci)+" kPa"},
-    new[]{"f1 (Eq. 203-3 / 203-5)",lc=="LL2"?"1.0 (over 4.8 kPa)":"0.5 (not over 4.8 kPa)","STAAD load case",lc}},new float[]{25,25,25,25});}}
+   /* calculation sheet (owner, 1 December 2026: "mas ayusin yung presentation ng computation") */double imp=Number("LlElevImpact"),kn=q*9.81/1000;
+   rep.SubTitle("3.1  Elevator - "+Value("LlElevCapacity"));
+   rep.Calc("1","Rated load","Q",q.ToString("0",Ci)+" kg");
+   rep.Calc("2","Load","Q × g = "+q.ToString("0",Ci)+" × 9.81 / 1000",kn.ToString("0.###",Ci)+" kN");
+   rep.Calc("3","Shaft area","A = "+Number("LlElevLength").ToString("0.##",Ci)+" × "+Number("LlElevWidth").ToString("0.##",Ci),a.ToString("0.##",Ci)+" m²");
+   rep.Calc("4","Uniform on the shaft","q = "+kn.ToString("0.###",Ci)+" / "+a.ToString("0.##",Ci),p.ToString("0.###",Ci)+" kPa");
+   rep.Calc("5","Elevator live load with impact","q × (1 + "+imp.ToString("0",Ci)+" / 100) = "+p.ToString("0.###",Ci)+" × "+(1+imp/100).ToString("0.00",Ci),w.ToString("0.###",Ci)+" kPa",true);
+   rep.Calc("6","f1 (Eq. 203-3 / 203-5)",lc=="LL2"?"over 4.8 kPa: f1 = 1.0":"not over 4.8 kPa: f1 = 0.5","STAAD case "+lc);}}
   return rep.Build();}
 }
 }
