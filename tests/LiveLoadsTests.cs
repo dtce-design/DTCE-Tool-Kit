@@ -25,5 +25,9 @@ class LiveLoadsTests {
    Check(w1.Contains("4.8 kPa is not in excess of 4.8 kPa")&&w1.Contains("LL1")&&w1.Contains("reduction allowed"),"4.8 kPa exit facility: why LL1 ("+w1+")");
    Check(w2.StartsWith("Place of public assembly")&&w2.Contains("LL2")&&w2.Contains("no reduction"),"conference room: assembly, LL2 ("+w2+")");
    Check(w3.StartsWith("12.0 kPa is in excess of 4.8 kPa")&&w3.Contains("LL2"),"12 kPa archive: over 4.8 kPa, LL2 ("+w3+")");}
+  /* elevator live load (owner's sheet: 1350 kg on 3 x 3 m = 1.4715 kPa, 100 % impact = 2.943 kPa -> LL1) */
+  using(var lf=new LiveLoadsForm()){lf.Show();System.Windows.Forms.Application.DoEvents();var ins=(System.Collections.Generic.Dictionary<string,System.Windows.Forms.Control>)typeof(DesignSheetForm).GetField("Inputs",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).GetValue(lf);
+   ((System.Windows.Forms.ComboBox)ins["LlElevCapacity"]).SelectedItem="1350 kg - 18 persons";double q,a,p;double w=lf.ElevatorLive(out q,out a,out p);Check(Math.Abs(p-1.4715)<1e-9&&Math.Abs(w-2.943)<1e-9&&lf.ElevatorCase()=="LL1"&&lf.CheckedCases().Contains("LL1"),"elevator 1350 kg on 3 x 3 m: 2.943 kPa, LL1 ("+w+")");
+   ins["LlElevLength"].Text="2";ins["LlElevWidth"].Text="2";Check(lf.ElevatorCase()=="LL2","1350 kg on 2 x 2 m with impact is over 4.8 kPa: LL2");lf.Close();}
   Console.WriteLine("LiveLoadsTests passed: "+checks+" checks");}
 }

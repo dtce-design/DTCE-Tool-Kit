@@ -1,0 +1,12 @@
+DTCE Tool Kit v14.1.11 (1 December 2026) - PATCH
+
+Owner: "maglagay ka ng list or drop down magseselect na lang ng capacity ng elevator tapos ibibigay ang recommended dead load weight, tapos input ko
+na lang shaft size"; "ganon din sa live load yung elevator load seselect na lang capacity ng elevator, tapos icheck kung saan LL ito ilalagay".
+- Dead Loads > Elevator: "Elevator capacity (rated load)" list (450 kg / 6 persons to 2500 kg, hospital bed, service). The chosen rated load Q fills
+  the elevator weight (locked): typical car P = 0.8 Q + 300 kg, counterweight P + 0.5 Q, moving mass P + Q + counterweight = 2P + 1.5Q, rounded up to
+  50 kg (1000 kg -> 3700 kg). "Custom" keeps a typed weight; older sheets open as Custom with their weight. The report shows the breakdown and that
+  it is a planning value to confirm with the manufacturer.
+- Live Loads > Elevator (new tab): capacity, shaft length / width, impact (default 100 %): Q x 9.81 / shaft area x (1 + impact) - the owner's
+  sheet: 1350 kg on 3 x 3 m = 1.4715 kPa, 2.943 kPa with impact. Its load case follows f1 (Eq. 203-3 / 203-5): LL2 when over 4.8 kPa, else LL1;
+  the case is sent to Load Combinations with the checked spaces, and the report has a section "3 ELEVATOR LIVE LOAD".
+Checks: DeadLoadsTests 13, LiveLoadsTests 550 passed (Mono). Windows CI not run yet.

@@ -21,7 +21,7 @@ sealed class LiveLoadsForm:DesignSheetForm {
  internal bool Included(string[] row){return Checked().Contains(Key(row));}
  internal void SetIncluded(IEnumerable<string[]> rows,bool on){var set=Checked();foreach(var row in rows){if(on)set.Add(Key(row));else set.Remove(Key(row));}included.Text=string.Join("\r\n",set.OrderBy(x=>x));SaveLink();}
  /* the live cases of the checked spaces for the Load Combinations sheet (LL1 / LL2) */
- internal string CheckedCases(){return string.Join(",",Rows().Where(Included).Select(r=>r[4]).Where(c=>c=="LL1"||c=="LL2"||c=="LL3").Distinct().OrderBy(c=>c));}
+ internal string CheckedCases(){return string.Join(",",Rows().Where(Included).Select(r=>r[4]).Concat(new[]{ElevatorCase()}).Where(c=>c=="LL1"||c=="LL2"||c=="LL3").Distinct().OrderBy(c=>c));}
  void SaveLink(){DesignLoadsLink.Set("live-loads",new Dictionary<string,string>{{"cases",CheckedCases()}});}
  IEnumerable<string[]> ShownRows(){string q=spaceSearch.Text.Trim();return Rows().Where(r=>q==""||Matches(r,q));}
  static Control SearchBar(TextBox box,string hint){var bar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,Padding=new Padding(6,8,6,4)};bar.Controls.Add(new Label{Text="Search",AutoSize=true,Padding=new Padding(0,4,6,0),Font=ModernUi.Strong});bar.Controls.Add(box);
@@ -40,6 +40,13 @@ sealed class LiveLoadsForm:DesignSheetForm {
   /* one list of spaces, not grouped by building (owner: "huwag mo na igroup per building"); the building type input stays hidden for older sheets */head.Controls.Add(part);page.Controls.Add(bar);page.Controls.Add(head);
   if(secPage!=null)Pages.TabPages.Remove(secPage);var all=new Button{Text="Check all shown",AutoSize=true};var none=new Button{Text="Uncheck all shown",AutoSize=true};all.Click+=(s,e)=>{SetIncluded(ShownRows().ToList(),true);Fill();};none.Click+=(s,e)=>{SetIncluded(ShownRows().ToList(),false);Fill();};bar.Controls.Add(all);bar.Controls.Add(none);AddResultPage(page);var t=new TabPage("Table 205-1 (floors)");t.Controls.Add(table);t.Controls.Add(SearchBar(tableSearch,"occupancy, description or load"));AddResultPage(t);var rf=new TabPage("Table 205-3 (roofs)");rf.Controls.Add(roofs);AddResultPage(rf);
   Inputs.Add("Included",included);
+  /* elevator live load (owner, 1 December 2026: "ganon din sa live load yung elevator load seselect na lang capacity ng elevator, tapos icheck kung saan LL ito
+     ilalagay"; the owner's sheet: rated load 1350 kg on a 3 x 3 shaft = 1.4715 kPa, x 2 for impact = 2.943 kPa): rated load Q x 9.81 / shaft area, increased
+     for impact; its STAAD case follows f1 - LL2 when the load is over 4.8 kPa, else LL1 */
+  var lift=Section("Elevator","Elevator live load: the rated load of the chosen capacity on the shaft area, increased for impact; its load case (LL1 / LL2) follows f1 of Eq. 203-3 / 203-5.");
+  Choice(lift,"LlElevCapacity","MRL elevator capacity (rated load)",new[]{"None"}.Concat(DeadLoadsForm.ElevatorCapacities.Skip(1)).ToArray()).SelectedIndex=0;
+  NumberField(lift,"LlElevLength","Elevator shaft length (m)","3");NumberField(lift,"LlElevWidth","Elevator shaft width (m)","3");NumberField(lift,"LlElevImpact","Impact increase for elevators (%)","100");
+  lift.Controls.Add(liftNote);((ComboBox)Inputs["LlElevCapacity"]).SelectedIndexChanged+=(s0,e0)=>{if(!Restoring){LiftNote();SaveLink();}};foreach(var k in new[]{"LlElevLength","LlElevWidth","LlElevImpact"})Inputs[k].TextChanged+=(s0,e0)=>{if(!Restoring){LiftNote();SaveLink();}};
   spaces.ReadOnly=false;spaces.Columns.Add(new DataGridViewCheckBoxColumn{Name="In report",HeaderText="In report",FillWeight=28});
   foreach(var h in new[]{"Space","Uniform (kPa)","Concentrated (kN)","f1","Load case","Reduction","NSCP 2015 basis","Remarks"}){int k=spaces.Columns.Add(h,h);spaces.Columns[k].ReadOnly=true;}
   spaces.Columns[1].FillWeight=150;spaces.Columns[2].FillWeight=45;spaces.Columns[3].FillWeight=50;spaces.Columns[4].FillWeight=25;spaces.Columns[5].FillWeight=35;spaces.Columns[6].FillWeight=50;spaces.Columns[7].FillWeight=150;spaces.Columns[8].FillWeight=130;
@@ -51,9 +58,13 @@ sealed class LiveLoadsForm:DesignSheetForm {
   FillTable();spaceSearch.TextChanged+=(s,e)=>Fill();tableSearch.TextChanged+=(s,e)=>FillTable();foreach(var r in NscpLiveLoads.RoofTable)roofs.Rows.Add(r);
   foreach(var c in Inputs.Values){var co=c as ComboBox;if(co!=null)co.SelectedIndexChanged+=(s,e)=>{if(!Restoring)Fill();};var cb=c as CheckBox;if(cb!=null)cb.CheckedChanged+=(s,e)=>{if(!Restoring)Fill();};}
   Shown+=(s,e)=>{Fill();SaveLink();};/* the LL3 option of Load Combinations may change while this sheet is open */VisibleChanged+=(s,e)=>{if(Visible&&IsHandleCreated){storageShown=StorageOn();Fill();SaveLink();}};Activated+=(s,e)=>{if(StorageOn()!=storageShown){storageShown=StorageOn();Fill();SaveLink();}};}
- bool storageShown;
- protected override void AfterRestore(){base.AfterRestore();Fill();}
- protected override bool OptionalSavedInput(string key){return key=="Included";}protected override bool RetiredInput(string key){return key=="Excluded";}
+ static readonly System.Globalization.CultureInfo Ci=System.Globalization.CultureInfo.InvariantCulture;bool storageShown;readonly Label liftNote=new Label{Width=420,Height=90,Padding=new Padding(0,8,0,0),ForeColor=PowTheme.Teal};
+ /* the elevator live load: kPa with impact, its f1 and load case; NaN when no elevator is chosen */
+ internal double ElevatorLive(out double q,out double area,out double plain){q=DeadLoadsForm.RatedLoad(Value("LlElevCapacity"));area=Number("LlElevLength")*Number("LlElevWidth");plain=area>0?q*9.81/1000/area:0;return q>0&&area>0?plain*(1+Number("LlElevImpact")/100):double.NaN;}
+ internal string ElevatorCase(){double q,a,p;double w=ElevatorLive(out q,out a,out p);return double.IsNaN(w)?"":w>4.8+1e-9?"LL2":"LL1";}
+ void LiftNote(){try{double q,a,p;double w=ElevatorLive(out q,out a,out p);liftNote.Text=double.IsNaN(w)?"No elevator chosen.":q.ToString("0",Ci)+" kg × 9.81 = "+(q*9.81/1000).ToString("0.####",Ci)+" kN / "+a.ToString("0.##",Ci)+" m² = "+p.ToString("0.####",Ci)+" kPa; with "+Number("LlElevImpact").ToString("0",Ci)+" % impact "+w.ToString("0.###",Ci)+" kPa -> "+ElevatorCase()+(ElevatorCase()=="LL2"?" (over 4.8 kPa: f1 = 1.0)":" (not over 4.8 kPa: f1 = 0.5)")+".";}catch(Exception ex){liftNote.Text=ex.Message;}}
+ protected override void AfterRestore(){base.AfterRestore();Fill();LiftNote();}
+ protected override bool OptionalSavedInput(string key){return key=="Included"||key.StartsWith("LlElev");}protected override bool RetiredInput(string key){return key=="Excluded";}
  /* every space of every building type once (same name and same code row), sorted by name */
  internal IEnumerable<string[]> Rows(){bool part=On("Partitions");var seen=new HashSet<string>(StringComparer.OrdinalIgnoreCase);var list=new List<string[]>();
   foreach(var b in NscpLiveLoads.Buildings.Keys)foreach(var s in NscpLiveLoads.Buildings[b]){double u=NscpLiveLoads.Uniform(s);bool office=s.Row=="13a"||s.Row=="13c";string remark=s.Remark;
@@ -97,6 +108,11 @@ sealed class LiveLoadsForm:DesignSheetForm {
    rep.Space(10).GroupTitle((lc=="-"?"Roofs":lc)+"\n"+what+(lc=="-"?"":"  ·  STAAD load case "+lc)+"  ·  "+(part.Count==1?"1 space":part.Count+" spaces"));
    if(part.Count==0){rep.Paragraph("No checked space is in "+lc+"; the case stays in the combinations and carries the loads assigned to it in the STAAD model.");continue;}
    rep.Table(new[]{"Space","Uniform (kPa)","Conc. (kN)","f1","Why this load case, f1 and reduction","NSCP 2015 basis","Remarks"},part.Select(x=>new[]{x[0],x[1],x[2],x[3],Why(x),x[6],x[7]}),new float[]{17,7,7,4,29,20,16});}
+  {double q,a,p;double w=ElevatorLive(out q,out a,out p);if(!double.IsNaN(w)){string lc=ElevatorCase();rep.Heading("3  ELEVATOR LIVE LOAD");
+   rep.Sheet(new List<string[]>{new[]{"\u0002Elevator - "+Value("LlElevCapacity")},new[]{"Rated load Q",q.ToString("0",Ci)+" kg","Shaft",Number("LlElevLength").ToString("0.##",Ci)+" × "+Number("LlElevWidth").ToString("0.##",Ci)+" = "+a.ToString("0.##",Ci)+" m²"},
+    new[]{"Load",q.ToString("0",Ci)+" × 9.81 / 1000 = "+(q*9.81/1000).ToString("0.####",Ci)+" kN","Uniform on the shaft",p.ToString("0.####",Ci)+" kPa"},
+    new[]{"Impact increase",Number("LlElevImpact").ToString("0",Ci)+" %","Elevator live load",w.ToString("0.###",Ci)+" kPa"},
+    new[]{"f1 (Eq. 203-3 / 203-5)",lc=="LL2"?"1.0 (over 4.8 kPa)":"0.5 (not over 4.8 kPa)","STAAD load case",lc}},new float[]{25,25,25,25});}}
   return rep.Build();}
 }
 }

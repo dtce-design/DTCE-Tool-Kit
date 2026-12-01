@@ -953,3 +953,14 @@ ProjectSave.SaveAll; SaveToast.Show turns it into the result with a drawn check 
 LL3 hindi nakikita") the Live Loads report no longer reprints Tables 205-1 / 205-3; LL1 / LL2 / LL3 / roofs are group titles.
 Owner (1 December 2026, added the save animation and the Live Loads report change before the v14.1.9 upload ran; "ibigay ang admin zip link pagkatapos"): the
 release and Store upload are v14.1.10, the same way (PR #53, replace_pending_store_submission=true for this release only); give the Admin zip link after.
+Owner (1 December 2026, v14.1.11, elevator capacity list): Dead Loads ElevCapacity fills ElevMass = 2P + 1.5Q (P = 0.8Q + 300 kg, rounded up to 50 kg;
+DeadLoadsForm.RecommendedMass), Custom keeps a typed weight; Live Loads tab Elevator (LlElevCapacity / LlElevLength / LlElevWidth / LlElevImpact): Q x 9.81 / area x
+(1 + impact), case LL2 over 4.8 kPa else LL1 (LiveLoadsForm.ElevatorLive / ElevatorCase, in CheckedCases). New keys are optional in older saved sheets.
+Owner (1 December 2026, v14.1.12, "MRL ang elevator ha"): elevators are MRL; the Dead Loads weight adds the machine / controller in the hoistway,
+M = 0.25Q + 200 kg (DeadLoadsForm.MachineMass): 2P + 1.75Q + 200, rounded up to 50 kg (supersedes the 2P + 1.5Q of v14.1.11).
+Owner (1 December 2026, v14.1.13, "lahat ng capacity ng elevator rated capacity"): DeadLoadsForm.ElevatorCapacities lists every standard rated load (passenger
+320-2500 kg, persons = Q / 75; bed; service / goods to 5000 kg); keep earlier entry texts unchanged so saved sheets open.
+Result 1 December 2026: v14.1.10 merged to main (PR #53, Windows CI green). Owner then: "isama mo na yung v14.1.13 sa upload" - the v14.1.10 Store run
+46560876925 was cancelled while still pending (no job started; nothing uploaded, nothing changed in Partner Center). The release and Store upload are v14.1.13
+(v14.1.10 plus the MRL elevator capacity lists for dead / live load), the same way (PR to main, then publish_microsoft_store=true with
+replace_pending_store_submission=true for this release only; User visibility stays Public); give the User and Admin zip links after.

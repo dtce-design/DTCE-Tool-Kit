@@ -1,0 +1,8 @@
+DTCE Tool Kit v14.1.13 (1 December 2026) - PATCH
+
+Owner: "lahat ng capacity ng elevator rated capacity".
+- The MRL elevator capacity lists (Dead Loads and Live Loads) hold every standard rated capacity: passenger 320, 400, 450, 525, 600, 630, 675, 750,
+  800, 825, 900, 975, 1000, 1050, 1125, 1150, 1200, 1275, 1350, 1425, 1500, 1600, 1800, 2000, 2250, 2500 kg (persons = Q / 75 kg rounded down,
+  EN 81-20 / ISO 4190 series); hospital bed 1275, 1600, 2000, 2500 kg; service / goods 1000, 1600, 2000, 2500, 3000, 4000, 5000 kg. Earlier
+  entries keep their text, so saved sheets open unchanged.
+Checks: DeadLoadsTests 13, LiveLoadsTests 550 passed (Mono). Windows CI not run yet.
