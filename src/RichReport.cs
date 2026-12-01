@@ -19,7 +19,23 @@ sealed class RichReport {
  static Font Mono{get{return new Font("Consolas",ReportPaperScope.Size(7f),FontStyle.Regular,GraphicsUnit.Point);}}
  /* measured a little narrower than it is drawn, so the drawn text never takes more lines than the layout allowed (owner's page 299: table rows ran into the
     footer when the drawn text wrapped once more than measured) */
- static float Measure(Graphics g,string text,Font f,float width){return g.MeasureString(text??"",f,(int)Math.Max(10,width*0.96f)).Height;}
+ /* a little more space between wrapped lines (owner, 1 December 2026: "yung line spacing adjust mo siguro ng slight"): the lines of a wrapped text are
+    drawn one by one with a pitch of 1.15 x the font's line height; Measure counts the same lines (on the 4 % narrower width) */
+ internal const float Leading=1.12f;
+ /* one line's height as GDI+ measures it (the pitch DrawString itself uses) */
+ static float LineH(Graphics g,Font f){return g.MeasureString("Ag",f).Height;}
+ static List<string> Lines(Graphics g,string text,Font f,float width){var lines=new List<string>();if(string.IsNullOrEmpty(text)){lines.Add("");return lines;}
+  float lh=LineH(g,f);width=Math.Max(10,width);using(var fmt=new StringFormat(StringFormat.GenericDefault)){fmt.FormatFlags|=StringFormatFlags.LineLimit;
+   foreach(var para in text.Replace("\r\n","\n").Split('\n')){string rest=para;if(rest.Length==0){lines.Add("");continue;}int guard=0;
+    while(rest.Length>0&&guard++<2000){if(g.MeasureString(rest,f).Width<=width){lines.Add(rest);break;}
+     int chars,filled;g.MeasureString(rest,f,new SizeF(width,lh*1.4f),fmt,out chars,out filled);if(chars<=0||chars>=rest.Length){lines.Add(rest);break;}
+     lines.Add(rest.Substring(0,chars).TrimEnd());rest=rest.Substring(chars).TrimStart(' ');}}}
+  return lines;}
+ static float Measure(Graphics g,string text,Font f,float width){float lh=LineH(g,f);int n=Lines(g,text??"",f,width*0.96f).Count;return lh+(n-1)*lh*Leading;}
+ /* draws wrapped text inside the rectangle with the extra leading; text that fits on one line is drawn as before */
+ static void Wrapped(Graphics g,string text,Font f,Brush b,RectangleF r){if(string.IsNullOrEmpty(text))return;
+  if(text.IndexOf('\n')<0&&g.MeasureString(text,f).Width<=r.Width){g.DrawString(text,f,b,r);return;}float lh=LineH(g,f);
+  float y=r.Y;foreach(var line in Lines(g,text,f,r.Width)){if(y+lh>r.Bottom+lh*0.4f)break;g.DrawString(line,f,b,new RectangleF(r.X,y,r.Width,lh+2));y+=lh*Leading;}}
  /* ---- blocks ---- */
  /* sets the side tab of the pages from here on (owner, 30 November 2026: "LAGYAN MO NG TAB IF ANONG COLUMN PA DIN YUNG PAGE NA YUN SA R SIDE") */
  sealed class TabBlock:Block {internal string Text,Round="";internal override float Height(Graphics g){return 0;}internal override void Draw(Graphics g,float y){}}
@@ -34,17 +50,17 @@ sealed class RichReport {
   internal override void Draw(Graphics g,float y){float hh=Height(g);using(var ink=new SolidBrush(PowTheme.Ink)){
     if(Group){using(var h=ReportPaperScope.MakeFont(10f,FontStyle.Bold,GraphicsUnit.Point))using(var d=ReportPaperScope.MakeFont(7.5f,FontStyle.Regular,GraphicsUnit.Point))using(var muted=new SolidBrush(PowTheme.Muted)){
       float th=Measure(g,Head,h,Width-16),dh=Desc==""?0:Measure(g,Desc,d,Width-16);using(var t=new SolidBrush(PowTheme.Teal))g.FillRectangle(t,Left,y+4,4,th+dh+4);
-      g.DrawString(Head,h,ink,new RectangleF(Left+11,y+3,Width-14,th+2));if(Desc!="")g.DrawString(Desc,d,muted,new RectangleF(Left+11,y+5+th,Width-14,dh+2));
+      Wrapped(g,Head,h,ink,new RectangleF(Left+11,y+3,Width-14,th+2));if(Desc!="")Wrapped(g,Desc,d,muted,new RectangleF(Left+11,y+5+th,Width-14,dh+2));
       using(var rule=new Pen(Color.FromArgb(150,162,172),0.6f))g.DrawLine(rule,Left,y+hh-3,Left+Width,y+hh-3);}}
-    else using(var f=ReportPaperScope.MakeFont(8f,FontStyle.Bold,GraphicsUnit.Point)){float th=Measure(g,Text,f,Width-16);using(var b=new SolidBrush(Color.FromArgb(240,244,245)))g.FillRectangle(b,Left,y+2,Width,hh-4);g.DrawString(Text,f,ink,new RectangleF(Left+6,y+2+(hh-4-th)/2,Width-12,th+1));}}}}
+    else using(var f=ReportPaperScope.MakeFont(8f,FontStyle.Bold,GraphicsUnit.Point)){float th=Measure(g,Text,f,Width-16);using(var b=new SolidBrush(Color.FromArgb(240,244,245)))g.FillRectangle(b,Left,y+2,Width,hh-4);Wrapped(g,Text,f,ink,new RectangleF(Left+6,y+2+(hh-4-th)/2,Width-12,th+1));}}}}
  sealed class HeadingBlock:Block {internal string Text;internal override float Height(Graphics g){return 36;}internal override void Draw(Graphics g,float y){CalculationDocument.Section(g,Text,y+4,Width);}}
- sealed class ParagraphBlock:Block {internal string Text;internal bool Muted,Strong;internal override float Height(Graphics g){using(var f=Strong?Bold:Body)return Measure(g,Text,f,Width)+6;}internal override void Draw(Graphics g,float y){using(var f=Strong?Bold:Body)using(var b=new SolidBrush(Muted?PowTheme.Muted:PowTheme.Ink))g.DrawString(Text,f,b,new RectangleF(Left,y,Width,2000));}}
+ sealed class ParagraphBlock:Block {internal string Text;internal bool Muted,Strong;internal override float Height(Graphics g){using(var f=Strong?Bold:Body)return Measure(g,Text,f,Width)+6;}internal override void Draw(Graphics g,float y){using(var f=Strong?Bold:Body)using(var b=new SolidBrush(Muted?PowTheme.Muted:PowTheme.Ink))Wrapped(g,Text,f,b,new RectangleF(Left,y,Width,2000));}}
  sealed class FigureBlock:Block {internal float H;internal Action<Graphics,RectangleF> Paint;internal string Caption;
   /* the caption wraps to as many lines as it needs (owner: "AVOID NAG OVERLAP YUNG TEXT AT MAY NAHIHIDE"), never cut to one line */
   float CaptionHeight(Graphics g){if(Caption==null)return 0;using(var f=ReportPaperScope.MakeFont(7f,FontStyle.Italic,GraphicsUnit.Point))return (float)Math.Ceiling(g.MeasureString(Caption,f,(int)Width).Height)+2;}
   internal override float Height(Graphics g){return H+(Caption==null?6:CaptionHeight(g)+6);}
   internal override void Draw(Graphics g,float y){var rect=new RectangleF(Left,y,Width,H);using(var b=new SolidBrush(Color.White))g.FillRectangle(b,rect);var state=g.Save();try{g.SetClip(rect);Paint(g,rect);}finally{g.Restore(state);}using(var pen=new Pen(PowTheme.Line))g.DrawRectangle(pen,rect.X,rect.Y,rect.Width,rect.Height);
-   if(Caption!=null)using(var f=ReportPaperScope.MakeFont(7f,FontStyle.Italic,GraphicsUnit.Point))using(var b=new SolidBrush(PowTheme.Muted))g.DrawString(Caption,f,b,new RectangleF(Left,y+H+3,Width,CaptionHeight(g)));}}
+   if(Caption!=null)using(var f=ReportPaperScope.MakeFont(7f,FontStyle.Italic,GraphicsUnit.Point))using(var b=new SolidBrush(PowTheme.Muted))Wrapped(g,Caption,f,b,new RectangleF(Left,y+H+3,Width,CaptionHeight(g)));}}
  sealed class TableBlock:Block {/* calculation-sheet style (owner, 30 November 2026: "PARANG ISANG CONTINUOUS TABLE NAMAN NA ITO"): no header bar, no grid; underlined
     block titles, "item = value" pairs, notes in italics */internal bool Sheet;internal string[] Headers;internal List<string[]> Rows;internal float[] Widths;internal Func<string[],Color?> RowColor;internal int Start,Count=-1;internal int PaintCol=-1;internal float MinRow;internal Action<Graphics,RectangleF,int> Painter;
   internal override bool Splittable{get{return true;}}
@@ -54,16 +70,16 @@ sealed class RichReport {
   void DrawSheet(Graphics g,float y){int end=Count<0?Rows.Count:Math.Min(Rows.Count,Start+Count);float total=Widths.Sum();
    using(var f=Body)using(var b=Bold)using(var it=ReportPaperScope.MakeFont(7f,FontStyle.Italic,GraphicsUnit.Point))using(var ink=new SolidBrush(PowTheme.Ink))using(var muted=new SolidBrush(PowTheme.Muted))using(var teal=new SolidBrush(PowTheme.Teal))using(var rule=new Pen(PowTheme.Teal,0.6f))using(var dots=new Pen(Color.FromArgb(200,206,214),0.5f){DashStyle=System.Drawing.Drawing2D.DashStyle.Dot})
    for(int r=Start;r<end;r++){var row=Rows[r];float rh=RowAt(g,r);
-    if(Span(row)){string t=row[0];if(t.StartsWith("\v"))g.DrawString(t.Substring(1),it,muted,new RectangleF(Left+10,y+1,total-14,rh));else if(Plain(row))g.DrawString(t.Substring(1),f,ink,new RectangleF(Left+3,y+1,total-6,rh));
+    if(Span(row)){string t=row[0];if(t.StartsWith("\v"))Wrapped(g,t.Substring(1),it,muted,new RectangleF(Left+10,y+1,total-14,rh));else if(Plain(row))Wrapped(g,t.Substring(1),f,ink,new RectangleF(Left+3,y+1,total-6,rh));
      else{int lv=Level(t);t=Strip(t);
       /* heading 1: teal bold text with a full-width teal rule (no band: bands are kept for the group and level titles, owner: "AT ITO");
          heading 2: dark bold text with a short teal underline */
-      /* subtle (owner: "MAS SUBTLE"): body size, hairline rules */if(lv==1){g.DrawString(t,b,teal,new RectangleF(Left,y+4,total,rh));using(var full=new Pen(Color.FromArgb(196,214,210),0.6f))g.DrawLine(full,Left,y+rh-2f,Left+total,y+rh-2f);}
-      else if(lv==2){g.DrawString(t,b,ink,new RectangleF(Left,y+4,total,rh));float ty=y+rh-1.5f;using(var thin=new Pen(Color.FromArgb(210,220,226),0.5f))g.DrawLine(thin,Left,ty,Left+Math.Min(total,g.MeasureString(t,b).Width+30),ty);}
-      else if(lv==3)using(var bi=ReportPaperScope.MakeFont(7f,FontStyle.Bold|FontStyle.Italic,GraphicsUnit.Point))g.DrawString(t,bi,ink,new RectangleF(Left+8,y+2,total-10,rh));
-      else using(var i4=ReportPaperScope.MakeFont(7f,FontStyle.Italic|FontStyle.Underline,GraphicsUnit.Point))g.DrawString("› "+t,i4,teal,new RectangleF(Left+16,y+2,total-18,rh));}y+=rh;continue;}
-    float x=Left;for(int c=0;c+1<Widths.Length&&c+1<row.Length;c+=2){string label=row[c],val=row[c+1];if(label!=""||val!=""){g.DrawString(label,f,ink,new RectangleF(x+3,y+1,Widths[c]-6,rh));
-      var lw=g.MeasureString(label,f,(int)(Widths[c]-6));if(val!=""){float ly=y+Math.Min(rh-3,lw.Height-2);g.DrawLine(dots,x+3+Math.Min(Widths[c]-8,lw.Width),ly,x+Widths[c]-2,ly);g.DrawString("= "+val,b,ink,new RectangleF(x+Widths[c],y+1,Widths[c+1]-4,rh));}}x+=Widths[c]+Widths[c+1];}
+      /* subtle (owner: "MAS SUBTLE"): body size, hairline rules */if(lv==1){Wrapped(g,t,b,teal,new RectangleF(Left,y+4,total,rh));using(var full=new Pen(Color.FromArgb(196,214,210),0.6f))g.DrawLine(full,Left,y+rh-2f,Left+total,y+rh-2f);}
+      else if(lv==2){Wrapped(g,t,b,ink,new RectangleF(Left,y+4,total,rh));float ty=y+rh-1.5f;using(var thin=new Pen(Color.FromArgb(210,220,226),0.5f))g.DrawLine(thin,Left,ty,Left+Math.Min(total,g.MeasureString(t,b).Width+30),ty);}
+      else if(lv==3)using(var bi=ReportPaperScope.MakeFont(7f,FontStyle.Bold|FontStyle.Italic,GraphicsUnit.Point))Wrapped(g,t,bi,ink,new RectangleF(Left+8,y+2,total-10,rh));
+      else using(var i4=ReportPaperScope.MakeFont(7f,FontStyle.Italic|FontStyle.Underline,GraphicsUnit.Point))Wrapped(g,"› "+t,i4,teal,new RectangleF(Left+16,y+2,total-18,rh));}y+=rh;continue;}
+    float x=Left;for(int c=0;c+1<Widths.Length&&c+1<row.Length;c+=2){string label=row[c],val=row[c+1];if(label!=""||val!=""){Wrapped(g,label,f,ink,new RectangleF(x+3,y+1,Widths[c]-6,rh));
+      var lw=g.MeasureString(label,f,(int)(Widths[c]-6));if(val!=""){float ly=y+Math.Min(rh-3,lw.Height-2);g.DrawLine(dots,x+3+Math.Min(Widths[c]-8,lw.Width),ly,x+Widths[c]-2,ly);Wrapped(g,"= "+val,b,ink,new RectangleF(x+Widths[c],y+1,Widths[c+1]-4,rh));}}x+=Widths[c]+Widths[c+1];}
     y+=rh;}}
   /* a row of one cell spans the table: a shaded group title (member / pay item) */
   bool Span(string[] row){return row.Length==1&&Widths.Length>1;}
@@ -79,11 +95,11 @@ sealed class RichReport {
   /* how many rows from Start fit in the space */
   internal int Fit(Graphics g,float space){float h=HeaderHeight(g)+8;int n=0;for(int r=Start;r<Rows.Count;r++){h+=RowAt(g,r);if(h>space)break;n++;}return n;}
   internal override void Draw(Graphics g,float y){if(Sheet){DrawSheet(g,y);return;}/* table headers on a light teal-gray band with dark text and a teal rule (owner, 30 November 2026: "IBAHIN MO ITO" - the dark header bar looked like the
-    column group titles) */float x=Left,hh=HeaderHeight(g);using(var head=new SolidBrush(Color.FromArgb(240,244,245)))g.FillRectangle(head,Left,y,Widths.Sum(),hh);using(var rule=new Pen(Color.FromArgb(176,188,196),0.6f))g.DrawLine(rule,Left,y+hh-0.5f,Left+Widths.Sum(),y+hh-0.5f);using(var hb=new SolidBrush(PowTheme.Ink))using(var f=Bold)for(int c=0;c<Headers.Length;c++){g.DrawString(Headers[c],f,hb,new RectangleF(x+3,y+3,Widths[c]-6,hh));x+=Widths[c];}y+=hh;
-   int end=Count<0?Rows.Count:Math.Min(Rows.Count,Start+Count);using(var f=Body)using(var line=new Pen(PowTheme.Line))for(int r=Start;r<end;r++){var row=Rows[r];float rh=RowAt(g,r);if(Span(row)&&Plain(row)){using(var ink=new SolidBrush(PowTheme.Ink))g.DrawString(row[0].Substring(1),f,ink,new RectangleF(Left+3,y+2,Widths.Sum()-6,rh));g.DrawLine(line,Left,y+rh,Left+Widths.Sum(),y+rh);y+=rh;continue;}
-    if(Span(row)){using(var gb=new SolidBrush(Color.FromArgb(228,234,241)))g.FillRectangle(gb,Left,y,Widths.Sum(),rh);using(var b=Bold)using(var ink=new SolidBrush(PowTheme.Ink))g.DrawString(row[0],b,ink,new RectangleF(Left+3,y+2,Widths.Sum()-6,rh));g.DrawLine(line,Left,y+rh,Left+Widths.Sum(),y+rh);y+=rh;continue;}
+    column group titles) */float x=Left,hh=HeaderHeight(g);using(var head=new SolidBrush(Color.FromArgb(240,244,245)))g.FillRectangle(head,Left,y,Widths.Sum(),hh);using(var rule=new Pen(Color.FromArgb(176,188,196),0.6f))g.DrawLine(rule,Left,y+hh-0.5f,Left+Widths.Sum(),y+hh-0.5f);using(var hb=new SolidBrush(PowTheme.Ink))using(var f=Bold)for(int c=0;c<Headers.Length;c++){Wrapped(g,Headers[c],f,hb,new RectangleF(x+3,y+3,Widths[c]-6,hh));x+=Widths[c];}y+=hh;
+   int end=Count<0?Rows.Count:Math.Min(Rows.Count,Start+Count);using(var f=Body)using(var line=new Pen(PowTheme.Line))for(int r=Start;r<end;r++){var row=Rows[r];float rh=RowAt(g,r);if(Span(row)&&Plain(row)){using(var ink=new SolidBrush(PowTheme.Ink))Wrapped(g,row[0].Substring(1),f,ink,new RectangleF(Left+3,y+2,Widths.Sum()-6,rh));g.DrawLine(line,Left,y+rh,Left+Widths.Sum(),y+rh);y+=rh;continue;}
+    if(Span(row)){using(var gb=new SolidBrush(Color.FromArgb(228,234,241)))g.FillRectangle(gb,Left,y,Widths.Sum(),rh);using(var b=Bold)using(var ink=new SolidBrush(PowTheme.Ink))Wrapped(g,row[0],b,ink,new RectangleF(Left+3,y+2,Widths.Sum()-6,rh));g.DrawLine(line,Left,y+rh,Left+Widths.Sum(),y+rh);y+=rh;continue;}
     Color? tint=RowColor==null?null:RowColor(row);if(tint.HasValue)using(var b=new SolidBrush(tint.Value))g.FillRectangle(b,Left,y,Widths.Sum(),rh);else if((r-Start)%2==1)using(var b=new SolidBrush(Color.FromArgb(246,247,249)))g.FillRectangle(b,Left,y,Widths.Sum(),rh);
-    x=Left;using(var ink=new SolidBrush(PowTheme.Ink))for(int c=0;c<Widths.Length&&c<row.Length;c++){if(c==PaintCol&&Painter!=null){var st=g.Save();try{var cell=new RectangleF(x+2,y+2,Widths[c]-4,rh-4);g.SetClip(cell);Painter(g,cell,r);}finally{g.Restore(st);}}else g.DrawString(row[c],f,ink,new RectangleF(x+3,y+2,Widths[c]-6,rh));x+=Widths[c];}g.DrawLine(line,Left,y+rh,Left+Widths.Sum(),y+rh);y+=rh;}}}
+    x=Left;using(var ink=new SolidBrush(PowTheme.Ink))for(int c=0;c<Widths.Length&&c<row.Length;c++){if(c==PaintCol&&Painter!=null){var st=g.Save();try{var cell=new RectangleF(x+2,y+2,Widths[c]-4,rh-4);g.SetClip(cell);Painter(g,cell,r);}finally{g.Restore(st);}}else Wrapped(g,row[c],f,ink,new RectangleF(x+3,y+2,Widths[c]-6,rh));x+=Widths[c];}g.DrawLine(line,Left,y+rh,Left+Widths.Sum(),y+rh);y+=rh;}}}
  /* a calculation-sheet line (owner, 24 November 2026: "pangit siguro yung table form"): number, member in bold, the formula with its values
     indented under it and the result on the right; a total has a rule above it. No grid. */
  sealed class CalcBlock:Block {internal string No,Label,Text,Result;internal bool Total;const float NoW=20,ResW=104,Indent=12;/* on the wide A3 page the line keeps an A4 width so the result stays near its formula */static float W{get{return Math.Min(Width,640);}}
@@ -92,8 +108,8 @@ sealed class RichReport {
   internal override float Height(Graphics g){return LabelH(g)+TextH(g)+(Total?7:compactNow?4:6);}
   internal override void Draw(Graphics g,float y){float y0=y+(Total?4:1);using(var ink=new SolidBrush(PowTheme.Ink))using(var muted=new SolidBrush(PowTheme.Muted)){
    if(Total)using(var pen=new Pen(PowTheme.Ink,.8f))g.DrawLine(pen,Left+NoW,y+1.5f,Left+W,y+1.5f);
-   using(var b=Bold){if(!string.IsNullOrEmpty(No))g.DrawString(No,b,muted,Left,y0);float lh=LabelH(g);if(lh>0)g.DrawString(Label,b,ink,new RectangleF(Left+NoW,y0,W-NoW-ResW-6,lh+2));
-    float ty=y0+lh;float th=TextH(g);if(th>0)using(var f=Total?Bold:Body)g.DrawString(Text,f,Total?(Brush)ink:ink,new RectangleF(Left+NoW+(string.IsNullOrEmpty(Label)?0:Indent),ty,W-NoW-Indent-ResW-6,th+2));
+   using(var b=Bold){if(!string.IsNullOrEmpty(No))g.DrawString(No,b,muted,Left,y0);float lh=LabelH(g);if(lh>0)Wrapped(g,Label,b,ink,new RectangleF(Left+NoW,y0,W-NoW-ResW-6,lh+2));
+    float ty=y0+lh;float th=TextH(g);if(th>0)using(var f=Total?Bold:Body)Wrapped(g,Text,f,Total?(Brush)ink:ink,new RectangleF(Left+NoW+(string.IsNullOrEmpty(Label)?0:Indent),ty,W-NoW-Indent-ResW-6,th+2));
     if(!string.IsNullOrEmpty(Result)){var fmt=new StringFormat{Alignment=StringAlignment.Far};float ry=th>0?ty+th-Measure(g,Result,b,ResW):y0;g.DrawString(Result,b,ink,new RectangleF(Left+W-ResW,Math.Max(y0,ry),ResW,40),fmt);}}}}}
  sealed class CheckBlock:Block {internal string Name,Clause,Governing;internal List<string> Lines;internal double Demand,Capacity,Ratio;internal string Unit;internal bool Ok;
   string Result{get{return "Demand "+Fmt(Demand)+" "+Unit+"   ≤   capacity "+Fmt(Capacity)+" "+Unit+"   →   ratio "+(double.IsInfinity(Ratio)?"∞":Ratio.ToString("0.00"));}}
@@ -101,9 +117,9 @@ sealed class RichReport {
   internal override float Height(Graphics g){float h=20;using(var m=Mono)foreach(var l in Lines)h+=Measure(g,l,m,Width-24)+1;using(var b=Body)h+=Measure(g,Governing,b,Width-24)+Measure(g,Result,b,Width-100)+14;return h+8;}
   internal override void Draw(Graphics g,float y){float h=Height(g)-8;using(var border=new Pen(Ok?Color.FromArgb(150,190,170):Color.FromArgb(220,120,120)))g.DrawRectangle(border,Left,y,Width,h);using(var bar=new SolidBrush(Ok?Color.FromArgb(232,244,238):Color.FromArgb(252,232,232)))g.FillRectangle(bar,Left,y,Width,18);
    using(var b=Bold)using(var ink=new SolidBrush(PowTheme.Ink)){g.DrawString(Name,b,ink,Left+6,y+3);var sz=g.MeasureString(Clause,b);g.DrawString(Clause,b,ink,Left+Width-sz.Width-6,y+3);}
-   float yy=y+22;using(var m=Mono)using(var ink=new SolidBrush(PowTheme.Ink))foreach(var l in Lines){g.DrawString(l,m,ink,new RectangleF(Left+12,yy,Width-24,400));yy+=Measure(g,l,m,Width-24)+1;}
-   using(var f=Body)using(var muted=new SolidBrush(PowTheme.Muted)){g.DrawString(Governing,f,muted,new RectangleF(Left+12,yy+2,Width-24,200));yy+=Measure(g,Governing,f,Width-24)+4;}
-   using(var f=Bold)using(var ink=new SolidBrush(PowTheme.Ink))g.DrawString(Result,f,ink,new RectangleF(Left+12,yy,Width-110,60));
+   float yy=y+22;using(var m=Mono)using(var ink=new SolidBrush(PowTheme.Ink))foreach(var l in Lines){Wrapped(g,l,m,ink,new RectangleF(Left+12,yy,Width-24,400));yy+=Measure(g,l,m,Width-24)+1;}
+   using(var f=Body)using(var muted=new SolidBrush(PowTheme.Muted)){Wrapped(g,Governing,f,muted,new RectangleF(Left+12,yy+2,Width-24,200));yy+=Measure(g,Governing,f,Width-24)+4;}
+   using(var f=Bold)using(var ink=new SolidBrush(PowTheme.Ink))Wrapped(g,Result,f,ink,new RectangleF(Left+12,yy,Width-110,60));
    var badge=new RectangleF(Left+Width-78,yy-2,66,16);using(var b=new SolidBrush(Ok?Color.FromArgb(40,140,90):Color.FromArgb(200,50,50)))g.FillRectangle(b,badge);using(var f=Bold){var t=Ok?"OK":"NOT OK";var sz=g.MeasureString(t,f);g.DrawString(t,f,Brushes.White,badge.X+(badge.Width-sz.Width)/2,badge.Y+1);}}}
  sealed class SignatureBlock:Block {internal string[] Roles;internal override float Height(Graphics g){return 70;}internal override void Draw(Graphics g,float y){float w=Width/Roles.Length;using(var f=Body)using(var muted=new SolidBrush(PowTheme.Muted))using(var pen=new Pen(PowTheme.Ink))for(int k=0;k<Roles.Length;k++){float x=Left+k*w+6;g.DrawLine(pen,x,y+38,x+w-18,y+38);g.DrawString(Roles[k]+"\r\nName, PRC no., date",f,muted,x,y+42);}}}
  /* blank space before a new group (owner, 30 November 2026: "bago magstart ng new group lagyan mo ng enough space"); dropped at the top of a page */

@@ -936,3 +936,5 @@ Owner (1 December 2026, v14.1.6, "6.5pt"; supersedes the 7 pt of v14.1.5): repor
 magzoom yung reports or fit 1 page sa screen") CalculationReportView zooms: Ctrl+wheel, Ctrl+plus / minus, Ctrl+0 fit width, Ctrl+1 fit one page, right-click /
 zoom box menu. ("banschrift kasi ang imodel mo") report samples are rendered on the Windows CI (test-results/ui-report-*.png in DTCE-Workspace-Previews) -
 Linux has no Bahnschrift; never download or commit the font.
+Owner (1 December 2026, v14.1.7, "yung line spacing adjust mo siguro ng slight"): wrapped report text is drawn line by line at 1.12 x the line height
+(RichReport.Wrapped / Lines / Leading) and measured the same way; single lines unchanged.
