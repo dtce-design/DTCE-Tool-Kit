@@ -5,5 +5,7 @@ Owner: "yung sa purlins allow mag input ng cut length more than commercial lengt
   "Cut length exceeds 6m"). Like the angle bars, it is allocated as 6 m stock portions plus the rest (e.g. 8.5 m = 6 m + 2.5 m) for the
   cutting plan and the purchase takeoff, with offcuts reused as before; no splice or lap length is added (an approved splice detail is
   still needed). Painting and weights use the full entered length. The grid note says so.
-Checks: AngleSegmentsTests 16 passed (Mono); SteelFeatureTests has a new 8.5 m purlin check - it runs on the Windows CI (Mono stops in
+- Owner: "tapos yung cut e kunin sa ibang purlins if may sobra para less wastage": the remainder portion of a long purlin is cut from the
+  offcut of another purlin of the same profile / specification when it fits (8.5 m + 3.5 m = 2 stocks: 6 | 3.5 + 2.5).
+Checks: AngleSegmentsTests 17 passed (Mono); SteelFeatureTests has a new 8.5 m purlin check - it runs on the Windows CI (Mono stops in
 the earthworks grid before it, with or without this change).
