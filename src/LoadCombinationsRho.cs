@@ -29,6 +29,7 @@ partial class LoadCombinationsForm {
   var rhoTabs=new NavigationTabs{Dock=DockStyle.Fill};var tTable=new TabPage("Table"){BackColor=Color.White};tTable.Controls.Add(rhoGrid);var tCalc=new TabPage("Step-by-step calculation"){BackColor=Color.White};tCalc.Controls.Add(rhoCalcView);rhoTabs.TabPages.Add(tCalc);rhoTabs.TabPages.Add(tTable);
   tCalc.VisibleChanged+=(s9,e9)=>{if(tCalc.Visible)ShowRhoCalc();};
   var split=new SplitContainer{Dock=DockStyle.Fill,Orientation=Orientation.Vertical,SplitterWidth=6,FixedPanel=FixedPanel.None};split.Panel1.Controls.Add(pastes);split.Panel1.Controls.Add(rhoStatus);split.Panel1.Controls.Add(bar);split.Panel2.Controls.Add(rhoTabs);
+  /* the result box grows to its text, so every line shows (the "not computed" reason and what to do) */Action fitStatus=()=>{if(rhoStatus.IsDisposed||rhoStatus.Width<50)return;var sz=TextRenderer.MeasureText(rhoStatus.Text??"",rhoStatus.Font,new Size(rhoStatus.Width-rhoStatus.Padding.Horizontal,0),TextFormatFlags.WordBreak);rhoStatus.Height=Math.Max(40,sz.Height+rhoStatus.Padding.Vertical+6);};rhoStatus.TextChanged+=(s7,e7)=>fitStatus();rhoStatus.SizeChanged+=(s7,e7)=>{if(rhoStatus.Height<40)fitStatus();};split.Panel1.SizeChanged+=(s7,e7)=>fitStatus();
   split.SizeChanged+=(s8,e8)=>{if(!split.IsDisposed&&split.Width>200&&!splitSet){splitSet=true;try{split.SplitterDistance=(int)(split.Width*0.42);}catch(Exception){}}};
   var body=new Panel{Dock=DockStyle.Fill};body.Controls.Add(split);if(tab!=null){tab.Controls.Clear();tab.Controls.Add(body);}
   go.Click+=(s,e)=>ComputeRho();rhoTimer.Tick+=(s,e)=>{rhoTimer.Stop();if(!IsDisposed)ComputeRho();};
@@ -44,7 +45,11 @@ partial class LoadCombinationsForm {
     if(disp==""&&forces==""&&period=="")throw new Exception("The file has no JOINT DISPLACEMENT or MEMBER END FORCES output. Keep the PRINT JOINT DISPLACEMENTS / PRINT MEMBER FORCES commands of the generated STAAD input (ANALYSIS AND REPORTS) and run STAAD again.");
     if(forces!="")Inputs["RhoForces"].Text=forces;if(disp!="")Inputs["AxDisplacements"].Text=disp;
     ComputeRho();ComputeAx();
-    AppMessage.Show(this,System.IO.Path.GetFileName(d.FileName)+" read:\r\n- member end forces: "+(forces!=""?"yes - Redundancy factor ρ computed":"not in the file")+"\r\n- joint displacements: "+(disp!=""?"yes - Torsional amplification Ax computed":"not in the file")+"\r\n- plate (wall) forces: "+(elems!=""?"yes - wall shears in ρ":"not in the file")+"\r\n- period: "+(period!=""?"yes - compared with Method A (Period and drift tab)":"not in the file"),"Open .ANL file",MessageBoxButtons.OK,MessageBoxIcon.Information);}
+    /* what was really computed (owner, 1 December 2026: the message said "ρ computed" while the tab said the wall shears were missing) */
+    bool rhoOk=!double.IsNaN(rhoFound);string why=rhoOk?"":(rhoStatus.Text??"").Split('\n')[0].Trim();
+    string fix="";if(!rhoOk&&elems==""&&why.IndexOf("wall shears",StringComparison.OrdinalIgnoreCase)>=0){string mt,ft;RhoTexts(out mt,out ft);var eqNos=RedundancyFactor.SeismicCases(mt).Select(p=>p.No).Distinct().OrderBy(x=>x).ToList();
+     fix="\r\n\r\nAdd these lines after PERFORM ANALYSIS in the STAAD input, run it again, then open the new .ANL:\r\n   LOAD LIST "+(eqNos.Count>0?string.Join(" ",eqNos):"<EQ load cases>")+"\r\n   PRINT ELEMENT FORCE\r\n(The Load Combinations STAAD output already has them.)";}
+    AppMessage.Show(this,System.IO.Path.GetFileName(d.FileName)+" read:\r\n- member end forces: "+(forces!=""?"yes":"not in the file")+"\r\n- joint displacements: "+(disp!=""?"yes - Ax computed":"not in the file")+"\r\n- plate (wall) forces: "+(elems!=""?"yes":"not in the file")+"\r\n- period: "+(period!=""?"yes":"not in the file")+"\r\n\r\nRedundancy factor ρ: "+(rhoOk?"computed, ρ = "+Fr(rhoFound,"0.0##"):"not computed - "+why)+fix,"Open .ANL file",MessageBoxButtons.OK,rhoOk?MessageBoxIcon.Information:MessageBoxIcon.Warning);}
    catch(Exception ex){AppMessage.Show(this,ex.Message,"Open .ANL file",MessageBoxButtons.OK,MessageBoxIcon.Warning);}}}
  static readonly CultureInfo Ci=CultureInfo.InvariantCulture;
  static string Fr(double v,string f="0.###"){return v.ToString(f,Ci);}

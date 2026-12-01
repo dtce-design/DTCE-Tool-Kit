@@ -1023,3 +1023,5 @@ Done 1 December 2026: v14.1.25 merged to main (PR #55, Windows CI green; GitHub 
 replace_pending_store_submission=true): new User (1152921505702558874; visibility Public) and Admin (1152921505702559172; visibility Private) submissions
 were created and committed, replacing the v14.1.13 submissions; Partner Center reported "accepted for processing" (PreProcessing). Certification is not
 guaranteed. v14.1.26 and later need a new explicit request.
+v14.1.26: the Open .ANL message states whether ρ was really computed and, for wall models without plate forces, the STAAD lines to add
+(LOAD LIST <EQ cases> / PRINT ELEMENT FORCE); the rho result box sizes itself to its text. Not uploaded (needs a new Store request).
