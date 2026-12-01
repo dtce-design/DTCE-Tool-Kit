@@ -33,7 +33,7 @@ sealed class StructuralReportForm:Form {
   var p5=new TabPage("Calculation report"){BackColor=Color.White};var rbar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=74,Padding=new Padding(6),WrapContents=true};
   /* print preview and Export > Export PDF… as in the other reports (owner, 30 November 2026: "Hindi export pdf print lang ito"; "Kagaya ng option sa
      ibang reports print/save pdf") */
-  Command(rbar,"Build report",BuildReport);Command(rbar,"Print preview",()=>{if(!built)BuildReport();if(view.Document!=null)try{CalculationReportView.ShowReport(this,view.Document);}catch(Exception ex){MessageBox.Show(this,ex.Message,"Structural Report");}});
+  Command(rbar,"Build report",BuildReport);Command(rbar,"Print preview",()=>{if(!built)BuildReport();if(view.Document!=null)try{CalculationReportView.ShowReport(this,view.Document);}catch(Exception ex){AppMessage.Show(this,ex.Message,"Structural Report");}});
   ExportMenu(rbar,()=>{if(!built)BuildReport();return view.Document;},"Column-Design-Report.pdf",status);
   foreach(Control c in new Control[]{steps,jointDetails,jointCombos,governing})rbar.Controls.Add(c);rbar.Controls.Add(new Label{Text="rows per level:",AutoSize=true,Padding=new Padding(0,6,0,0)});rbar.Controls.Add(governingRows);
   foreach(var c in new[]{steps,jointDetails,jointCombos,governing})c.CheckedChanged+=(s,e)=>built=false;governingRows.ValueChanged+=(s,e)=>built=false;
@@ -47,11 +47,11 @@ sealed class StructuralReportForm:Form {
   /* slab groups (owner, 30 November 2026: "i group yung slabs like 2S-001 tapos iseselect ko lahat ng slabs na under dito"; "iarrange ni app"): select the
      slabs (Ctrl / Shift click) and group them; the report sets them out group by group */
   Command(sbar,"Group selected slabs…",GroupSlabs);Command(sbar,"Remove from group",()=>{foreach(var x in SelectedSlabs())x.Group="";Refill();});
-  Command(sbar,"Arrange groups automatically",()=>{bool any=slabs.Slabs.Any(x=>x.Group!="");bool all=false;if(any){var a=MessageBox.Show(this,"Regroup every slab?\n\nYes: replace the groups you made.\nNo: keep them and group only the other slabs.","Arrange groups",MessageBoxButtons.YesNoCancel,MessageBoxIcon.Question);if(a==DialogResult.Cancel)return;all=a==DialogResult.Yes;}
+  Command(sbar,"Arrange groups automatically",()=>{bool any=slabs.Slabs.Any(x=>x.Group!="");bool all=false;if(any){var a=AppMessage.Show(this,"Regroup every slab?\n\nYes: replace the groups you made.\nNo: keep them and group only the other slabs.","Arrange groups",MessageBoxButtons.YesNoCancel,MessageBoxIcon.Question);if(a==DialogResult.Cancel)return;all=a==DialogResult.Yes;}
    int n=SlabGroups.Auto(slabs,all);Refill();slabStatus.Text=n+" group(s) made: slabs on one level with the same thickness, span type and reinforcement are one group, named per floor (2S-001 …). Rename or regroup as needed.";});
   Columns(slabGrid,"Group","Slab","Level","Lx (m)","Ly (m)","h (mm)","Span","Short bottom","Short top","Long bottom","Long top","Distribution","As req / prov","Vu / φVc");q2.Controls.Add(slabGrid);q2.Controls.Add(sbar);
   var q3=new TabPage("Calculation report"){BackColor=Color.White};var qr=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,Padding=new Padding(6)};
-  Command(qr,"Build report",BuildSlabReport);Command(qr,"Print preview",()=>{if(!slabBuilt)BuildSlabReport();if(slabView.Document!=null)try{CalculationReportView.ShowReport(this,slabView.Document);}catch(Exception ex){MessageBox.Show(this,ex.Message,"Structural Report");}});
+  Command(qr,"Build report",BuildSlabReport);Command(qr,"Print preview",()=>{if(!slabBuilt)BuildSlabReport();if(slabView.Document!=null)try{CalculationReportView.ShowReport(this,slabView.Document);}catch(Exception ex){AppMessage.Show(this,ex.Message,"Structural Report");}});
   ExportMenu(qr,()=>{if(!slabBuilt)BuildSlabReport();return slabView.Document;},"Slab-Design-Report.pdf",slabStatus);
   q3.Controls.Add(slabView);q3.Controls.Add(qr);q3.VisibleChanged+=(s2,e2)=>{if(q3.Visible&&!slabBuilt&&!slabs.Empty)BuildSlabReport();};
   foreach(var q in new[]{q1,q2,q3})slabSub.TabPages.Add(q);
@@ -65,11 +65,11 @@ sealed class StructuralReportForm:Form {
   foreach(var b in busyButtons)b.Enabled=false;UseWaitCursor=true;var target=project;var slabTarget=slabs;var errors=new List<string>();
   var worker=new Thread(()=>{for(int i=0;i<paths.Length;i++){string p=paths[i];Ui(()=>status.Text="Reading "+(i+1)+" of "+paths.Length+": "+Path.GetFileName(p)+" …");
      try{if(IsSlabFile(p)){lock(slabTarget)RcdcSlabs.Read(slabTarget,p);}else lock(target)Rcdc.Read(target,p);}catch(Exception ex){errors.Add(Path.GetFileName(p)+": "+ex.Message);}}
-    Ui(()=>{UseWaitCursor=false;foreach(var b in busyButtons)b.Enabled=true;built=false;Refill();if(!slabs.Empty&&project.Empty)main.SelectedIndex=1;if(errors.Count>0)MessageBox.Show(this,string.Join("\n",errors),"Structural Report");});}){IsBackground=true};worker.Start();}
+    Ui(()=>{UseWaitCursor=false;foreach(var b in busyButtons)b.Enabled=true;built=false;Refill();if(!slabs.Empty&&project.Empty)main.SelectedIndex=1;if(errors.Count>0)AppMessage.Show(this,string.Join("\n",errors),"Structural Report");});}){IsBackground=true};worker.Start();}
  /* a slab design calculation is told apart by its title near the top of the file */
  static bool IsSlabFile(string path){try{using(var r=new StreamReader(path)){var buf=new char[200000];int n=r.Read(buf,0,buf.Length);return RcdcSlabs.IsSlab(new string(buf,0,n));}}catch(Exception){return false;}}
- void BuildSlabReport(){if(slabs.Empty){MessageBox.Show(this,"Open the RCDC slab design calculations first (RCDC files tab).","Structural Report");return;}
-  Cursor=Cursors.WaitCursor;try{slabView.SetDocument(SlabReport.Build(slabs).Build());slabBuilt=true;}catch(Exception ex){MessageBox.Show(this,ex.Message,"Structural Report");}finally{Cursor=Cursors.Default;}}
+ void BuildSlabReport(){if(slabs.Empty){AppMessage.Show(this,"Open the RCDC slab design calculations first (RCDC files tab).","Structural Report");return;}
+  Cursor=Cursors.WaitCursor;try{slabView.SetDocument(SlabReport.Build(slabs).Build());slabBuilt=true;}catch(Exception ex){AppMessage.Show(this,ex.Message,"Structural Report");}finally{Cursor=Cursors.Default;}}
  void Ui(Action a){try{if(IsHandleCreated&&!IsDisposed)BeginInvoke(a);}catch(Exception){}}
  static string F(double v,string fmt="0.##"){return double.IsNaN(v)?"-":v.ToString(fmt,System.Globalization.CultureInfo.InvariantCulture);}
  void Refill(){slabFiles.Rows.Clear();slabGrid.Rows.Clear();slabBuilt=false;slabView.SetDocument(null);
@@ -89,23 +89,23 @@ sealed class StructuralReportForm:Form {
    "Summary "+has(RcdcKind.Summary)+"   Calculations "+has(RcdcKind.Calculations)+"   Joint checks "+has(RcdcKind.JointChecks)+"   Joint flexure "+has(RcdcKind.JointFlexure)+"   All combinations "+(kinds.ContainsKey(RcdcKind.AllCombinations)?kinds[RcdcKind.AllCombinations]+" part(s)":"—")+
    "\n"+project.Groups.Count+" column groups, "+project.Designs.Count+" designs by level, "+project.Joints.Count+" joints, "+project.Combos.Count+" load combinations, "+project.CombSets.Sum(s=>s.Rows.Count)+" all-combination rows.";}
  internal ColumnReportOptions Options(){return new ColumnReportOptions{Steps=steps.Checked,Joints=jointDetails.Checked,JointCombos=jointCombos.Checked,Governing=governing.Checked,GoverningRows=(int)governingRows.Value};}
- void BuildReport(){if(project.Empty){MessageBox.Show(this,"Open the RCDC column reports first (RCDC files tab).","Structural Report");return;}
-  Cursor=Cursors.WaitCursor;try{view.SetDocument(ColumnReport.Build(project,Options()).Build());built=true;}catch(Exception ex){MessageBox.Show(this,ex.Message,"Structural Report");}finally{Cursor=Cursors.Default;}}
+ void BuildReport(){if(project.Empty){AppMessage.Show(this,"Open the RCDC column reports first (RCDC files tab).","Structural Report");return;}
+  Cursor=Cursors.WaitCursor;try{view.SetDocument(ColumnReport.Build(project,Options()).Build());built=true;}catch(Exception ex){AppMessage.Show(this,ex.Message,"Structural Report");}finally{Cursor=Cursors.Default;}}
  internal RcdcProject Project{get{return project;}}
  /* Export ▾ > Export PDF… (the report drawing is not thread safe, so the PDF is written here with a wait cursor; the status line names the file) */
  void ExportMenu(FlowLayoutPanel bar,Func<CalculationDocument> doc,string fileName,Label note){var menu=new ContextMenuStrip();
-  menu.Items.Add("Export PDF…",null,(s,e)=>{CalculationDocument d;try{d=doc();}catch(Exception ex){MessageBox.Show(this,ex.Message,"Structural Report");return;}if(d==null)return;
+  menu.Items.Add("Export PDF…",null,(s,e)=>{CalculationDocument d;try{d=doc();}catch(Exception ex){AppMessage.Show(this,ex.Message,"Structural Report");return;}if(d==null)return;
    string path;using(var dialog=new SaveFileDialog{Filter="PDF|*.pdf",FileName=fileName,OverwritePrompt=true}){if(dialog.ShowDialog(this)!=DialogResult.OK)return;path=dialog.FileName;}
    string was=note.Text;note.Text="Saving the PDF ("+d.Sheets.Count+" pages)…";note.Refresh();Cursor=Cursors.WaitCursor;
-   try{d.WritePdf(path);note.Text="PDF saved: "+path;}catch(Exception ex){note.Text=was;MessageBox.Show(this,"The PDF was not saved: "+ex.Message,"Structural Report");}finally{Cursor=Cursors.Default;}});
+   try{d.WritePdf(path);note.Text="PDF saved: "+path;}catch(Exception ex){note.Text=was;AppMessage.Show(this,"The PDF was not saved: "+ex.Message,"Structural Report");}finally{Cursor=Cursors.Default;}});
   var ex0=new Button{Text="Export  ▾",AutoSize=true};ex0.Click+=(s,e)=>menu.Show(ex0,new Point(0,ex0.Height));bar.Controls.Add(ex0);busyButtons.Add(ex0);}
  List<RcdcSlab> SelectedSlabs(){var l=new List<RcdcSlab>();foreach(DataGridViewRow r in slabGrid.SelectedRows){var x=r.Tag as RcdcSlab;if(x!=null&&!l.Contains(x))l.Add(x);}
   foreach(DataGridViewCell c in slabGrid.SelectedCells){var x=slabGrid.Rows[c.RowIndex].Tag as RcdcSlab;if(x!=null&&!l.Contains(x))l.Add(x);}return slabs.Slabs.Where(l.Contains).ToList();}
- void GroupSlabs(){var sel=SelectedSlabs();if(sel.Count==0){MessageBox.Show(this,"Select the slabs of the group first (Ctrl / Shift click the rows).","Group slabs");return;}
+ void GroupSlabs(){var sel=SelectedSlabs();if(sel.Count==0){AppMessage.Show(this,"Select the slabs of the group first (Ctrl / Shift click the rows).","Group slabs");return;}
   string first=sel.Select(x=>x.Group).FirstOrDefault(g=>g!="");string name=AskName("Group slabs","Group name for "+sel.Count+" slab(s): "+string.Join(", ",sel.Take(12).Select(x=>x.Mark))+(sel.Count>12?" …":""),first??SlabGroups.NextName(slabs,sel));
   if(name==null)return;foreach(var x in sel)x.Group=name;Refill();}
  List<string> SelectedKeys(){var l=new List<string>();foreach(DataGridViewCell c in groups.SelectedCells){var k=groups.Rows[c.RowIndex].Tag as string;if(k!=null&&!l.Contains(k))l.Add(k);}return l;}
- void RenameColumnGroup(){var keys=SelectedKeys();if(keys.Count!=1){MessageBox.Show(this,"Select one column group to rename.","Rename group");return;}
+ void RenameColumnGroup(){var keys=SelectedKeys();if(keys.Count!=1){AppMessage.Show(this,"Select one column group to rename.","Rename group");return;}
   ColumnReport.MakeMarks(project);var g=project.Groups.First(x=>ColumnReport.Key(x.Wall,x.Columns)==keys[0]);
   string name=AskName("Rename group","Name of column group "+g.Name+" (empty = automatic name):",ColumnReport.Mark(g.Wall,g.Columns));if(name==null)return;
   if(name=="")project.Names.Remove(keys[0]);else project.Names[keys[0]]=name;Refill();}

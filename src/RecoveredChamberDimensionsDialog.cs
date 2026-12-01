@@ -196,7 +196,7 @@ namespace BeamScheduleFormatter
 				}
 				catch (Exception ex)
 				{
-					MessageBox.Show(chamberDimensionsDialog, ex.Message, "Review structure dimensions");
+					AppMessage.Show(chamberDimensionsDialog, ex.Message, "Review structure dimensions");
 				}
 			};
 			base.AcceptButton = button;

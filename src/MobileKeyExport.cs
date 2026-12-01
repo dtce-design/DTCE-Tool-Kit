@@ -68,7 +68,7 @@ class MobileExportPasswordForm:Form {
   confirm=new TextBox{UseSystemPasswordChar=true,Location=new Point(20,177),Size=new Size(420,28),MaxLength=256};Controls.Add(confirm);
   var export=new Button{Text="Continue",Location=new Point(20,238),Size=new Size(200,40)};Controls.Add(export);AcceptButton=export;
   var cancel=new Button{Text="Cancel",DialogResult=DialogResult.Cancel,Location=new Point(240,238),Size=new Size(200,40)};Controls.Add(cancel);CancelButton=cancel;
-  export.Click+=(o,e)=>{if(password.Text.Length<12||password.Text!=confirm.Text){MessageBox.Show(this,"Enter matching passwords with at least 12 characters.");return;}ExportPassword=password.Text;DialogResult=DialogResult.OK;};
+  export.Click+=(o,e)=>{if(password.Text.Length<12||password.Text!=confirm.Text){AppMessage.Show(this,"Enter matching passwords with at least 12 characters.");return;}ExportPassword=password.Text;DialogResult=DialogResult.OK;};
  }
  protected override void OnFormClosed(FormClosedEventArgs e){password.Clear();confirm.Clear();base.OnFormClosed(e);}
 }

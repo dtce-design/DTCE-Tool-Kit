@@ -114,7 +114,7 @@ sealed class ScheduleSet {
   /* lighter than the other reports (owner, 18 November 2026: "medyo lighter watermark") */var cm=new ColorMatrix{Matrix33=(float)(ReportWatermarkPattern.Opacity*0.55)};using(var ia=new ImageAttributes()){ia.SetColorMatrix(cm);float k=100f/72f;foreach(var t in tiles){float x=(float)t[0]*k,y=(float)t[1]*k,s=(float)t[2]*k;if(x>PageW||y>PageH||x+s<0||y+s<0)continue;g.DrawImage(logo,new Rectangle((int)x,(int)y,(int)s,(int)s),0,0,logo.Width,logo.Height,GraphicsUnit.Pixel,ia);}}}
 }
 partial class ProgramOfWorksForm {
- void PrintSchedule(bool preview){Guard();var rows=ScheduleRows();if(rows.Count==0){MessageBox.Show(this,"No pay item quantities to schedule yet.","Construction Schedule",MessageBoxButtons.OK,MessageBoxIcon.Information);return;}
+ void PrintSchedule(bool preview){Guard();var rows=ScheduleRows();if(rows.Count==0){AppMessage.Show(this,"No pay item quantities to schedule yet.","Construction Schedule",MessageBoxButtons.OK,MessageBoxIcon.Information);return;}
   var set=new ScheduleSet(rows,ProjectInfoStore.Read());
   using(var doc=new PrintDocument{DocumentName="Construction Schedule"}){doc.DefaultPageSettings.Landscape=true;var a3=doc.PrinterSettings.PaperSizes.Cast<PaperSize>().FirstOrDefault(p=>p.Kind==PaperKind.A3);doc.DefaultPageSettings.PaperSize=a3??new PaperSize("A3",1169,1654);doc.DefaultPageSettings.Margins=new Margins(0,0,0,0);doc.OriginAtMargins=false;
    int page=0;doc.BeginPrint+=(s,e)=>{page=0;};

@@ -41,6 +41,8 @@ partial class LoadCombinationsForm {
   rep.Heading(no+"  TORSIONAL AMPLIFICATION FACTOR Ax").Paragraph("Ax applies only where the torsional irregularity of Table 208-10 type 1 exists (storey drift at one end over 1.2 times the average of the two ends; NSCP 2015 208.5.7.6). Ax = (dmax / 1.2 davg)^2 from the floor displacements, not less than 1.0 nor more than 3.0; the accidental torsion of case B is applied as ACC = 0.05 Ax. dmax is the larger and davg the average of the displacements in the load direction at the two extreme edges of the level, from the STAAD analysis with Ax = 1.0.");
   if(!Value("Structure").StartsWith("B"))rep.Paragraph("Not used by the combinations of this sheet: Ax only scales the accidental torsion ACC of the seismic load cases B; the cases "+Value("Structure").Substring(0,1)+" have no ACC. Shown for information.",false,true);
   rep.Paragraph(text);if(axRows.Count>0)rep.Table(new[]{"Load case","Level (m)","d edge 1","d edge 2","dmax","davg","dmax/davg","Ax"},axRows,new float[]{20,10,10,10,10,10,12,8});
-  if(!double.IsNaN(ax))rep.Paragraph("Ax = "+ax.ToString("0.0##",CultureInfo.InvariantCulture)+"; ACC = 0.05 × "+ax.ToString("0.0##",CultureInfo.InvariantCulture)+" = "+(0.05*ax).ToString("0.0###",CultureInfo.InvariantCulture)+".");}
+  if(!double.IsNaN(ax)){string v=ax.ToString("0.0##",CultureInfo.InvariantCulture);
+   rep.Calc("1","Torsional amplification factor (NSCP 2015 208.5.7.6)",text.Contains("Ax is not required")?"no torsional irregularity: Ax is not required":"Ax = (dmax / 1.2 davg)², governing level, 1.0 ≤ Ax ≤ 3.0","Ax = "+v);
+   rep.Calc("2","Accidental torsion of case B","ACC = 0.05 Ax = 0.05 × "+v,"ACC = "+(0.05*ax).ToString("0.0###",CultureInfo.InvariantCulture),true);}}
 }
 }

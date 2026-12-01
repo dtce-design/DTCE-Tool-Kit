@@ -97,14 +97,7 @@ namespace BeamScheduleFormatter
 				{
 					app = Activator.CreateInstance(typeFromProgID);
 				}
-				foreach (dynamic item in app.Workbooks)
-				{
-					if (string.Equals((string)item.FullName, PathName, StringComparison.OrdinalIgnoreCase))
-					{
-						book = item;
-						break;
-					}
-				}
+				book = FindOpenWorkbook(app, PathName);
 				if (book == null)
 				{
 					int num2 = Convert.ToInt32(app.AutomationSecurity);
@@ -149,6 +142,7 @@ namespace BeamScheduleFormatter
 						}
 						else
 						{
+							CheckProtectedView(app, Path.GetFileName(PathName));
 							book = app.Workbooks.Open(PathName, 0, false);
 						}
 					}
@@ -308,6 +302,22 @@ namespace BeamScheduleFormatter
 
 		private dynamic FindEstimateSheet(string name = "DTCE_Estimate")
 		{
+			/* by name first (one Excel call; the DPWH workbook has some 300 sheets), the sheet-by-sheet search only when that fails */
+			try
+			{
+				dynamic direct = book.Worksheets[name];
+				if (direct != null && Convert.ToString(direct.Name) == name)
+				{
+					return direct;
+				}
+			}
+			catch (Exception e)
+			{
+				if (ExcelBusyFilter.IsBusy(e))
+				{
+					throw;
+				}
+			}
 			foreach (dynamic item in book.Worksheets)
 			{
 				if ((string)item.Name == name)
@@ -617,6 +627,17 @@ namespace BeamScheduleFormatter
 
 		public void Dispose()
 		{
+			/* Excel's settings go back before the link is dropped */
+			try
+			{
+				if (app != null && quietActive)
+				{
+					EndQuiet();
+				}
+			}
+			catch
+			{
+			}
 			try
 			{
 				if (isolated && book != null)
@@ -779,11 +800,7 @@ public List<BackupTarget> RegisterBackupBillItems(){backupNameRows=null;backupNa
 
 		public List<BackupTarget> BackupTargets()
 		{
-			dynamic val = FindEstimateSheet("BACKUP");
-			if (val == null)
-			{
-				throw new Exception("The linked workbook has no BACKUP sheet.");
-			}
+			dynamic val = BackupSheet();
 			if (Convert.ToBoolean(val.ProtectContents))
 			{
 				throw new Exception("Unprotect BACKUP in Excel before mapping quantities.");
@@ -791,12 +808,29 @@ public List<BackupTarget> RegisterBackupBillItems(){backupNameRows=null;backupNa
 			dynamic val2 = val.UsedRange;
 			int num = Convert.ToInt32(val2.Row);
 			int num2 = Convert.ToInt32(val2.Rows.Count);
+			int num3 = num + num2 - 1;
 			if (num2 > 20000)
 			{
-				throw new Exception("BACKUP exceeds the supported 20,000 rows.");
+				/* formatting far below the items makes the used range huge: the last row that holds an item no., description, quantity or unit */
+				num3 = LastFilledRow(val, new[] { 2, 8, 55, 63 });
+				if (num3 > 20000)
+				{
+					throw new Exception("BACKUP exceeds the supported 20,000 rows.");
+				}
 			}
-			Dictionary<string, int> source = BackupNames("_DTCE_BACKUP_ITEM_");
-			int num3 = num + num2 - 1;
+			Dictionary<string, string> itemIdentities = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+			Dictionary<string, int> source = BackupNames("_DTCE_BACKUP_ITEM_", itemIdentities);
+			/* the item names by row, read once (before, every row searched all names) */
+			Dictionary<int, List<string>> namesByRow = new Dictionary<int, List<string>>();
+			foreach (KeyValuePair<string, int> pair in source)
+			{
+				List<string> names;
+				if (!namesByRow.TryGetValue(pair.Value, out names))
+				{
+					namesByRow[pair.Value] = names = new List<string>();
+				}
+				names.Add(pair.Key);
+			}
 			object[,] array = (object[,])val.Range["B1:BP" + num3].Value2;
 			int lowerBound = array.GetLowerBound(0);
 			int lowerBound2 = array.GetLowerBound(1);
@@ -818,17 +852,26 @@ public List<BackupTarget> RegisterBackupBillItems(){backupNameRows=null;backupNa
 				{
 					continue;
 				}
-				dynamic val3 = val.Cells[row, 55];
-				if (((!Convert.ToBoolean(val3.MergeCells))) || ((string)Convert.ToString(val3.MergeArea.Address)).Replace("$", "") != "BC" + row + ":BJ" + row)
+				List<string> rowNames;
+				string named = namesByRow.TryGetValue(row, out rowNames) ? rowNames.OrderBy((string x) => x, StringComparer.Ordinal).First() : null;
+				/* a row that already carries the app's item name for this very item (item no., description and unit) was checked as a green
+				   BC:BJ total box when it was named; the merge and colour checks (six Excel calls) are only made for the other rows */
+				string storedIdentity;
+				bool known = named != null && itemIdentities.TryGetValue(named, out storedIdentity) && storedIdentity == BackupMapping.Identity(new BackupTarget { Code = text.Trim(), Description = text2.Trim(), Unit = BackupMapping.EffectiveUnit(text.Trim(), text2.Trim(), text3.Trim()) });
+				bool green = known;
+				if (!known)
 				{
-					continue;
+					dynamic val3 = val.Cells[row, 55];
+					if (((!Convert.ToBoolean(val3.MergeCells))) || ((string)Convert.ToString(val3.MergeArea.Address)).Replace("$", "") != "BC" + row + ":BJ" + row)
+					{
+						continue;
+					}
+					Color color = ColorTranslator.FromOle(Convert.ToInt32(val3.Interior.Color));
+					green = color.G > color.R && color.G > color.B;
 				}
-				Color color = ColorTranslator.FromOle(Convert.ToInt32(val3.Interior.Color));
-				if (color.G > color.R && color.G > color.B)
+				if (green)
 				{
-					string slotId = (from x in source
-						where x.Value == row
-						select x.Key.Substring("_DTCE_BACKUP_ITEM_".Length)).OrderBy((string x) => x, StringComparer.Ordinal).FirstOrDefault() ?? StableSlotId(row, text, text2, text3);
+					string slotId = (named == null ? null : named.Substring("_DTCE_BACKUP_ITEM_".Length)) ?? StableSlotId(row, text, text2, text3);
 					list.Add(new BackupTarget
 					{
 						Row = row,
@@ -853,6 +896,8 @@ public List<BackupTarget> RegisterBackupBillItems(){backupNameRows=null;backupNa
 		}
 
         private Dictionary<string,int> BackupNames(string prefix,Dictionary<string,string> identities=null){return CachedBackupNames(prefix,identities);}
+        /* last row with a value in any of the columns (End(xlUp) from the bottom of the sheet) */
+        static int LastFilledRow(dynamic sheet,int[] columns){int bottom=Convert.ToInt32(sheet.Rows.Count),last=1;foreach(int c in columns){int r=Convert.ToInt32(sheet.Cells[bottom,c].End(-4162).Row);if(r>last)last=r;}return last;}
 
 
 		public Dictionary<string, BackupTarget> BackupRoutes(List<BackupDemand> demands, List<BackupTarget> targets)
@@ -921,21 +966,46 @@ public List<BackupTarget> RegisterBackupBillItems(){backupNameRows=null;backupNa
 			WriteMappedBackup(list, targets, routes);
 		}
 
-internal void WriteMappedBackup(List<BackupDemand> demands,List<BackupTarget> targets,Dictionary<string,BackupTarget> routes){StaleBackupRows.Clear();
+internal void WriteMappedBackup(List<BackupDemand> demands,List<BackupTarget> targets,Dictionary<string,BackupTarget> routes){StaleBackupRows.Clear();ClearedBackupRows.Clear();
  var saved=BackupNames(BackupMapping.MapPrefix);/* Unmapped or incomplete LS routes stay unmapped instead of stopping the write (owner, 17 November 2026). */routes=new Dictionary<string,BackupTarget>(routes);BackupMapping.DropIncomplete(demands,routes);demands=demands.Where(d=>routes.ContainsKey(d.Key)).ToList();BackupMapping.Validate(demands,routes);var identities=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);var owned=BackupNames(BackupMapping.BlockPrefix,identities);var groups=demands.GroupBy(d=>routes[d.Key].Row).ToDictionary(g=>g.Key,g=>g.ToList());foreach(var previous in owned){int row=previous.Value;if(KeepUnloadedBackupItems&&!groups.ContainsKey(row))continue;var target=targets.SingleOrDefault(t=>t.Row==row);string stored;identities.TryGetValue(previous.Key,out stored);if(target==null||previous.Key!=BackupMapping.BlockPrefix+target.SlotId||!BackupMapping.SameIdentity(target,stored)){/* owner (19 November 2026, Sync to Excel stopped with "Previously mapped BACKUP item was removed or changed"): a name left by an earlier write that no longer matches its row is removed and the sync goes on; nothing is written to that row unless it is mapped now */DropStaleBackupNames(previous.Key.Substring(BackupMapping.BlockPrefix.Length));StaleBackupRows.Add(row);continue;}if(!groups.ContainsKey(row)&&!KeepUnloadedBackupItems)groups[row]=new List<BackupDemand>();}
- if(groups.Count==0)return;/* Excel stays quiet (no screen updates, events or recalculation) from the first target check on (owner, 1 December 2026: "mabagal mag link yung excel file sa boq") */bool events=Convert.ToBoolean(app.EnableEvents),screen=Convert.ToBoolean(app.ScreenUpdating),changed=false;int? calculation=null;
- try{app.EnableEvents=false;app.ScreenUpdating=false;try{calculation=Convert.ToInt32(app.Calculation);app.Calculation=-4135;}catch{}var byRow=new Dictionary<int,BackupTarget>();foreach(var t in targets)if(!byRow.ContainsKey(t.Row))byRow[t.Row]=t;VerifyQuantityTargets(targets,groups.Keys);var totals=groups.ToDictionary(g=>g.Key,g=>BackupMapping.FinalQuantity(g.Value,byRow[g.Key].Unit));var basisOnly=new HashSet<int>(groups.Where(g=>g.Value.Count>0&&BackupMapping.BasisOnly(byRow[g.Key],g.Value)).Select(g=>g.Key));if(totals.Values.Any(v=>double.IsNaN(v)||double.IsInfinity(v)||v<0))throw new Exception("Invalid final BACKUP quantity.");dynamic sheet=FindEstimateSheet("BACKUP");foreach(int row in groups.Keys.OrderBy(x=>x)){var target=byRow[row];string identity=BackupMapping.Identity(target);double previous;bool unchanged=basisOnly.Contains(row)/* LS row without a manual LS quantity: keep the mapping, write nothing */||LastBackupTotals.TryGetValue(target.SlotId,out previous)&&previous==totals[row];if(!unchanged){double? current=BackupBill.ReadQuantity(sheet.Cells[row,55].Value2);if(!current.HasValue||current.Value!=totals[row]){try{sheet.Cells[row,55].Value2=totals[row];}catch(Exception ex){throw new Exception("Excel could not write BACKUP!BC"+row+" ("+target.Code+" "+target.Description+"). "+ex.Message,ex);}changed=true;}}SetBackupName(TotalPrefix+target.SlotId,row,identity);SetBackupName(BackupMapping.ItemPrefix+target.SlotId,row,identity);SetBackupName(BackupMapping.BlockPrefix+target.SlotId,row,identity);foreach(var demand in groups[row])SetBackupName(BackupMapping.Name(demand.Key),row,identity);}
+ /* nothing to write and nothing to clear */if(groups.Count==0&&!(ClearMissingBackupItems&&targets.Count>0))return;
+ dynamic sheet=BackupSheet();bool changed=false;
+ /* Excel stays quiet (no screen updates, events or recalculation) from the first target check on (owner, 1 December 2026: "mabagal mag link yung
+    excel file sa boq"); its own settings are kept once, outside any busy retry, and put back each with its own retry (EndQuiet) */
+ try{BeginQuiet();var byRow=new Dictionary<int,BackupTarget>();foreach(var t in targets)if(!byRow.ContainsKey(t.Row))byRow[t.Row]=t;
+  /* one read of the item rows: item no., description, unit and the quantity cell (value and formula) */
+  BackupBlock block=targets.Count==0?null:BackupBlock.Read(sheet,targets.Min(t=>t.Row),targets.Max(t=>t.Row));
+  VerifyQuantityTargets(targets,groups.Keys,block);var totals=groups.ToDictionary(g=>g.Key,g=>BackupMapping.FinalQuantity(g.Value,byRow[g.Key].Unit));var basisOnly=new HashSet<int>(groups.Where(g=>g.Value.Count>0&&BackupMapping.BasisOnly(byRow[g.Key],g.Value)).Select(g=>g.Key));if(totals.Values.Any(v=>double.IsNaN(v)||double.IsInfinity(v)||v<0))throw new Exception("Invalid final BACKUP quantity.");
+  foreach(int row in groups.Keys.OrderBy(x=>x)){var target=byRow[row];string identity=BackupMapping.Identity(target);double previous;bool unchanged=basisOnly.Contains(row)/* LS row without a manual LS quantity: keep the mapping, write nothing */||LastBackupTotals.TryGetValue(target.SlotId,out previous)&&previous==totals[row];
+   if(!unchanged){object current=block!=null&&block.Has(row)?block.Value(row):sheet.Cells[row,55].Value2;
+    /* an item whose app quantity is 0 (or that has no quantity any more) is emptied like an item that never had one (owner, 23 November 2026:
+       "BACKUP!BC of items without an app quantity is emptied"); a typed 0 or an LS item's 0 LS stays 0 */
+    if(totals[row]<=1e-12&&!KeepsZero(groups[row])){bool formula=block!=null&&block.Has(row)&&block.HasFormula(row);if(formula||!BackupBlock.Empty(current)){try{sheet.Cells[row,55].Value2=null;}catch(Exception ex){throw new Exception("Excel could not clear BACKUP!BC"+row+" ("+target.Code+" "+target.Description+"). "+ex.Message,ex);}changed=true;ClearedBackupRows.Add(row);}}
+    else{double? value=BackupBill.ReadQuantity(current);if(!value.HasValue||value.Value!=totals[row]){try{sheet.Cells[row,55].Value2=totals[row];}catch(Exception ex){throw new Exception("Excel could not write BACKUP!BC"+row+" ("+target.Code+" "+target.Description+"). "+ex.Message,ex);}changed=true;}}}
+   SetBackupName(TotalPrefix+target.SlotId,row,identity);SetBackupName(BackupMapping.ItemPrefix+target.SlotId,row,identity);SetBackupName(BackupMapping.BlockPrefix+target.SlotId,row,identity);foreach(var demand in groups[row])SetBackupName(BackupMapping.Name(demand.Key),row,identity);}
   /* the app's quantities go to BACKUP: a quantity typed in the workbook on a pay item that has no quantity in the app is cleared too
      (owner, 23 November 2026: "pati yung mga may type values sa excel ioverride niya din kahit walang nakalagay sa app"), except
      Progress Photographs, which come from the workbook */
   /* owner (23 November 2026, "bakit di pa din naalis yung mga quantities sa xlsm yung wala sa boq"): the quantity cell of an item that is
      not in the Bill of Quantities is emptied whether it was typed or a formula (the app writes over formulas of the items it has too),
-     also while some rows still have input issues; only before the project's quantities are known nothing is cleared */
-  ClearedBackupRows.Clear();if(ClearMissingBackupItems)foreach(var t in targets){if(groups.ContainsKey(t.Row)||BackupBillItem.WorkbookItem(t.Description))continue;dynamic cell=sheet.Cells[t.Row,55];bool formula=false;try{formula=Convert.ToBoolean(cell.HasFormula);}catch{}object v=cell.Value2;if(!formula&&(v==null||Convert.ToString(v).Trim()==""))continue;
-   try{sheet.Cells[t.Row,55].Value2=null;changed=true;ClearedBackupRows.Add(t.Row);}catch(Exception ex){throw new Exception("Excel could not clear BACKUP!BC"+t.Row+" ("+t.Code+" "+t.Description+"). "+ex.Message,ex);}}
- if(!detailsHidden){var hidden=targets.Where(t=>t.EndRow>=t.Row+1).Select(t=>"BC"+(t.Row+1)+":BC"+t.EndRow).ToList();foreach(string address in ExcelRangeBatches.Pack(hidden)){try{sheet.Range[address].EntireRow.Hidden=true;}catch(Exception ex){throw new Exception("Excel could not hide BACKUP detail rows at "+address+". Check worksheet protection and merged rows. "+ex.Message,ex);}}detailsHidden=true;}var wanted=new HashSet<string>(demands.Select(d=>BackupMapping.Name(d.Key)),StringComparer.OrdinalIgnoreCase);foreach(string name in saved.Keys.Where(n=>!KeepUnloadedBackupItems&&!wanted.Contains(n))){book.Names.Item(name).Delete();if(nameIdentityCache!=null)nameIdentityCache.Remove(name);ForgetBackupName(name);}if(changed){try{app.Calculate();}catch(Exception ex){throw new Exception("Excel could not recalculate the linked workbook after writing BACKUP quantities. "+ex.Message,ex);}}LastBackupRoutes=new Dictionary<string,BackupTarget>(routes);LastBackupTotals.Clear();foreach(var pair in totals)if(!basisOnly.Contains(pair.Key))LastBackupTotals[targets.Single(t=>t.Row==pair.Key).SlotId]=pair.Value;/* not saved: the owner saves the workbook in Excel (19 November 2026) */
- }finally{if(calculation.HasValue)try{app.Calculation=calculation.Value;}catch{}app.EnableEvents=events;app.ScreenUpdating=screen;}
+     also while some rows still have input issues; only before the project's quantities are known nothing is cleared. The cells are
+     found from the one block read and cleared in batches of addresses (one Excel call per batch). */
+  if(ClearMissingBackupItems){var clear=new List<BackupTarget>();foreach(var t in targets){if(groups.ContainsKey(t.Row)||BackupBillItem.WorkbookItem(t.Description))continue;bool formula;object v;if(block!=null&&block.Has(t.Row)){formula=block.HasFormula(t.Row);v=block.Value(t.Row);}else{dynamic cell=sheet.Cells[t.Row,55];formula=false;try{formula=Convert.ToBoolean(cell.HasFormula);}catch{}v=cell.Value2;}if(!formula&&BackupBlock.Empty(v))continue;if(clear.All(x=>x.Row!=t.Row))clear.Add(t);}
+   if(clear.Count>0){ClearCells(sheet,clear);changed=true;ClearedBackupRows.AddRange(clear.Select(t=>t.Row));}}
+ if(!detailsHidden){var hidden=targets.Where(t=>t.EndRow>=t.Row+1).Select(t=>"BC"+(t.Row+1)+":BC"+t.EndRow).ToList();foreach(string address in ExcelRangeBatches.Pack(hidden)){try{sheet.Range[address].EntireRow.Hidden=true;}catch(Exception ex){throw new Exception("Excel could not hide BACKUP detail rows at "+address+". Check worksheet protection and merged rows. "+ex.Message,ex);}}detailsHidden=true;}
+  /* names of mappings the Bill of Quantities still holds (a quantity that is 0 for now) are kept (KeepMapNames) */
+  var wanted=new HashSet<string>(demands.Select(d=>BackupMapping.Name(d.Key)),StringComparer.OrdinalIgnoreCase);foreach(string name in saved.Keys.Where(n=>!KeepUnloadedBackupItems&&!wanted.Contains(n)&&(KeepMapNames==null||!KeepMapNames.Contains(n))).ToList()){try{book.Names.Item(name).Delete();}catch(Exception){}if(nameIdentityCache!=null)nameIdentityCache.Remove(name);ForgetBackupName(name);}if(changed){try{app.Calculate();}catch(Exception ex){throw new Exception("Excel could not recalculate the linked workbook after writing BACKUP quantities. "+ex.Message,ex);}}LastBackupRoutes=new Dictionary<string,BackupTarget>(routes);LastBackupTotals.Clear();foreach(var pair in totals)if(!basisOnly.Contains(pair.Key))LastBackupTotals[targets.Single(t=>t.Row==pair.Key).SlotId]=pair.Value;/* not saved: the owner saves the workbook in Excel (19 November 2026) */
+ }finally{EndQuiet();}
 }
+/* an LS control (1 LS / 0 LS) or a quantity typed in the Bill of Quantities keeps a 0 */
+static bool KeepsZero(List<BackupDemand> group){return group.Any(d=>d.ManualOverride||(d.Key!=null&&d.Key.StartsWith("LS include|",StringComparison.Ordinal)));}
+/* empties BACKUP!BC of the given items: one Excel call per batch of addresses, cell by cell when a batch is refused */
+void ClearCells(dynamic sheet,List<BackupTarget> items){foreach(string batch in ExcelRangeBatches.Pack(items.Select(t=>"BC"+t.Row))){try{sheet.Range[batch].Value2=null;continue;}catch(Exception ex){if(ExcelBusyFilter.IsBusy(ex))throw;}
+  foreach(var t in items.Where(t=>(","+batch+",").Contains(",BC"+t.Row+","))){try{sheet.Cells[t.Row,55].Value2=null;}catch(Exception ex){throw new Exception("Excel could not clear BACKUP!BC"+t.Row+" ("+t.Code+" "+t.Description+"). "+ex.Message,ex);}}}}
+/* the BACKUP sheet, or a message naming it */
+dynamic BackupSheet(){dynamic sheet=FindEstimateSheet("BACKUP");if(sheet==null)throw new Exception("The linked workbook has no sheet named BACKUP (renamed or deleted?). Name the sheet BACKUP again in Excel, or link the right workbook.");return sheet;}
+/* names of the mappings the Bill of Quantities still holds; set by the Bill of Quantities before each write */
+internal HashSet<string> KeepMapNames;
 
 
 /* rows whose old names were removed by the last write (reported in the status bar) */
@@ -950,6 +1020,24 @@ void SetBackupName(string name,int row,string identity){if(nameIdentityCache==nu
 		{
 		}
 
+/* the workbook already open in Excel for the chosen file: by its full name, otherwise by its file name when it is the same file - a
+   OneDrive / SharePoint copy (web address), or the same file through another drive letter or network path. Excel cannot open two
+   workbooks of one name, so another file of that name is reported instead of opening a second copy (owner, 1 December 2026: "dapat
+   di pumapalya yun") */
+internal static dynamic FindOpenWorkbook(dynamic app,string path){string fileName=Path.GetFileName(path);dynamic sameName=null;
+ foreach(dynamic item in app.Workbooks){string full=Convert.ToString(item.FullName);if(string.Equals(full,path,StringComparison.OrdinalIgnoreCase))return item;if(string.Equals(Convert.ToString(item.Name),fileName,StringComparison.OrdinalIgnoreCase))sameName=item;}
+ if(sameName==null)return null;string other=Convert.ToString(sameName.FullName);if(SameWorkbookFile(other,path))return sameName;
+ throw new Exception("Another workbook named \""+fileName+"\" is already open in Excel ("+other+"). Excel cannot open two workbooks with the same name: close that one in Excel, or open it and use \"Use open workbook\".");}
+internal static bool IsWebPath(string path){return path!=null&&(path.StartsWith("http://",StringComparison.OrdinalIgnoreCase)||path.StartsWith("https://",StringComparison.OrdinalIgnoreCase));}
+/* the open workbook (full name "open") is the chosen file: a web copy whose folder and file name end the chosen path, or a file with the same size and time */
+internal static bool SameWorkbookFile(string open,string chosen){try{
+  if(IsWebPath(open)){var parts=new Uri(open).AbsolutePath.Split(new[]{'/'},StringSplitOptions.RemoveEmptyEntries).Select(Uri.UnescapeDataString).ToList();var local=Path.GetFullPath(chosen).Split(new[]{Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar},StringSplitOptions.RemoveEmptyEntries).ToList();int k=Math.Min(2,Math.Min(parts.Count,local.Count));if(k==0)return false;for(int i=1;i<=k;i++)if(!string.Equals(parts[parts.Count-i],local[local.Count-i],StringComparison.OrdinalIgnoreCase))return false;return true;}
+  if(!Path.IsPathRooted(open)||!File.Exists(open)||!File.Exists(chosen))return false;var a=new FileInfo(open);var b=new FileInfo(chosen);return a.Length==b.Length&&a.LastWriteTimeUtc==b.LastWriteTimeUtc;}catch(Exception){return false;}}
+/* a workbook still in Protected View cannot be linked until editing is enabled */
+static void CheckProtectedView(dynamic app,string fileName){int count=0;dynamic windows=null;try{windows=app.ProtectedViewWindows;count=Convert.ToInt32(windows.Count);}catch(Exception){}if(count==0)return;
+ bool match=fileName==null;if(!match)try{foreach(dynamic w in windows){string caption=Convert.ToString(w.Caption);if(caption.IndexOf(Path.GetFileNameWithoutExtension(fileName),StringComparison.OrdinalIgnoreCase)>=0){match=true;break;}}}catch(Exception){}
+ if(match)throw new Exception("The workbook is open in Protected View in Excel. Click Enable Editing in Excel, then link it again.");}
+
 		public static ExcelLiveLink AttachActiveWorkbook()
 		{
 			ExcelLiveLink excelLiveLink = new ExcelLiveLink();
@@ -959,10 +1047,12 @@ void SetBackupName(string name,int row,string identity){if(nameIdentityCache==nu
 				excelLiveLink.book = excelLiveLink.app.ActiveWorkbook;
 				if (excelLiveLink.book == null)
 				{
+					CheckProtectedView(excelLiveLink.app, null);
 					throw new Exception("Open the target workbook in desktop Excel first.");
 				}
 				excelLiveLink.PathName = Convert.ToString(excelLiveLink.book.FullName);
-				if (!Path.IsPathRooted(excelLiveLink.PathName) || !File.Exists(excelLiveLink.PathName))
+				/* a workbook saved in OneDrive / SharePoint has a web address as its full name */
+				if (!IsWebPath(excelLiveLink.PathName) && (!Path.IsPathRooted(excelLiveLink.PathName) || !File.Exists(excelLiveLink.PathName)))
 				{
 					throw new Exception("Save the open workbook first, then use Use open workbook.");
 				}

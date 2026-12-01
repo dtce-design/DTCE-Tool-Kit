@@ -84,8 +84,9 @@ sealed class WindLoadCaseFigure {
   foreach(var f in lv.Faces){var a=f.Normal[1]=='X'?P(f.At,f.A1):P(f.A1,f.At);var b=f.Normal[1]=='X'?P(f.At,f.A2):P(f.A2,f.At);
    Load load=null;if(f.Shielded){load=loads.FirstOrDefault(l=>l.Range&&l.Normal==f.Normal&&l.Axis==f.Normal[1]&&Math.Abs(l.At-f.At)<0.02&&l.A1<f.A2-1e-3&&l.A2>f.A1+1e-3);}
    else load=loads.FirstOrDefault(l=>!l.Range&&l.Normal==f.Normal);
-   if(other&&!(f.Shielded&&load!=null)){/* an upper outline: dashed, its loads come from the full-face lines drawn on the main plan */using(var dp=new Pen(Color.FromArgb(120,120,120),fs*0.1f){DashStyle=DashStyle.Dash})g.DrawLine(dp,a,b);continue;}
-   using(var pen=new Pen(f.Shielded&&load!=null?ColorOf(load.Role):ink,f.Shielded&&load!=null?fs*0.36f:fs*0.12f))g.DrawLine(pen,a,b);if(load==null)continue;
+   if(other&&!(f.Shielded&&load!=null)){/* an upper outline: dashed; an exposed face of it is loaded by the full-face line (STAAD loads every exposed
+     face), so it gets the arrows of that line too (owner, 1 December 2026: "feel ko dapat may additional pa na WW at LW ... sa level 12.6") */using(var dp=new Pen(Color.FromArgb(120,120,120),fs*0.1f){DashStyle=DashStyle.Dash})g.DrawLine(dp,a,b);if(f.Shielded||load==null||p.Faces.Any(m=>m.Normal==f.Normal&&Math.Abs(m.At-f.At)<0.02&&m.A1<=f.A1+1e-3&&m.A2>=f.A2-1e-3))continue;}
+   else{using(var pen=new Pen(f.Shielded&&load!=null?ColorOf(load.Role):ink,f.Shielded&&load!=null?fs*0.36f:fs*0.12f))g.DrawLine(pen,a,b);if(load==null)continue;}
    var col=ColorOf(load.Role);var n=f.Normal=="+X"?new PointF(1,0):f.Normal=="-X"?new PointF(-1,0):f.Normal=="+Z"?new PointF(0,1):new PointF(0,-1);
    float l0=(float)(len*Math.Min(1,Math.Abs(load.Factor)));if(f.Shielded&&!double.IsInfinity(f.Free))l0=(float)Math.Min(l0,f.Free*L.Scale*0.42);l0=Math.Max(l0,fs*0.7f);
    float fl=(float)Math.Sqrt((b.X-a.X)*(b.X-a.X)+(b.Y-a.Y)*(b.Y-a.Y));int count=Math.Max(1,(int)(fl/step));

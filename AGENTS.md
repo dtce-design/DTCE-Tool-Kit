@@ -964,3 +964,58 @@ Result 1 December 2026: v14.1.10 merged to main (PR #53, Windows CI green). Owne
 46560876925 was cancelled while still pending (no job started; nothing uploaded, nothing changed in Partner Center). The release and Store upload are v14.1.13
 (v14.1.10 plus the MRL elevator capacity lists for dead / live load), the same way (PR to main, then publish_microsoft_store=true with
 replace_pending_store_submission=true for this release only; User visibility stays Public); give the User and Admin zip links after.
+Done 1 December 2026: v14.1.13 merged to main (PR #54, Windows CI green; GitHub release v14.1.13-build-471, User / Admin zip given to the owner). Store run
+46565049490 (first attempt, replace_pending_store_submission=true): new User (1152921505702556355; visibility Public) and Admin (1152921505702556860; visibility
+Private) submissions were created and committed, replacing the v14.1.4 submissions; Partner Center reported "accepted for processing". Certification is not
+guaranteed. v14.1.14 and later need a new explicit request.
+Owner (1 December 2026, v14.1.14, "bakit kapag clinose ko yung workspace while still active or open yung file sa buong app, nawawala"): a workspace
+opened again while the project file is open loads its saved part (LauncherForm.RestoreSaved after UseTool / OpenDesign / OpenLcPart; Design Loads
+sheets only their own part, DesignLoadsFile.LoadOne; POW StartProject); ProjectSave.SaveAll skips a workspace with no change whose working copy
+exists; DesignLoadsFile.Bundle keeps the saved part of a closed sheet; ProjectPackage.Reattach reuses the project file remembered for the current
+project (restart / rename) instead of Create. New workspaces that save into the project must load their part when opened again.
+Owner (1 December 2026, v14.1.15, "kapag na move or nawala yung file sa project details manual link ng file or delete kung wala na talaga"): a saved
+project whose .dtce is missing shows "File not found"; using it asks Link project file… / Delete from the list / Cancel (ProjectFileLink.Check in
+src/ProjectFiles.cs; ProjectFiles.MissingProjectFile / Link / Forget); Project details has a "Link project file…" button; deleting a project never
+deletes files on disk.
+Owner (1 December 2026, v14.1.16, "pag ctrl s ko may animation na sana nag sasave, tapos confirmation, pangit ... ang haba haba ng text"): SaveToast is a
+small card centred on the window - spinner "Saving…" (at least 0.7 s), then a check mark "Saved" with only the file name and time (SaveToast.Summarize /
+Short); workspace status lines use SaveToast.Short; never show the long saved-workspace list. ("yung pinuputol yung text"; "pero justify"; "gawin pt 7",
+supersedes the 6.5 pt of v14.1.6): RichReport.Lines breaks between words only; ParagraphBlock text is justified (Wrapped justify); report text is 7 pt
+(ReportPaperScope.Ratio = 1).
+Owner (1 December 2026, v14.1.17, "mas ayusin yung presentation ng computation"): Dead Loads purlin weight / elevator and the Live Loads elevator are
+RichReport.Calc calculation sheets (numbered step, name, formula with values, result on the right, final value as total) - not run-on paragraphs.
+Write new report computations this way.
+Owner (1 December 2026, v14.1.18, "lahat ayusin yung presentation ng calculation"): every report shows computations as calculation-sheet lines
+(RichReport.Calc; the Wind document WindAuditPages.CalcLine; RichText-style reports through CalcText.Add in src/PurlinReport.cs) - numbered step,
+name, formula with values, result on the right, final value as total. Beam Deflection prints through BeamDeflectionReport.Document (RichReport).
+RichReport.Wrapped breaks lines at the width Measure uses, so calculation results never sit on an empty line. Never present a computation as a
+run-on paragraph.
+Owner (1 December 2026, v14.1.19, "hindi na siguro lagyan ng unneccesssary no. sa step by step calculation"; "pati yung sa iba"): calculation lines
+draw no step numbers (RichReport CalcBlock NoW = 0, WindAuditPages.CalcLine); identifying numbers (contents, load cases, sections) stay.
+Owner (1 December 2026, v14.1.20, "mejo nagugulhan ako yung open separate file nasa export?"; supersedes the v13.0.2 placement under Export): separate
+save / open of a workspace file live in a "File ▾" menu (BOQ, design sheets, BBS, POW); "Export ▾" holds only PDF / report / Excel exports.
+New owner request (1 December 2026, "publish mo na sa store"; chose "Hintayin ang v14.1.21" and "Replace v14.1.13"): release v14.1.21 (User and Admin;
+v14.1.14-v14.1.20 plus the BOQ row-exclusion and Excel sync / link fixes) after its Windows CI passes (PR to main for the GitHub release, then
+publish_microsoft_store=true with replace_pending_store_submission=true for this release only; User visibility stays Public). Later versions again
+need a new explicit request.
+v14.1.21 (owner: "paki check yung automatic sync, yung pag exclude"; "mabilis na pag link sa excel file. dapat di pumapalya"): excluded rows keep held
+IDs / links / formulas (RowExclusion.Held, GridFormulas.Quiet) and never raise issues; Excel sync stamp includes mapping overrides, backupBillRoutes
+merged (never erased at 0), Excel settings restored with retry and reported (BeginQuiet / EndQuiet / RestoreSettings), one 45 s busy deadline plus
+3 / 10 / 30 s automatic retries, 0 empties BACKUP!BC, block reads and batched clears (tests/BackupExcelSyncTests.cs, tests/RowExclusionEdgeTests.cs).
+Owner (1 December 2026, v14.1.22): message boxes go through AppMessage.Show (always in front; never call MessageBox.Show directly); short messages;
+a saved design sheet always opens (Restore catches Calculate errors into the status line); multiline inputs get \r\n back on restore; Redundancy factor
+tab = inputs left, step-by-step calculation right ("yung calculation pwede sa isang side?"); ρ is not computed for wall models without wall shears.
+Owner (1 December 2026, chose "Upload v14.1.22"): the release and Store upload are v14.1.22 (v14.1.21 plus the v14.1.22 fixes), the same way (PR #55,
+replace_pending_store_submission=true for this release only; User visibility stays Public). Later versions again need a new explicit request.
+v14.1.23: wind case figures draw the arrows of the full-face lines on exposed faces of upper levels (STAAD loads every exposed face; R lines only for
+shielded faces); staircase beam notes boxed and right-anchored (StaircaseViews.Boxed).
+Owner (1 December 2026, chose "Upload v14.1.23"): the release and Store upload are v14.1.23 (v14.1.22 plus the wind figure / staircase labels), the
+same way (PR #55, replace_pending_store_submission=true for this release only; User visibility stays Public). Later versions again need a new request.
+v14.1.24 (owner: "isama mo pa din yung computation pero banggitin mo na lang na may geotechnical report"): the Earthquake report keeps the whole source
+computation (type of the fault from FaultTraces.SourceType) and states the geotechnical type last as the value used.
+Owner (1 December 2026, chose "Upload v14.1.24"): the release and Store upload are v14.1.24 (v14.1.23 plus the geotechnical source wording), the same
+way (PR #55, replace_pending_store_submission=true for this release only; User visibility stays Public). Later versions again need a new request.
+v14.1.25 (owner: "truss support at truss connection pagsamahin na lang sa isang main tab"): Design Sheets main tab "Trusses" (LauncherForm.trussTabs /
+TrussSheets: Truss Connections, Truss Support on RC). Truss Support drawing labels are boxed and kept off the geometry (TrussSupportDetail / Sketch).
+Owner (1 December 2026, chose "Upload v14.1.25"): the release and Store upload are v14.1.25, the same way (PR #55, replace_pending_store_submission=true
+for this release only; User visibility stays Public). Later versions again need a new explicit request.

@@ -28,8 +28,8 @@ sealed partial class PowWorkbookForm : Form {
  readonly CheckBox linkBoq=new CheckBox{Text="BACKUP linked to Bill of Quantities",Checked=true,AutoSize=true};
  public PowWorkbookForm(){ProjectSave.Track(this);Text="Program of Works (POW)";/* the project title in the window title, as in every workspace (23 November 2026) */ProjectCaption.Attach(this);Font=ReportPaperScope.MakeFont(9.5f);BackColor=PowTheme.Background;Width=1280;Height=820;KeyPreview=true;
   var bar=new FlowLayoutPanel{Dock=DockStyle.Top,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,WrapContents=true,Padding=new Padding(8,5,8,3),Name="PowCommandBar"};
-  Func<string,Action,Button> btn=(t,h)=>{var b=new Button{Text=t,AutoSize=true,Height=30,Margin=new Padding(0,0,8,0)};b.Click+=(s,e)=>{try{h();}catch(Exception ex){MessageBox.Show(this,ex.Message,"Program of Works (POW)");}};bar.Controls.Add(b);return b;};
-  Action<string,KeyValuePair<string,Action>?[]> menuBtn=(t,items)=>{var menu=new ContextMenuStrip();foreach(var item in items){if(item==null){menu.Items.Add(new ToolStripSeparator());continue;}var pair=item.Value;var parts=pair.Key.Split('\t');var entry=new ToolStripMenuItem(parts[0]);if(parts.Length>1)entry.ShortcutKeyDisplayString=parts[1];entry.Click+=(s,e)=>{try{pair.Value();}catch(Exception ex){MessageBox.Show(this,ex.Message,"Program of Works (POW)");}};menu.Items.Add(entry);}
+  Func<string,Action,Button> btn=(t,h)=>{var b=new Button{Text=t,AutoSize=true,Height=30,Margin=new Padding(0,0,8,0)};b.Click+=(s,e)=>{try{h();}catch(Exception ex){AppMessage.Show(this,ex.Message,"Program of Works (POW)");}};bar.Controls.Add(b);return b;};
+  Action<string,KeyValuePair<string,Action>?[]> menuBtn=(t,items)=>{var menu=new ContextMenuStrip();foreach(var item in items){if(item==null){menu.Items.Add(new ToolStripSeparator());continue;}var pair=item.Value;var parts=pair.Key.Split('\t');var entry=new ToolStripMenuItem(parts[0]);if(parts.Length>1)entry.ShortcutKeyDisplayString=parts[1];entry.Click+=(s,e)=>{try{pair.Value();}catch(Exception ex){AppMessage.Show(this,ex.Message,"Program of Works (POW)");}};menu.Items.Add(entry);}
    var b=new Button{Text=t+"  ▾",AutoSize=true,Height=30,Margin=new Padding(0,0,8,0),AccessibleName=t+" menu"};b.Click+=(s,e)=>menu.Show(b,new Point(0,b.Height));b.Disposed+=(s,e)=>menu.Dispose();bar.Controls.Add(b);};
   Func<string,Action,KeyValuePair<string,Action>?> mi=(t,a)=>new KeyValuePair<string,Action>(t,a);
   btn("Save POW",()=>SaveProject(false));
@@ -59,7 +59,12 @@ sealed partial class PowWorkbookForm : Form {
   BuildStudio(formula);
   KeyDown+=(s,e)=>{if(e.Control&&e.KeyCode==Keys.S){if(e.Shift)SaveProject(true);else SaveProjectAll();e.SuppressKeyPress=true;}else if(e.Control&&e.KeyCode==Keys.O){OpenProject();e.SuppressKeyPress=true;}else if(e.Control&&e.KeyCode==Keys.P){PrintSheets(false);e.SuppressKeyPress=true;}};
   FormClosing+=(s,e)=>{if(!ConfirmDiscard())e.Cancel=true;};
-  Shown+=(s,e)=>{string last=null;try{if(File.Exists(LastProjectPath))last=File.ReadAllText(LastProjectPath).Trim();}catch(IOException){}LoadTemplate(last!=null&&File.Exists(last)?last:null);};}
+  Shown+=(s,e)=>{string first=pendingOpen;pendingOpen=null;if(first==null)first=StartProject();LoadTemplate(first);};}
+ /* a project file chosen before the workbook had loaded opens once it has (it was dropped before) */
+ string pendingOpen;
+ /* the POW to start with: the open project file's own POW (none = the template), otherwise the last one opened (owner, 1 December 2026:
+    "bakit nawawala yung file sa workspace") - never the last POW of another project while a project file is open */
+ static string StartProject(){try{if(ProjectPackage.HasFile){string own=ProjectPackage.PathIfOpen("pow");return own!=null&&File.Exists(own)?own:null;}string last=File.Exists(LastProjectPath)?File.ReadAllText(LastProjectPath).Trim():null;return last!=null&&File.Exists(last)?last:null;}catch(Exception){return null;}}
  sealed class DupaItem{public string Sheet,Label;public override string ToString(){return Label;}}
  static readonly string[] Front={"FRONT PAGE","BOQ","DETAILED","ABC","SUM","SOQ","ITEMIZED","OSH","EQUIPMENT","BACKUP","CD","Contract Duration","Labor","PERR","CMPD","Indirect Cost"};
  bool IsDupa(WbSheet s){var v=s.Get(4,1);return v!=null&&"DETAILED UNIT PRICE ANALYSIS".Equals(Convert.ToString(v.Cached),StringComparison.OrdinalIgnoreCase);}
@@ -73,10 +78,10 @@ sealed partial class PowWorkbookForm : Form {
   var t=new Thread(()=>{try{if(custom!=null){loaded=WbBook.Load(custom);}else{var bytes=BuiltInTemplate();if(bytes==null)throw new Exception("The built-in POW template is missing from this build.");loaded=WbBook.Load(new MemoryStream(bytes));loaded.SourceBytes=bytes;}
     c=new WbCalc(loaded);if(project!=null)projectEdits=ReadProject(project);c.CalculateAll();}catch(Exception x){error=x;}},512*1024*1024){IsBackground=true};
   t.Start();var timer=new System.Windows.Forms.Timer{Interval=200};timer.Tick+=(s,e)=>{if(t.IsAlive)return;timer.Stop();timer.Dispose();/* the window was closed while the workbook was loading (owner, 23 November 2026: "Cannot access a disposed object. NavigationTabs" from BuildTabs) */if(IsDisposed||Disposing||groups.IsDisposed)return;Enabled=true;Cursor=Cursors.Default;
-   if(error!=null){status.Text="Could not open the POW workbook: "+error.Message;MessageBox.Show(this,error.Message,Text);return;}
+   if(error!=null){status.Text="Could not open the POW workbook: "+error.Message;AppMessage.Show(this,error.Message,Text);return;}
    book=loaded;calc=c;templateName=custom!=null?Path.GetFileName(custom):"built-in DPWH POW V6.02";render=new WbRender(book,calc);render.RowHidden=RowHidden;view.Render=render;edits.Clear();originals.Clear();
    string note="";if(projectEdits!=null){int applied=Apply(projectEdits);projectPath=project;note=", "+applied+" saved value(s) from "+Path.GetFileName(project);WbCalc.RunWithLargeStack(()=>{calc.Reset();calc.CalculateAll();});}else projectPath=null;
-   dirty=false;boqSignature=null;BuildTabs();FillRates();UpdateTitle();ShowStep(currentStep);status.Text=templateName+": "+book.Sheets.Count+" sheets, "+calc.Evaluated.ToString("N0")+" formulas computed"+note+". Double-click an input cell to change it.";SyncBoq(false);};timer.Start();}
+   dirty=false;boqSignature=null;BuildTabs();FillRates();UpdateTitle();ShowStep(currentStep);status.Text=templateName+": "+book.Sheets.Count+" sheets, "+calc.Evaluated.ToString("N0")+" formulas computed"+note+". Double-click an input cell to change it.";SyncBoq(false);if(pendingOpen!=null){string p=pendingOpen;pendingOpen=null;if(!string.Equals(p,projectPath,StringComparison.OrdinalIgnoreCase))OpenProjectFile(p);}};timer.Start();}
  bool RowHidden(WbSheet s,int r){if(!hideX.Checked)return false;var c=s.Get(r,1);if(c==null)return false;var v=c.Formula!=null||c.ArrayMaster!=null?calc.CellValue(s,c):c.Cached;return v is string&&((string)v).Trim().Equals("X",StringComparison.OrdinalIgnoreCase);}
  /* sheets grouped in main tabs; each group shows its sheets as sub tabs (full captions at the top) */
  static readonly string[][] Groups={new[]{"Summary","FRONT PAGE","SUM","ABC","BOQ","SOQ"},new[]{"Detailed","DETAILED","ITEMIZED","BACKUP","OSH","EQUIPMENT"},new[]{"DUPA"},
@@ -134,23 +139,26 @@ sealed partial class PowWorkbookForm : Form {
  internal static Dictionary<string,object> ReadProject(string path){var doc=new XmlDocument{XmlResolver=null};using(var r=XmlReader.Create(path,new XmlReaderSettings{DtdProcessing=DtdProcessing.Prohibit,XmlResolver=null}))doc.Load(r);
   if(doc.DocumentElement==null||doc.DocumentElement.Name!="PowWorkbook"){if(doc.DocumentElement!=null&&doc.DocumentElement.Name=="ProgramOfWorks")throw new Exception(Path.GetFileName(path)+" is a Bill of Quantities file. Open it in the Bill of Quantities workspace.");throw new Exception(Path.GetFileName(path)+" is not a Program of Works (POW) file.");}
   var values=new Dictionary<string,object>(StringComparer.OrdinalIgnoreCase);foreach(XmlElement e in doc.DocumentElement.GetElementsByTagName("Cell")){object v=null;string type=e.GetAttribute("type");if(type=="n"){double d;if(double.TryParse(e.InnerText,NumberStyles.Float,CultureInfo.InvariantCulture,out d))v=d;}else if(type=="b")v=e.InnerText=="1";else if(type=="s")v=e.InnerText;values[e.GetAttribute("at")]=v;}return values;}
- bool ConfirmDiscard(){if(!dirty)return true;var r=MessageBox.Show(this,"Save the changes to "+(projectPath==null?"this POW":Path.GetFileName(projectPath))+" first?",Text,MessageBoxButtons.YesNoCancel,MessageBoxIcon.Question);if(r==DialogResult.Cancel)return false;if(r==DialogResult.Yes)return SaveProject(false);return true;}
+ bool ConfirmDiscard(){if(!dirty)return true;var r=AppMessage.Show(this,"Save the changes to "+(projectPath==null?"this POW":Path.GetFileName(projectPath))+" first?",Text,MessageBoxButtons.YesNoCancel,MessageBoxIcon.Question);if(r==DialogResult.Cancel)return false;if(r==DialogResult.Yes)return SaveProject(false);return true;}
  bool SaveProject(bool saveAs){if(book==null)return false;string path=projectPath;if(!saveAs&&path==null){/* one project file */path=ProjectPackage.PathFor("pow",this);if(path==null)return false;}if(saveAs||path==null){using(var d=new SaveFileDialog{Title="Save POW",Filter="Program of Works (POW)|*.pow.xml",FileName=path==null?"Program-of-Works.pow.xml":Path.GetFileName(path),OverwritePrompt=true}){if(d.ShowDialog(this)!=DialogResult.OK)return false;path=d.FileName;}}
-  try{PowProjectFileWriter.AtomicWrite(path,ProjectXml(edits,templateName));}catch(Exception ex){MessageBox.Show(this,"The POW was not saved: "+ex.Message,Text);return false;}
+  try{PowProjectFileWriter.AtomicWrite(path,ProjectXml(edits,templateName));}catch(Exception ex){AppMessage.Show(this,"The POW was not saved: "+ex.Message,Text);return false;}
   projectPath=path;dirty=false;Remember(path);UpdateTitle();status.Text="Saved "+Path.GetFileName(path)+" ("+edits.Count+" value(s) changed from the template).";return true;}
  void OpenProject(){OpenProjectFile(null);}
  /* a file chosen elsewhere (the project's files from Project Information) */
- internal void OpenProjectFile(string chosen){if(book==null||!ConfirmDiscard())return;var d=new OpenFileDialog{Title="Open POW",Filter="Program of Works (POW)|*.pow.xml|All files|*.*",FileName=chosen??""};using(d){if(chosen==null&&d.ShowDialog(this)!=DialogResult.OK)return;
-   Dictionary<string,object> values;try{values=ReadProject(d.FileName);}catch(Exception ex){MessageBox.Show(this,ex.Message,Text);return;}
-   foreach(var at in originals.Keys.ToList())Restore(at);edits.Clear();originals.Clear();formulaOriginals.Clear();Apply(values);projectPath=d.FileName;dirty=false;Remember(d.FileName);Recalculate(null);UpdateTitle();status.Text="Opened "+Path.GetFileName(d.FileName)+" ("+values.Count+" saved value(s)).";}}
- void NewProject(){if(book==null||!ConfirmDiscard())return;foreach(var at in originals.Keys.ToList())Restore(at);edits.Clear();originals.Clear();formulaOriginals.Clear();projectPath=null;dirty=false;try{File.Delete(LastProjectPath);}catch(IOException){}Recalculate(null);UpdateTitle();status.Text="New POW from the template. Change input cells, then Save POW.";}
+ internal void OpenProjectFile(string chosen){if(book==null){if(chosen!=null)pendingOpen=chosen;return;}if(!ConfirmDiscard())return;var d=new OpenFileDialog{Title="Open POW",Filter="Program of Works (POW)|*.pow.xml|All files|*.*",FileName=chosen??""};using(d){if(chosen==null&&d.ShowDialog(this)!=DialogResult.OK)return;
+   Dictionary<string,object> values;try{values=ReadProject(d.FileName);}catch(Exception ex){AppMessage.Show(this,ex.Message,Text);return;}
+   foreach(var at in originals.Keys.ToList())Restore(at);edits.Clear();originals.Clear();formulaOriginals.Clear();Apply(values);projectPath=d.FileName;dirty=false;Remember(d.FileName);Recalculate(null);UpdateTitle();status.Text="Opened "+Path.GetFileName(d.FileName)+" ("+values.Count+" saved value(s)).";
+   /* BACKUP follows the open Bill of Quantities again (the file holds the quantities of when it was saved) */boqSignature=null;SyncBoq(false);}}
+ void NewProject(){if(book==null||!ConfirmDiscard())return;foreach(var at in originals.Keys.ToList())Restore(at);edits.Clear();originals.Clear();formulaOriginals.Clear();projectPath=null;dirty=false;try{File.Delete(LastProjectPath);}catch(IOException){}Recalculate(null);UpdateTitle();status.Text="New POW from the template. Change input cells, then Save POW.";boqSignature=null;SyncBoq(false);}
+ /* Save project brings BACKUP up to date with the Bill of Quantities first (the link otherwise runs when this window comes to the front) */
+ internal void SyncFromBoq(){SyncBoq(false);}
  Form hookedHost;
  void HookHost(){var host=TopLevelControl as Form;if(host==null||host==hookedHost)return;hookedHost=host;host.Activated+=(s,e)=>SyncBoq(false);}
  /* BACKUP column BC follows the Bill of Quantities workspace: each pay item's quantity goes to its BACKUP row (matched by row and item no.);
     item rows not in the Bill of Quantities are cleared. Nothing happens while the link is off or no Bill of Quantities is open. */
  void SyncBoq(bool interactive){if(book==null||calc==null)return;if(!linkBoq.Checked&&!interactive)return;var boq=ProgramOfWorksForm.OpenWorkspace;
-  if(boq==null){if(interactive)MessageBox.Show(this,"Open the Bill of Quantities workspace (and its .boq.xml) first; its quantities then fill BACKUP here.",Text);return;}
-  List<BoqPowItem> items;try{items=boq.PowBackupItems();}catch(Exception ex){if(interactive)MessageBox.Show(this,"The Bill of Quantities could not give its quantities: "+ex.Message,Text);return;}
+  if(boq==null){if(interactive)AppMessage.Show(this,"Open the Bill of Quantities workspace (and its .boq.xml) first; its quantities then fill BACKUP here.",Text);return;}
+  List<BoqPowItem> items;try{items=boq.PowBackupItems();}catch(Exception ex){if(interactive)AppMessage.Show(this,"The Bill of Quantities could not give its quantities: "+ex.Message,Text);return;}
   string sig=PowBackupLink.Signature(items);if(!interactive&&sig==boqSignature)return;boqSignature=sig;
   var plan=PowBackupLink.Plan(book,calc,items);int changed=0;foreach(var kv in plan.Values){var cur=CurrentValue(kv.Key);if(Same(cur,kv.Value))continue;SetValue(kv.Key,kv.Value);changed++;}
   if(changed>0){dirty=true;UpdateTitle();Recalculate(null);}
@@ -161,8 +169,8 @@ sealed partial class PowWorkbookForm : Form {
  void PrintSheets(bool preview){if(view.Sheet==null)return;Print(new List<WbSheet>{view.Sheet},preview);}
  void PrintDupas(){if(book==null)return;var detailed=book.Sheet("DETAILED");var codes=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
   if(detailed!=null)for(int r=1;r<=detailed.MaxRow;r++){if(RowHidden(detailed,r))continue;var q=Val(detailed,r,51);var code=Val(detailed,r,2);if(q is double&&(double)q!=0&&code is string)codes.Add(((string)code).Trim());}
-  var list=book.Sheets.Where(IsDupa).Where(s=>codes.Contains(Convert.ToString(Val(s,15,5)).Trim())).ToList();if(list.Count==0){MessageBox.Show(this,"No pay item has a quantity in DETAILED yet.",Text);return;}
-  if(MessageBox.Show(this,"Print the DUPA of "+list.Count+" pay item(s) with a quantity?",Text,MessageBoxButtons.OKCancel)!=DialogResult.OK)return;Print(list,true);}
+  var list=book.Sheets.Where(IsDupa).Where(s=>codes.Contains(Convert.ToString(Val(s,15,5)).Trim())).ToList();if(list.Count==0){AppMessage.Show(this,"No pay item has a quantity in DETAILED yet.",Text);return;}
+  if(AppMessage.Show(this,"Print the DUPA of "+list.Count+" pay item(s) with a quantity?",Text,MessageBoxButtons.OKCancel)!=DialogResult.OK)return;Print(list,true);}
  void Print(List<WbSheet> sheets,bool preview){var job=new WbPrintJob(render,sheets);using(var doc=job.Document()){doc.DocumentName="POW - "+string.Join(", ",sheets.Take(3).Select(s=>s.Name));
    if(preview){using(var dlg=new PrintPreviewDialog{Document=doc,Width=1100,Height=800,UseAntiAlias=true})dlg.ShowDialog(this);}else{using(var dlg=new PrintDialog{Document=doc,UseEXDialog=true,AllowSomePages=true}){if(dlg.ShowDialog(this)==DialogResult.OK)doc.Print();}}}}
 }

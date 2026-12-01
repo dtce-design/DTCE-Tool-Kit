@@ -1,0 +1,28 @@
+DTCE Tool Kit v14.1.21 (1 December 2026) - PATCH
+
+Owner: "pero yung sa BOQ, paki check yung automatic sync, yung pag exclude, siguraduhin lahat yun tama"; "saka mabilis na pag link sa excel file.
+dapat di pumapalya yun. paki check ng masinsinan".
+
+Row exclusion (a row left out of the totals):
+- An excluded wall keeps its opening assignments through save / reopen; an excluded opening gives no deduction and no "CHB schedule not found".
+- Formulas typed in cells survive exclude / include and saving while excluded.
+- Automatic IDs never reuse the ID of an excluded row (no "Duplicate ID" after including it again); DXF imports update an excluded wall in place.
+- Truss schedule rows on Angle Bars stay tracked when excluded (no stale duplicates; delete removes them; stay locked).
+- Paste skips cells of excluded rows (reported as skipped); copy from an excluded row copies its value.
+- Excluded plumbing structure members / bars and members of an excluded structure raise no issue.
+- The beam estimator keeps the row order on save.
+Excel BACKUP sync / link:
+- Changing or removing a BACKUP mapping is written to Excel right away; a mapping chosen by the owner is kept while its quantity is 0.
+- Excel's calculation mode, events and screen updating are always put back (retried; a refusal is reported, never silent).
+- A busy Excel is waited for about 45 s at most (was up to about an hour), then the sync retries by itself after 3 s, 10 s and 30 s.
+- Contract Duration, schedule and project-detail changes sync Excel (Progress Photographs).
+- POW Open / New follow the BOQ again; Save project updates the POW from the BOQ first; the Excel link is released when the BOQ is closed.
+- Link failures show a message; a workbook closed in Excel, a missing BACKUP sheet or Protected View get clear messages.
+- OneDrive / SharePoint / network workbooks are matched to the open copy (no second copy opened).
+- Items whose app quantity is 0 are emptied in BACKUP!BC (typed 0 and LS kept); stale quantities cleared even when every quantity is 0.
+- Faster: the item rows are read in a few block reads, names read from their text, clears batched, the BACKUP sheet found once - about 2,150 Excel
+  calls per sync down to about 10 plus the changed cells (estimate; not timed on real Excel).
+Checks (Mono): BackupExcelSyncTests 34 (new, Excel fake), RowExclusionEdgeTests 19 (new; Mono variant), RowInclusionUiTests 11, EstimatorRowInclude 9,
+BoqSavedRoutes 26, GridFormulas 11, TrussSchedule 7, WallDxfImport 24, OpeningJambAuto 19, PowOpenAndIssues 12, PowWorkbookEngine 50,
+WorksWorkbookWriter 14, BackupPartialMapping 6, ProjectPackage 20, ContractDuration 24, UpdateAndQuantity 31, ProgramOfWorks 25, PowSourceFiles 26.
+Needs real Excel on Windows: batched clears on merged BC:BJ, Range.Formula arrays, workbook-closed HRESULT, OneDrive matching, actual timings.

@@ -19,13 +19,13 @@ partial class ProgramOfWorksForm {
  internal static string RowIdPrefix(string key){string prefix;if(RowIdPrefixes.TryGetValue(key,out prefix))return prefix;var letters=new string(key.Where(char.IsUpper).ToArray());return letters.Length>0?letters:key.Substring(0,Math.Min(3,key.Length)).ToUpperInvariant();}
  void AssignRowIds(){
   /* Masonry walls keep their W001 numbering; a wall row with input but a blank ID (e.g. created by paste) gets the next free W number. */
-  foreach(var grid in MasonryGrids()){if(grid==null)continue;foreach(DataGridViewRow row in grid.Rows)if(!row.IsNewRow&&Cell(row,0)==""&&StructuralSteelIds.HasInputs(row))row.Cells[0].Value=NextWallId(grid);}
+  foreach(var grid in MasonryGrids()){if(grid==null)continue;foreach(DataGridViewRow row in grid.Rows)if(!row.IsNewRow&&!RowExclusion.Is(row)&&Cell(row,0)==""&&StructuralSteelIds.HasInputs(row))row.Cells[0].Value=NextWallId(grid);}
   foreach(var item in AutoIdGrids()){
    var grid=item.Value;if(grid.Columns.Count<2||grid.Columns[0].ReadOnly||grid.Columns[0].HeaderText.IndexOf("ID",StringComparison.Ordinal)<0)continue;
-   string prefix=RowIdPrefix(item.Key);var used=new HashSet<string>(grid.Rows.Cast<DataGridViewRow>().Where(r=>!r.IsNewRow).Select(r=>Cell(r,0)).Where(s=>s!=""),StringComparer.OrdinalIgnoreCase);
+   string prefix=RowIdPrefix(item.Key);var used=new HashSet<string>(grid.Rows.Cast<DataGridViewRow>().Where(r=>!r.IsNewRow).Select(r=>HeldCell(r,0)).Where(s=>s!=""),StringComparer.OrdinalIgnoreCase);/* the ID of a row left out of the totals stays taken (it comes back when the row is included) */
    /* Lowest unused number (owner, 17 November 2026): no gaps such as RW-001, RW-003 after a row was removed. */
    int counter=0;
-   foreach(DataGridViewRow row in grid.Rows)if(Cell(row,0)==""&&StructuralSteelIds.HasInputs(row))row.Cells[0].Value=StructuralSteelIds.Next(prefix,used,ref counter);
+   foreach(DataGridViewRow row in grid.Rows)if(!RowExclusion.Is(row)&&Cell(row,0)==""&&StructuralSteelIds.HasInputs(row))row.Cells[0].Value=StructuralSteelIds.Next(prefix,used,ref counter);
    if(!grid.Columns[0].HeaderText.EndsWith("(auto)"))grid.Columns[0].HeaderText+=" (auto)";
    grid.Columns[0].ToolTipText="Left blank, an ID is assigned automatically once the row has input. An ID you typed or an existing ID is never changed.";}
   MatchCutFillIds();}
@@ -34,7 +34,7 @@ partial class ProgramOfWorksForm {
     are relabelled; an ID typed by the user is kept. */
  static readonly System.Text.RegularExpressions.Regex AutoCutFillId=new System.Text.RegularExpressions.Regex(@"^(CUT|FILL|CUTFILL)-(\d+)$",System.Text.RegularExpressions.RegexOptions.IgnoreCase);
  void MatchCutFillIds(){if(cutFill==null)return;Func<DataGridViewRow,int,bool> positive=(row,c)=>{double v;return double.TryParse(Cell(row,c),System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out v)&&v>0;};
-  var used=new HashSet<string>(cutFill.Rows.Cast<DataGridViewRow>().Where(r=>!r.IsNewRow).Select(r=>Cell(r,0)).Where(x=>x!=""),StringComparer.OrdinalIgnoreCase);
+  var used=new HashSet<string>(cutFill.Rows.Cast<DataGridViewRow>().Where(r=>!r.IsNewRow).Select(r=>HeldCell(r,0)).Where(x=>x!=""),StringComparer.OrdinalIgnoreCase);
   foreach(DataGridViewRow row in cutFill.Rows){if(row.IsNewRow)continue;var match=AutoCutFillId.Match(Cell(row,0));if(!match.Success)continue;
    bool cut=positive(row,4)||positive(row,5),fill=positive(row,6)||positive(row,7);if(!cut&&!fill)continue;string prefix=cut&&fill?"CUTFILL":fill?"FILL":"CUT";
    if(string.Equals(match.Groups[1].Value,prefix,StringComparison.OrdinalIgnoreCase))continue;

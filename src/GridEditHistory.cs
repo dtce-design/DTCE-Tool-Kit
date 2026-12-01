@@ -14,7 +14,7 @@ sealed class GridEditHistory {
  static readonly ConditionalWeakTable<Form,ActiveGrid> active=new ConditionalWeakTable<Form,ActiveGrid>();sealed class ActiveGrid{internal GridEditHistory History;}
  internal static event Action StateChanged;
  /* > 0 while the app itself changes cells (e.g. excluding a row from totals); such changes do not clear Undo. */internal static int Quiet;
- internal static Func<IWin32Window,int,bool> ConfirmDelete=(owner,count)=>MessageBox.Show(owner,"Delete "+count+" selected row"+(count==1?"":"s")+"?\nYou can restore them with Undo.","Confirm row deletion",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)==DialogResult.Yes;
+ internal static Func<IWin32Window,int,bool> ConfirmDelete=(owner,count)=>AppMessage.Show(owner,"Delete "+count+" selected row"+(count==1?"":"s")+"?\nYou can restore them with Undo.","Confirm row deletion",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)==DialogResult.Yes;
  GridEditHistory commandTarget;
  readonly DataGridView grid;readonly UndoHistory<GridEditAction> history=new UndoHistory<GridEditAction>();GridRowSnapshot before;bool restoring,completing;Func<bool> busy=()=>false;Action<bool> setBusy=value=>{};Action changed=()=>{};Func<object,object,bool> sameExtra=(a,b)=>true;Func<object> captureExtra=()=>null;Action<object> restoreExtra=value=>{};
  internal static GridEditHistory Attach(DataGridView grid){GridEditHistory result;if(histories.TryGetValue(grid,out result))return result;result=new GridEditHistory(grid);histories.Add(grid,result);return result;}
@@ -75,6 +75,6 @@ sealed class GridEditHistory {
  /* owner (19 November 2026, "huwag na yung undo redo", "pwede naman shortcut key"): no Undo / Redo buttons; Ctrl+Z / Ctrl+Y (and Ctrl+Shift+Z) stay */
  internal static void AddCommands(Form owner,FlowLayoutPanel panel){HookKeys(owner);}
  static void AddCommandButtons(Form owner,FlowLayoutPanel panel){var undo=new Button{Text="Undo",AutoSize=true};var redo=new Button{Text="Redo",AutoSize=true};undo.Click+=(s,e)=>Safe(owner,h=>h.Undo());redo.Click+=(s,e)=>Safe(owner,h=>h.Redo());panel.Controls.AddRange(new Control[]{undo,redo});Action refresh=()=>{if(owner.IsDisposed)return;var h=For(owner);undo.Enabled=h!=null&&h.CanUndo;redo.Enabled=h!=null&&h.CanRedo;};StateChanged+=refresh;owner.Disposed+=(s,e)=>StateChanged-=refresh;refresh();}
- static void Safe(Form owner,Action<GridEditHistory> action){try{var editor=For(owner);if(editor!=null)action(editor);}catch(Exception error){MessageBox.Show(owner,error.Message,"Edit rows",MessageBoxButtons.OK,MessageBoxIcon.Information);}}
+ static void Safe(Form owner,Action<GridEditHistory> action){try{var editor=For(owner);if(editor!=null)action(editor);}catch(Exception error){AppMessage.Show(owner,error.Message,"Edit rows",MessageBoxButtons.OK,MessageBoxIcon.Information);}}
 }
 }

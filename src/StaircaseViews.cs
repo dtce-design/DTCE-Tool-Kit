@@ -19,6 +19,9 @@ abstract class StairZoomView:Control {
  /* for the report: the view at its fitted scale */
  internal void RenderTo(Graphics g,RectangleF r){float z=Zoom;var p=Pan;Zoom=1;Pan=PointF.Empty;g.SmoothingMode=SmoothingMode.AntiAlias;try{Draw(g,r);}finally{Zoom=z;Pan=p;}}
  internal static readonly Color Ink=Color.FromArgb(35,40,48),Concrete=Color.FromArgb(232,232,228),Steel=Color.FromArgb(190,40,40),Dim=Color.FromArgb(90,100,115);
+ /* a label on a light box, so no line of the drawing runs through it (owner, 1 December 2026: the beam notes were crossed by the floor line) */
+ protected static void Boxed(Graphics g,string t,float x,float y,float size,StringAlignment al){using(var f=ReportPaperScope.MakeFont(size,FontStyle.Regular)){var sz=g.MeasureString(t,f);float left=al==StringAlignment.Far?x-sz.Width:al==StringAlignment.Near?x:x-sz.Width/2;
+   using(var bg=new SolidBrush(Color.FromArgb(235,255,255,255)))g.FillRectangle(bg,left,y-sz.Height/2,sz.Width,sz.Height);}Text(g,t,x,y,size,false,null,al);}
  protected static void Text(Graphics g,string t,float x,float y,float size=8.5f,bool bold=false,Brush b=null,StringAlignment al=StringAlignment.Center){using(var f=ReportPaperScope.MakeFont(size,bold?FontStyle.Bold:FontStyle.Regular))using(var fmt=new StringFormat{Alignment=al,LineAlignment=StringAlignment.Center})g.DrawString(t,f,b??Brushes.Black,x,y,fmt);}
 }
 /* the longitudinal section of a flight (waist / slabless types) or the cross-section of a step (the others), with the bars */
@@ -62,8 +65,9 @@ class StairSectionView:StairZoomView {
      /* the beam's stirrup and corner bars: the stair bars anchor inside the stirrup - bottom bars past the face, top bars hooked down */
      {float cv=(float)(40*s),bd=Math.Max(2.2f/Zoom,(float)(16*s/2));var core=RectangleF.Inflate(rect,-cv,-cv);if(core.Width>4&&core.Height>4){using(var sp=new Pen(Color.FromArgb(150,45,45),Math.Max(1f/Zoom,(float)(10*s))))g.DrawRectangle(sp,core.X,core.Y,core.Width,core.Height);
        using(var cb=new SolidBrush(Steel))foreach(var cp in new[]{new PointF(core.Left+bd,core.Top+bd),new PointF(core.Right-bd,core.Top+bd),new PointF(core.Left+bd,core.Bottom-bd),new PointF(core.Right-bd,core.Bottom-bd)})g.FillEllipse(cb,cp.X-bd,cp.Y-bd,2*bd,2*bd);}}
-     Text(g,"Beam "+Staircase.F(i.BeamB,"0")+" x "+Staircase.F(i.BeamH,"0"),rect.X+rect.Width/2,rect.Bottom+9,7.5f);
-     if(endSup){Text(g,"B: 90° hook into the beam, ldh "+Staircase.F(ldhB,"0"),rect.X+rect.Width/2,rect.Bottom+21,7f);Text(g,"A: ≥ 150 into the beam",rect.X+rect.Width/2,rect.Bottom+32,7f);}
+     /* notes under the beam, ending at its right face so they run away from the flight, on a light box */
+     Boxed(g,"Beam "+Staircase.F(i.BeamB,"0")+" x "+Staircase.F(i.BeamH,"0"),rect.Right,rect.Bottom+9,7.5f,StringAlignment.Far);
+     if(endSup){Boxed(g,"B: 90° hook into the beam, ldh "+Staircase.F(ldhB,"0"),rect.Right,rect.Bottom+21,7f,StringAlignment.Far);Boxed(g,"A: ≥ 150 into the beam",rect.Right,rect.Bottom+32,7f,StringAlignment.Far);}
      else Text(g,"A, B continuous over the beam to the overhang",rect.X+rect.Width/2,rect.Bottom+21,7f);}
     else{/* a wall (CHB / concrete) under the slab, cut off below with a break line */double wallH=550;var r0=P(bm[0],bm[2]);var r1=P(bm[1],bm[2]-wallH);var rect=new RectangleF(Math.Min(r0.X,r1.X),Math.Min(r0.Y,r1.Y),Math.Abs(r1.X-r0.X),Math.Abs(r1.Y-r0.Y));
      using(var wb=new SolidBrush(Color.FromArgb(226,220,208)))g.FillRectangle(wb,rect);var st0=g.Save();g.SetClip(rect);using(var hp=new Pen(Color.FromArgb(150,140,125),0.8f/Zoom))for(float hx=rect.Left-rect.Height;hx<rect.Right;hx+=Math.Max(4f,(float)(60*s)))g.DrawLine(hp,hx,rect.Bottom,hx+rect.Height,rect.Top);g.Restore(st0);

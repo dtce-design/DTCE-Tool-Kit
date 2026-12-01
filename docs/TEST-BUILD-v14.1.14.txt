@@ -1,0 +1,14 @@
+DTCE Tool Kit v14.1.14 (1 December 2026) - PATCH
+
+Owner: "bakit kapag clinose ko yung workspace while still active or open yung file sa buong app, nawawala".
+- A workspace opened again while the project file (*.dtce) is open loads its saved part: Bill of Quantities, Bar Bending Schedule, Splice,
+  Development & Hooks, every design sheet, and each Design Loads sheet (only its own part; the other open sheets are left as they are).
+  Before, it opened empty, and the next Save project wrote the empty workspace over the saved part.
+- Save project skips a workspace with no change whose part is already saved, so an untouched workspace never overwrites it.
+- A Design Loads sheet that was closed keeps its saved part when the other sheets are saved.
+- The POW opens the project's own POW (or the template), not the last POW of another project; a POW picked before the workbook finished
+  loading is opened when it has.
+- After a restart or a renamed project, the project file remembered for the project is used again instead of asking for a new one.
+- Closing the Bar Bending Schedule with changes saves into the open project file instead of asking for a separate file.
+- STAAD and Structural Report are not part of the project file yet.
+Checks: ProjectPackageTests 15, DesignLoadsFileTests 26 passed (Mono). Windows CI not run yet.

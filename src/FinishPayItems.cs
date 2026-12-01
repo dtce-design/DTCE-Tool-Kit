@@ -26,7 +26,7 @@ partial class ProgramOfWorksForm {
    var current=FinishStandard.Find(Cell(row,2));var selected=current==null?null:choices.FirstOrDefault(t=>t.Description==current.Name);
    using(var picker=new BackupTargetPicker((Cell(row,0)+" "+Cell(row,1)).Trim(),choices,selected)){if(picker.ShowDialog(this)!=DialogResult.OK||picker.Selected==null)return;
     row.Cells[2].Value=picker.Selected.Description;Recalculate();}}
-  catch(Exception ex){MessageBox.Show(this,ex.Message,"Finish pay item");}}
+  catch(Exception ex){AppMessage.Show(this,ex.Message,"Finish pay item");}}
 }
 }
 namespace BeamScheduleFormatter {

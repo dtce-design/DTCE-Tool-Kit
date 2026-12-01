@@ -28,6 +28,32 @@ static class WindAuditPages {
    /* legend */
    float lgx=plotL,lgy=bottom+28;foreach(var item in new[]{new KeyValuePair<string,string>("B","B built-up / trees"),new KeyValuePair<string,string>("C","C open"),new KeyValuePair<string,string>("D","D water"),new KeyValuePair<string,string>("?","no data")}){using(var fill=new SolidBrush(WindColors.Roughness(item.Key)))g.FillRectangle(fill,lgx,lgy+1,12,8);g.DrawRectangle(frame,lgx,lgy+1,12,8);g.DrawString(item.Value,f,ink,lgx+15,lgy-1);lgx+=g.MeasureString(item.Value,f).Width+26;}
    {var se="Suggested exposure "+audit.Exposure;g.DrawString(se,b,ink,rc.Right-g.MeasureString(se,b).Width,rc.Top);}}}
+ /* one calculation-sheet line (owner, 1 December 2026: "lahat ayusin yung presentation ng calculation"): step number, step name (bold),
+    the formula with its symbols and then the values, the result with its unit on the right; the final result of a part is ruled and bold */
+ internal static float CalcLine(Graphics g,float y,string no,string label,string text,string result,bool total=false){
+  /* no step numbers (owner, 1 December 2026: "hindi na siguro lagyan ng unneccessary no. sa step by step calculation") */no=null;const float noW=0,resW=112,indent=12,gap=8;float x=Left+noW,w=Width-noW-resW-gap;
+  using(var f=ReportPaperScope.MakeFont(7f,total?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Point))using(var b=ReportPaperScope.MakeFont(7f,FontStyle.Bold,GraphicsUnit.Point))using(var ink=new SolidBrush(PowTheme.Ink))using(var muted=new SolidBrush(PowTheme.Muted)){
+   if(total)using(var pen=new Pen(PowTheme.Ink,.8f))g.DrawLine(pen,x,y+1.5f,Left+Width,y+1.5f);
+   float y0=y+(total?4:1);
+   if(!string.IsNullOrEmpty(no))g.DrawString(no,b,muted,Left,y0);
+   float lh=string.IsNullOrEmpty(label)?0:g.MeasureString(label,b,(int)w).Height;if(lh>0)g.DrawString(label,b,ink,new RectangleF(x,y0,w,lh+2));
+   float th=string.IsNullOrEmpty(text)?0:g.MeasureString(text,f,(int)(w-indent)).Height;if(th>0)g.DrawString(text,f,ink,new RectangleF(x+indent,y0+lh,w-indent,th+2));
+   if(!string.IsNullOrEmpty(result)){float rh=g.MeasureString(result,b,(int)resW).Height;var fmt=new StringFormat{Alignment=StringAlignment.Far};g.DrawString(result,b,ink,new RectangleF(Left+Width-resW,Math.Max(y0,y0+lh+th-rh),resW,rh+2),fmt);}
+   return y0+Math.Max(lh+th,g.MeasureString("0",b).Height)+(total?5:3);}}
+ /* the windward-wall pressure of one wind direction as calculation-sheet lines (it was a table of paired values and one line) */
+ internal static float PressureSubstitution(Graphics g,float y,WindPressureRow s,double kd,double v,Func<double,string> F){
+  y=CalcLine(g,y,"1","Exposure category",null,s.Exposure);
+  y=CalcLine(g,y,"2","Velocity pressure exposure coefficient at z, Kz",null,F(s.Kz));
+  y=CalcLine(g,y,"3","Topographic factor at z, Kzt",null,F(s.Kzt));
+  y=CalcLine(g,y,"4","Wind directionality factor, Kd",null,F(kd));
+  y=CalcLine(g,y,"5","Basic wind speed, V",null,F(v)+" km/h");
+  y=CalcLine(g,y,"6","Velocity pressure at z, qz","qz = 0.613 Kz Kzt Kd (V / 3.6)² / 1000\n     = 0.613 × "+F(s.Kz)+" × "+F(s.Kzt)+" × "+F(kd)+" × ("+F(v)+" / 3.6)² / 1000",F(s.Q)+" kPa");
+  y=CalcLine(g,y,"7","Velocity pressure at the mean roof height, qh",null,F(s.Qh)+" kPa");
+  y=CalcLine(g,y,"8","Velocity pressure for internal pressure, qi",null,F(s.Qi)+" kPa");
+  y=CalcLine(g,y,"9","Gust factor, G",null,F(s.G));
+  y=CalcLine(g,y,"10","External pressure coefficient, Cp",null,F(s.Cp));
+  y=CalcLine(g,y,"11","Internal pressure coefficient, GCpi",null,F(s.GCpi));
+  return CalcLine(g,y+2,"12","Design wind pressure, p","p = q G Cp − qi (GCpi) = ("+F(s.Q)+") ("+F(s.G)+") ("+F(s.Cp)+") − ("+F(s.Qi)+") ("+F(s.GCpi)+")",F(s.P)+" kPa",true);}
  static float Measure(string text,float width,float size,bool bold){using(var bmp=new Bitmap(1,1))using(var g=Graphics.FromImage(bmp)){g.PageUnit=GraphicsUnit.Point;using(var font=ReportPaperScope.MakeFont(size,bold?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Point))return g.MeasureString(text??"",font,(int)Math.Max(10,width)).Height;}}
  static float RowHeight(string[] row,float[] widths,bool bold){float h=0;for(int c=0;c<widths.Length;c++)h=Math.Max(h,Measure(c<row.Length?row[c]:"",widths[c]-8,7f,bold));return h+6;}
  internal static void Add(CalculationDocument doc,List<WindDirection> directions,List<WindStaadBand> bands,string commands,WindTerrain terrain=null,Dictionary<int,string> faces=null,string alignNote=null){

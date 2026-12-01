@@ -1,0 +1,23 @@
+DTCE Tool Kit v14.1.18 (1 December 2026) - PATCH
+
+Owner: "lahat ayusin yung presentation ng calculation".
+Every report's computations are laid out as a calculation sheet: one numbered step per line - step name, the formula with the values, the result
+on the right; the final value of each part ruled and bold. No computed value, formula or calculation was changed or removed.
+- Earthquake: seismic source (Mmax, source type), Na / Nv interpolation, Ca / Cv, response spectrum (Ts, T0, branches), static lateral force (sub
+  titles, design base shear and Cs as steps), STAAD scale factor (I, R, factor, g, ACC SCALE).
+- Load Combinations: Ev line, numbered sub titles for the orthogonal sets and combination groups; redundancy factor per direction as sub titles with
+  numbered steps; Ax and ACC as steps; period used, drift limit and PRINT STORY DRIFT factors as steps; each irregularity a sub title ending in a
+  Result line.
+- Wind: the pressure substitution page as 12 steps (exposure, Kz, Kzt, Kd, V, qz with values, qh, qi, G, Cp, GCpi, p); the exported Kzt equations
+  one per line.
+- Purlin, Splice / Development & Hooks, Truss Connections (shear lag, detailed calculation 8.1-8.8), Staircase (flight dead load, design steps per
+  member), Pile Capacity (section, skin friction table, compression / tension / lateral steps), Beam Deflection (now a RichReport: method equations,
+  Ie steps, each check ending in delta / delta allow; deflected shape after each beam).
+- BOQ takeoff: total concrete and total formwork on separate lines.
+- Shared: a calculation line is drawn exactly as tall as it was laid out, so the result sits beside the last line of its formula (no empty line).
+Strap Foundation and Truss Support were already Check blocks and tables (unchanged).
+Checks (Mono): Staircase 44, BeamDeflection 102, SlabReport 18, StructuralReport 39, PileCapacity 20, DeadLoads 13, TrussConnectionLayout 19,
+StrapFooting 80, TrussSupport 39, Wind tests (79 / 42 / 50 / 22 / 40), ProfessionalTakeoff 15, RedundancyFactor 35, StaadPeriod 16,
+StructuralIrregularity 15, TorsionAmplification 4, EarthquakeSite, StaticLateralForce passed. Rendered and checked: Earthquake, Load Combinations,
+Wind pressure substitution, Purlin, Truss Connection (welded), Splice (first pages), Staircase, Pile, Beam Deflection. Not rendered: full Wind report
+(needs map tiles), bolted truss connection. Windows CI not run yet.

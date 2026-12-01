@@ -109,11 +109,34 @@ sealed class DeadLoadsForm:DesignSheetForm {
   rep.Heading("1  BASIS").Paragraph("Dead loads by NSCP 2015 Section 204 (weights of materials and construction, Tables 204-1 and 204-2), as entered by the designer. Floor loads in kPa per floor type; the STAAD input leaves out the slab, which the model carries by SELFWEIGHT. Roof loads on the truss chords and purlins as line loads; wall loads as line loads on the beams.");
   var fl=Parse(floorText.Text);if(fl.Count>0){rep.Heading("2  FLOOR DEAD LOADS (kPa)");var all=fl.Concat(FloorTotals()).ToList();rep.Table(fl[0],all.Skip(1).Select(r=>Pad(r,fl[0].Length)),w(all));}
   var rf=Parse(roofText.Text);if(rf.Count>0){rep.Heading("3  ROOF DEAD LOADS");double pk=PurlinKpa();
-   rep.Paragraph("Purlins "+Value("PurlinName")+": n = "+Number("RoofSpan").ToString("0.##",Ci)+" / "+Number("PurlinSpacing").ToString("0.##",Ci)+" + 1 = "+PurlinCount()+" pcs; w = "+Number("PurlinMass").ToString("0.##",Ci)+" kg/m × 9.81 = "+(Number("PurlinMass")*9.81/1000).ToString("0.#####",Ci)+" kN/m; W = "+PurlinCount()+" × w × "+Number("TrussSpacing").ToString("0.##",Ci)+" m = "+(PurlinCount()*Number("PurlinMass")*9.81/1000*Number("TrussSpacing")).ToString("0.00",Ci)+" kN on "+(Number("RoofSpan")*Number("TrussSpacing")).ToString("0.##",Ci)+" m² = "+pk.ToString("0.000",Ci)+" kPa.");
+   /* calculation sheet (owner, 1 December 2026: "mas ayusin yung presentation ng computation"): one line per step - what, formula with values, result */
+   double L=Number("RoofSpan"),sp=Number("PurlinSpacing"),S=Number("TrussSpacing"),m=Number("PurlinMass");int n=PurlinCount();double wpm=m*9.81/1000,W=n*wpm*S;
+   rep.SubTitle("3.1  Purlin weight - "+Value("PurlinName"));
+   rep.Calc("1","Number of purlins","n = L / s + 1 = "+F(L)+" / "+F(sp)+" + 1",n+" pcs");
+   rep.Calc("2","Purlin weight per metre","w = m × g = "+F(m)+" kg/m × 9.81 / 1000",wpm.ToString("0.#####",Ci)+" kN/m");
+   rep.Calc("3","Purlin weight per truss bay","W = n × w × S = "+n+" × "+wpm.ToString("0.#####",Ci)+" × "+F(S),W.ToString("0.00",Ci)+" kN");
+   rep.Calc("4","Purlin load on the roof","q = W / (L × S) = "+W.ToString("0.00",Ci)+" / ("+F(L)+" × "+F(S)+")",pk.ToString("0.000",Ci)+" kPa",true);
+   rep.Space(10).SubTitle("3.2  Roof dead loads");
    var rows=rf.Skip(1).Select(r=>r.Select(c=>c.Trim().Equals("auto",StringComparison.OrdinalIgnoreCase)?pk.ToString("0.00",Ci):c).ToArray()).ToList();var all=new List<string[]>{rf[0]}.Concat(rows).Concat(RoofTotals()).ToList();rep.Table(rf[0],all.Skip(1).Select(r=>Pad(r,rf[0].Length)),w(all));}
   string[] h;var ll=LineLoads(out h);if(ll.Count>0){rep.Heading("4  WALL LINE LOADS (kN/m = height × wall load)");rep.Table(h,ll,w(new List<string[]>{h}));}
-  double kn,area;double e=ElevatorKpa(out kn,out area);if(area>0&&kn>0){rep.Heading("5  ELEVATOR");double q=RatedLoad(Value("ElevCapacity"));if(q>0){double p=CarMass(q);rep.Paragraph("MRL (machine-room-less) elevator, capacity "+Value("ElevCapacity")+": rated load Q = "+q.ToString("0",Ci)+" kg; typical car P = 0.8 Q + 300 = "+p.ToString("0",Ci)+" kg; counterweight = P + 0.5 Q = "+(p+0.5*q).ToString("0",Ci)+" kg; traction machine and controller in the hoistway M = 0.25 Q + 200 = "+MachineMass(q).ToString("0",Ci)+" kg; mass on the shaft = P + Q + counterweight + M = "+(2*p+1.5*q+MachineMass(q)).ToString("0",Ci)+" kg, taken as "+Number("ElevMass").ToString("0",Ci)+" kg. Planning value: confirm with the elevator manufacturer's reaction data.");}rep.Paragraph("Weight "+Number("ElevMass").ToString("0",Ci)+" kg × 9.81 = "+kn.ToString("0.###",Ci)+" kN on "+Number("ElevLength").ToString("0.##",Ci)+" × "+Number("ElevWidth").ToString("0.##",Ci)+" = "+area.ToString("0.##",Ci)+" m²: "+e.ToString("0.###",Ci)+" kPa; increased "+Number("ElevImpact").ToString("0",Ci)+" % for impact: "+(e*(1+Number("ElevImpact")/100)).ToString("0.###",Ci)+" kPa.");}
+  double kn,area;double e=ElevatorKpa(out kn,out area);if(area>0&&kn>0){rep.Heading("5  ELEVATOR");double q=RatedLoad(Value("ElevCapacity")),mass=Number("ElevMass"),imp=Number("ElevImpact");
+   rep.SubTitle("5.1  Elevator mass - MRL (machine-room-less), "+Value("ElevCapacity"));
+   if(q>0){double p=CarMass(q),cw=p+0.5*q,mm=MachineMass(q),tot=p+q+cw+mm;
+    rep.Calc("1","Rated load","Q",q.ToString("0",Ci)+" kg");
+    rep.Calc("2","Car","P = 0.8 Q + 300 = 0.8 × "+q.ToString("0",Ci)+" + 300",p.ToString("0",Ci)+" kg");
+    rep.Calc("3","Counterweight","CW = P + 0.5 Q = "+p.ToString("0",Ci)+" + 0.5 × "+q.ToString("0",Ci),cw.ToString("0",Ci)+" kg");
+    rep.Calc("4","Traction machine and controller in the hoistway","M = 0.25 Q + 200 = 0.25 × "+q.ToString("0",Ci)+" + 200",mm.ToString("0",Ci)+" kg");
+    rep.Calc("5","Mass on the shaft","P + Q + CW + M = "+p.ToString("0",Ci)+" + "+q.ToString("0",Ci)+" + "+cw.ToString("0",Ci)+" + "+mm.ToString("0",Ci),tot.ToString("0",Ci)+" kg");
+    rep.Calc("6","Design mass","rounded up to 50 kg",mass.ToString("0",Ci)+" kg",true);
+    rep.Paragraph("Planning values; confirm with the elevator manufacturer's reaction data.",true);}
+   else rep.Calc("1","Design mass","entered",mass.ToString("0",Ci)+" kg",true);
+   rep.Space(10).SubTitle("5.2  Elevator dead load on the shaft");
+   rep.Calc("1","Weight","W = m × g = "+mass.ToString("0",Ci)+" × 9.81 / 1000",kn.ToString("0.###",Ci)+" kN");
+   rep.Calc("2","Shaft area","A = "+F(Number("ElevLength"))+" × "+F(Number("ElevWidth")),area.ToString("0.##",Ci)+" m²");
+   rep.Calc("3","Uniform load","q = W / A = "+kn.ToString("0.###",Ci)+" / "+area.ToString("0.##",Ci),e.ToString("0.###",Ci)+" kPa");
+   rep.Calc("4","With impact","q × (1 + "+imp.ToString("0",Ci)+" / 100) = "+e.ToString("0.###",Ci)+" × "+(1+imp/100).ToString("0.00",Ci),(e*(1+imp/100)).ToString("0.###",Ci)+" kPa",true);}
   return rep.Build();}
+ static string F(double v){return v.ToString("0.##",Ci);}
  static string[] Pad(string[] r,int n){return Enumerable.Range(0,n).Select(i=>i<r.Length?r[i]:"").ToArray();}
 }
 }

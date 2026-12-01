@@ -38,6 +38,21 @@ class ProjectPackageTests {
    /* another project does not write into this file */
    ProjectInfoStore.Save("Other Project","Baguio","DPWH","Baguio","2026-11-06","2027","1000000");Check(!ProjectPackage.IsWorking(null),"no path");
    string before=System.IO.File.ReadAllText(file);ProjectFiles.Remember("boq",opened.First(f=>f.Kind=="boq").Path);Check(System.IO.File.ReadAllText(file)==before,"a different current project leaves the file alone");
+   /* back to the project after a restart: the remembered project file is used again, never a new one over it; a Design Loads sheet closed and
+      opened again takes its saved part (owner, 1 December 2026: "bakit kapag clinose ko yung workspace ... nawawala") */
+   ProjectInfoStore.Save("Rural Health Unit","Itogon, Benguet","DPWH Benguet 1st DEO","La Trinidad","2026-11-05","2027","6500000");ProjectPackage.Close();
+   string again=ProjectPackage.PathIfOpen("boq");Check(again!=null&&System.IO.File.Exists(again)&&ProjectPackage.CurrentPath==System.IO.Path.GetFullPath(file),"after a restart the project's own file is opened again");
+   string loadsPath=ProjectPackage.PathIfOpen("design:loads");lc.Close();lc.Dispose();Pump(100);
+   Check(DesignLoadsFile.Bundle().Contains("Load-Combinations"),"a closed Design Loads sheet keeps its saved part in the project");
+   var lc2=new LoadCombinationsForm();disposeLater.Add(lc2);lc2.Show();Pump(300);lc2.OpenFromProject(loadsPath);
+   Check((string)typeof(DesignSheetForm).GetProperty("SavedPath",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(lc2,null)==loadsPath&&!lc2.ProjectDirty,"the sheet opened again takes its part from the project file");
+   /* the project file moved: found missing, linked by hand, or the project deleted from the list (owner, 1 December 2026: "kapag na move or
+      nawala yung file sa project details manual link ng file or delete kung wala na talaga") */
+   string movedDir=System.IO.Path.Combine(dir,"moved");System.IO.Directory.CreateDirectory(movedDir);string moved=System.IO.Path.Combine(movedDir,"Rural Health Unit.dtce");ProjectPackage.Close();System.IO.File.Move(file,moved);
+   Check(ProjectFiles.MissingProjectFile(info)!=null,"a moved project file is shown as not found");
+   ProjectFiles.Link(info,"project",moved);Check(ProjectFiles.MissingProjectFile(info)==null&&ProjectFiles.Of(info).Any(f=>f.Kind=="project"&&f.Path==System.IO.Path.GetFullPath(moved)),"the moved file linked by hand");
+   Check(ProjectPackage.PathIfOpen("boq")!=null&&ProjectPackage.CurrentPath==System.IO.Path.GetFullPath(moved),"the linked file is the project's file again");ProjectPackage.Close();
+   ProjectFiles.Forget(info);Check(ProjectFiles.Of(info).Count==0,"a deleted project forgets its files (the files stay on disk)");Check(System.IO.File.Exists(moved),"no file deleted");
   }finally{try{System.IO.Directory.Delete(dir,true);}catch(Exception){}ProjectPackage.Close();ProjectInfoStore.ClearProject();}
   Console.WriteLine("ProjectPackageTests passed: "+checks+" checks");
   /* close every window before leaving (an exit with open windows ended with a non-zero code on the Windows runner); Mono cannot dispose the

@@ -106,8 +106,8 @@ partial class ProgramOfWorksForm {
   durationPrepared=new DateTimePicker{Format=DateTimePickerFormat.Custom,CustomFormat="MMM d, yyyy",Width=120,Value=durationPreparedDate};top.Controls.Add(new Label{Text="POW prepared",AutoSize=true,Padding=new Padding(16,6,4,0)});top.Controls.Add(durationPrepared);
   durationPrepared.ValueChanged+=(s,e)=>{if(durationFilling)return;durationPreparedDate=durationPrepared.Value.Date;DurationChanged();};
   /* owner (19 November 2026, "asan yung printable report for contract duration?") */
-  var preview=new Button{Text="Print preview",AutoSize=true,Margin=new Padding(16,0,0,0)};preview.Click+=(s,e)=>{try{CalculationPreview.Show(this,BuildContractDurationReport());}catch(Exception ex){MessageBox.Show(this,ex.Message,"Contract Duration");}};top.Controls.Add(preview);
-  var pdf=new Button{Text="Save PDF",AutoSize=true};pdf.Click+=(s,e)=>{try{var report=BuildContractDurationReport();using(var dialog=new SaveFileDialog{Filter="PDF report (*.pdf)|*.pdf",FileName="Contract-Duration.pdf",OverwritePrompt=true})if(dialog.ShowDialog(this)==DialogResult.OK)EngineeringQuantityPdf.WriteFlattened(dialog.FileName,report);}catch(Exception ex){MessageBox.Show(this,ex.Message,"Contract Duration");}};top.Controls.Add(pdf);
+  var preview=new Button{Text="Print preview",AutoSize=true,Margin=new Padding(16,0,0,0)};preview.Click+=(s,e)=>{try{CalculationPreview.Show(this,BuildContractDurationReport());}catch(Exception ex){AppMessage.Show(this,ex.Message,"Contract Duration");}};top.Controls.Add(preview);
+  var pdf=new Button{Text="Save PDF",AutoSize=true};pdf.Click+=(s,e)=>{try{var report=BuildContractDurationReport();using(var dialog=new SaveFileDialog{Filter="PDF report (*.pdf)|*.pdf",FileName="Contract-Duration.pdf",OverwritePrompt=true})if(dialog.ShowDialog(this)==DialogResult.OK)EngineeringQuantityPdf.WriteFlattened(dialog.FileName,report);}catch(Exception ex){AppMessage.Show(this,ex.Message,"Contract Duration");}};top.Controls.Add(pdf);
   durationSummary=new Label{AutoSize=true,Padding=new Padding(16,6,0,0),Font=ReportPaperScope.MakeFont(10f,FontStyle.Bold),ForeColor=PowTheme.Ink};top.Controls.Add(durationSummary);
   var views=new NavigationTabs{Dock=DockStyle.Fill};/* same tabs as the rest of the app (owner, 20 November 2026) */
   /* computation */
@@ -133,7 +133,8 @@ partial class ProgramOfWorksForm {
   durationHolidays.CellEndEdit+=(s,e)=>{if(!durationFilling){ReadHolidayGrid();DurationChanged();}};durationHolidays.UserDeletedRow+=(s,e)=>{if(!durationFilling){ReadHolidayGrid();DurationChanged();}};
   durationRain.CellEndEdit+=(s,e)=>{if(!durationFilling){ReadRainGrid();ContractDurationCalc.SaveRecords(durationRainRecords,durationRainEntered);DurationChanged();}};durationRain.UserDeletedRow+=(s,e)=>{if(!durationFilling){ReadRainGrid();DurationChanged();}};
   tabs.SelectedIndexChanged+=(s,e)=>{if(tabs.SelectedTab==page)RefreshContractDuration();};}
- void DurationChanged(){dashboardDirty=reportPreviewDirty=true;RefreshContractDuration();}
+ /* Progress Photographs follow the Contract Duration, so the linked BACKUP is updated too (owner, 1 December 2026: "paki check yung automatic sync") */
+ void DurationChanged(){dashboardDirty=reportPreviewDirty=true;RefreshContractDuration();ScheduleWorksExcel();}
  int DurationWorkingDays(){if(durationWorkingOverride>0)return durationWorkingOverride;var rows=ScheduleRows();return rows.Where(r=>r.Days>0).Select(r=>r.Finish).DefaultIfEmpty(0).Max();}
  void FillStandardHolidays(bool replace){int from=durationStartDate.Year,to=from+3;var standard=ContractDurationCalc.Standard(from,to);if(replace)durationHolidayList.RemoveAll(h=>h.Date.Year>=from&&h.Date.Year<=to&&standard.Any(x=>x.Date==h.Date));
   foreach(var h in standard)if(!durationHolidayList.Any(x=>x.Date==h.Date))durationHolidayList.Add(h);durationHolidayList.Sort((a,b)=>a.Date.CompareTo(b.Date));ShowHolidayGrid();DurationChanged();}

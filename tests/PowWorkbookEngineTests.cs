@@ -75,6 +75,12 @@ static class PowWorkbookEngineTests {
   Check(plan.Values.ContainsKey("BACKUP!BC196")&&plan.Values["BACKUP!BC196"]==null&&plan.Values.ContainsKey("BACKUP!BC336")&&plan.Values["BACKUP!BC336"]==null,"formula quantities of items not in the Bill of Quantities (803(1)a, 900(1)c) are cleared too");
   /* Progress Photographs keep a value typed in the workbook (owner, 23 November 2026: "except for progress photograph") */
   {var bk=pow.Sheet("BACKUP");var cell=bk.GetOrAdd(59,55);var keepF=cell.Formula;var keepV=cell.Cached;cell.Formula=null;cell.Cached=6.0;var typed=PowBackupLink.Plan(pow,pc,items);Check(!typed.Values.ContainsKey("BACKUP!BC59")&&typed.Values.ContainsKey("BACKUP!BC74")&&typed.Values["BACKUP!BC74"]==null,"typed Progress Photographs (row 59) kept; other items without a quantity cleared");cell.Formula=keepF;cell.Cached=keepV;}
+  /* an item whose Bill of Quantities quantity is 0 is emptied like one without a quantity; a typed 0 stays 0; Progress Photographs with 0 keep the workbook months (1 December 2026) */
+  {string photoCode=Convert.ToString(pc.CellValue(pow.Sheet("BACKUP"),59,2)).Trim();
+   var zero=PowBackupLink.Plan(pow,pc,new List<BoqPowItem>{new BoqPowItem{Code="102(2)",Row=105,Quantity=0,Unit="cu.m."},new BoqPowItem{Code="B.5(1)",Row=77,Quantity=0,Unit="ea",Typed=true},new BoqPowItem{Code=photoCode,Row=59,Quantity=0,Unit="month"}});
+   Check(zero.Values.ContainsKey("BACKUP!BC105")&&zero.Values["BACKUP!BC105"]==null,"a pay item whose quantity became 0 is emptied (not 0)");
+   Check(zero.Values["BACKUP!BC77"] is double&&(double)zero.Values["BACKUP!BC77"]==0,"a typed 0 stays 0");
+   Check(!zero.Values.ContainsKey("BACKUP!BC59"),"Progress Photographs with 0 in the Bill of Quantities keep the workbook months");}
   var backup=pow.Sheet("BACKUP");foreach(var kv in plan.Values){int r,c;WbBook.ParseA1(kv.Key.Substring(7),out r,out c);backup.GetOrAdd(r,c).Cached=kv.Value;}WbCalc.RunWithLargeStack(()=>{pc.Reset();pc.CalculateAll();});
   var det=pow.Sheet("DETAILED");Near(pc.CellValue(det,71,51),50,"DETAILED quantity of 102(2) follows BACKUP");Check(pc.CellValue(det,71,1) as string=="","102(2) row shown (no X)");Check("X".Equals(pc.CellValue(det,18,1)),"item without quantity hidden (X)");
   Console.WriteLine("PASS: "+checks+" POW worksheet engine checks (formulas, shared formulas, tables, names, recalculation, formats, A4 pages).");}

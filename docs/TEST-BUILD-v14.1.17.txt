@@ -1,0 +1,8 @@
+DTCE Tool Kit v14.1.17 (1 December 2026) - PATCH
+
+Owner: "mas ayusin yung presentation ng computation" (Dead Loads report, purlins and elevator).
+- Dead Loads report: the purlin weight (3.1) and the elevator (5.1 mass, 5.2 load on the shaft) are calculation sheets - one numbered line per
+  step with its name, the formula with the values, and the result on the right; the final value of each part is ruled and bold. The roof dead
+  load table is 3.2. The planning-value note stays as one short line under the elevator mass.
+- Live Loads report: the elevator live load (3.1) is laid out the same way, ending with f1 and the STAAD case.
+Checks: DeadLoadsTests 13, LiveLoadsTests 550 passed (Mono); Dead Loads report rendered and checked. Windows CI not run yet.

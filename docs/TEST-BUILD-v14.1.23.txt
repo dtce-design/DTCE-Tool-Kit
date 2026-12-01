@@ -1,0 +1,11 @@
+DTCE Tool Kit v14.1.23 (1 December 2026) - PATCH
+
+Owner (wind load case figure, LOAD 10 WL+X CASE 1): "feel ko dapat may additional pa na WW at LW?"; "sa level 12.6".
+- The faces of the upper blocks (level 12.6 m) that are exposed to the wind were drawn dashed without arrows. They ARE loaded: the full-face lines
+  (WIND LOAD X 1 TYPE 1 YR 0 12.6 / WIND LOAD -X 1 TYPE 2 ...) load every exposed face up to 12.6 m in STAAD, and only shielded faces need their own
+  R lines (R1-R8). The figure now draws the WW / LW arrows on those exposed upper faces too (faces already on the main outline are not repeated).
+  No STAAD line was added or changed.
+Owner (staircase section screenshot): the notes under the support beam ("Beam 250 x 400", "B: 90° hook into the beam, ldh 275", "A: ≥ 150 into the beam")
+  end at the beam's right face and sit on a light box, so the floor / dimension lines no longer run through them.
+Test: RowExclusionEdgeTests paste check no longer depends on which other cells the platform's column refuses (Windows refused one more than Mono).
+Checks (Mono): WindEdgeLoadsTests 45, WindEdgeShapesTests 33, WindCasesTabTests 50; staircase section rendered and checked.

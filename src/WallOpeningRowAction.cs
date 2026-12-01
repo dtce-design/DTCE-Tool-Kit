@@ -41,7 +41,7 @@ static class WallOpeningRowAction {
   };
   grid.CellContentClick+=(s,e)=>{
    if(e.ColumnIndex!=column.Index||e.RowIndex<0)return;var row=grid.Rows[e.RowIndex];if(row.IsNewRow)return;
-   try{edit(row);}catch(Exception error){MessageBox.Show(grid.FindForm(),error.Message,"Wall openings",MessageBoxButtons.OK,MessageBoxIcon.Information);}
+   try{edit(row);}catch(Exception error){AppMessage.Show(grid.FindForm(),error.Message,"Wall openings",MessageBoxButtons.OK,MessageBoxIcon.Information);}
   };
   grid.CellToolTipTextNeeded+=(s,e)=>{if(e.ColumnIndex==column.Index&&e.RowIndex>=0&&!grid.Rows[e.RowIndex].IsNewRow)e.ToolTipText="Add / Edit Openings — wall "+Convert.ToString(grid.Rows[e.RowIndex].Cells[0].Value)+" only.";};
  }

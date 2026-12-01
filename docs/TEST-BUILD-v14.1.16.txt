@@ -1,0 +1,15 @@
+DTCE Tool Kit v14.1.16 (1 December 2026) - PATCH
+
+Owner: "pag ctrl s ko may animation na sana nag sasave, tapos confirmation, pangit yung nagpapakita sa baba ang haba haba ng text".
+- Ctrl+S / Save project shows a small card in the middle of the window: a large spinner with "Saving…" (shown at least 0.7 s), then a check
+  mark drawn with "Saved" and one short line - the project file name and the time (or a cross with "Not saved" and the short reason). It fades
+  away after about 2 s. The long list of workspaces is no longer shown; the status lines of the workspaces show the same short text.
+- The Save project button of the Workspaces window uses the same card instead of a message box.
+Owner: "paki check itong mga text sa report lahat ng reports. yung pinuputol yung text"; "napupunta sa susunod na line yung dapat 1 word lang
+pero justify"; "gawin pt 7".
+- Wrapped report text breaks between words only (a word that does not fit moves whole to the next line; only a word longer than the whole line
+  is split). Before, the line break sometimes fell inside a word ("co / ntroller").
+- Report paragraphs are justified (each wrapped line but the last of its paragraph spreads to the full width; a line with very wide gaps stays
+  left-aligned). Table cells and captions stay left-aligned.
+- Report text is 7 pt on paper again (supersedes the 6.5 pt of v14.1.6).
+Checks: ProjectPackageTests 20, DeadLoadsTests 13 passed (Mono); Dead Loads report and the save card rendered and checked. Windows CI not run yet.

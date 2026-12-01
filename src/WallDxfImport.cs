@@ -53,10 +53,10 @@ partial class ProgramOfWorksForm {
   Button(bar,"Load walls from DXF",LoadWallsFromDxf);bar.Visible=true;}
  void LoadWallsFromDxf(){string path;using(var open=new OpenFileDialog{Title="Open the floor plan DXF with the wall dimensions",Filter="AutoCAD DXF (*.dxf)|*.dxf"}){if(open.ShowDialog(this)!=DialogResult.OK)return;path=open.FileName;}
   /* the drawing opens in the app; the owner clicks the walls (owner, 20 November 2026) */
-  try{OpenWallDxfViewer(path);}catch(Exception ex){MessageBox.Show(this,"Cannot open the DXF: "+ex.Message,"Load walls from DXF");}}
+  try{OpenWallDxfViewer(path);}catch(Exception ex){AppMessage.Show(this,"Cannot open the DXF: "+ex.Message,"Load walls from DXF");}}
  /* shows the walls found for review and adds / updates them on CHB Estimate; returns the number of rows added or updated */
  internal int ImportWalls(List<DxfWall> found,string source,bool ask){
-  var used=new HashSet<string>(walls.Rows.Cast<DataGridViewRow>().Where(r=>!r.IsNewRow).Select(r=>Cell(r,0)).Where(s=>s!=""),StringComparer.OrdinalIgnoreCase);
+  var used=new HashSet<string>(walls.Rows.Cast<DataGridViewRow>().Where(r=>!r.IsNewRow).Select(r=>HeldCell(r,0)).Where(s=>s!=""),StringComparer.OrdinalIgnoreCase);
   var reserved=new HashSet<string>(used.Concat(found.Where(w=>w.Id!=null).Select(w=>w.Id)),StringComparer.OrdinalIgnoreCase);
   foreach(var w in found.Where(x=>x.Id==null)){w.Id=WallDxfImport.NextId(reserved);reserved.Add(w.Id);}
   /* height is typed by the owner on CHB Estimate ("height is manual input"); new rows start blank */
@@ -71,14 +71,14 @@ partial class ProgramOfWorksForm {
     var bottom=new FlowLayoutPanel{Dock=DockStyle.Bottom,AutoSize=true,FlowDirection=FlowDirection.RightToLeft,Padding=new Padding(10)};var ok=new Button{Text="Add to CHB Estimate",AutoSize=true};var cancel=new Button{Text="Cancel",AutoSize=true,DialogResult=DialogResult.Cancel};bottom.Controls.Add(cancel);bottom.Controls.Add(ok);form.CancelButton=cancel;
     ok.Click+=(s,e)=>{grid.EndEdit();
      for(int i=0;i<found.Count;i++){var r=grid.Rows[i];include[i]=Convert.ToBoolean(r.Cells[0].Value);string id=Convert.ToString(r.Cells[1].Value).Trim();double len=0,t=0;
-      if(include[i]&&(id==""||!double.TryParse(Convert.ToString(r.Cells[2].Value),NumberStyles.Float,CultureInfo.InvariantCulture,out len)||len<=0||!double.TryParse(Convert.ToString(r.Cells[3].Value),NumberStyles.Float,CultureInfo.InvariantCulture,out t)||t<=0)){MessageBox.Show(form,"Check row "+(i+1)+": Wall ID, length and thickness.",form.Text);return;}
+      if(include[i]&&(id==""||!double.TryParse(Convert.ToString(r.Cells[2].Value),NumberStyles.Float,CultureInfo.InvariantCulture,out len)||len<=0||!double.TryParse(Convert.ToString(r.Cells[3].Value),NumberStyles.Float,CultureInfo.InvariantCulture,out t)||t<=0)){AppMessage.Show(form,"Check row "+(i+1)+": Wall ID, length and thickness.",form.Text);return;}
       if(include[i]){found[i].Id=id;found[i].LengthM=len;found[i].ThicknessMm=t;}}
      form.DialogResult=DialogResult.OK;};
     form.Controls.Add(grid);form.Controls.Add(top);form.Controls.Add(bottom);if(form.ShowDialog(this)!=DialogResult.OK)return 0;}}
   int changed=0;bool before=filling;filling=true;try{
-   for(int i=0;i<found.Count;i++){if(!include[i])continue;var w=found[i];var row=walls.Rows.Cast<DataGridViewRow>().FirstOrDefault(r=>!r.IsNewRow&&string.Equals(Cell(r,0),w.Id,StringComparison.OrdinalIgnoreCase));
+   for(int i=0;i<found.Count;i++){if(!include[i])continue;var w=found[i];var row=walls.Rows.Cast<DataGridViewRow>().FirstOrDefault(r=>!r.IsNewRow&&string.Equals(HeldCell(r,0),w.Id,StringComparison.OrdinalIgnoreCase));
     if(row==null){var works=walls as WorksDataGridView;row=works!=null?works.AddRowWithDefaults():walls.Rows[walls.Rows.Add()];row.Cells[0].Value=w.Id;row.Cells[1].Value="From "+source+(w.Layer!=""?" ("+w.Layer+")":"");row.Cells[4].Value="1";}
-    row.Cells[2].Value=w.LengthM.ToString("0.###",CultureInfo.InvariantCulture);string t=w.ThicknessMm.ToString("0",CultureInfo.InvariantCulture);var thick=walls.Columns[18] as DataGridViewComboBoxColumn;if(thick==null||thick.Items.Contains(t))row.Cells[18].Value=t;changed++;}}
+    /* a wall left out of the totals is updated in its held inputs and stays left out */RowExclusion.SetHeld(row,2,w.LengthM.ToString("0.###",CultureInfo.InvariantCulture));string t=w.ThicknessMm.ToString("0",CultureInfo.InvariantCulture);var thick=walls.Columns[18] as DataGridViewComboBoxColumn;if(thick==null||thick.Items.Contains(t))RowExclusion.SetHeld(row,18,t);changed++;}}
   finally{filling=before;}Recalculate();return changed;}
 }
 }

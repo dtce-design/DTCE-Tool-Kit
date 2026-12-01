@@ -24,18 +24,36 @@ sealed class RichReport {
  internal const float Leading=1.12f;
  /* one line's height as GDI+ measures it (the pitch DrawString itself uses) */
  static float LineH(Graphics g,Font f){return g.MeasureString("Ag",f).Height;}
- static List<string> Lines(Graphics g,string text,Font f,float width){var lines=new List<string>();if(string.IsNullOrEmpty(text)){lines.Add("");return lines;}
-  float lh=LineH(g,f);width=Math.Max(10,width);using(var fmt=new StringFormat(StringFormat.GenericDefault)){fmt.FormatFlags|=StringFormatFlags.LineLimit;
-   foreach(var para in text.Replace("\r\n","\n").Split('\n')){string rest=para;if(rest.Length==0){lines.Add("");continue;}int guard=0;
-    while(rest.Length>0&&guard++<2000){if(g.MeasureString(rest,f).Width<=width){lines.Add(rest);break;}
-     int chars,filled;g.MeasureString(rest,f,new SizeF(width,lh*1.4f),fmt,out chars,out filled);if(chars<=0||chars>=rest.Length){lines.Add(rest);break;}
-     lines.Add(rest.Substring(0,chars).TrimEnd());rest=rest.Substring(chars).TrimStart(' ');}}}
+ /* lines broken between words, never inside a word (owner, 1 December 2026: "paki check itong mga text sa report lahat ng reports. yung
+    pinuputol yung text" - the character count GDI+ gave for a line sometimes ended inside a word: "co / ntroller"); a word longer than the
+    whole line is the only one split, by characters */
+ static List<string> Lines(Graphics g,string text,Font f,float width){List<bool> ends;return Lines(g,text,f,width,out ends);}
+ /* ends[i]: line i ends its paragraph (drawn left-aligned; the other lines are justified) */
+ static List<string> Lines(Graphics g,string text,Font f,float width,out List<bool> ends){var lines=new List<string>();var last=new List<bool>();ends=last;if(string.IsNullOrEmpty(text)){lines.Add("");last.Add(true);return lines;}
+  width=Math.Max(10,width);Func<string,bool> fits=t=>g.MeasureString(t,f).Width<=width;
+  foreach(var para in text.Replace("\r\n","\n").Split('\n')){if(para.Length==0||fits(para)){lines.Add(para);last.Add(true);continue;}
+   var words=para.Split(' ');string line="";
+   foreach(var word0 in words){string word=word0;string candidate=line.Length==0?word:line+" "+word;if(fits(candidate)){line=candidate;continue;}
+    if(line.Length>0){lines.Add(line);last.Add(false);line="";}
+    /* a single word wider than the line: split it by characters */
+    while(word.Length>0&&!fits(word)){int n=1;while(n<word.Length&&fits(word.Substring(0,n+1)))n++;lines.Add(word.Substring(0,n));last.Add(false);word=word.Substring(n);}
+    line=word;}
+   if(line.Length>0){lines.Add(line);last.Add(true);}else if(last.Count>0)last[last.Count-1]=true;}
   return lines;}
  static float Measure(Graphics g,string text,Font f,float width){float lh=LineH(g,f);int n=Lines(g,text??"",f,width*0.96f).Count;return lh+(n-1)*lh*Leading;}
  /* draws wrapped text inside the rectangle with the extra leading; text that fits on one line is drawn as before */
- static void Wrapped(Graphics g,string text,Font f,Brush b,RectangleF r){if(string.IsNullOrEmpty(text))return;
-  if(text.IndexOf('\n')<0&&g.MeasureString(text,f).Width<=r.Width){g.DrawString(text,f,b,r);return;}float lh=LineH(g,f);
-  float y=r.Y;foreach(var line in Lines(g,text,f,r.Width)){if(y+lh>r.Bottom+lh*0.4f)break;g.DrawString(line,f,b,new RectangleF(r.X,y,r.Width,lh+2));y+=lh*Leading;}}
+ static void Wrapped(Graphics g,string text,Font f,Brush b,RectangleF r,bool justify=false){if(string.IsNullOrEmpty(text))return;
+  /* lines broken at the same width Measure counts them with (4 % narrower than the box), so a block is exactly as tall as it was laid out: a
+     result placed beside the last line never lands on an empty line below it (owner, 1 December 2026: "lahat ayusin yung presentation ng calculation") */
+  if(text.IndexOf('\n')<0&&g.MeasureString(text,f).Width<=r.Width*0.96f){g.DrawString(text,f,b,r);return;}float lh=LineH(g,f);
+  /* justified (owner, 1 December 2026: "napupunta sa susunod na line yung dapat 1 word lang pero justify"): every wrapped line but the last of
+     its paragraph spreads its words to the full width; a line with very wide gaps stays left-aligned */
+  List<bool> ends;var lines=Lines(g,text,f,r.Width*0.96f,out ends);float y=r.Y;
+  for(int i=0;i<lines.Count;i++){if(y+lh>r.Bottom+lh*0.4f)break;string line=lines[i];if(!justify||ends[i]||!Justify(g,line,f,b,r.X,y,r.Width,lh))g.DrawString(line,f,b,new RectangleF(r.X,y,r.Width,lh+2));y+=lh*Leading;}}
+ static bool Justify(Graphics g,string line,Font f,Brush b,float x,float y,float width,float lh){var words=line.Split(new[]{' '},StringSplitOptions.RemoveEmptyEntries);if(words.Length<2)return false;
+  var fmt=StringFormat.GenericTypographic;float pad=g.MeasureString("Ag",f).Width-g.MeasureString("Ag",f,PointF.Empty,fmt).Width;float[] w=new float[words.Length];float sum=0;for(int i=0;i<words.Length;i++){w[i]=g.MeasureString(words[i],f,PointF.Empty,fmt).Width;sum+=w[i];}
+  float space=g.MeasureString("a a",f,PointF.Empty,fmt).Width-g.MeasureString("aa",f,PointF.Empty,fmt).Width;float avail=width-pad;float gap=(avail-sum)/(words.Length-1);if(gap<space*0.8f||gap>space*4f)return false;
+  float left=x+pad/2;for(int i=0;i<words.Length;i++){g.DrawString(words[i],f,b,left,y+pad*0.0f,fmt);left+=w[i]+gap;}return true;}
  /* ---- blocks ---- */
  /* sets the side tab of the pages from here on (owner, 30 November 2026: "LAGYAN MO NG TAB IF ANONG COLUMN PA DIN YUNG PAGE NA YUN SA R SIDE") */
  sealed class TabBlock:Block {internal string Text,Round="";internal override float Height(Graphics g){return 0;}internal override void Draw(Graphics g,float y){}}
@@ -54,7 +72,7 @@ sealed class RichReport {
       using(var rule=new Pen(Color.FromArgb(150,162,172),0.6f))g.DrawLine(rule,Left,y+hh-3,Left+Width,y+hh-3);}}
     else using(var f=ReportPaperScope.MakeFont(8f,FontStyle.Bold,GraphicsUnit.Point)){float th=Measure(g,Text,f,Width-16);using(var b=new SolidBrush(Color.FromArgb(240,244,245)))g.FillRectangle(b,Left,y+2,Width,hh-4);Wrapped(g,Text,f,ink,new RectangleF(Left+6,y+2+(hh-4-th)/2,Width-12,th+1));}}}}
  sealed class HeadingBlock:Block {internal string Text;internal override float Height(Graphics g){return 36;}internal override void Draw(Graphics g,float y){CalculationDocument.Section(g,Text,y+4,Width);}}
- sealed class ParagraphBlock:Block {internal string Text;internal bool Muted,Strong;internal override float Height(Graphics g){using(var f=Strong?Bold:Body)return Measure(g,Text,f,Width)+6;}internal override void Draw(Graphics g,float y){using(var f=Strong?Bold:Body)using(var b=new SolidBrush(Muted?PowTheme.Muted:PowTheme.Ink))Wrapped(g,Text,f,b,new RectangleF(Left,y,Width,2000));}}
+ sealed class ParagraphBlock:Block {internal string Text;internal bool Muted,Strong;internal override float Height(Graphics g){using(var f=Strong?Bold:Body)return Measure(g,Text,f,Width)+6;}internal override void Draw(Graphics g,float y){using(var f=Strong?Bold:Body)using(var b=new SolidBrush(Muted?PowTheme.Muted:PowTheme.Ink))Wrapped(g,Text,f,b,new RectangleF(Left,y,Width,2000),true);}}
  sealed class FigureBlock:Block {internal float H;internal Action<Graphics,RectangleF> Paint;internal string Caption;
   /* the caption wraps to as many lines as it needs (owner: "AVOID NAG OVERLAP YUNG TEXT AT MAY NAHIHIDE"), never cut to one line */
   float CaptionHeight(Graphics g){if(Caption==null)return 0;using(var f=ReportPaperScope.MakeFont(7f,FontStyle.Italic,GraphicsUnit.Point))return (float)Math.Ceiling(g.MeasureString(Caption,f,(int)Width).Height)+2;}
@@ -102,13 +120,13 @@ sealed class RichReport {
     x=Left;using(var ink=new SolidBrush(PowTheme.Ink))for(int c=0;c<Widths.Length&&c<row.Length;c++){if(c==PaintCol&&Painter!=null){var st=g.Save();try{var cell=new RectangleF(x+2,y+2,Widths[c]-4,rh-4);g.SetClip(cell);Painter(g,cell,r);}finally{g.Restore(st);}}else Wrapped(g,row[c],f,ink,new RectangleF(x+3,y+2,Widths[c]-6,rh));x+=Widths[c];}g.DrawLine(line,Left,y+rh,Left+Widths.Sum(),y+rh);y+=rh;}}}
  /* a calculation-sheet line (owner, 24 November 2026: "pangit siguro yung table form"): number, member in bold, the formula with its values
     indented under it and the result on the right; a total has a rule above it. No grid. */
- sealed class CalcBlock:Block {internal string No,Label,Text,Result;internal bool Total;const float NoW=20,ResW=104,Indent=12;/* on the wide A3 page the line keeps an A4 width so the result stays near its formula */static float W{get{return Math.Min(Width,640);}}
+ sealed class CalcBlock:Block {internal string No,Label,Text,Result;internal bool Total;/* no step numbers (owner, 1 December 2026: "hindi na siguro lagyan ng unneccessary no. sa step by step calculation"): No is kept by the callers but not drawn */const float NoW=0,ResW=104,Indent=12;/* on the wide A3 page the line keeps an A4 width so the result stays near its formula */static float W{get{return Math.Min(Width,640);}}
   float LabelH(Graphics g){if(string.IsNullOrEmpty(Label))return 0;using(var b=Bold)return Measure(g,Label,b,W-NoW-ResW-6);}
   float TextH(Graphics g){if(string.IsNullOrEmpty(Text))return 0;using(var f=Total?Bold:Body)return Measure(g,Text,f,W-NoW-Indent-ResW-6);}
   internal override float Height(Graphics g){return LabelH(g)+TextH(g)+(Total?7:compactNow?4:6);}
   internal override void Draw(Graphics g,float y){float y0=y+(Total?4:1);using(var ink=new SolidBrush(PowTheme.Ink))using(var muted=new SolidBrush(PowTheme.Muted)){
    if(Total)using(var pen=new Pen(PowTheme.Ink,.8f))g.DrawLine(pen,Left+NoW,y+1.5f,Left+W,y+1.5f);
-   using(var b=Bold){if(!string.IsNullOrEmpty(No))g.DrawString(No,b,muted,Left,y0);float lh=LabelH(g);if(lh>0)Wrapped(g,Label,b,ink,new RectangleF(Left+NoW,y0,W-NoW-ResW-6,lh+2));
+   using(var b=Bold){float lh=LabelH(g);if(lh>0)Wrapped(g,Label,b,ink,new RectangleF(Left+NoW,y0,W-NoW-ResW-6,lh+2));
     float ty=y0+lh;float th=TextH(g);if(th>0)using(var f=Total?Bold:Body)Wrapped(g,Text,f,Total?(Brush)ink:ink,new RectangleF(Left+NoW+(string.IsNullOrEmpty(Label)?0:Indent),ty,W-NoW-Indent-ResW-6,th+2));
     if(!string.IsNullOrEmpty(Result)){var fmt=new StringFormat{Alignment=StringAlignment.Far};float ry=th>0?ty+th-Measure(g,Result,b,ResW):y0;g.DrawString(Result,b,ink,new RectangleF(Left+W-ResW,Math.Max(y0,ry),ResW,40),fmt);}}}}}
  sealed class CheckBlock:Block {internal string Name,Clause,Governing;internal List<string> Lines;internal double Demand,Capacity,Ratio;internal string Unit;internal bool Ok;
@@ -137,7 +155,7 @@ sealed class RichReport {
  public RichReport Table(string[] headers,IEnumerable<string[]> rows,float[] widths,Func<string[],Color?> rowColor=null){float sum=widths.Sum();var w=widths.Select(x=>x/sum*Width).ToArray();blocks.Add(new TableBlock{Headers=headers,Rows=rows.ToList(),Widths=w,RowColor=rowColor});return this;}
  /* a table with one drawn column (a bar sketch in each row of a bar bending schedule) */
  public RichReport Table(string[] headers,IEnumerable<string[]> rows,float[] widths,int paintColumn,float minRowHeight,Action<Graphics,RectangleF,int> painter,Func<string[],Color?> rowColor=null){float sum=widths.Sum();var w=widths.Select(x=>x/sum*Width).ToArray();blocks.Add(new TableBlock{Headers=headers,Rows=rows.ToList(),Widths=w,RowColor=rowColor,PaintCol=paintColumn,MinRow=minRowHeight,Painter=painter});return this;}
- public RichReport Calc(string no,string label,string text,string result,bool total=false){blocks.Add(new CalcBlock{No=no,Label=label,Text=text,Result=result,Total=total});return this;}
+ public RichReport Calc(string no,string label,string text,string result,bool total=false){/* no empty line under the formula */if(text!=null)text=text.TrimEnd('\n','\r',' ');blocks.Add(new CalcBlock{No=no,Label=label,Text=text,Result=result,Total=total});return this;}
  /* a table too wide for A4: it goes on A3 landscape pages between the A4 pages, with its title (widths over the A3 line) */
  public RichReport WideTable(string title,string[] headers,IEnumerable<string[]> rows,float[] widths,Func<string[],Color?> rowColor=null){if(a3)return (title==null?this:Paragraph(title,false,true)).Table(headers,rows,widths,rowColor);
   float sum=widths.Sum(),aw=ContentWidth(true);if(title!=null){Paragraph(title,false,true);blocks[blocks.Count-1].Wide=true;}blocks.Add(new TableBlock{Headers=headers,Rows=rows.ToList(),Widths=widths.Select(x=>x/sum*aw).ToArray(),RowColor=rowColor,Wide=true});return this;}

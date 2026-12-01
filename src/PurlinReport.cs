@@ -4,6 +4,65 @@ namespace BeamScheduleFormatter {
    diagrams, illustrations, everything"): the section, how the loads resolve on the roof slope, the span with the sag rods and the
    moment diagrams about both axes, and the utilisation of every load case and deflection; the complete step-by-step calculation follows
    the figures section by section. */
+/* A step-by-step text calculation (the "## NN  TITLE" detailed reports) set out as calculation-sheet lines (owner, 1 December 2026:
+   "lahat ayusin yung presentation ng calculation"): a step label with its indented substitutions becomes a numbered RichReport.Calc
+   step - the label in bold, each substitution on its own line with the value it gives in the result column (an adopted "USE" value
+   too), a check verdict (PASS / REVIEW ...) in the result column; a one-line "x = ... = value" statement is a step of
+   its own; fixed-width column blocks become tables; other lines stay paragraphs. Every line of the text is kept. */
+static class CalcText {
+ const int Fit=20;
+ /* a continuation line of a step lines up with the step's first formula line (RichReport.Calc indents the formula under a label by 12 pt) */
+ internal const string Indent="\u00A0\u00A0\u00A0\u00A0\u00A0";
+ static readonly System.Text.RegularExpressions.Regex Value=new System.Text.RegularExpressions.Regex(@"^[-+]?\d[\d,]*(\.\d+)?([eE][-+]?\d+)?\s*[A-Za-z%°²³⁴/.·^0-9]{0,10}$");
+ static readonly System.Text.RegularExpressions.Regex Use=new System.Text.RegularExpressions.Regex(@"^(?<t>.*?)\s*->\s*(?<v>(USE|ADOPT)\s+[-+]?\d[\d.,]*\s*[A-Za-z%°²³]{0,6})\.?$");
+ static readonly System.Text.RegularExpressions.Regex Verdict=new System.Text.RegularExpressions.Regex(@"^(?<t>.*?)\s+:\s+(?<v>(PASS|REVIEW|WITHIN|EXCEEDED|NOT OK|OK|NG)[^:]{0,24})$");
+ /* a statement split into its working and its result: "a = b = 1.23 kN." -> ("a = b", "1.23 kN"); null when it has no single result */
+ internal static string[] Split(string line){string t=line.Trim();if(t.Length==0||t.Contains("  ")||t.Contains(" | "))return null;
+  var m=Use.Match(t);if(m.Success&&m.Groups["t"].Value.Contains("="))return new[]{m.Groups["t"].Value.Trim(),m.Groups["v"].Value.Trim()};
+  m=Verdict.Match(t);if(m.Success&&m.Groups["t"].Value.Contains("="))return new[]{m.Groups["t"].Value.Trim(),m.Groups["v"].Value.Trim()};
+  int k=-1;for(int j=t.Length-1;j>=0;j--)if(t[j]=='='&&(j==0||"<>!=".IndexOf(t[j-1])<0)&&(j+1>=t.Length||t[j+1]!='=')){k=j;break;}if(k<0)return null;
+  string head=t.Substring(0,k).Trim(),tail=t.Substring(k+1).Trim().TrimEnd('.').Trim();if(tail.Length==0||tail.Length>Fit||!Value.IsMatch(tail))return null;
+  if(head.Length==0&&t.StartsWith("="))head="=";if(head.Length==0||head.Contains(";")||System.Text.RegularExpressions.Regex.IsMatch(head,@"=\s*[-+]?\d[\d.]*\s*[^\s=;,]*\s*,\s"))return null;return new[]{head,tail};}
+ /* one calculation line; a result too long for the result column is set out on lines of its own */
+ internal static void Put(RichReport rep,string no,string label,string text,string result,bool total=false){result=(result??"").Trim();
+  string verdict=null;if(result.Length>12)foreach(var v in new[]{" NOT OK"," OK"," NG"})if(result.EndsWith(v)){verdict=v.Trim();result=result.Substring(0,result.Length-v.Length).Trim();break;}
+  if(verdict!=null){rep.Calc(no,label,(string.IsNullOrEmpty(text)?"":text+"\n")+result,verdict,total);return;}
+  if(result.Length<=Fit){rep.Calc(no,label,text,result,total);return;}
+  /* "13.25 kN/m per m width": the value in the result column, the words after it with the step name */
+  var vm=System.Text.RegularExpressions.Regex.Match(result,@"^(?<v>[-+]?\d[\d.,]*\s*[^\s,;]+)\s+(?<w>[A-Za-z][A-Za-z ]*)$");
+  if(vm.Success&&vm.Groups["v"].Value.Length<=Fit){string w=vm.Groups["w"].Value;if(!string.IsNullOrEmpty(label))rep.Calc(no,label+" ("+w+")",text,vm.Groups["v"].Value,total);else rep.Calc(no,label,text+" ("+w+")",vm.Groups["v"].Value,total);return;}
+  var parts=result.Split(new[]{", "},StringSplitOptions.None).Select(x=>x.Trim()).ToList();
+  if(verdict==null&&parts.Count>1&&parts.All(x=>x.Length<=Fit+8)){/* a first part without a name ("Ø12 @ 225 mm") is the step's own result */bool own=!parts[0].Contains(" = ")&&parts[0].Length<=Fit;rep.Calc(no,label,text,own?parts[0]:"",false);if(own)parts.RemoveAt(0);string unit="";var last=parts[parts.Count-1];int eq=last.LastIndexOf(" = ");var um=System.Text.RegularExpressions.Regex.Match(eq>=0?last.Substring(eq+3):last,@"^[-+]?\d[\d.,]*\s+(?<u>\S.*)$");if(um.Success)unit=" "+um.Groups["u"].Value;
+   for(int k=0;k<parts.Count;k++){var q=parts[k];int e=q.LastIndexOf(" = ");if(e>0){string v=q.Substring(e+3).Trim();if(System.Text.RegularExpressions.Regex.IsMatch(v,@"^[-+]?\d[\d.,]*$"))v+=unit;rep.Calc("","",Indent+q.Substring(0,e).Trim(),v,total&&k==parts.Count-1);}else rep.Calc("","",Indent,q,total&&k==parts.Count-1);}return;}
+  rep.Calc(no,label,(string.IsNullOrEmpty(text)?"":text+"\n")+result,"",total);}
+ static bool Ruler(string t){return t.Length>0&&t.Trim('-','=').Length==0;}
+ static string[] Cells(string t){return System.Text.RegularExpressions.Regex.Split(t.Trim(),@"\s{2,}");}
+ static bool Numeric(string c){return System.Text.RegularExpressions.Regex.IsMatch(c,@"^[-+]?\d[\d.,]*$");}
+ /* subHeadings: the "## NN" titles become sub titles numbered under the given section (e.g. "8") instead of headings */
+ internal static void Add(RichReport rep,string text,int skipTitleLines=0,string subHeadings=null){
+  var lines=(text??"").Replace("\r","").Split('\n').ToList();int no=0,sub=0;
+  for(int k=0;k<lines.Count;k++){if(k<skipTitleLines)continue;string line=lines[k];string t=line.Trim();
+   if(line.StartsWith("\f")){rep.PageBreak();t=t.TrimStart('\f').Trim();}
+   if(t.Length==0||Ruler(t))continue;
+   if(t.StartsWith("## ")){string h=t.Substring(3).Trim();no=0;
+    if(subHeadings!=null){sub++;h=System.Text.RegularExpressions.Regex.Replace(h,@"^\d{2}\s+","");rep.Space(8).SubTitle(subHeadings+"."+sub+"  "+h);}
+    else if(h.StartsWith("CASE:",StringComparison.OrdinalIgnoreCase))rep.Space(8).SubTitle("Load case "+h.Substring(5).Trim());else rep.Heading(h);continue;}
+   /* a fixed-width column block: header row, ruler, rows of numbers */
+   if(TableAt(lines,k)){var head=Cells(t);int j=k+1;while(j<lines.Count&&Ruler(lines[j].Trim()))j++;var rows=new List<string[]>();
+    while(j<lines.Count&&lines[j].Trim().Length>0&&Cells(lines[j]).Length==head.Length){rows.Add(Cells(lines[j]));j++;}
+    rep.Table(head,rows,head.Select(x=>1f).ToArray());k=j-1;continue;}
+   bool step=!TableAt(lines,k+1)&&!line.StartsWith("  ")&&k+1<lines.Count&&lines[k+1].StartsWith("  ")&&lines[k+1].Trim().Length>0;
+   if(step){var formula=new List<string>();int j=k+1;while(j<lines.Count&&lines[j].StartsWith("  ")&&lines[j].Trim().Length>0){formula.Add(lines[j].Trim());j++;}k=j-1;
+    var own=Split(t);bool first=true;no++;
+    if(own!=null){Put(rep,no.ToString(),"",own[0],own[1],own.Length>2);first=false;}
+    for(int q=0;q<formula.Count;q++){var f=Split(formula[q]);string body=f==null?formula[q]:f[0],res=f==null?"":f[1];bool tot=f!=null&&f.Length>2;
+     if(first){Put(rep,no.ToString(),t,body,res,tot);first=false;}else Put(rep,"","",Indent+body,res,tot);}
+    continue;}
+   var one=Split(t);if(one!=null){no++;Put(rep,no.ToString(),"",one[0],one[1],one.Length>2);continue;}
+   bool strong=t.Length<90&&t==t.ToUpperInvariant()&&t.Any(char.IsLetter);rep.Paragraph(t,false,strong);}}
+ static bool TableAt(List<string> lines,int k){if(k>=lines.Count)return false;var head=Cells(lines[k]);int j=k+1;while(j<lines.Count&&Ruler(lines[j].Trim()))j++;
+  return head.Length>=4&&!head.Any(Numeric)&&j<lines.Count&&Cells(lines[j]).Length==head.Length&&Cells(lines[j]).Count(Numeric)>=head.Length-1;}
+}
 static class PurlinReport {
  static readonly CultureInfo Ci=CultureInfo.InvariantCulture;static string N(double v,string f="0.###"){return v.ToString(f,Ci);}
  static readonly Color Ink=Color.FromArgb(40,52,66),Grid=Color.FromArgb(220,225,230),Blue=Color.FromArgb(39,110,160),Red=Color.FromArgb(190,45,45),Orange=Color.FromArgb(205,120,20),Green=Color.FromArgb(60,150,110);
@@ -16,7 +75,7 @@ static class PurlinReport {
   rep.Figure(190,RichReport.Raster((g,rc)=>Resolution(g,rc,i,r)),"Figure 2 - loads on the sloping roof resolved into wx (normal to the roof, about the strong axis) and wy (along the slope, about the weak axis); wind acts normal to the roof");
   rep.Figure(250,RichReport.Raster((g,rc)=>Moments(g,rc,i,r,gov)),"Figure 3 - span, supports and sag rods; bending moment about each axis for "+gov.Name+" (Mx = Cx wx L², My = Cy wy L²)");
   rep.Figure(Math.Max(130,30+18*(r.Cases.Count+2)),RichReport.Raster((g,rc)=>Utilisation(g,rc,r)),"Figure 4 - utilisation of every load case (interaction ratio) and the deflections against their limits; 1.00 is the limit");
-  RichText.Add(rep,DetailedDesignReports.Purlin(i,r),null,3);
+  CalcText.Add(rep,DetailedDesignReports.Purlin(i,r),3);
   rep.Signatures("Prepared by","Checked by");return rep.Build();}
  static void Arrow(Graphics g,Color c,PointF a,PointF b,string label,Font f,bool labelAtStart=false){using(var p=new Pen(c,2.2f){EndCap=LineCap.ArrowAnchor})g.DrawLine(p,a,b);using(var br=new SolidBrush(c))g.DrawString(label,f,br,labelAtStart?a.X+4:b.X+4,labelAtStart?a.Y-14:b.Y-6);}
  static void Resolution(Graphics g,RectangleF rc,PurlinDesignInput i,PurlinDesignResult r){g.SmoothingMode=SmoothingMode.AntiAlias;double th=i.Angle*Math.PI/180;float cx=rc.X+rc.Width*0.34f,cy=rc.Y+rc.Height*0.58f,len=rc.Width*0.3f;
