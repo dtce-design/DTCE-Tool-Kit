@@ -932,3 +932,7 @@ v14.1.5 and later need a new explicit request.
 Owner (1 December 2026, v14.1.5, "gawin pong pt7 yung reports"; supersedes the 6 pt / 6/7 scale of v14.0.4): every report is 7 pt on paper again
 (ReportPaperScope.Ratio = 1). ("bat ang low quality") report views on screen draw ClearType text (CalculationDocument.ScreenText); PDF / print keep
 grey anti-aliasing.
+Owner (1 December 2026, v14.1.6, "6.5pt"; supersedes the 7 pt of v14.1.5): report text is 6.5 pt on paper (ReportPaperScope.Ratio = 6.5/7). ("allow mo
+magzoom yung reports or fit 1 page sa screen") CalculationReportView zooms: Ctrl+wheel, Ctrl+plus / minus, Ctrl+0 fit width, Ctrl+1 fit one page, right-click /
+zoom box menu. ("banschrift kasi ang imodel mo") report samples are rendered on the Windows CI (test-results/ui-report-*.png in DTCE-Workspace-Previews) -
+Linux has no Bahnschrift; never download or commit the font.

@@ -73,10 +73,10 @@ class CalculationReportView:ScrollableControl {
  /* pages may differ in size (A4 with A3 pages): each page's top and size, scaled from the A4 width */
  int[] tops=new int[0],widths=new int[0],heights=new int[0];
  void LayoutPages(){float W=document==null?595.28f:document.PageWidth,H=document==null?841.89f:document.PageHeight;if(ClientSize.Width<=0||ClientSize.Height<=0)return;
-  int oldTotal=AutoScrollMinSize.Height,oldY=-AutoScrollPosition.Y;scale=Math.Max(.3f,Math.Min(1.8f,(ClientSize.Width-44)/W));pw=(int)(W*scale);ph=(int)(H*scale);
+  int oldTotal=AutoScrollMinSize.Height,oldY=-AutoScrollPosition.Y,keepX=-AutoScrollPosition.X;scale=ScaleFor(W,H);pw=(int)(W*scale);ph=(int)(H*scale);
   int n=PageCount;tops=new int[n];widths=new int[n];heights=new int[n];int top=16,maxW=pw;for(int i=0;i<n;i++){tops[i]=top;widths[i]=(int)(document.WidthOf(i)*scale);heights[i]=(int)(document.HeightOf(i)*scale);maxW=Math.Max(maxW,widths[i]);top+=heights[i]+24;}
   var want=new Size(maxW+40,n==0?PageCount*(ph+24)+24:top+8);
-  double at=oldTotal>0?(double)oldY/oldTotal:0;AutoScrollMinSize=Size.Empty;AutoScrollMinSize=want;int max=Math.Max(0,want.Height-ClientSize.Height);AutoScrollPosition=new Point(0,Math.Max(0,Math.Min(max,(int)Math.Round(at*want.Height))));Invalidate();}
+  double at=oldTotal>0?(double)oldY/oldTotal:0;AutoScrollMinSize=Size.Empty;AutoScrollMinSize=want;int max=Math.Max(0,want.Height-ClientSize.Height);AutoScrollPosition=new Point(Math.Max(0,Math.Min(Math.Max(0,want.Width-ClientSize.Width),keepX)),Math.Max(0,Math.Min(max,(int)Math.Round(at*want.Height))));Invalidate();}
  bool laying;void Relayout(){if(laying||!IsHandleCreated||!Visible)return;laying=true;try{LayoutPages();}finally{laying=false;}}
  protected override void OnResize(EventArgs e){base.OnResize(e);Relayout();}
  protected override void OnClientSizeChanged(EventArgs e){base.OnClientSizeChanged(e);Relayout();}
@@ -92,13 +92,32 @@ class CalculationReportView:ScrollableControl {
  protected override void OnScroll(ScrollEventArgs e){base.OnScroll(e);Invalidate();}
  /* the mouse wheel scrolls without OnScroll: repaint the whole view, or the shifted pages show cut / blank parts (owner, 23 November
     2026: "fix napuputol yung scroll"); Page Up / Down, Home / End and the arrows scroll too */
- protected override void OnMouseWheel(MouseEventArgs e){base.OnMouseWheel(e);Invalidate();}
+ /* zoom (owner, 1 December 2026: "allow mo magzoom yung reports or fit 1 page sa screen"): fit width (default), fit page, or a fixed zoom;
+    Ctrl+wheel / Ctrl+plus / Ctrl+minus zoom, Ctrl+0 fits the width, Ctrl+1 fits one page; the zoom box at the bottom right and a right-click open the choices */
+ int zoomMode;float zoom=1f;ContextMenuStrip zoomMenu;float dpi;
+ float Dpi{get{if(dpi<=0)try{using(var g=CreateGraphics())dpi=g.DpiX;}catch(Exception){dpi=96;}return dpi<=0?96:dpi;}}
+ float ScaleFor(float W,float H){float fitW=(ClientSize.Width-44)/W;if(zoomMode==1)return Math.Max(.15f,Math.Min(fitW,(ClientSize.Height-40)/H));if(zoomMode==2)return zoom*Dpi/72f;return Math.Max(.3f,Math.Min(1.8f,fitW));}
+ internal float ZoomPercent{get{return scale*72f/Dpi*100f;}}
+ internal void SetZoom(int mode,float value=1f){zoomMode=mode;zoom=Math.Max(.25f,Math.Min(4f,value));LayoutPages();}
+ void Step(int dir){float now=ZoomPercent/100f;float[] stops={.25f,.33f,.5f,.67f,.75f,.9f,1f,1.1f,1.25f,1.5f,1.75f,2f,2.5f,3f,4f};float next=dir>0?stops.FirstOrDefault(v=>v>now+.01f):stops.LastOrDefault(v=>v<now-.01f);if(next<=0)next=dir>0?4f:.25f;SetZoom(2,next);}
+ ContextMenuStrip ZoomMenu(){if(zoomMenu!=null)return zoomMenu;zoomMenu=new ContextMenuStrip();
+  zoomMenu.Items.Add("Fit width\tCtrl+0",null,(s,e)=>SetZoom(0));zoomMenu.Items.Add("Fit one page\tCtrl+1",null,(s,e)=>SetZoom(1));zoomMenu.Items.Add(new ToolStripSeparator());
+  foreach(var p in new[]{50,75,100,125,150,200,300}){float v=p/100f;zoomMenu.Items.Add(p+" %",null,(s,e)=>SetZoom(2,v));}
+  zoomMenu.Items.Add(new ToolStripSeparator());zoomMenu.Items.Add("Zoom in\tCtrl+plus",null,(s,e)=>Step(1));zoomMenu.Items.Add("Zoom out\tCtrl+minus",null,(s,e)=>Step(-1));return zoomMenu;}
+ Rectangle ZoomBox(){return new Rectangle(ClientSize.Width-86,ClientSize.Height-30,78,24);}
+ protected override void OnMouseUp(MouseEventArgs e){base.OnMouseUp(e);if(document==null)return;if(e.Button==MouseButtons.Right||ZoomBox().Contains(e.Location))ZoomMenu().Show(this,e.Location);}
+ protected override bool ProcessCmdKey(ref Message msg,Keys keyData){if(document!=null&&(keyData&Keys.Control)==Keys.Control&&(keyData&(Keys.Shift|Keys.Alt))==0){var k=keyData&Keys.KeyCode;
+   if(k==Keys.Oemplus||k==Keys.Add){Step(1);return true;}if(k==Keys.OemMinus||k==Keys.Subtract){Step(-1);return true;}if(k==Keys.D0||k==Keys.NumPad0){SetZoom(0);return true;}if(k==Keys.D1||k==Keys.NumPad1){SetZoom(1);return true;}}
+  return base.ProcessCmdKey(ref msg,keyData);}
+ protected override void OnMouseWheel(MouseEventArgs e){if((ModifierKeys&Keys.Control)==Keys.Control&&document!=null){Step(e.Delta>0?1:-1);return;}base.OnMouseWheel(e);Invalidate();}
  protected override void OnMouseDown(MouseEventArgs e){base.OnMouseDown(e);if(CanFocus)Focus();}
  protected override bool IsInputKey(Keys key){switch(key&Keys.KeyCode){case Keys.Up:case Keys.Down:case Keys.PageUp:case Keys.PageDown:case Keys.Home:case Keys.End:return true;}return base.IsInputKey(key);}
  protected override void OnKeyDown(KeyEventArgs e){base.OnKeyDown(e);int y=-AutoScrollPosition.Y,page=Math.Max(40,ClientSize.Height-60),max=Math.Max(0,AutoScrollMinSize.Height-ClientSize.Height);
   switch(e.KeyCode){case Keys.Down:y+=60;break;case Keys.Up:y-=60;break;case Keys.PageDown:y+=page;break;case Keys.PageUp:y-=page;break;case Keys.Home:y=0;break;case Keys.End:y=max;break;default:return;}
   AutoScrollPosition=new Point(-AutoScrollPosition.X,Math.Max(0,Math.Min(max,y)));Invalidate();e.Handled=true;}
- protected override void OnPaint(PaintEventArgs e){base.OnPaint(e);if(document==null||ph<=0){TextRenderer.DrawText(e.Graphics,"Calculate to generate the report.",ModernUi.Body,new Point(24,24),PowTheme.Muted);return;}for(int i=0;i<PageCount&&i<tops.Length;i++){int y=tops[i]+AutoScrollPosition.Y;if(y+heights[i]<0)continue;if(y>Height)break;int w=widths[i],h=heights[i];int x=Math.Max(16,(ClientSize.Width-w)/2)+AutoScrollPosition.X;var saved=e.Graphics.Save();try{e.Graphics.SetClip(new Rectangle(x,y,w,h));e.Graphics.PageUnit=GraphicsUnit.Point;e.Graphics.TranslateTransform(x*72/e.Graphics.DpiX,y*72/e.Graphics.DpiY);e.Graphics.ScaleTransform(scale*72/e.Graphics.DpiX,scale*72/e.Graphics.DpiY);CalculationDocument.ScreenText=true;try{document.Draw(e.Graphics,i);}finally{CalculationDocument.ScreenText=false;}}finally{e.Graphics.Restore(saved);}}}
+ protected override void OnPaint(PaintEventArgs e){base.OnPaint(e);if(document==null||ph<=0){TextRenderer.DrawText(e.Graphics,"Calculate to generate the report.",ModernUi.Body,new Point(24,24),PowTheme.Muted);return;}for(int i=0;i<PageCount&&i<tops.Length;i++){int y=tops[i]+AutoScrollPosition.Y;if(y+heights[i]<0)continue;if(y>Height)break;int w=widths[i],h=heights[i];int x=Math.Max(16,(ClientSize.Width-w)/2)+AutoScrollPosition.X;var saved=e.Graphics.Save();try{e.Graphics.SetClip(new Rectangle(x,y,w,h));e.Graphics.PageUnit=GraphicsUnit.Point;e.Graphics.TranslateTransform(x*72/e.Graphics.DpiX,y*72/e.Graphics.DpiY);e.Graphics.ScaleTransform(scale*72/e.Graphics.DpiX,scale*72/e.Graphics.DpiY);CalculationDocument.ScreenText=true;try{document.Draw(e.Graphics,i);}finally{CalculationDocument.ScreenText=false;}}finally{e.Graphics.Restore(saved);}}
+  var zb=ZoomBox();using(var bg=new SolidBrush(Color.FromArgb(235,255,255,255)))e.Graphics.FillRectangle(bg,zb);using(var pen=new Pen(Color.FromArgb(150,160,170)))e.Graphics.DrawRectangle(pen,zb);
+  TextRenderer.DrawText(e.Graphics,(zoomMode==0?"Fit width":zoomMode==1?"Fit page":Math.Round(ZoomPercent)+" %")+"  ▾",ModernUi.Body,zb,PowTheme.Ink,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);}
  internal static void ShowReport(IWin32Window owner,CalculationDocument doc){using(var form=new Form{Text="Calculation report / Print preview",Width=1150,Height=850,MinimumSize=new Size(760,600),StartPosition=FormStartPosition.CenterParent})using(var printer=doc.Printer()){
   var view=new CalculationReportView{Dock=DockStyle.Fill};view.SetDocument(doc,false);var tools=new FlowLayoutPanel{Dock=DockStyle.Top,Height=46,Padding=new Padding(7)};var print=new Button{Text="Print report…",AutoSize=true};print.Click+=(s,e)=>{using(var dialog=new PrintDialog{Document=printer,UseEXDialog=true})if(dialog.ShowDialog(form)==DialogResult.OK)printer.Print();};var save=new Button{Text="Save PDF",AutoSize=true};save.Click+=(s,e)=>{using(var dialog=new SaveFileDialog{Filter="PDF|*.pdf",FileName="DTCE-Calculation-Report.pdf"})if(dialog.ShowDialog(form)==DialogResult.OK)doc.WritePdf(dialog.FileName);};tools.Controls.Add(print);tools.Controls.Add(save);if(doc.ReportFile!=null){var file=new Button{Text="Export report file",AutoSize=true};file.Click+=(sender,args)=>ProfessionalReportExport.Show(form,doc.ReportFile);tools.Controls.Add(file);}tools.Controls.Add(new Label{Text=doc.Sheets.Count+" pages · scroll to review",AutoSize=true,Padding=new Padding(10,7,0,0)});form.Controls.Add(view);form.Controls.Add(tools);PowTheme.Apply(form);form.ShowDialog(owner);
  }}

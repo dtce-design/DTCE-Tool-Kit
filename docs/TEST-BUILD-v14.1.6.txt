@@ -1,0 +1,12 @@
+DTCE Tool Kit v14.1.6 (1 December 2026) - PATCH
+
+Owner: "0r 6.5, allow mo magzoom yung reports or fit 1 page sa screen or anything"; "6.5pt"; "banschrift kasi ang imodel mo na a".
+- Report text 6.5 pt on paper (ReportPaperScope.Ratio = 6.5/7; supersedes the 7 pt of v14.1.5), headings in the same proportion.
+- Every report view (CalculationReportView: design sheets, Design Loads, Bill of Quantities, Structural Report, print preview) zooms:
+  Ctrl+mouse wheel, Ctrl+plus / Ctrl+minus, Ctrl+0 fit width (default), Ctrl+1 fit one page on the screen; right-click or the zoom box
+  at the bottom right opens Fit width / Fit one page / 50-300 % / Zoom in / Zoom out. The place in the report and the horizontal
+  scroll are kept when zooming.
+- SlabReportTests / StructuralReportTests save their first report pages as test-results/ui-report-*.png, so the Windows CI artifact
+  DTCE-Workspace-Previews shows them in the real report font (Bahnschrift), from made-up samples.
+Checks: SlabReportTests 18, StructuralReportTests 39, ProfessionalReportTests passed; zoom modes laid out (fit width 107 %, fit page 56 %,
+150 %) in a Mono window. Mono cannot draw this view's text into a screenshot, so the on-screen look needs Windows.

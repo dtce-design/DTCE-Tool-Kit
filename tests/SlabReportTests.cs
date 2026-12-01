@@ -41,6 +41,8 @@ static class SlabReportTests {
   foreach(var x in p.Slabs)x.Group="2S-010";p.Slabs[1].Group="2S-002";var ord=SlabGroups.Ordered(p);Check(ord.Count==2&&ord[0].Key=="2S-002"&&ord[1].Key=="2S-010","groups in natural name order");
   foreach(var x in p.Slabs)x.Group="2S-001";ord=SlabGroups.Ordered(p);Check(ord.Count==1&&ord[0].Value.Count==2&&SlabGroups.Governing(ord[0].Value)==p.Slabs[1],"one group of two slabs, governing slab");
   var gdoc=SlabReport.Build(p).Build();using(var bmp=new System.Drawing.Bitmap(600,850))using(var g=System.Drawing.Graphics.FromImage(bmp))for(int i=0;i<gdoc.Sheets.Count;i++)gdoc.Draw(g,i);Check(gdoc.Sheets.Count>=3,"grouped report");
+  /* sample pages for the CI artifact DTCE-Workspace-Previews, drawn with the Windows report font (Bahnschrift) - owner: "banschrift kasi ang imodel mo" */
+  try{System.IO.Directory.CreateDirectory("test-results");for(int i=0;i<Math.Min(4,gdoc.Sheets.Count);i++)using(var bmp=new System.Drawing.Bitmap((int)(gdoc.WidthOf(i)*2),(int)(gdoc.HeightOf(i)*2))){bmp.SetResolution(144,144);using(var g=System.Drawing.Graphics.FromImage(bmp))gdoc.Draw(g,i);bmp.Save("test-results/ui-report-slab-p"+(i+1)+".png",System.Drawing.Imaging.ImageFormat.Png);}}catch(Exception ex){Console.WriteLine("sample pages not saved: "+ex.Message);}
   var empty=SlabReport.Build(new SlabProject()).Build();Check(empty.Sheets.Count>=1,"empty project still gives the basis page");
   Console.WriteLine("SlabReportTests: "+checks+" checks passed");}
 }
