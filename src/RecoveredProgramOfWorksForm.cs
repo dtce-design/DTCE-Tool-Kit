@@ -1367,6 +1367,8 @@ namespace BeamScheduleFormatter
 					{
 						continue;
 					}
+					/* bars of a structure left out of the totals are left out with it (RowInclusion.cs) */
+					if (ExcludedRowIds(new DataGridView[] { plumbingChambers }, 0).Contains(Cell(row, 1))) { row.Cells[9].Value = "Structure " + Cell(row, 1) + " is left out of the totals"; continue; }
 					try
 					{
 						if (Cell(row, 0) == "" || Cell(row, 2) == "")
@@ -4650,7 +4652,7 @@ worksExcelTimer.Tick += async delegate
 				}
 				catch (Exception ex)
 				{
-					ExcelFailure(ex);
+					AutoSyncFailed(ex);
 				}
 			};
 			base.FormClosed += delegate
@@ -5628,7 +5630,7 @@ worksExcelTimer.Tick += async delegate
 			HashSet<string> hashSet = new HashSet<string>(from r in (from g in MasonryGrids()
 					where g != null
 					select g).SelectMany((DataGridView g) => g.Rows.Cast<DataGridViewRow>()).Concat(grid.Rows.Cast<DataGridViewRow>())
-				select Cell(r, 0), StringComparer.OrdinalIgnoreCase);
+				select HeldCell(r, 0) /* a wall left out of the totals keeps its ID */, StringComparer.OrdinalIgnoreCase);
 			/* Lowest unused W number across all masonry sheets, including the new row's pending ID (owner, 17 November 2026: no gaps). */
 			int number = 1;
 			string text;
@@ -7021,7 +7023,7 @@ worksExcelTimer.Tick += async delegate
 				try
 				{
 					ConvertLegacyOpeningTotals();
-					wallOpenings.AddRange(OpeningLinks.Resolve(openings, openingAssignments, WallUnits, o => manualOpeningTotals.Contains(o.Id)));
+					wallOpenings.AddRange(OpeningLinks.Resolve(openings, ActiveOpeningLinks() /* rows left out of the totals: WallLinkCleanup.cs */, WallUnits, o => manualOpeningTotals.Contains(o.Id)));
 				}
 				catch (Exception ex2)
 				{
@@ -7093,7 +7095,7 @@ worksExcelTimer.Tick += async delegate
 						errors.Add("Wall " + Cell(item2, 0) + ": " + ex3.Message);
 					}
 				}
-				foreach (OpeningItem item3 in wallOpenings.Where((OpeningItem o) => !ids.Contains(o.Wall)))
+				foreach (OpeningItem item3 in wallOpenings.Where((OpeningItem o) => !ids.Contains(o.Wall) && !OnExcludedWall(o)))
 				{
 					errors.Add(item3.Id + ": Wall ID " + item3.Wall + " has no CHB row; not deducted.");
 				}
@@ -9708,11 +9710,27 @@ void SetupBackupBillEditing(){boqGrid.ReadOnly=false;foreach(DataGridViewColumn 
 		}
 
 
-		private void ApplyBackupWrite()
+		/* the routes of this write go into the Bill of Quantities; a quantity left out of the write (0 for now, or rows with input issues) keeps
+		   its mapping (owner, 19 November 2026: the mapping saved in the Bill of Quantities is never erased; before, every route not written
+		   this time was dropped, so a mapping chosen in Map BACKUP items was lost while its quantity was 0) */
+		private void ApplyBackupWrite(BackupWritePlan plan)
 		{
 			if (worksExcel.LastBackupRoutes != null)
 			{
-				backupBillRoutes.Clear();
+				if (plan != null)
+				{
+					foreach (BackupDemand d in plan.Demands)
+					{
+						if (!worksExcel.LastBackupRoutes.ContainsKey(d.Key))
+						{
+							backupBillRoutes.Remove(d.Key);
+						}
+					}
+				}
+				else
+				{
+					backupBillRoutes.Clear();
+				}
 				foreach (KeyValuePair<string, BackupTarget> lastBackupRoute in worksExcel.LastBackupRoutes)
 				{
 					backupBillRoutes[lastBackupRoute.Key] = lastBackupRoute.Value.SlotId;
@@ -10823,6 +10841,7 @@ void SetupBackupBillEditing(){boqGrid.ReadOnly=false;foreach(DataGridViewColumn 
 				}
 			}
 			HashSet<string> hashSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+			HashSet<string> excludedStructures = ExcludedRowIds(new DataGridView[] { plumbingChambers }, 0);
 			foreach (DataGridViewRow row in (IEnumerable)plumbingMembers.Rows)
 			{
 				if (row.IsNewRow)
@@ -10834,6 +10853,9 @@ void SetupBackupBillEditing(){boqGrid.ReadOnly=false;foreach(DataGridViewColumn 
 				{
 					row.Cells[num].Value = "";
 				}
+				/* a member row left out of the totals is blank; a member of a structure left out of the totals is left out with it (RowInclusion.cs) */
+				if (Empty(row) || IsExcludedRow(row)) continue;
+				if (excludedStructures.Contains(Cell(row, 1))) { row.Cells[32].Value = "Structure " + Cell(row, 1) + " is left out of the totals"; continue; }
 				try
 				{
 					StructureMemberInput input = StructureMemberInput.Read((from c in Enumerable.Range(0, 24)

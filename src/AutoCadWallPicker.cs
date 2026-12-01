@@ -51,7 +51,7 @@ partial class ProgramOfWorksForm {
   Button(bar,"Pick walls in AutoCAD",PickWallsInAutoCad);bar.Visible=true;}
  void PickWallsInAutoCad(){var acad=AutoCadLink.Running();
   if(acad==null){MessageBox.Show(this,"Open the floor plan in AutoCAD first, then click Pick walls in AutoCAD.\n\nFull AutoCAD is needed (AutoCAD LT cannot be linked). You can also save the plan as DXF and use Load walls from DXF.","Pick walls in AutoCAD");return;}
-  var used=new HashSet<string>(walls.Rows.Cast<DataGridViewRow>().Where(r=>!r.IsNewRow).Select(r=>Cell(r,0)).Where(s=>s!=""),StringComparer.OrdinalIgnoreCase);
+  var used=new HashSet<string>(walls.Rows.Cast<DataGridViewRow>().Where(r=>!r.IsNewRow).Select(r=>HeldCell(r,0)).Where(s=>s!=""),StringComparer.OrdinalIgnoreCase);
   List<DxfWall> picked;string name="AutoCAD";try{dynamic a=acad;name="AutoCAD: "+(string)a.ActiveDocument.Name;}catch(Exception){}
   try{picked=AutoCadLink.PickWalls(acad,used,150);}catch(Exception ex){MessageBox.Show(this,"AutoCAD did not answer: "+ex.Message+"\nFinish or cancel the running AutoCAD command (Esc) and try again.","Pick walls in AutoCAD");return;}
   finally{try{var host=FindForm()??this;host.Activate();}catch(Exception){}}

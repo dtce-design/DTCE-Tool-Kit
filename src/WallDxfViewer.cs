@@ -164,7 +164,7 @@ partial class ProgramOfWorksForm {
   row.Cells[3].Value=id;Recalculate();return true;}
  internal WallDxfViewer OpenWallDxfViewer(string path){string text=File.ReadAllText(path);var drawing=DxfDrawing.Parse(text);if(drawing.Segs.Count==0)throw new Exception("No lines or dimensions were found in this DXF (blocks are not exploded: explode the plan or use plain lines).");
   if(wallViewer!=null&&!wallViewer.IsDisposed)wallViewer.Close();
-  var used=new HashSet<string>(walls.Rows.Cast<DataGridViewRow>().Where(r=>!r.IsNewRow).Select(r=>Cell(r,0)).Where(s=>s!=""),StringComparer.OrdinalIgnoreCase);
+  var used=new HashSet<string>(walls.Rows.Cast<DataGridViewRow>().Where(r=>!r.IsNewRow).Select(r=>HeldCell(r,0)).Where(s=>s!=""),StringComparer.OrdinalIgnoreCase);
   lastWallDxf=path;
   wallViewer=new WallDxfViewer(drawing,Path.GetFileName(path),used,150){Assign=AssignFromViewer,StartPosition=FormStartPosition.Manual};wallViewer.Linked();
   wallViewer.TargetText=()=>{var r=walls.CurrentRow;if(r==null||r.IsNewRow)return "new wall (next ID)";string t=Cell(r,18);return (Cell(r,0)==""?"(row "+(r.Index+1)+")":Cell(r,0))+(t!=""?"  ·  "+t+" mm":"")+(Cell(r,1)!=""?"  ·  "+Cell(r,1):"");};
@@ -174,11 +174,12 @@ partial class ProgramOfWorksForm {
  /* a measurement from the DXF viewer goes to the selected CHB Estimate row: width from the drawing, Wall ID and thickness from the row */
  internal bool AssignFromViewer(DxfWall w){walls.EndEdit();var row=walls.CurrentRow;bool before=filling;filling=true;
   try{if(row==null||row.IsNewRow){var works=walls as WorksDataGridView;row=works!=null?works.AddRowWithDefaults():walls.Rows[walls.Rows.Add()];
-     var used=new HashSet<string>(walls.Rows.Cast<DataGridViewRow>().Where(r=>!r.IsNewRow&&r!=row).Select(r=>Cell(r,0)).Where(s=>s!=""),StringComparer.OrdinalIgnoreCase);
+     var used=new HashSet<string>(walls.Rows.Cast<DataGridViewRow>().Where(r=>!r.IsNewRow&&r!=row).Select(r=>HeldCell(r,0)).Where(s=>s!=""),StringComparer.OrdinalIgnoreCase);
      if(Cell(row,0)==""||used.Contains(Cell(row,0)))row.Cells[0].Value=used.Contains(w.Id)?WallDxfImport.NextId(used):w.Id;if(Cell(row,1)=="")row.Cells[1].Value="From "+(wallViewer!=null?wallViewer.SourceName:"DXF");if(Cell(row,4)=="")row.Cells[4].Value="1";}
-   if(Cell(row,0)=="")row.Cells[0].Value=w.Id;
-   row.Cells[2].Value=w.LengthM.ToString("0.###",CultureInfo.InvariantCulture);if(Cell(row,19)!="")row.Cells[19].Value="";
-   w.Id=Cell(row,0);double t;if(double.TryParse(Cell(row,18),NumberStyles.Float,CultureInfo.InvariantCulture,out t)&&t>0)w.ThicknessMm=t;
+   /* a selected wall left out of the totals gets the measurement in its held inputs and stays left out (RowInclusion.cs) */
+   if(HeldCell(row,0)=="")RowExclusion.SetHeld(row,0,w.Id);
+   RowExclusion.SetHeld(row,2,w.LengthM.ToString("0.###",CultureInfo.InvariantCulture));if(HeldCell(row,19)!="")RowExclusion.SetHeld(row,19,"");
+   w.Id=HeldCell(row,0);double t;if(double.TryParse(HeldCell(row,18),NumberStyles.Float,CultureInfo.InvariantCulture,out t)&&t>0)w.ThicknessMm=t;
    int next=row.Index+1;if(next<walls.Rows.Count){try{walls.CurrentCell=walls.Rows[next].Cells[0].Visible?walls.Rows[next].Cells[0]:walls.Rows[next].Cells[2];}catch(InvalidOperationException){}}}
   finally{filling=before;}Recalculate();if(wallViewer!=null&&!wallViewer.IsDisposed)wallViewer.RefreshTarget();return true;}
 }

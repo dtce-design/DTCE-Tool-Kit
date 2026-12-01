@@ -137,14 +137,14 @@ scheduleChart=new ScheduleChart{Height=200,Width=1200,Cursor=Cursors.Hand};sched
    if(f.ShowDialog(this)!=DialogResult.OK)return;
    var next=new ScheduleOverride{Crews=crews.Value>1?(int?)crews.Value:null,Start=o!=null?o.Start:null};
    if(!next.Crews.HasValue&&!next.Start.HasValue)scheduleOverrides.Remove(key);else scheduleOverrides[key]=next;
-   dashboardDirty=reportPreviewDirty=true;RefreshSchedule();}}
+   dashboardDirty=reportPreviewDirty=true;RefreshSchedule();ScheduleWorksExcel();}}
  /* duration of a scheduled LS item (permits and clearances, mobilization, demobilization) */
  void EditScheduleDuration(ScheduleRow row,bool hoursInput){string key=row.Key??ScheduleKey(row.Code,row.Description);ScheduleOverride o;scheduleOverrides.TryGetValue(key,out o);
   using(var f=new Form{Text="Schedule - "+row.Code,FormBorderStyle=FormBorderStyle.FixedDialog,MinimizeBox=false,MaximizeBox=false,StartPosition=FormStartPosition.CenterParent,ClientSize=new Size(460,150),Font=Font}){AppBrand.Apply(f);
    var days=new NumericUpDown{Left=300,Top=58,Width=90,Minimum=0,Maximum=hoursInput?100000:1000,DecimalPlaces=hoursInput?1:0,Value=hoursInput?(decimal)Math.Max(0,Math.Min(100000,o!=null&&o.Hours.HasValue?o.Hours.Value:0)):Math.Max(0,Math.Min(1000,row.Days))};
    var ok=new Button{Text="Apply",Left=240,Top=104,Width=100,DialogResult=DialogResult.OK};var cancel=new Button{Text="Cancel",Left=348,Top=104,Width=100,DialogResult=DialogResult.Cancel};
    f.Controls.AddRange(new Control[]{new Label{Left=14,Top=12,Width=430,Height=40,Text=row.Code+"  "+row.Description},new Label{Left=14,Top=61,Width=280,Text=hoursInput?"Working hours (8 hours = 1 day; 0 = no bar)":"Duration (working days)"},days,ok,cancel});f.AcceptButton=ok;f.CancelButton=cancel;
-   if(f.ShowDialog(this)!=DialogResult.OK)return;var next=o??new ScheduleOverride();if(hoursInput){next.Hours=days.Value>0?(double?)(double)days.Value:null;next.Days=null;}else next.Days=days.Value>0?(int?)(int)days.Value:null;if(!next.Days.HasValue&&!next.Hours.HasValue&&!next.Crews.HasValue&&!next.Start.HasValue&&!next.Rate.HasValue)scheduleOverrides.Remove(key);else scheduleOverrides[key]=next;dashboardDirty=reportPreviewDirty=true;RefreshSchedule();}}
+   if(f.ShowDialog(this)!=DialogResult.OK)return;var next=o??new ScheduleOverride();if(hoursInput){next.Hours=days.Value>0?(double?)(double)days.Value:null;next.Days=null;}else next.Days=days.Value>0?(int?)(int)days.Value:null;if(!next.Days.HasValue&&!next.Hours.HasValue&&!next.Crews.HasValue&&!next.Start.HasValue&&!next.Rate.HasValue)scheduleOverrides.Remove(key);else scheduleOverrides[key]=next;dashboardDirty=reportPreviewDirty=true;RefreshSchedule();/* the schedule sets the Contract Duration (Progress Photographs) */ScheduleWorksExcel();}}
  /* Quantity of each pay item as shown in Bill of Quantities */
  List<KeyValuePair<BackupBillItem,double>> SchedulePayQuantities(){var result=new List<KeyValuePair<BackupBillItem,double>>();if(backupBill==null||backupBill.Count==0)return result;
   var demands=BackupQuantities(false).Where(d=>d.Quantity>1e-10||d.ManualOverride||backupBillRoutes.ContainsKey(d.Key)).ToList();List<BackupDemand> unmapped;var grouped=SourcesByItem(demands,out unmapped);

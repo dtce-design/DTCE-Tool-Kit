@@ -8,10 +8,20 @@ partial class ProgramOfWorksForm {
  sealed class ParkedWallOpenings {internal string Wall,Fingerprint;internal readonly List<OpeningLink> Links=new List<OpeningLink>();internal readonly List<object[]> Manual=new List<object[]>();}
  readonly List<ParkedWallOpenings> parkedWallOpenings=new List<ParkedWallOpenings>();
  readonly Dictionary<string,string> wallFingerprints=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
- static string WallFingerprint(DataGridViewRow row){return string.Join("\u001f",new[]{1,2,3,4,18,19}.Where(c=>c<row.Cells.Count).Select(c=>Cell(row,c)).ToArray());}
+ /* a wall left out of the totals (RowInclusion.cs) is still present with its held ID and inputs: its openings stay assigned and are saved */
+ static string WallFingerprint(DataGridViewRow row){return string.Join("\u001f",new[]{1,2,3,4,18,19}.Where(c=>c<row.Cells.Count).Select(c=>HeldCell(row,c)).ToArray());}
+ /* IDs held only by rows left out of the totals (an ID also used by an included row is not listed) */
+ static HashSet<string> ExcludedRowIds(IEnumerable<DataGridView> grids,int column){var held=new HashSet<string>(StringComparer.OrdinalIgnoreCase);var live=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+  foreach(var g in grids){if(g==null)continue;foreach(DataGridViewRow r in g.Rows){if(r.IsNewRow)continue;string id=HeldCell(r,column);if(id=="")continue;if(RowExclusion.Is(r))held.Add(id);else live.Add(id);}}held.ExceptWith(live);return held;}
+ HashSet<string> excludedWallIds=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+ /* Openings on a wall left out of the totals, and assignments of an opening row left out of the totals, are kept (and saved) but not
+    resolved: no deduction and no "not found" issue (an error in one link used to drop the deductions of every wall). */
+ List<OpeningLink> ActiveOpeningLinks(){excludedWallIds=ExcludedRowIds(MasonryGrids(),0);var schedules=ExcludedRowIds(new[]{wood,aluminum,manualOpeningsGrid},0);
+  return openingAssignments.Where(l=>!excludedWallIds.Contains((l.Wall??"").Trim())&&!schedules.Contains((l.Schedule??"").Trim())).ToList();}
+ bool OnExcludedWall(OpeningItem o){return o!=null&&o.Wall!=null&&excludedWallIds.Contains(o.Wall.Trim());}
  void PruneDeletedWallLinks(){if(manualOpeningsGrid==null)return;
-  var rows=MasonryGrids().Where(g=>g!=null).SelectMany(g=>g.Rows.Cast<DataGridViewRow>()).Where(r=>!r.IsNewRow&&Cell(r,0)!="").ToList();
-  var present=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);foreach(var r in rows)if(!present.ContainsKey(Cell(r,0)))present[Cell(r,0)]=WallFingerprint(r);
+  var rows=MasonryGrids().Where(g=>g!=null).SelectMany(g=>g.Rows.Cast<DataGridViewRow>()).Where(r=>!r.IsNewRow&&HeldCell(r,0)!="").ToList();
+  var present=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);foreach(var r in rows)if(!present.ContainsKey(HeldCell(r,0)))present[HeldCell(r,0)]=WallFingerprint(r);
   /* Undo: the deleted wall is back with the same inputs */
   foreach(var p in parkedWallOpenings.ToList()){string now;if(!present.TryGetValue(p.Wall,out now)||now!=p.Fingerprint)continue;parkedWallOpenings.Remove(p);
    foreach(var link in p.Links)if(!openingAssignments.Any(x=>string.Equals(x.Wall,link.Wall,StringComparison.OrdinalIgnoreCase)&&string.Equals(x.Schedule,link.Schedule,StringComparison.OrdinalIgnoreCase)))openingAssignments.Add(link);

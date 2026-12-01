@@ -133,7 +133,8 @@ partial class ProgramOfWorksForm {
   durationHolidays.CellEndEdit+=(s,e)=>{if(!durationFilling){ReadHolidayGrid();DurationChanged();}};durationHolidays.UserDeletedRow+=(s,e)=>{if(!durationFilling){ReadHolidayGrid();DurationChanged();}};
   durationRain.CellEndEdit+=(s,e)=>{if(!durationFilling){ReadRainGrid();ContractDurationCalc.SaveRecords(durationRainRecords,durationRainEntered);DurationChanged();}};durationRain.UserDeletedRow+=(s,e)=>{if(!durationFilling){ReadRainGrid();DurationChanged();}};
   tabs.SelectedIndexChanged+=(s,e)=>{if(tabs.SelectedTab==page)RefreshContractDuration();};}
- void DurationChanged(){dashboardDirty=reportPreviewDirty=true;RefreshContractDuration();}
+ /* Progress Photographs follow the Contract Duration, so the linked BACKUP is updated too (owner, 1 December 2026: "paki check yung automatic sync") */
+ void DurationChanged(){dashboardDirty=reportPreviewDirty=true;RefreshContractDuration();ScheduleWorksExcel();}
  int DurationWorkingDays(){if(durationWorkingOverride>0)return durationWorkingOverride;var rows=ScheduleRows();return rows.Where(r=>r.Days>0).Select(r=>r.Finish).DefaultIfEmpty(0).Max();}
  void FillStandardHolidays(bool replace){int from=durationStartDate.Year,to=from+3;var standard=ContractDurationCalc.Standard(from,to);if(replace)durationHolidayList.RemoveAll(h=>h.Date.Year>=from&&h.Date.Year<=to&&standard.Any(x=>x.Date==h.Date));
   foreach(var h in standard)if(!durationHolidayList.Any(x=>x.Date==h.Date))durationHolidayList.Add(h);durationHolidayList.Sort((a,b)=>a.Date.CompareTo(b.Date));ShowHolidayGrid();DurationChanged();}

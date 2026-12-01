@@ -10,6 +10,8 @@ static class GridFormulas {
  static readonly ConditionalWeakTable<DataGridViewCell,Box> formulas=new ConditionalWeakTable<DataGridViewCell,Box>();
  static readonly ConditionalWeakTable<DataGridView,Box> attached=new ConditionalWeakTable<DataGridView,Box>();
  internal static readonly Color FormulaColor=Color.FromArgb(20,90,160);
+ /* > 0 while the app blanks or restores cells itself (a row left out of the totals, RowInclusion.cs): the cell keeps its formula */
+ internal static int Quiet;
  public static string Formula(DataGridViewCell cell){Box b;return cell!=null&&formulas.TryGetValue(cell,out b)?b.Text:null;}
  public static void Set(DataGridViewCell cell,string formula){if(cell==null)return;formulas.Remove(cell);if(string.IsNullOrWhiteSpace(formula)){cell.Style.ForeColor=Color.Empty;return;}formulas.Add(cell,new Box{Text=formula.Trim()});cell.Style.ForeColor=FormulaColor;}
  public static string Format(double v){return Math.Round(v,10).ToString("0.##########",Inv);}
@@ -20,7 +22,7 @@ static class GridFormulas {
    if(!text.StartsWith("=")){Set(cell,null);return;}double v;string error;if(!TryEvaluate(text.Substring(1),out v,out error)){cell.ErrorText="Formula: "+error;return;}cell.ErrorText="";Set(cell,text);
    if(e.DesiredType==typeof(double))e.Value=v;else if(e.DesiredType==typeof(decimal))e.Value=(decimal)v;else if(e.DesiredType==typeof(int))e.Value=(int)Math.Round(v);else e.Value=Format(v);e.ParsingApplied=true;};
   /* also a formula committed or pasted without parsing (some grids, clipboard paste): evaluate it once the value is in */
-  bool busy=false;g.CellValueChanged+=(s,e)=>{if(busy||e.RowIndex<0||e.ColumnIndex<0)return;var cell=g[e.ColumnIndex,e.RowIndex];string text=Convert.ToString(cell.Value,Inv);if(!text.Trim().StartsWith("=")){/* a different plain value replaces the formula */string old=Formula(cell);double ov;string oe;if(old!=null&&!(TryEvaluate(old.Substring(1),out ov,out oe)&&Format(ov)==text.Trim()))Set(cell,null);return;}double v;string error;text=text.Trim();
+  bool busy=false;g.CellValueChanged+=(s,e)=>{if(busy||Quiet>0||e.RowIndex<0||e.ColumnIndex<0)return;var cell=g[e.ColumnIndex,e.RowIndex];string text=Convert.ToString(cell.Value,Inv);if(!text.Trim().StartsWith("=")){/* a different plain value replaces the formula */string old=Formula(cell);double ov;string oe;if(old!=null&&!(TryEvaluate(old.Substring(1),out ov,out oe)&&Format(ov)==text.Trim()))Set(cell,null);return;}double v;string error;text=text.Trim();
    if(!TryEvaluate(text.Substring(1),out v,out error)){cell.ErrorText="Formula: "+error;return;}cell.ErrorText="";busy=true;try{Set(cell,text);cell.Value=Format(v);}finally{busy=false;}};
   g.EditingControlShowing+=(s,e)=>{var cell=g.CurrentCell;string f=Formula(cell);var box=e.Control as TextBox;if(f!=null&&box!=null){box.Text=f;box.SelectionStart=f.Length;}};
   g.CellToolTipTextNeeded+=(s,e)=>{if(e.RowIndex<0||e.ColumnIndex<0)return;string f=Formula(g[e.ColumnIndex,e.RowIndex]);if(f!=null)e.ToolTipText="Formula "+f;};}

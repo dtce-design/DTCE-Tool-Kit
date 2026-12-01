@@ -5,7 +5,13 @@ namespace BeamScheduleFormatter {
 // index changes. An excluded row keeps its inputs: they are held aside and the row's cells are blank while it is
 // excluded, so every calculation, total, BOQ line and Excel output treats it as an empty row. The held values are
 // still shown (grey) and are saved with the project (entry attribute x="1").
-sealed class RowExclusion {internal object[] Values;}
+sealed class RowExclusion {internal object[] Values;
+ /* the value the row holds: the held value while the row is excluded (IDs, marks and links still name the row) */
+ internal static object Held(DataGridViewRow row,int column){if(row==null||column<0||column>=row.Cells.Count)return null;var x=row.HeaderCell.Tag as RowExclusion;if(x!=null)return column<x.Values.Length?x.Values[column]:null;return row.Cells[column].Value;}
+ internal static string HeldText(DataGridViewRow row,int column){return Convert.ToString(Held(row,column),System.Globalization.CultureInfo.InvariantCulture).Trim();}
+ internal static bool Is(DataGridViewRow row){return row!=null&&row.HeaderCell.Tag is RowExclusion;}
+ /* an update for an excluded row (e.g. a wall length from a DXF) goes to its held value, so the row stays blank and left out */
+ internal static void SetHeld(DataGridViewRow row,int column,object value){var x=row.HeaderCell.Tag as RowExclusion;if(x!=null&&column<x.Values.Length)x.Values[column]=value;else row.Cells[column].Value=value;}}
 partial class ProgramOfWorksForm {
  static readonly HashSet<string> NoInclusionTables=new HashSet<string>(StringComparer.Ordinal){"RoofProfiles","FinishSchedule","InsulationRolls"};
  readonly List<DataGridView> inclusionGrids=new List<DataGridView>();
@@ -19,13 +25,15 @@ partial class ProgramOfWorksForm {
  void SetRowIncluded(DataGridViewRow row,bool include){if(row==null||row.IsNewRow||row.DataGridView==null)return;if(include==!IsExcludedRow(row))return;
   bool before=filling;filling=true;GridEditHistory.Quiet++;try{if(include)IncludeRow(row);else ExcludeRow(row);}finally{GridEditHistory.Quiet--;filling=before;}
   if(!filling){Recalculate();dashboardDirty=reportPreviewDirty=true;}}
- static void ExcludeRow(DataGridViewRow row){var values=new object[row.Cells.Count];for(int c=0;c<row.Cells.Count;c++){var cell=row.Cells[c];if(cell is DataGridViewButtonCell)continue;values[c]=cell.Value;cell.Value=null;}row.HeaderCell.Tag=new RowExclusion{Values=values};row.DataGridView.InvalidateRow(row.Index);}
- static void IncludeRow(DataGridViewRow row){var x=row.HeaderCell.Tag as RowExclusion;row.HeaderCell.Tag=null;if(x!=null)for(int c=0;c<x.Values.Length&&c<row.Cells.Count;c++)if(!(row.Cells[c] is DataGridViewButtonCell)&&x.Values[c]!=null)row.Cells[c].Value=x.Values[c];row.DataGridView.InvalidateRow(row.Index);}
+ /* the cells keep their formulas (GridFormulas.Quiet): blanking or restoring a value is not an edit that replaces the formula */
+ static string HeldCell(DataGridViewRow row,int column){return RowExclusion.HeldText(row,column);}
+ static void ExcludeRow(DataGridViewRow row){var values=new object[row.Cells.Count];GridFormulas.Quiet++;try{for(int c=0;c<row.Cells.Count;c++){var cell=row.Cells[c];if(cell is DataGridViewButtonCell)continue;values[c]=cell.Value;cell.Value=null;}}finally{GridFormulas.Quiet--;}row.HeaderCell.Tag=new RowExclusion{Values=values};row.DataGridView.InvalidateRow(row.Index);}
+ static void IncludeRow(DataGridViewRow row){var x=row.HeaderCell.Tag as RowExclusion;row.HeaderCell.Tag=null;GridFormulas.Quiet++;try{if(x!=null)for(int c=0;c<x.Values.Length&&c<row.Cells.Count;c++)if(!(row.Cells[c] is DataGridViewButtonCell)&&x.Values[c]!=null)row.Cells[c].Value=x.Values[c];}finally{GridFormulas.Quiet--;}row.DataGridView.InvalidateRow(row.Index);}
  /* Saving: the held values are put back for the moment the project data is written, then the rows are blank again. */
  T WithExcludedValues<T>(Func<T> work){var rows=inclusionGrids.SelectMany(g=>g.Rows.Cast<DataGridViewRow>()).Where(IsExcludedRow).ToList();if(rows.Count==0)return work();
-  bool before=filling;filling=true;GridEditHistory.Quiet++;try{foreach(var row in rows){var x=(RowExclusion)row.HeaderCell.Tag;for(int c=0;c<x.Values.Length&&c<row.Cells.Count;c++)if(!(row.Cells[c] is DataGridViewButtonCell))row.Cells[c].Value=x.Values[c];}
+  bool before=filling;filling=true;GridEditHistory.Quiet++;GridFormulas.Quiet++;try{foreach(var row in rows){var x=(RowExclusion)row.HeaderCell.Tag;for(int c=0;c<x.Values.Length&&c<row.Cells.Count;c++)if(!(row.Cells[c] is DataGridViewButtonCell))row.Cells[c].Value=x.Values[c];}
    try{return work();}finally{foreach(var row in rows){var x=(RowExclusion)row.HeaderCell.Tag;for(int c=0;c<x.Values.Length&&c<row.Cells.Count;c++)if(!(row.Cells[c] is DataGridViewButtonCell))row.Cells[c].Value=null;}}}
-  finally{GridEditHistory.Quiet--;filling=before;}}
+  finally{GridFormulas.Quiet--;GridEditHistory.Quiet--;filling=before;}}
  static void WriteRowExcluded(DataGridViewRow row,XmlElement entry){WriteRowMark(row,entry);WriteRowLocation(row,entry);if(IsExcludedRow(row))entry.SetAttribute("x","1");}
  static void ReadRowExcluded(DataGridViewRow row,XmlElement entry){ReadRowMark(row,entry);ReadRowLocation(row,entry);if(entry.GetAttribute("x")=="1"&&!IsExcludedRow(row)){GridEditHistory.Quiet++;try{ExcludeRow(row);}finally{GridEditHistory.Quiet--;}}}
 }
