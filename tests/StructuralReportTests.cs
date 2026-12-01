@@ -118,5 +118,30 @@ static class StructuralReportTests {
    var gq=q.GroupFor("C7");var rq=ColumnReport.SummaryRow(q,gq,dq.Level);Check(rq!=null&&rq.Level=="3 TO 4"&&rq.Size=="400 X 400","summary row of the design level 0 m To 5.1 m (levels 3 to 4), not the first row ("+(rq==null?"none":rq.Level)+")");
    Check(ColumnReport.SummaryRow(q,gq,"9 m To 12 m")==null,"no summary row for an unknown level range (never another level's row)");
    var dqDoc=ColumnReport.Build(q,new ColumnReportOptions()).Build();Check(dqDoc.Sheets.Count>=2,"report with the scoped forces builds");}
+  /* 1 December 2026 review: "<" starts a tag only before a known tag name ("Mu<Mn", "Vu<Vc" are text); the final forces block runs on over
+     the next table and past location rows; a missing block is noted; Q over 0.05 is "Sway", not a failure; a group with an unread ratio is not OK */
+  {var tt=Rcdc.Tables("<table><tr><td>Mu<Mn</td><td>Vu<Vc <b>Hence</b> OK</td><td>a<br>b</td></tr></table>");
+   Check(tt.Count==1&&tt[0].Rows[0][0]=="Mu<Mn"&&tt[0].Rows[0][1]=="Vu<Vc Hence OK"&&tt[0].Rows[0][2]=="a b","\"Mu<Mn\" / \"Vu<Vc\" kept as text, real tags removed ("+string.Join(" | ",tt[0].Rows[0])+")");
+   Check(Rcdc.TagAt("<TD class=x>",0)&&Rcdc.TagAt("</tr>",0)&&Rcdc.TagAt("<!-- x -->",0)&&Rcdc.TagAt("<?xml?>",0)&&!Rcdc.TagAt("<Mn",0)&&!Rcdc.TagAt("<Vc",0)&&!Rcdc.TagAt("<td2",0)&&Rcdc.TagAt("<h3>",0),"tag starts");
+   var q2=new RcdcProject();string c3=Head+Header("COLUMN DESIGN CALCULATIONS")+Tab(Row("General Data"),Row("Column No.",":","C5"),Row("Level",":","0 m To 3 m",""),Row("Column B","=","400","mm"),Row("Column D","=","400","mm"))+
+    Tab(Row("Flexural Design (Analysis Forces)",""),Row("Pu","=","999","kN"),Row("Mux","=","1","kNm"),Row("Muy","=","2","kNm"))+
+    Tab(Row("Final Critical Design Forces",""))+Tab(Row("Top"),Row("Pu","=","321.5","kN"),Row("Mux","=","12.5","kNm"))+Tab(Row("Bottom",""),Row("Muy","=","-40.25","kNm"))+
+    Tab(Row("Check For Stability Index"),Row("Along D","",""))+Tab(Row("Q","=","0.08"))+Tab(Row("Φ Pn, Max Check",""),Row("Pu","=","448.8","kN"))+"</body></html>";
+   Rcdc.Read(q2,c3,"DESIGN_CALCULATIONS.html");var d3=q2.Designs.Single();
+   Check(d3.HasFinal&&d3.Final("Pu")=="321.5 kN"&&d3.Final("Mux")=="12.5 kNm"&&d3.Final("Muy")=="-40.25 kNm","final forces across tables and past Top / Bottom rows ("+d3.Final("Pu")+", "+d3.Final("Mux")+", "+d3.Final("Muy")+")");
+   Check(Math.Abs(d3.Q("D")-0.08)<1e-12,"Q along D across the next table ("+d3.Q("D")+")");
+   var ck=ColumnReport.Checks(d3,double.NaN);var qc=ck.Single(c=>c.Sway);Check(ColumnReport.CheckResult(qc)=="Sway (designed as sway by RCDC)","Q 0.08 > 0.05: sway, not NOT OK ("+ColumnReport.CheckResult(qc)+")");
+   Check(ColumnReport.CheckResult(new ColumnReport.CheckBar{Demand=0.03,Capacity=0.05,Sway=true})=="Non-sway"&&ColumnReport.CheckResult(new ColumnReport.CheckBar{Demand=2,Capacity=1})=="NOT OK","non-sway / ordinary check");
+   Check(!ck.Where(c=>c.Sway).Any(c=>ColumnReport.CheckResult(c)=="NOT OK"),"a Q check never reads NOT OK");
+   /* no final block: noted in the report */
+   var q3=new RcdcProject();Rcdc.Read(q3,c3.Replace("Final Critical Design Forces","Other Forces"),"DESIGN_CALCULATIONS.html");var d4=q3.Designs.Single();Check(!d4.HasFinal&&d4.Final("Pu")=="999 kN","no final block: the first Pu");
+   var rep4=ColumnReport.Build(q3,new ColumnReportOptions());var blocks=(System.Collections.IEnumerable)typeof(RichReport).GetField("blocks",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(rep4);
+   bool noted=false;foreach(var bl in blocks){var tf=bl.GetType().GetField("Text",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance);if(tf!=null&&(tf.GetValue(bl) as string)==ColumnReport.FinalNotFound)noted=true;}
+   Check(noted,"the report notes that the final design forces were not found");
+   /* summary status */
+   var gN=new RcdcGroup();gN.Rows.Add(new RcdcSummaryRow{Ratio=0.5});gN.Rows.Add(new RcdcSummaryRow{Ratio=double.NaN});Check(ColumnReport.GroupStatus(gN)=="partly read","a group with an unread ratio is partly read, not OK");
+   var gA=new RcdcGroup();gA.Rows.Add(new RcdcSummaryRow{Ratio=double.NaN});Check(ColumnReport.GroupStatus(gA)=="not read","no ratio read");
+   var gB=new RcdcGroup();gB.Rows.Add(new RcdcSummaryRow{Ratio=1.2});gB.Rows.Add(new RcdcSummaryRow{Ratio=double.NaN});Check(ColumnReport.GroupStatus(gB)=="NOT OK","over 1 stays NOT OK");
+   var gC=new RcdcGroup();gC.Rows.Add(new RcdcSummaryRow{Ratio=0.9});Check(ColumnReport.GroupStatus(gC)=="OK","all read under 1: OK");}
   Console.WriteLine("StructuralReportTests: "+checks+" checks passed");}
 }

@@ -71,7 +71,7 @@ sealed class BeamOffsetForm:Form {
    if(keep>=0&&keep<grid.RowCount)grid.FirstDisplayedScrollingRowIndex=keep;}finally{filling=false;}PlanToGrid();}
  internal void Generate(){if(staad==null||beams.Count==0){output.Text="";return;}BeamOffsets.Compute(beams,staad,new OffsetOptions{TopFlush=top.Checked,RigidEnds=rigid.Checked,Run=RunBox.SelectedIndex==1?"Largest":RunBox.SelectedIndex==2?"Each":"Smallest"});Func<double[],string> f=v=>BeamOffsets.F(v[0])+" "+BeamOffsets.F(v[1])+" "+BeamOffsets.F(v[2]);
   filling=true;try{for(int i=0;i<beams.Count&&i<grid.RowCount;i++){grid.Rows[i].Cells[10].Value=f(beams[i].Start);grid.Rows[i].Cells[11].Value=f(beams[i].End);grid.Rows[i].Cells[12].Value=beams[i].Note;}}finally{filling=false;}
-  output.Text=BeamOffsets.Staad(beams,staad).Replace("\r\n","\n").Replace("\n","\r\n");plan.Invalidate();}
+  output.Text=BeamOffsets.Staad(beams,staad,model.Text).Replace("\r\n","\n").Replace("\n","\r\n");plan.Invalidate();}
  internal string OutputText{get{return output.Text;}}internal TextBox ModelBox{get{return model;}}
 }
 }

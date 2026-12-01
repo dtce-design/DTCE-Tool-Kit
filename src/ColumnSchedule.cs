@@ -194,8 +194,12 @@ static partial class ColumnFormatter {
     above a text box "4 - Ø20mm + 8 - Ø16mm MAIN BARS / WITH Ø10mm LATERAL TIES SPACED AT / 1 - 50mm, 9 - 75mm, AND REST AT 200mm C/C /
     (3 TIES/SET)"; the same section at neighbouring levels is one wide cell, a level without the column is crossed out; four marks per
     block, the blocks side by side; the bar legend under REMARKS */
- internal static string TieWords(ColumnCell c){return Math.Abs(c.S1Main-c.S2)<.5?"1 - 50mm, AND REST AT "+c.S2.ToString("0",Inv)+"mm C/C":ProgramOfWorksForm.ColumnTieText(c);}
- internal static string CellText(ColumnCell c){var parts=c.Counts.Select(k=>k.Value+" - %%C"+k.Key+"mm");return string.Join(" + ",parts)+" MAIN BARS\nWITH %%C"+c.TieDia+"mm LATERAL TIES SPACED AT\n"+TieWords(c)+"\n("+c.Links.Count+" TIES/SET)";}
+ internal static string TieWords(ColumnCell c){return TieWords(c,0);}
+ /* clearMm = the level height: with no Lo in the schedule the confining zone is the NSCP 418.7.5.1 lo from that height (as the Bill of
+    Quantities / BBS), marked ASSUMED after the C/C (the reader stops at C/C) - never "Lo = 0" */
+ internal static string TieWords(ColumnCell c,double clearMm){if(Math.Abs(c.S1Main-c.S2)<.5)return "1 - 50mm, AND REST AT "+c.S2.ToString("0",Inv)+"mm C/C";bool assumed;double lo=c.LoFor(clearMm,out assumed);return ProgramOfWorksForm.ColumnTieText(c,clearMm)+(assumed?" (Lo "+lo.ToString("0",Inv)+" ASSUMED)":"");}
+ internal static string CellText(ColumnCell c){return CellText(c,0);}
+ internal static string CellText(ColumnCell c,double clearMm){var parts=c.Counts.Select(k=>k.Value+" - %%C"+k.Key+"mm");return string.Join(" + ",parts)+" MAIN BARS\nWITH %%C"+c.TieDia+"mm LATERAL TIES SPACED AT\n"+TieWords(c,clearMm)+"\n("+c.Links.Count+" TIES/SET)";}
  static bool Uniform(ColumnSchedule s,Func<ColumnCell,string> f){return s.Cells.Values.Select(f).Distinct().Count()<=1;}
  static string Grade(double fy){int g=fy>=515?75:fy>=410?60:fy>=340?50:fy>=270?40:fy>=225?33:0;return g>0?" (GRADE "+g+")":"";}
  /* the continuation mark of the sample between neighbouring sections of a row */
@@ -225,7 +229,7 @@ static partial class ColumnFormatter {
      if(c==null){sh.Line(cx0,y,cx1,y-rowH,"SCHEDULE");sh.Line(cx0,y-rowH,cx1,y,"SCHEDULE");before=false;k++;continue;}
      if(before)Marker(sh,cx0,y);before=true;
      double w=c.B/Scale,h=c.H/Scale,sx=(cx0+cx1)/2-w/2,sy=y-secH/2-h/2;Sketch(sh,c,sx,sy,"",false);Dims(sh,c,sx,sy,w,h);
-     sh.Rect(cx0,y-rowH,cx1,y-rowH+textH,"CELLBOX");sh.Text(CellText(c),(cx0+cx1)/2,y-rowH+textH/2,2,5,false,"CELLTEXT",cx1-cx0-1.7);
+     sh.Rect(cx0,y-rowH,cx1,y-rowH+textH,"CELLBOX");/* the tallest level of the cell for an assumed lo (safe side) */double cellClear=Enumerable.Range(k,span).Max(q=>s.Levels[levels[q]].Height)*1000;sh.Text(CellText(c,cellClear),(cx0+cx1)/2,y-rowH+textH/2,2,5,false,"CELLTEXT",cx1-cx0-1.7);
      sh.Text("Lo="+c.Lo.ToString("0",Inv)+";Z1O="+c.S1Other.ToString("0",Inv),(cx0+cx1)/2,y-rowH+textH/2,1,5,false,Data);
      if(!sameMat)sh.Text((c.Concrete==""?"-":c.Concrete)+"  fy "+c.Fy.ToString("0",Inv)+"  cover "+c.Cover.ToString("0",Inv),(cx0+cx1)/2,y-secH+1.5,1.8,5,false,"MATERIAL");
      k+=span;}
@@ -312,7 +316,8 @@ static partial class ColumnFormatter {
  public static ColumnSheet Layout(ColumnSchedule s,List<ColumnGroup> groups,string title,bool aci=false){SetSymbols(s.Cells.Values.SelectMany(c=>c.Bars).Select(b=>b.Dia));openExtra=s.OpenExtra;rawMarks=new Dictionary<int,List<RawShape>>();rawRing=0;var sheet=aci?LayoutAci(s,groups,title):LayoutRows(s,groups,title);/* the sheet covers everything drawn (the wall block can be wider) */foreach(var it in sheet.Items)if(it.Kind=="LINE"||it.Kind=="RECT"){sheet.Right=Math.Max(sheet.Right,Math.Max(it.P[0],it.P[2])+2);sheet.Bottom=Math.Min(sheet.Bottom,Math.Min(it.P[1],it.P[3])-4);}return sheet;}
  static string TypeName(int i){return i<26?((char)('A'+i)).ToString():TypeName(i/26-1)+(char)('A'+i%26);}
  internal static string AciBars(ColumnCell c){return string.Join(" + ",c.Counts.Select(k=>k.Value+"-#"+k.Key));}
- internal static string AciTies(ColumnCell c){string t="#"+c.TieDia+" @ "+c.S1Main.ToString("0",Inv);if(Math.Abs(c.S1Main-c.S2)>.5)t+=" (Lo = "+c.Lo.ToString("0",Inv)+") / "+c.S2.ToString("0",Inv);if(Math.Abs(c.S1Other-c.S1Main)>.5)t+=", INNER @ "+c.S1Other.ToString("0",Inv);return t;}
+ internal static string AciTies(ColumnCell c){return AciTies(c,0);}
+ internal static string AciTies(ColumnCell c,double clearMm){string t="#"+c.TieDia+" @ "+c.S1Main.ToString("0",Inv);bool assumed;double lo=c.LoFor(clearMm,out assumed);if(Math.Abs(c.S1Main-c.S2)>.5)t+=" (Lo = "+lo.ToString("0",Inv)+(assumed?" ASSUMED":"")+") / "+c.S2.ToString("0",Inv);if(Math.Abs(c.S1Other-c.S1Main)>.5)t+=", INNER @ "+c.S1Other.ToString("0",Inv);return t;}
  /* the ACI option as the ACI Detailing Manual MNL-66(20) (owner, 22 November 2026: "based doon sa dxf file na binigay ko, sa formatter
     maglagay ng option using ACI"; the manual's Fig. COL-1 COLUMN SCHEDULE and Fig. COL-20 tie types; the tie arrangement drawn in each level cell as Fig. 4.10.3): MARK across the
     top, the levels from the top down, each level a band of DIMENSION / SIZE / TIES / TIE ARRANGEMENT TYPE / CONCRETE with its floor
@@ -335,7 +340,7 @@ static partial class ColumnFormatter {
    double bandH=rowH*(rows.Length+1)+sketchH,levelY=y-bandH+rowH/2;
    for(int r=0;r<rows.Length;r++)sh.Text(rows[r],3,y-rowH*(r+.5),th,4,false,"ROWHEAD");sh.Text("TIE ARRANGEMENT",3,y-rowH*rows.Length-sketchH/2,th,4,false,"ROWHEAD");sh.Text(el(lo),3,levelY,th,4,true,"LEVEL");
    for(int g=0;g<groups.Count;g++){var c=s.Cell(groups[g].Source[0],l);double x=labelW+g*cellW+3;if(c==null){sh.Text("-",x+textW/2-3,y-rowH*3,th,5);continue;}
-    /* no tie type letter: the arrangement is drawn in the cell (owner: "bat may column tie type pa?") */string[] vals={c.B.ToString("0",Inv)+" x "+c.H.ToString("0",Inv),AciBars(c),AciTies(c),(c.Concrete==""?"-":c.Concrete)+" / "+c.Fy.ToString("0",Inv)};string[] layers={"SIZE","MAIN","TIES","MATERIAL"};
+    /* no tie type letter: the arrangement is drawn in the cell (owner: "bat may column tie type pa?") */string[] vals={c.B.ToString("0",Inv)+" x "+c.H.ToString("0",Inv),AciBars(c),AciTies(c,(hi-lo)*1000),(c.Concrete==""?"-":c.Concrete)+" / "+c.Fy.ToString("0",Inv)};string[] layers={"SIZE","MAIN","TIES","MATERIAL"};
     for(int r=0;r<vals.Length;r++)sh.Text(vals[r],x,y-rowH*(r+.5),th,4,false,layers[r]);
     {double w=c.B/Scale,h=c.H/Scale,sx=x-3+textW/2-w/2,sy=y-rowH*rows.Length-sketchH/2-h/2;Sketch(sh,c,sx,sy,"P-",false);sh.Text("ACI TYPE="+typeOf[LayoutKey(c)],sx+w/2,sy+h/2,1,5,false,Data);}
     sh.Text("ACI CELL|MARK="+groups[g].Mark+"|FROM="+lo.ToString("0.###",Inv)+"|TO="+hi.ToString("0.###",Inv)+"|TYPE="+typeOf[LayoutKey(c)]+"|TIE="+c.TieDia+"|S1="+c.S1Main.ToString("0.###",Inv)+"|S1O="+c.S1Other.ToString("0.###",Inv)+"|S2="+c.S2.ToString("0.###",Inv)+"|LO="+c.Lo.ToString("0.###",Inv)+"|CONC="+c.Concrete+"|FY="+c.Fy.ToString("0.###",Inv)+"|COVER="+c.Cover.ToString("0.###",Inv),x+textW/2,levelY,1,5,false,Data);}

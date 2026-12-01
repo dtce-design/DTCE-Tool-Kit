@@ -47,5 +47,7 @@ static class SlabReportTests {
   /* 1 December 2026: "<" before a Greek letter is text, not a tag ("Vu<φVc" was lost with the rest of the cell) */
   {var p2=new SlabProject();RcdcSlabs.Parse(p2,"<html><body><TABLE>"+R("SLAB DESIGN CALCULATIONS")+"</TABLE><TABLE>"+R("Slab No . :","S9")+R("Short Span, Lx","=","2.000","m")+"<TR><TD>Check</TD><TD>=</TD><TD>Vu<φVc, Hence OK</TD></TR>\n"+R("Span","=","1-Way","")+"</TABLE></body></html>");
    Check(p2.Slabs.Count==1&&p2.Slabs[0].Value("Check")=="Vu<φVc, Hence OK"&&Math.Abs(p2.Slabs[0].Lx-2)<1e-9,"Vu<φVc kept as text ("+(p2.Slabs.Count>0?p2.Slabs[0].Value("Check"):"no slab")+")");}
+  /* 1 December 2026: "<" starts a tag only before a known tag name - "Mu<Mn", "Vu<Vc" stay as text */
+  {var rr=RcdcSlabs.Rows("<TABLE><TR><TD>Mu<Mn<TD>Vu<Vc, <B>Hence</B> OK<TD>x<sup>2</sup></TABLE>");Check(rr.Count==1&&rr[0][0]=="Mu<Mn"&&rr[0][1]=="Vu<Vc, Hence OK"&&rr[0][2]=="x²","slab cells keep \"Mu<Mn\" / \"Vu<Vc\" ("+(rr.Count>0?string.Join(" | ",rr[0]):"none")+")");}
   Console.WriteLine("SlabReportTests: "+checks+" checks passed");}
 }

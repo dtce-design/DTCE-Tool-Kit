@@ -34,7 +34,7 @@ sealed class SlabProject {
 }
 static class RcdcSlabs {
  static string Clean(string s){s=Regex.Replace(s??"",@"<sup>\s*(\d)\s*</sup>",m=>"⁰¹²³⁴⁵⁶⁷⁸⁹"[m.Groups[1].Value[0]-'0'].ToString(),RegexOptions.IgnoreCase);s=Regex.Replace(s,"&nbsp;?"," ",RegexOptions.IgnoreCase);
-  /* only "<" + an ASCII letter, "/" or "!" starts a tag: "Vu<φVc" is text */s=WebUtility.HtmlDecode(WebUtility.HtmlDecode(Regex.Replace(s,"<[A-Za-z/!][^>]*>"," "))).Replace('\u00a0',' ');s=Regex.Replace(s,@"\s*x10⁶"," ×10⁶");return Rcdc.Dia(Regex.Replace(s,@"\s+"," ").Trim());}
+  /* only a known HTML tag starts a tag (Rcdc.TagRx): "Vu<φVc", "Mu<Mn", "Vu<Vc" are text */s=WebUtility.HtmlDecode(WebUtility.HtmlDecode(Rcdc.TagRx.Replace(s," "))).Replace('\u00a0',' ');s=Regex.Replace(s,@"\s*x10⁶"," ×10⁶");return Rcdc.Dia(Regex.Replace(s,@"\s+"," ").Trim());}
  /* every <tr> in document order with the text of its own cells (a nested table's rows follow as their own rows) */
  internal static List<string[]> Rows(string html){var t=Regex.Replace(html??"",@"<(style|script)\b.*?</\1>","",RegexOptions.Singleline|RegexOptions.IgnoreCase);var rows=new List<string[]>();
   var chunks=Regex.Split(t,@"<tr\b[^>]*>",RegexOptions.IgnoreCase);for(int i=1;i<chunks.Length;i++){var cells=Regex.Split(chunks[i],@"<t[dh]\b[^>]*>",RegexOptions.IgnoreCase).Skip(1).Select(Clean).ToArray();if(cells.Any(c=>c!=""))rows.Add(cells);}

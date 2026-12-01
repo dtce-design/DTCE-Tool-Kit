@@ -41,7 +41,10 @@ static class FloorDiaphragm {
  internal static string Ranges(IEnumerable<int> nos){var l=nos.OrderBy(x=>x).ToList();var parts=new List<string>();for(int i=0;i<l.Count;){int j=i;while(j+1<l.Count&&l[j+1]==l[j]+1)j++;parts.Add(j>i+1?l[i]+" TO "+l[j]:j==i+1?l[i]+" "+l[j]:l[i].ToString(Ci));i=j+1;}return string.Join(" ",parts);}
  internal static string Staad(StaadModel m,List<DiaphragmLevel> levels){return Staad(m,levels,false);}
  /* dependent: CONTROL / DEPENDENT lines instead of FLOOR DIAPHRAGM - never both in one STAAD input */
- internal static string Staad(StaadModel m,List<DiaphragmLevel> levels,bool dependent){if(levels.Count==0)return "";double k=m.ToMetre;var b=new StringBuilder();
+ internal static string Staad(StaadModel m,List<DiaphragmLevel> levels,bool dependent){return Staad(m,levels,dependent,null);}
+ /* text: the model input, for its units (no UNIT line / the length unit in effect at the end of MEMBER PROPERTY); without it the block
+    returns to the JOINT COORDINATES unit */
+ internal static string Staad(StaadModel m,List<DiaphragmLevel> levels,bool dependent,string text){if(levels.Count==0)return "";double k=m.ToMetre;var b=new StringBuilder();
   b.AppendLine("* floor diaphragms from the model: centre of mass (CM) of the seismic weight W of each level");b.AppendLine("* (dead reference loads + 0.25 storage live LL3); control node = floor joint nearest to the CM");
   foreach(var d in levels){var j=m.Joints[d.Control];b.AppendLine("* "+d.Name+": W = "+d.W.ToString("0.0",Ci)+" kN, CM x = "+F(d.Cx)+" z = "+F(d.Cz)+" m; control node "+d.Control+" ("+F(m.P1(j)*k)+", "+F(m.P2(j)*k)+"), "+F(d.Distance)+" m from the CM");
    if(d.Parts>1&&d.Block==1)b.AppendLine("*   level "+F(d.Level)+" m has "+d.Parts+" separate blocks (no beams between them): each is its own diaphragm");
@@ -49,12 +52,17 @@ static class FloorDiaphragm {
     b.AppendLine("*   no floor load on the openings: leave them out of the FLOOR LOAD ranges of the model (STAAD loads every closed panel in a range)");
     if(d.OpeningShare>0.5)b.AppendLine("*   openings over 50 % of the floor area: diaphragm discontinuity (NSCP Table 208-10, type 3) - check whether a rigid diaphragm still applies");}}
   /* one of the two only (owner's STAAD run, 30 November 2026: "DEPENDENT-CONTROL CANNOT BE DEFINED ALONG WITH FLOOR DIAPHRAGM") */
-  if(!dependent){b.AppendLine("UNIT METER KN");b.AppendLine("FLOOR DIAPHRAGM");int n=0;foreach(var d in levels)b.AppendLine("DIA "+(++n)+" TYPE RIG HEI "+F(d.Level)+(d.Parts>1?" JOINT "+Ranges(d.Joints):""));
+  /* HEI / BASE are in metres: the block sets the length unit alone (STAAD keeps the force unit) and ends with a real UNIT line back to the
+     model's length unit */
+  if(!dependent){StaadUnits units=text==null?null:BeamOffsets.Units(text);bool none=units!=null&&!units.BeforeCoordinates;
+   if(none)b.AppendLine("* the model has no UNIT line before JOINT COORDINATES: the coordinates were taken as metres (STAAD's default units are not metres)");
+   b.AppendLine("UNIT METER");b.AppendLine("FLOOR DIAPHRAGM");int n=0;foreach(var d in levels)b.AppendLine("DIA "+(++n)+" TYPE RIG HEI "+F(d.Level)+(d.Parts>1?" JOINT "+Ranges(d.Joints):""));
    /* the base level of the block (owner's STAAD run, 30 November 2026: a "BASE 0" left after other lines was "NOT RECOGNIZED"): the lowest joint level */
    b.AppendLine("BASE "+F(m.Joints.Values.Min(j=>m.H(j))*k));
    /* STAAD's soft storey check needs this FLOOR DIAPHRAGM (owner's run, 30 November 2026: with DEPENDENT lines "RIGID DIAPHRAGMS ARE NOT DEFINED. THERE WILL BE NO SOFT STORY CHECKING"; "gusto ko walang warning") */b.AppendLine("CHECK SOFT STORY ASCE7");
-   /* the block set UNIT METER KN: the input after it keeps those units unless the model's own UNIT line is restated */
-   string own=BeamOffsets.UnitName(k);b.AppendLine(own!=null&&own!="METER"?"* UNIT METER KN set above: restore the model's UNIT "+own+" next":"* UNIT METER KN set above: restore the model's units if needed");}
+   string back=units!=null&&units.AfterProperties!=null?units.AfterProperties:none?null:BeamOffsets.UnitName(k);
+   if(back!=null){b.AppendLine("* back to the model's length unit");b.AppendLine("UNIT "+back);}
+   else b.AppendLine(none?"* no model UNIT line to restore: UNIT METER stays in effect after this block":"* the JOINT COORDINATES unit has no STAAD name: restate the model's UNIT line after this block");}
   /* STAAD.Pro 2026 replaced MASTER / SLAVE with CONTROL / DEPENDENT (owner's STAAD message, 30 November 2026; TR28.1; older STAAD: SLAVE ZX MASTER n JOINT ...) */
   else{b.AppendLine("* CONTROL / DEPENDENT: no BASE and no CHECK SOFT STORY (they need FLOOR DIAPHRAGM); the Load Combinations output then leaves out");b.AppendLine("* CHECK IRREGULARITIES and PRINT DIAPHRAGM CR when this model is on its Primary loads tab");
    foreach(var d in levels)b.AppendLine("DEPENDENT ZX CONTROL "+d.Control+" JOINT "+Ranges(d.Joints.Where(x=>x!=d.Control)));}

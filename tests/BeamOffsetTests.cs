@@ -16,11 +16,17 @@ static class BeamOffsetTests {
   var b2=beams.First(b=>b.No==2);b2.Eccentric=true;b2.Side=1;BeamOffsets.Compute(beams,m,new OffsetOptions());Check(BeamOffsets.F(b2.Start[2])=="0.05","the opposite edge beam moves to +Z");
   string t=BeamOffsets.Staad(beams);Check(t.Contains("MEMBER OFFSET")&&t.Contains(" START 0.2 -0.25 0")&&t.Contains("1 START 0.2 -0.25 -0.05"),"MEMBER OFFSET lines ("+t.Replace("\n"," | ")+")");
   /* 1 December 2026: the block states the coordinate unit of the model (the offsets are in it) and asks to restore the model's units after it */
-  {string tu=BeamOffsets.Staad(beams,m);Check(tu.Contains("UNIT METER KN\nMEMBER OFFSET\n")&&tu.TrimEnd().Split('\n').Last()=="* UNIT METER KN set above: restore the model's units if needed","MEMBER OFFSET block with its UNIT line and the restore note ("+tu.Replace("\n"," | ")+")");
+  {string tu=BeamOffsets.Staad(beams,m);Check(tu.Contains("UNIT METER\nMEMBER OFFSET\n")&&!tu.Contains(" KN")&&tu.TrimEnd().Split('\n').Last()=="UNIT METER","MEMBER OFFSET block with its length unit and a real UNIT line at the end ("+tu.Replace("\n"," | ")+")");
    string mms=Std.Replace("UNIT METER KN\nJOINT","UNIT MMS KN\nJOINT").Replace("1 0 0 0; 2 6 0 0; 3 0 0 8; 4 6 0 8;\n5 0 4 0; 6 6 4 0; 7 0 4 8; 8 6 4 8;","1 0 0 0; 2 6000 0 0; 3 0 0 8000; 4 6000 0 8000;\n5 0 4000 0; 6 6000 4000 0; 7 0 4000 8000; 8 6000 4000 8000;").Replace("MEMBER PROPERTY AMERICAN","UNIT METER KN\nMEMBER PROPERTY AMERICAN");
-   StaadModel mm;List<string> mn;var mb=BeamOffsets.Beams(mms,out mm,out mn);BeamOffsets.Compute(mb,mm,new OffsetOptions());string tm=BeamOffsets.Staad(mb,mm);
-   Check(Math.Abs(mm.ToMetre-0.001)<1e-12&&tm.Contains("UNIT MMS KN\nMEMBER OFFSET\n")&&tm.Contains(" START 200 -250 0"),"a model in MMS: UNIT MMS KN and the offsets in mm, sections given in METER ("+tm.Replace("\n"," | ")+")");
-   Check(!BeamOffsets.Staad(beams).Contains("\nUNIT ")&&BeamOffsets.Staad(beams).Contains("add its UNIT line first"),"without the model: no UNIT line, a note to add it");}
+   StaadModel mm;List<string> mn;var mb=BeamOffsets.Beams(mms,out mm,out mn);BeamOffsets.Compute(mb,mm,new OffsetOptions());string tm=BeamOffsets.Staad(mb,mm,mms);
+   Check(Math.Abs(mm.ToMetre-0.001)<1e-12&&tm.Contains("UNIT MMS\nMEMBER OFFSET\n")&&tm.Contains(" START 200 -250 0"),"a model in MMS: UNIT MMS KN and the offsets in mm, sections given in METER ("+tm.Replace("\n"," | ")+")");
+   Check(!BeamOffsets.Staad(beams).Contains("\nUNIT ")&&BeamOffsets.Staad(beams).Contains("add its UNIT line first"),"without the model: no UNIT line, a note to add it");
+   /* 1 December 2026: the end restores the length unit in effect at the end of MEMBER PROPERTY (METER here, the coordinates in MMS) */
+   Check(tm.TrimEnd().Split('\n').Last()=="UNIT METER"&&BeamOffsets.Units(mms).AfterProperties=="METER"&&BeamOffsets.Units(mms).BeforeCoordinates,"MMS coordinates, METER properties: UNIT MMS before, UNIT METER after ("+tm.Replace("\n"," | ")+")");
+   string inProp=mms.Replace("UNIT METER KN\nMEMBER PROPERTY AMERICAN","MEMBER PROPERTY AMERICAN\nUNIT CM KN");Check(BeamOffsets.Units(inProp).AfterProperties=="CM","a UNIT line inside MEMBER PROPERTY counts");
+   /* no UNIT line in the model: taken as metres and said so, no invented restore */
+   string noUnit=Std.Replace("UNIT METER KN\n","");StaadModel nm;List<string> nn;var nb=BeamOffsets.Beams(noUnit,out nm,out nn);BeamOffsets.Compute(nb,nm,new OffsetOptions());string tn=BeamOffsets.Staad(nb,nm,noUnit);
+   Check(!BeamOffsets.Units(noUnit).BeforeCoordinates&&tn.Contains("taken as metres")&&tn.Contains("UNIT METER\nMEMBER OFFSET\n")&&tn.Contains("no model UNIT line to restore")&&tn.Split('\n').Count(l=>l.StartsWith("UNIT"))==1,"no UNIT line: UNIT METER with the metres comment ("+tn.Replace("\n"," | ")+")");}
   var off=BeamOffsets.Beams(Std,out m,out notes);BeamOffsets.Compute(off,m,new OffsetOptions{TopFlush=false,RigidEnds=false});Check(BeamOffsets.Staad(off).Split('\n').Count(l=>l.Contains("START")||l.Contains("END"))==0,"both options off: no offsets");
   /* both sides (owner: "pwede kasi sa magkabilang side"): beam 1 along +X, side +1 = +Z side, side -1 = -Z side */
   Check(BeamOffsets.SideName(m,b1,1)=="+Z side"&&BeamOffsets.SideName(m,b1,-1)=="-Z side"&&BeamOffsets.SideName(m,b3,1)=="-X side","sides named by the axis");
@@ -55,7 +61,7 @@ static class BeamOffsetTests {
    R(101).FlushColumn=2;R(102).FlushColumn=2;BeamOffsets.Compute(rb,rm,new OffsetOptions{Run="Largest"});Check(Math.Abs(Math.Abs(R(101).Sx)-0.05)<1e-9&&Math.Abs(R(102).Sx-R(101).Sx)<1e-9&&R(101).Note.Contains("column 2"),"run flushed with the chosen column 2 (0.40)");
    Check(BeamOffsets.Runs(rb,rm).Count==1,"one straight run");}
   /* the window */
-  var f=new BeamOffsetForm();f.Show();for(int i=0;i<10;i++)Application.DoEvents();f.ModelBox.Text=Std;f.Read();f.SetEccentric(new[]{1,2},-1);Check(f.OutputText.Contains("MEMBER OFFSET")&&f.OutputText.Contains("-0.05")&&f.OutputText.Contains("UNIT METER KN"),"window: read, eccentric beams, MEMBER OFFSET text with its UNIT line");
+  var f=new BeamOffsetForm();f.Show();for(int i=0;i<10;i++)Application.DoEvents();f.ModelBox.Text=Std;f.Read();f.SetEccentric(new[]{1,2},-1);Check(f.OutputText.Contains("MEMBER OFFSET")&&f.OutputText.Contains("-0.05")&&f.OutputText.Contains("UNIT METER\r\nMEMBER OFFSET"),"window: read, eccentric beams, MEMBER OFFSET text with its UNIT line");
   /* plan layout (owner: "mas okay if naka diagram or naka layout"): the top level drawn, a box selects its beams, the side buttons use the plan selection */
   var pl=f.Plan;Check(Math.Abs(pl.Level-4)<1e-9&&pl.OnLevel().Count==4,"plan: level 4 with its 4 beams");for(int i=0;i<10;i++)Application.DoEvents();
   pl.SelectBox(new System.Drawing.Rectangle(0,0,pl.Width,pl.Height),false);Check(pl.Selected.Count==4,"plan: a box over the plan selects all 4 beams ("+pl.Selected.Count+")");

@@ -48,6 +48,12 @@ class ColumnScheduleTests {
    Check(notes.Any(n=>n.Contains("418.7.5.1")&&n.Contains("667")),"the assumed lo is noted");
    Check(ProgramOfWorksForm.ColumnTieText(c0,4000).StartsWith("1 - 50mm, 9 - 75mm"),"Bill of Quantities tie text uses the assumed lo: "+ProgramOfWorksForm.ColumnTieText(c0,4000));
    Check(ProgramOfWorksForm.ColumnTieText(Cell(20,16),4000).StartsWith("1 - 50mm, 8 - 75mm"),"a given Lo is kept: "+ProgramOfWorksForm.ColumnTieText(Cell(20,16),4000));
+   /* the schedule cell / ACI text use the same assumed lo from the level height, marked ASSUMED, never "Lo = 0" */
+   string ct=ColumnFormatter.CellText(c0,4000),at=ColumnFormatter.AciTies(c0,4000);
+   Check(ct.Contains("1 - 50mm, 9 - 75mm")&&ct.Contains("667 ASSUMED")&&!ct.Contains("Lo = 0"),"schedule cell text uses the assumed lo: "+ct);
+   Check(at.Contains("(Lo = 667 ASSUMED)")&&!at.Contains("Lo = 0"),"ACI tie text uses the assumed lo: "+at);
+   Check(!ColumnFormatter.CellText(Cell(20,16),4000).Contains("ASSUMED"),"a given Lo is not marked assumed");
+   var m55=System.Text.RegularExpressions.Regex.Match(ct,@"1\s*-\s*50mm,\s*(?:(\d+)\s*-\s*(\d+)mm,\s*)?AND REST AT\s*(\d+)mm");Check(m55.Success&&m55.Groups[2].Value=="75","the cell text still reads back (tie spacing 75)");
    var s1=new ColumnSchedule();s1.Levels.Add(new ColumnLevel{FromM=0,ToM=1});s1.Marks.Add("C8");var c1=Cell(20,16);c1.S1Main=100;c1.S1Other=100;s1.Cells[ColumnSchedule.Key("C8",0)]=c1;
    var h1=ColumnFormatter.BbsPieces(s1,set,new List<string>()).First(p=>p.Location.StartsWith("Column hoops"));Check(h1.PerLine==11,"1 m level, Lo 585 > h / 2: 1000 / 100 + 1 = 11 hoops, the mid-height one counted once ("+h1.PerLine+")");}
   Console.WriteLine("PASS: "+checks+" column schedule formatter checks");}

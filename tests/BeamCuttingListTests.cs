@@ -124,5 +124,12 @@ class BeamCuttingListTests {
    var ext=rx.Pieces.Where(p=>!p.Top&&p.Diameter==16&&p.Location.StartsWith("Bottom extra at support 3")).ToList();Check(ext.Count==1&&ext[0].PerLine==2,"exterior support 3 also gets 2 extras");
    double ld16=BeamCutting.Ld(sx,16,false);Check(gx.FaceRight[0]-over[0].Start>=ld16-1e-9&&over[0].End-gx.FaceLeft[1]>=ld16-1e-9,"the support extra runs at least Ld ("+ld16+") past each near face ("+(gx.FaceRight[0]-over[0].Start)+", "+(over[0].End-gx.FaceLeft[1])+")");
    var topOver=rx.Pieces.Where(p=>p.Top&&p.Location.StartsWith("Top extra over support")).ToList();foreach(var t in topOver){double ld20=BeamCutting.Ld(sx,t.Diameter,true);Check(gx.FaceRight[0]-t.Start>=ld20-1e-9&&t.End-gx.FaceLeft[1]>=ld20-1e-9,"top extra over the support: at least Ld past each near face");}}
+  /* exterior support extras: max(fraction x Ln + allowance, Ld) past the face, as over an interior support (short span: Ld governs) */
+  {var e=new BeamRow{Mark="E"};e.Cells[0].Add("300");e.Cells[1].Add("500");e.Cells[2].Add("4-#16");e.Cells[3].Add("2-#16");e.Cells[4].Add("2-#16");e.Cells[5].Add("4-#20");e.Cells[6].Add("2-#20");e.Cells[7].Add("2-#20");for(int c=8;c<11;c++)e.Cells[c].Add("1-2L-#10@100 C/C");for(int c=11;c<14;c++)e.Cells[c].Add("--");
+   var se=new CutSettings{Config=cfg,ShearZones=false,Allowance=0};var re=BeamCutting.Build(new List<CutSpan>{new CutSpan{Line="BE",Mark="E",Ln=1.2,LeftSupport=.3,RightSupport=.3,Slab=.1}},m=>m=="E"?e:null,se);var ge=re.Geometry[0];
+   var te=re.Pieces.Where(p=>p.Top&&p.Location.StartsWith("Top extra at support 1")).ToList();var be=re.Pieces.Where(p=>!p.Top&&p.Location.StartsWith("Bottom extra at support 1")).ToList();
+   double l20=BeamCutting.Ld(se,20,true),l16=BeamCutting.Ld(se,16,false);
+   Check(te.Count==1&&te[0].End-ge.FaceLeft[0]>=l20-1e-9,"exterior top extra reaches at least Ld ("+l20+") past the face: "+(te.Count==1?(te[0].End-ge.FaceLeft[0]).ToString():"none"));
+   Check(be.Count==1&&be[0].End-ge.FaceLeft[0]>=l16-1e-9,"exterior bottom extra reaches at least Ld ("+l16+") past the face: "+(be.Count==1?(be[0].End-ge.FaceLeft[0]).ToString():"none"));}
 Console.WriteLine("PASS: "+checks+" beam cutting list checks");}
 }
