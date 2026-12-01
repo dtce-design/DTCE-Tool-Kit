@@ -36,7 +36,9 @@ static class RailingCatalog {
   var flats=new List<SteelProfile>();FlatBarCatalog.AddTo(flats);list.AddRange(flats.Where(p=>p.H<=4*25.4+1e-9));
   foreach(int d in new[]{8,10,12,16,20,25})list.Add(new SteelProfile{Name="Round bar "+d+"mm",Kind="Round bar",H=d,B=d,T=d,KgM=Math.Round(Math.PI*d*d/4e6*SteelWeight.Density,3),Source="Computed from 7850 kg/m3"});
   foreach(int a in new[]{10,12,16,20,25})list.Add(new SteelProfile{Name="Square bar "+a+"x"+a+"mm",Kind="Square bar",H=a,B=a,T=a,KgM=Math.Round(a*a/1e6*SteelWeight.Density,3),Source="Computed from 7850 kg/m3"});
-  all=list;return list;}
+  /* printed weights more than 3 % off the section geometry (every handbook SHS / RHS row lies above 2 (H + B) t x 7.85e-3, the 12 in heavy gauge
+     pipe below it) are replaced by the geometric weight (SteelCatalog.CheckWeights) */
+  SteelCatalog.CheckWeights(list);all=list;return list;}
  static void Seamless(List<SteelProfile> list,string schedule,string page,object[] rows){for(int i=0;i<rows.Length;i+=4){double od=Convert.ToDouble(rows[i+1]),t=Convert.ToDouble(rows[i+2]);list.Add(new SteelProfile{Name="Pipe "+rows[i]+"in seamless Sch "+schedule+" OD"+F(od)+"x"+F(t)+"mm",Kind="HSS circle / pipe",H=od,B=od,T=t,KgM=Convert.ToDouble(rows[i+3]),Source="seamless pipe Schedule "+schedule+", ASTM A-53 / API5L / A106"});}}
  static void Tube(List<SteelProfile> list,string prefix,string page,double[,] rows){for(int i=0;i<rows.GetLength(0);i++)list.Add(new SteelProfile{Name=prefix+" "+F(rows[i,0])+"x"+F(rows[i,1])+"x"+F(rows[i,2])+"mm",Kind="HSS rectangle",H=rows[i,0],B=rows[i,1],T=rows[i,2],KgM=rows[i,3],Source="ASTM A-500 Gr. B / Q235"});}
 }

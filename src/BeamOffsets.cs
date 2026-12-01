@@ -108,10 +108,19 @@ static class BeamOffsets {
     b.Note=(b.Note.Length>0?b.Note+"; ":"")+(end==0?"START":"END")+(w>0?" rigid end at the face of girder ":" follows girder ")+g.No+(g.Sx!=0||g.Sz!=0?" (offset)":"");}}
   if(m.ZUp)foreach(var b in beams){/* Z up: the plan axes are X and Y, the height Z */var s=b.Start;b.Start=new[]{s[0],s[2],s[1]};var t=b.End;b.End=new[]{t[0],t[2],t[1]};}}
  /* STAAD input: members with the same START / END offsets share one line */
- internal static string Staad(List<OffsetBeam> beams){var b=new StringBuilder("* beam offsets (global, model units) - top of beam at the floor level, rigid ends at the column faces, eccentric beams\nMEMBER OFFSET\n");
+ internal static string Staad(List<OffsetBeam> beams){return Staad(beams,null);}
+ /* the STAAD length unit of the model's JOINT COORDINATES (ReadModel keeps it as metres per unit) */
+ internal static string UnitName(double toMetre){if(Math.Abs(toMetre-1)<1e-9)return "METER";if(Math.Abs(toMetre-0.001)<1e-12)return "MMS";if(Math.Abs(toMetre-0.01)<1e-12)return "CM";if(Math.Abs(toMetre-0.3048)<1e-9)return "FEET";if(Math.Abs(toMetre-0.0254)<1e-9)return "INCHES";return null;}
+ /* the offsets are in the coordinate unit of the model: the block states that unit itself (a UNIT line after the coordinates may differ - the
+    MEMBER PROPERTY block is often in MMS), and asks to restore the model's own units after it */
+ internal static string Staad(List<OffsetBeam> beams,StaadModel m){string unit=m==null?null:UnitName(m.ToMetre);
+  var b=new StringBuilder("* beam offsets (global, model units) - top of beam at the floor level, rigid ends at the column faces, eccentric beams\n");
+  if(unit!=null)b.Append("UNIT ").Append(unit).Append(" KN\n");else b.Append("* offsets in the JOINT COORDINATES unit: add its UNIT line first\n");
+  b.Append("MEMBER OFFSET\n");
   Func<double[],string> key=v=>F(v[0])+" "+F(v[1])+" "+F(v[2]);
   foreach(var end in new[]{"START","END"})foreach(var g in beams.Where(x=>(end=="START"?x.Start:x.End).Any(v=>Math.Abs(v)>5e-7)).GroupBy(x=>key(end=="START"?x.Start:x.End))){var nos=g.Select(x=>x.No).OrderBy(x=>x).ToList();
    foreach(var chunk in Ranges(nos))b.Append(chunk).Append(' ').Append(end).Append(' ').Append(g.Key).Append('\n');}
+  if(unit!=null)b.Append("* UNIT "+unit+" KN set above: restore the model's units if needed\n");
   return StaadLines.Wrap(b.ToString().TrimEnd('\n'));}
  /* "1 TO 5 7 9 TO 12", kept short enough for one STAAD line */
  static IEnumerable<string> Ranges(List<int> nos){var parts=new List<string>();for(int i=0;i<nos.Count;){int j=i;while(j+1<nos.Count&&nos[j+1]==nos[j]+1)j++;parts.Add(j>i+1?nos[i]+" TO "+nos[j]:j==i+1?nos[i]+" "+nos[j]:nos[i].ToString());i=j+1;}

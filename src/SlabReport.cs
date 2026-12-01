@@ -34,7 +34,7 @@ sealed class SlabProject {
 }
 static class RcdcSlabs {
  static string Clean(string s){s=Regex.Replace(s??"",@"<sup>\s*(\d)\s*</sup>",m=>"⁰¹²³⁴⁵⁶⁷⁸⁹"[m.Groups[1].Value[0]-'0'].ToString(),RegexOptions.IgnoreCase);s=Regex.Replace(s,"&nbsp;?"," ",RegexOptions.IgnoreCase);
-  s=WebUtility.HtmlDecode(WebUtility.HtmlDecode(Regex.Replace(s,"<[^>]+>"," "))).Replace('\u00a0',' ');s=Regex.Replace(s,@"\s*x10⁶"," ×10⁶");return Rcdc.Dia(Regex.Replace(s,@"\s+"," ").Trim());}
+  /* only "<" + an ASCII letter, "/" or "!" starts a tag: "Vu<φVc" is text */s=WebUtility.HtmlDecode(WebUtility.HtmlDecode(Regex.Replace(s,"<[A-Za-z/!][^>]*>"," "))).Replace('\u00a0',' ');s=Regex.Replace(s,@"\s*x10⁶"," ×10⁶");return Rcdc.Dia(Regex.Replace(s,@"\s+"," ").Trim());}
  /* every <tr> in document order with the text of its own cells (a nested table's rows follow as their own rows) */
  internal static List<string[]> Rows(string html){var t=Regex.Replace(html??"",@"<(style|script)\b.*?</\1>","",RegexOptions.Singleline|RegexOptions.IgnoreCase);var rows=new List<string[]>();
   var chunks=Regex.Split(t,@"<tr\b[^>]*>",RegexOptions.IgnoreCase);for(int i=1;i<chunks.Length;i++){var cells=Regex.Split(chunks[i],@"<t[dh]\b[^>]*>",RegexOptions.IgnoreCase).Skip(1).Select(Clean).ToArray();if(cells.Any(c=>c!=""))rows.Add(cells);}
@@ -105,8 +105,8 @@ static class SlabReport {
   /* 2 summary */
   rep.PageBreak().SideTab("SUMMARY");rep.Heading(++sec+"  SUMMARY OF RESULTS");
   bool grouped=p.Slabs.Any(x=>x.Group!="");var ordered=SlabGroups.Ordered(p).SelectMany(x=>x.Value).ToList();
-  var sum=ordered.Select(s=>{double sr=s.SteelRatio,vr=s.ShearRatio;bool ok=!(sr>1)&&!(vr>1);return new[]{s.Group,s.Mark,s.Value("Level"),F(s.Lx,"0.00")+" × "+F(s.Ly,"0.00"),F(s.H,"0"),s.TwoWay?"2-way":"1-way",
-    BarsOf(s,"SB"),BarsOf(s,"ST"),s.TwoWay?BarsOf(s,"LB"):"-",s.TwoWay?BarsOf(s,"LT"):"-",BarsOf(s,"D"),F(sr,"0.00"),F(vr,"0.00"),ok?"OK":"NOT OK"};}).ToList();
+  var sum=ordered.Select(s=>{double sr=s.SteelRatio,vr=s.ShearRatio;bool bad=sr>1||vr>1,unread=double.IsNaN(sr)||double.IsNaN(vr);return new[]{s.Group,s.Mark,s.Value("Level"),F(s.Lx,"0.00")+" × "+F(s.Ly,"0.00"),F(s.H,"0"),s.TwoWay?"2-way":"1-way",
+    BarsOf(s,"SB"),BarsOf(s,"ST"),s.TwoWay?BarsOf(s,"LB"):"-",s.TwoWay?BarsOf(s,"LT"):"-",BarsOf(s,"D"),F(sr,"0.00"),F(vr,"0.00"),bad?"NOT OK":unread?"not read":"OK"};}).ToList();
   var heads=new[]{"Group","Slab","Level","Lx × Ly (m)","h (mm)","Span","Short bot.","Short top","Long bot.","Long top","Distrib.","As req / prov","Vu / φVc","Status"};var ws=new float[]{8,6,8,10,6,6,9,9,9,9,9,7,7,6};
   if(!grouped){sum=sum.Select(x=>x.Skip(1).ToArray()).ToList();heads=heads.Skip(1).ToArray();ws=ws.Skip(1).ToArray();}
   rep.Table(heads,sum,ws,x=>x[x.Length-1]!="OK"?Bad:(Color?)null);

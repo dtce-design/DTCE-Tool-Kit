@@ -39,5 +39,16 @@ class ColumnScheduleTests {
    var plain=AciBeamSchedule.Build(new Result{Rows=new List<BeamRow>{row("B1","3-%%C16","3-%%C16","3-%%C16","3-%%C16","3-%%C16","3-%%C16","1 - 50mm, AND REST AT 150mm C/C",false)}},"TEST").ModelEntities().Where(e=>e.Type=="TEXT"||e.Type=="MTEXT").Select(e=>string.Concat(e.P.Where(q=>q.Code==1||q.Code==3).Select(q=>q.Value))).ToList();
    Check(!plain.Any(t=>t.Contains("SUPPORTS, G")||t.Contains("- CANTILEVER")),"the extra diagrams only when the schedule has them");
    var back=AciBeamSchedule.Read(dxf.ModelEntities(),"t.dxf");Check(back!=null&&back.Source.Count==2&&back.Source[0].Cells[2].Count==2,"the ACI schedule still reads back for the BBS");}
+  /* 1 December 2026: no confining zone Lo in the schedule (0) - NSCP 418.7.5.1 lo = max(500, 4000 / 6, 450) = 667 mm, marked assumed, instead of
+     dropping the confinement ties; a short level whose two end zones meet counts its mid-height tie once */
+  {var cfg=CalculationStore.All().First(c=>c.Name.Contains("FC28")&&c.Name.Contains("G40/G60"));var set=new CutSettings{Config=cfg};
+   var s0=new ColumnSchedule();s0.Levels.Add(new ColumnLevel{FromM=0.6,ToM=4.6});s0.Marks.Add("C9");var c0=Cell(20,16);c0.Lo=0;s0.Cells[ColumnSchedule.Key("C9",0)]=c0;
+   var notes=new List<string>();var hp=ColumnFormatter.BbsPieces(s0,set,notes).Where(p=>p.Location.StartsWith("Column hoops")).ToList();
+   Check(hp.Count==1&&hp[0].PerLine==31&&hp[0].Location.Contains("assumed"),"Lo not given: hoops 2 x (667 / 75 + 1) + 13 at 200 = 31, lo marked assumed ("+(hp.Count>0?hp[0].PerLine+" "+hp[0].Location:"none")+")");
+   Check(notes.Any(n=>n.Contains("418.7.5.1")&&n.Contains("667")),"the assumed lo is noted");
+   Check(ProgramOfWorksForm.ColumnTieText(c0,4000).StartsWith("1 - 50mm, 9 - 75mm"),"Bill of Quantities tie text uses the assumed lo: "+ProgramOfWorksForm.ColumnTieText(c0,4000));
+   Check(ProgramOfWorksForm.ColumnTieText(Cell(20,16),4000).StartsWith("1 - 50mm, 8 - 75mm"),"a given Lo is kept: "+ProgramOfWorksForm.ColumnTieText(Cell(20,16),4000));
+   var s1=new ColumnSchedule();s1.Levels.Add(new ColumnLevel{FromM=0,ToM=1});s1.Marks.Add("C8");var c1=Cell(20,16);c1.S1Main=100;c1.S1Other=100;s1.Cells[ColumnSchedule.Key("C8",0)]=c1;
+   var h1=ColumnFormatter.BbsPieces(s1,set,new List<string>()).First(p=>p.Location.StartsWith("Column hoops"));Check(h1.PerLine==11,"1 m level, Lo 585 > h / 2: 1000 / 100 + 1 = 11 hoops, the mid-height one counted once ("+h1.PerLine+")");}
   Console.WriteLine("PASS: "+checks+" column schedule formatter checks");}
 }

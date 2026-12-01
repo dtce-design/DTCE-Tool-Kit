@@ -100,5 +100,23 @@ static class StructuralReportTests {
   /* sample pages for the CI artifact DTCE-Workspace-Previews, drawn with the Windows report font (Bahnschrift) - owner: "banschrift kasi ang imodel mo" */
   try{System.IO.Directory.CreateDirectory("test-results");for(int i=0;i<Math.Min(4,doc.Sheets.Count);i++)using(var bmp=new System.Drawing.Bitmap((int)(doc.WidthOf(i)*2),(int)(doc.HeightOf(i)*2))){bmp.SetResolution(144,144);using(var g=System.Drawing.Graphics.FromImage(bmp))doc.Draw(g,i);bmp.Save("test-results/ui-report-column-p"+(i+1)+".png",System.Drawing.Imaging.ImageFormat.Png);}}catch(Exception ex){Console.WriteLine("sample pages not saved: "+ex.Message);}
   var empty=ColumnReport.Build(new RcdcProject(),opt).Build();Check(empty.Sheets.Count>=1,"empty project still gives the basis page");
+  /* 1 December 2026: the design forces are read inside "Final Critical Design Forces" (another block's Pu came first), Q along D and along B,
+     "<" before a Greek letter is text, and the Design Summary row is the one of the design's level range (not the first) */
+  {var q=new RcdcProject();string sum2=Head+Header("COLUMN DESIGN SUMMARY")+Tab(Row("Levels :","1.","FOUNDATION"),Row("","2.","-1 m"),Row("","3.","0 m"),Row("","4.","5.1 m"))+Tab(Row("Column/Wall : C7"),Row("FrameType : Lateral"))+
+    Tab(Row("Level","Size (mm)","Material","LC","Analysis LC No","P (kN)","Mx (kNm)","My (kNm)","Pt (%)","Interaction Ratio","Main Reinforcement","Links"),
+     Row("1 TO 3","600 X 600","C35 : Fy420 : Fy420","83","1083","246.19","2.52","-83.42","1.15","0.3","8-#25","#10 @ 75"),Row("3 TO 4","400 X 400","C35 : Fy420 : Fy420","71","1071","-128.3","-0.18","-147.8","1.15","0.7","8-#16","#10 @ 100"))+"</body></html>";
+   Rcdc.Read(q,sum2,"DESIGN_SUMMARY.html");
+   string calc2=Head+Header("COLUMN DESIGN CALCULATIONS")+Tab(Row("General Data"),Row("Column No.",":","C7"),Row("Level",":","0 m To 5.1 m",""),Row("Column B","=","400","mm"),Row("Column D","=","400","mm"))+
+    Tab(Row("Flexural Design (Analysis Forces)",""),Row("Pu","=","999","kN"),Row("Mux","=","1","kNm"),Row("Muy","=","2","kNm"))+
+    Tab(Row("Check For Stability Index"),Row("Along D","",""),Row("Q","=","0.01"),Row("","0.01"),Row("Along B","",""),Row("Q","=","0.07"),Row("","0.07"))+
+    Tab(Row("Final Critical Design Forces",""),Row("Critical Case - Axial Load &amp; BiAxial Bending"),Row("Pu","=","246.19","kN"),Row("Mux","=","2.52","kNm"),Row("Muy","=","-83.42","kNm"))+
+    Tab(Row("Φ Pn, Max Check",""),Row("Pu","=","448.8","kN"),Row("φ Pn, Max","=","4448.92","kN"),Row("","","Vu<φVc","Hence, OK"))+"</body></html>";
+   Rcdc.Read(q,calc2,"DESIGN_CALCULATIONS.html");var dq=q.Designs.Single();
+   Check(dq.Final("Pu")=="246.19 kN"&&dq.Final("Mux")=="2.52 kNm"&&dq.Final("Muy")=="-83.42 kNm"&&Math.Abs(dq.FinalNumber("Pu")-246.19)<1e-9,"final design forces from their own block ("+dq.Final("Pu")+", first Pu "+dq.Value("Pu")+")");
+   Check(Math.Abs(dq.Q("D")-0.01)<1e-12&&Math.Abs(dq.Q("B")-0.07)<1e-12,"Q along D and along B ("+dq.Q("D")+", "+dq.Q("B")+")");
+   Check(dq.Tables.Any(t=>t.Rows.Any(r=>r.Contains("Vu<φVc"))),"\"Vu<φVc\" kept as text");
+   var gq=q.GroupFor("C7");var rq=ColumnReport.SummaryRow(q,gq,dq.Level);Check(rq!=null&&rq.Level=="3 TO 4"&&rq.Size=="400 X 400","summary row of the design level 0 m To 5.1 m (levels 3 to 4), not the first row ("+(rq==null?"none":rq.Level)+")");
+   Check(ColumnReport.SummaryRow(q,gq,"9 m To 12 m")==null,"no summary row for an unknown level range (never another level's row)");
+   var dqDoc=ColumnReport.Build(q,new ColumnReportOptions()).Build();Check(dqDoc.Sheets.Count>=2,"report with the scoped forces builds");}
   Console.WriteLine("StructuralReportTests: "+checks+" checks passed");}
 }

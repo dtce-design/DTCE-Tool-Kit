@@ -16,6 +16,12 @@ sealed class RcdcGroup {public string Columns="",Wall="",FrameType="";public rea
 sealed class RcdcDesign {public string Columns="",Wall="",Level="",Kind="Column";public readonly List<RcdcTable> Tables=new List<RcdcTable>();
  public readonly Dictionary<string,string> Values=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
  public string Value(string label){string v;return Values.TryGetValue(label,out v)?v:"";}
+ /* the design forces of the "Final Critical Design Forces" block (Pu, Mux, Muy after the slenderness moments); the first Pu / Mux / Muy of the
+    report may be another block's (analysis forces, the φPn,max check) */
+ public string Final(string label){string v;return Values.TryGetValue("Final "+label,out v)?v:Value(label);}
+ public double FinalNumber(string label){return Rcdc.Num(Final(label));}
+ /* the stability index Q per direction ("D" / "B") of "Check For Stability Index"; NaN when not read */
+ public double Q(string dir){string v;return Values.TryGetValue("Q along "+dir,out v)?Rcdc.Num(v):double.NaN;}
  public double Number(string label){return Rcdc.Num(Value(label));}
  public string Name{get{return (Wall!=""?Wall+" / ":"")+Columns;}}}
 sealed class RcdcSway {public string Direction="";public readonly List<string[]> Rows=new List<string[]>();}
@@ -60,7 +66,7 @@ static class Rcdc {
   while(i<n){int lt=html.IndexOf('<',i);if(lt<0){if(cell!=null)cell.Append(html,i,n-i);break;}
    if(cell!=null&&lt>i)cell.Append(html,i,lt-i);
    /* RCDC writes comparisons as plain "<" ("0.01< 0.05", "Pu < φ Pn, Max"): a "<" not followed by a tag name, "/" or "!" is text */
-   char nx=lt+1<n?html[lt+1]:' ';if(!(char.IsLetter(nx)||nx=='/'||nx=='!')){if(cell!=null)cell.Append('<');i=lt+1;continue;}
+   /* only an ASCII letter starts a tag name: "Vu<φVc" (a Greek letter after "<") is text */char nx=lt+1<n?html[lt+1]:' ';if(!(nx>='A'&&nx<='Z'||nx>='a'&&nx<='z'||nx=='/'||nx=='!')){if(cell!=null)cell.Append('<');i=lt+1;continue;}
    int gt=html.IndexOf('>',lt);if(gt<0)break;
    string tag=html.Substring(lt+1,Math.Min(gt-lt-1,12)).ToLowerInvariant();bool close=tag.StartsWith("/");string name=Regex.Match(close?tag.Substring(1):tag,@"^[a-z0-9!]+").Value;
    if(!close&&(name=="style"||name=="script")){int e=html.IndexOf("</"+name,gt,StringComparison.OrdinalIgnoreCase);i=e<0?n:e;continue;}
@@ -73,7 +79,7 @@ static class Rcdc {
  /* bar sizes are shown with the diameter sign: RCDC "#20" becomes "Ø20" (owner: "YUNG DIAMETER SYMBOL PALITAN MO") */
  internal static string Dia(string s){return Regex.Replace(s??"",@"#(?=\d)","Ø");}
  static string Clean(string s){s=WebUtility.HtmlDecode(s).Replace(' ',' ');return Dia(Regex.Replace(s,@"\s+"," ").Trim());}
- static string Text(string html){var t=Regex.Replace(html,@"<(style|script)\b.*?</\1>","",RegexOptions.Singleline|RegexOptions.IgnoreCase);t=Regex.Replace(t,"<[^>]+>"," ");return Clean(t);}
+ static string Text(string html){var t=Regex.Replace(html,@"<(style|script)\b.*?</\1>","",RegexOptions.Singleline|RegexOptions.IgnoreCase);t=Regex.Replace(t,"<[A-Za-z/!][^>]*>"," ");return Clean(t);}
  internal static RcdcKind KindOf(string title){var t=(title??"").ToUpperInvariant();
   if(t.Contains("DESIGN DATA FOR ALL LOAD COMBINATIONS"))return RcdcKind.AllCombinations;if(t.Contains("JOINT FLEXURE CHECK"))return RcdcKind.JointFlexure;
   if(t.Contains("COLUMN BEAM JOINT CHECKS"))return RcdcKind.JointChecks;if(t.Contains("DESIGN CALCULATIONS"))return RcdcKind.Calculations;if(t.Contains("DESIGN SUMMARY"))return RcdcKind.Summary;return RcdcKind.Unknown;}
@@ -130,7 +136,20 @@ static class Rcdc {
   foreach(var x in p.Designs){if(x.Kind=="Column"&&x.Value("Wall B")!="")x.Kind="Wall";
    /* the capacity ratio is on the row after "Capacity Ratio = MRes / MCap" */
    if(!x.Values.ContainsKey("Capacity Ratio value"))foreach(var t in x.Tables)for(int i=0;i+1<t.Rows.Count;i++)if(Cell(t.Rows[i],0)=="Capacity Ratio"&&Cell(t.Rows[i+1],0)==""){x.Values["Capacity Ratio value"]=Cell(t.Rows[i+1],2);break;}
-   foreach(var t in x.Tables)for(int i=0;i+1<t.Rows.Count;i++)if(Cell(t.Rows[i],0)=="Load Angle"&&Cell(t.Rows[i+1],0)==""&&!x.Values.ContainsKey("Load Angle value"))x.Values["Load Angle value"]=Cell(t.Rows[i+1],2);}}
+   foreach(var t in x.Tables)for(int i=0;i+1<t.Rows.Count;i++)if(Cell(t.Rows[i],0)=="Load Angle"&&Cell(t.Rows[i+1],0)==""&&!x.Values.ContainsKey("Load Angle value"))x.Values["Load Angle value"]=Cell(t.Rows[i+1],2);
+   Scoped(x);}}
+ /* values read inside their own block, as PhiRow scopes the φPn,max check: the final design forces (the block's own Pu / Mux / Muy, until the
+    φPn,max check or another heading), the stability index Q along D and along B, and the reinforcement of the moment capacity check */
+ static void Scoped(RcdcDesign x){string block="",dir="";
+  foreach(var t in x.Tables){block="";dir="";/* each RCDC block is a table of its own */foreach(var r in t.Rows){string c0=Cell(r,0);bool op=IsOp(Cell(r,1));
+   if(c0=="Final Critical Design Forces"){block="final";continue;}if(c0.StartsWith("Check For Stability Index",StringComparison.OrdinalIgnoreCase)){block="q";dir="";continue;}
+   if(c0.StartsWith("Interaction Principle",StringComparison.OrdinalIgnoreCase)||c0=="Moment Capacity Check"){block="cap";continue;}
+   if(!op&&c0!=""){/* a heading row */if(block=="q"&&Regex.IsMatch(c0,@"^Along\s+[DB]$",RegexOptions.IgnoreCase)){dir=c0.Substring(c0.Length-1).ToUpperInvariant();continue;}
+    if(block=="final"&&c0.StartsWith("Critical Case",StringComparison.OrdinalIgnoreCase))continue;block="";continue;}
+   if(!op||c0=="")continue;string v=(Cell(r,2)+" "+Cell(r,3)).Trim();
+   if(block=="final"&&(c0=="Pu"||c0=="Mux"||c0=="Muy")&&!x.Values.ContainsKey("Final "+c0))x.Values["Final "+c0]=v;
+   else if(block=="q"&&c0=="Q"&&dir!=""&&!x.Values.ContainsKey("Q along "+dir))x.Values["Q along "+dir]=Cell(r,2);
+   else if(block=="cap"&&c0=="Reinforcement Provided")x.Values["Reinforcement Provided"]=v;}}}
  static void ReadJoints(RcdcProject p,List<RcdcTable> tables,bool flexure){RcdcJoint j=null;string column="";string dir="";bool mnbNext=false;
   foreach(var t in tables)foreach(var r in t.Rows){string c0=Cell(r,0);
    if(c0=="Column No."&&r.Length>=3){column=r[2];j=null;continue;}

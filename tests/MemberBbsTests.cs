@@ -22,5 +22,12 @@ class MemberBbsTests {
   foreach(double step in new[]{5.0,25.0}){var s25=new CutSettings{Config=cfg,CutRounding=step};var r25=new CutResult();BeamCutting.AddMembers(r25,MemberBbs.Pieces(sources,new List<string>()),s25);
    Check(r25.Pieces.All(p=>Math.Abs(Math.Round(p.Length*1000/step)*step-p.Length*1000)<1e-6)&&r25.Pieces.Zip(r.Pieces,(x,y)=>x.Length>=y.Length-1e-9&&x.Length-y.Length<step/1000+1e-9).All(ok=>ok),"cut lengths rounded up to "+step+" mm");}
   var rep=new RichReport("BBS",true);BbsReport.AddElementSchedules(rep,r,s,"4");using(var d2=rep.Build())Check(d2.Sheets.Count>=1,"element schedules print for columns and footings");
+  /* 1 December 2026: open ties of a 300 x 500 column - parallel to the Depth they span the 500 depth, parallel to the Width the 300 width (A was
+     swapped); the shape is named by its real hooks */
+  foreach(string hk in new[]{"90° / 135°","135° / 135°"}){var rc=MiscStructureTakeoff.Member("Column Estimate","C2","Rect column",3.0,300,500,1,40,20,8,0,0,10,"Spacing (mm)",150,50,0,false,0,cfg);ColumnOpenTies.Add(rc,300,500,40,10,1,1,hk,cfg);
+   var op=MemberBbs.Pieces(new[]{new BbsMemberSource{Kind="Column",Id="C2",WidthMm=300,DepthMm=500,Steel=rc.Steel}},new List<string>()).Where(p=>p.Location.StartsWith("Column open ties")).ToList();
+   var sOpen=new CutSettings{Config=cfg};var ro=new CutResult();BeamCutting.AddMembers(ro,op,sOpen);var pd=ro.Pieces.Single(p=>p.Location.EndsWith("Depth"));var pw=ro.Pieces.Single(p=>p.Location.EndsWith("Width"));
+   Check(pd.DimA==500-2*sOpen.Cover&&pw.DimA==300-2*sOpen.Cover&&pd.Length>pw.Length,"open tie parallel to the depth spans the depth (A "+pd.DimA+"), to the width the width (A "+pw.DimA+")");
+   bool both=hk=="135° / 135°";Check(pd.Shape==(both?"Crosstie 135° / 135°":"Crosstie 135° / 90°")&&pd.ShapeCode=="CROSSTIE"&&(both?pd.DimC==pd.DimB:pd.DimC!=pd.DimB),"open tie shape named by its hooks ("+pd.Shape+", B "+pd.DimB+", C "+pd.DimC+")");}
   Console.WriteLine("PASS: "+checks+" member bar bending schedule checks");}
 }

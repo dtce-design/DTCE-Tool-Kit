@@ -76,7 +76,7 @@ static partial class BbsReport {
   case "HOOK1":return "cut = A + 90° hook allowance = "+M(p.DimA)+" + "+M(L-p.DimA)+" = "+M(L)+" m   (A = "+Dim(p.DimA)+", B = "+Dim(p.DimB)+" mm)";
   case "HOOK2":return "cut = B + 2 × 90° hook allowance = "+M(p.DimB)+" + 2 × "+M((L-p.DimB)/2)+" = "+M(L)+" m   (A = "+Dim(p.DimA)+", B = "+Dim(p.DimB)+", C = "+Dim(p.DimC)+" mm)";
   case "HOOP":return "cut = 2 × (A + B) + two 135° hooks and bends = 2 × ("+M(p.DimA)+" + "+M(p.DimB)+") + "+M(L-2*(p.DimA+p.DimB))+" = "+M(L)+" m   (hook extension C = "+Dim(p.DimC)+" mm)";
-  case "CROSSTIE":return "cut = A + 135° hook + 90° hook (with bends) = "+M(p.DimA)+" + "+M(L-p.DimA)+" = "+M(L)+" m   (B = "+Dim(p.DimB)+", C = "+Dim(p.DimC)+" mm)";
+  case "CROSSTIE":return "cut = A + end hooks (135° / 90° or 135° / 135°, with bends) = "+M(p.DimA)+" + "+M(L-p.DimA)+" = "+M(L)+" m   (B = "+Dim(p.DimB)+", C = "+Dim(p.DimC)+" mm)";
   case "CRANK":return "cut = A lap + B crank (1:6) + D = "+M(p.DimA)+" + "+M(p.DimB)+" + "+M(p.DimD)+" = "+M(L)+" m   (offset C = "+Dim(p.DimC)+" mm)";
   case "CRANKHOOK":return "cut = A lap + B crank (1:6) + D + 90° hook allowance = "+M(p.DimA)+" + "+M(p.DimB)+" + "+M(p.DimD)+" + "+M(L-p.DimA-p.DimB-p.DimD)+" = "+M(L)+" m   (hook leg E = "+Dim(p.DimE)+" mm)";
   default:return p.End>p.Start&&Math.Abs((p.End-p.Start)-p.Length)<0.0005?"cut = end - start = "+p.End.ToString("0.000",Inv)+" - "+p.Start.ToString("0.000",Inv)+" = "+M(L)+" m":"cut = A = "+M(L)+" m";}}

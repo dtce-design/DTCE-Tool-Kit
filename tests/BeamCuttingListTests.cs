@@ -113,5 +113,16 @@ class BeamCuttingListTests {
    Check(g20.Min(p=>p.Start)<mg.FaceRight[1]-6*.25+1e-6&&g20.Max(p=>p.End)>mg.FaceRight[2],"the 20 mm run starts in span 2 (L/4 + Ld past support 3) and is hooked at the right end");
    Check(!rm.Pieces.Any(p=>p.Top&&p.Location.StartsWith("Top extra")&&p.Diameter==16&&p.Location.Contains("support 3")&&p.PerLine>=3),"no duplicate extras for the run bars");
    var sp=new CutSettings{Config=cfg};var rs=BeamCutting.Build(mixed,f2,sp);Check(rs.Pieces.Where(p=>p.Location.StartsWith("Layer spacer")).All(p=>p.Grade==40),"layer spacer bars are Grade 40");}
+  /* 1 December 2026: bottom extras at a support - the midspan extras stop Ln/6 (less the allowance) off the face and do not reach it, so the
+     support still gets its scheduled bars; extras over an interior support run at least Ld past each near face */
+  {Func<string,string,string,BeamRow> mk=(l,m,rt)=>{var b=new BeamRow{Mark="X"};b.Cells[0].Add("300");b.Cells[1].Add("500");b.Cells[2].Add(l);b.Cells[3].Add(m);b.Cells[4].Add(rt);for(int c=5;c<8;c++)b.Cells[c].Add("2-#20");for(int c=8;c<11;c++)b.Cells[c].Add("1-2L-#10@100 C/C");for(int c=11;c<14;c++)b.Cells[c].Add("--");return b;};
+   var ra=mk("2-#16","2-#16","2-#16");var rb=mk("4-#16","3-#16","4-#16");rb.Mark="Y";ra.Mark="X";Func<string,BeamRow> fx=m=>m=="X"?ra:m=="Y"?rb:null;
+   var sx=new CutSettings{Config=cfg,ShearZones=false,Allowance=0};var lx=new List<CutSpan>{new CutSpan{Line="BX",Mark="X",Ln=2,LeftSupport=.3,RightSupport=.3,Slab=.1},new CutSpan{Line="BX",Mark="Y",Ln=6,LeftSupport=.3,RightSupport=.3,Slab=.1}};
+   var rx=BeamCutting.Build(lx,fx,sx);var mid=rx.Pieces.Where(p=>!p.Top&&p.Diameter==16&&p.Location.StartsWith("Bottom extra, span 2")).ToList();Check(mid.Count==1&&mid[0].PerLine==1,"one midspan bottom extra in span 2");
+   var gx=rx.Geometry[0];Check(mid[0].Start>gx.FaceLeft[1]+1e-6,"the midspan extra stops short of the support face");
+   var over=rx.Pieces.Where(p=>!p.Top&&p.Diameter==16&&p.Location.StartsWith("Bottom extra over support 2")).ToList();Check(over.Count==1&&over[0].PerLine==2,"support 2 gets its 2 scheduled extras (4 - 2 continuous), not 4 - 2 - 1 ("+string.Join(" | ",rx.Pieces.Where(p=>!p.Top&&p.Diameter==16).Select(p=>p.Location+" "+p.PerLine))+")");
+   var ext=rx.Pieces.Where(p=>!p.Top&&p.Diameter==16&&p.Location.StartsWith("Bottom extra at support 3")).ToList();Check(ext.Count==1&&ext[0].PerLine==2,"exterior support 3 also gets 2 extras");
+   double ld16=BeamCutting.Ld(sx,16,false);Check(gx.FaceRight[0]-over[0].Start>=ld16-1e-9&&over[0].End-gx.FaceLeft[1]>=ld16-1e-9,"the support extra runs at least Ld ("+ld16+") past each near face ("+(gx.FaceRight[0]-over[0].Start)+", "+(over[0].End-gx.FaceLeft[1])+")");
+   var topOver=rx.Pieces.Where(p=>p.Top&&p.Location.StartsWith("Top extra over support")).ToList();foreach(var t in topOver){double ld20=BeamCutting.Ld(sx,t.Diameter,true);Check(gx.FaceRight[0]-t.Start>=ld20-1e-9&&t.End-gx.FaceLeft[1]>=ld20-1e-9,"top extra over the support: at least Ld past each near face");}}
 Console.WriteLine("PASS: "+checks+" beam cutting list checks");}
 }

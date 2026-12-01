@@ -303,7 +303,15 @@ static class SteelCatalog {
  data.Add(new SteelProfile{Name="Pipe OD219.1x8.2mm",Kind="HSS circle / pipe",H=219.1,B=219.1,T=8.2,KgM=42.647,Source="commercial standard size"});
  data.Add(new SteelProfile{Name="Pipe OD273x9.3mm",Kind="HSS circle / pipe",H=273,B=273,T=9.3,KgM=60.476,Source="commercial standard size"});
  data.Add(new SteelProfile{Name="Pipe OD323.8x10.3mm",Kind="HSS circle / pipe",H=323.8,B=323.8,T=10.3,KgM=76.628,Source="commercial standard size"});
- FlatBarCatalog.AddTo(data);return data;}
+ CheckWeights(data);FlatBarCatalog.AddTo(data);return data;}
  public static SteelProfile Find(string name){return Profiles.FirstOrDefault(p=>p.Name==name);}
+ /* unit weight from the section geometry at 7850 kg/m3 (sharp corners, no root fillets): angle (a + b - t) t, square / rectangular hollow
+    section (2 (H + B) - 4 t) t, pipe pi (D - t) t; NaN for the kinds not checked here (purlins, flat bars, bars) */
+ internal static double GeometricKgM(SteelProfile p){switch(p.Kind){case "Angle bar":return (p.H+p.B-p.T)*p.T*7.85e-3;case "HSS rectangle":return (2*(p.H+p.B)-4*p.T)*p.T*7.85e-3;case "HSS circle / pipe":return Math.PI*(p.H-p.T)*p.T*7.85e-3;}return double.NaN;}
+ /* listed unit weights more than 3 % off the geometry are replaced by the geometric weight and the source says so (1 December 2026 check: the
+    tube tables listed every SHS / RHS above the geometric maximum 2 (H + B) t x 7.85e-3, e.g. SHS 50x50x2.6 4.214 kg/m vs 3.870; L150x75x7 /
+    x8 / x11 were listed 10.6 / 12.07 / 17.72 vs 11.98 / 13.63 / 18.48; pipe OD323.8x10.3 76.628 vs 79.63) */
+ internal static void CheckWeights(List<SteelProfile> list){foreach(var p in list){double g=GeometricKgM(p);if(double.IsNaN(g)||g<=0||p.KgM<=0||Math.Abs(p.KgM/g-1)<=0.03)continue;
+   p.Source=(p.Source??"")+"; kg/m from the section geometry (listed "+p.KgM.ToString("0.###",System.Globalization.CultureInfo.InvariantCulture)+" was more than 3 % off)";p.KgM=Math.Round(g,3);}}
 }
 }
