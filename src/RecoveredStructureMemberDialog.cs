@@ -169,7 +169,7 @@ namespace BeamScheduleFormatter
 				}
 				catch (Exception ex)
 				{
-					MessageBox.Show(structureMemberDialog, ex.Message, "Review member inputs");
+					AppMessage.Show(structureMemberDialog, ex.Message, "Review member inputs");
 				}
 			};
 			base.AcceptButton = button;

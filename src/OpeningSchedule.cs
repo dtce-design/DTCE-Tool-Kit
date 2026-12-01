@@ -34,7 +34,7 @@ partial class ProgramOfWorksForm {
     if(Cell(row,3)=="Opening"){if(Convert.ToString(row.Cells[OpeningMaterialColumn].Value)!=""){row.Cells[OpeningMaterialColumn].Value="";changed=true;}if(changed){row.Cells[11].Value="0";row.Cells[12].Value="0";}}
     else if(changed){bool woodRow=OpeningMaterial(row,g==wood)=="Wood";row.Cells[11].Value=woodRow&&Cell(row,3)=="Door"?"1":"0";row.Cells[12].Value=!woodRow?"0":Cell(row,3)=="Door"?"3":"2";}}
    finally{filling=false;}
-   if(changed&&message==null)Recalculate();if(message!=null&&g.IsHandleCreated)g.BeginInvoke((Action)(()=>{MessageBox.Show(g.FindForm(),message,"Door & Window Schedule",MessageBoxButtons.OK,MessageBoxIcon.Information);Recalculate();}));};}
+   if(changed&&message==null)Recalculate();if(message!=null&&g.IsHandleCreated)g.BeginInvoke((Action)(()=>{AppMessage.Show(g.FindForm(),message,"Door & Window Schedule",MessageBoxButtons.OK,MessageBoxIcon.Information);Recalculate();}));};}
  static void PlaceOpeningMaterialColumn(DataGridView g){if(g.Columns.Count>OpeningMaterialColumn)g.Columns[OpeningMaterialColumn].DisplayIndex=Math.Min(g.Columns.Count-1,g.Columns[3].DisplayIndex+1);}
  static string OpeningMaterial(DataGridViewRow row,bool woodGrid){string v=row.Cells.Count>OpeningMaterialColumn?Convert.ToString(row.Cells[OpeningMaterialColumn].Value).Trim():"";var match=OpeningMaterials.FirstOrDefault(m=>string.Equals(m,v,StringComparison.OrdinalIgnoreCase));return match??(woodGrid?"Wood":"Aluminum");}
  /* Owner (18 November 2026, "if PVC or aluminum, wala naman ng leaves, wala na rin paint jamb"): for PVC / aluminum rows the

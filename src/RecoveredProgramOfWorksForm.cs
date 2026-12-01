@@ -5380,7 +5380,7 @@ worksExcelTimer.Tick += async delegate
 		private static void MenuButton(FlowLayoutPanel panel, string text, params KeyValuePair<string,Action>?[] items)
 		{
 			var menu=new ContextMenuStrip();
-			foreach(var item in items){if(item==null){menu.Items.Add(new ToolStripSeparator());continue;}var pair=item.Value;string[] parts=pair.Key.Split('\t');var entry=new ToolStripMenuItem(parts[0]);if(parts.Length>1)entry.ShortcutKeyDisplayString=parts[1];entry.Click+=(s,e)=>{try{pair.Value();}catch(Exception ex){MessageBox.Show(ex.Message,"Bill of Quantities");}};menu.Items.Add(entry);}
+			foreach(var item in items){if(item==null){menu.Items.Add(new ToolStripSeparator());continue;}var pair=item.Value;string[] parts=pair.Key.Split('\t');var entry=new ToolStripMenuItem(parts[0]);if(parts.Length>1)entry.ShortcutKeyDisplayString=parts[1];entry.Click+=(s,e)=>{try{pair.Value();}catch(Exception ex){AppMessage.Show(ex.Message,"Bill of Quantities");}};menu.Items.Add(entry);}
 			var button=new Button{Text=text+"  ▾",AutoSize=true,Height=30,Tag=menu,AccessibleName=text+" menu"};
 			button.Click+=(s,e)=>menu.Show(button,new System.Drawing.Point(0,button.Height));
 			button.Disposed+=(s,e)=>menu.Dispose();
@@ -5403,7 +5403,7 @@ worksExcelTimer.Tick += async delegate
 				}
 				catch (Exception ex)
 				{
-					MessageBox.Show(ex.Message, "Bill of Quantities");
+					AppMessage.Show(ex.Message, "Bill of Quantities");
 				}
 			};
 			panel.Controls.Add(button);
@@ -6463,7 +6463,7 @@ worksExcelTimer.Tick += async delegate
 					}
 					catch (Exception ex)
 					{
-						MessageBox.Show(dialog, ex.Message, "Check deductions");
+						AppMessage.Show(dialog, ex.Message, "Check deductions");
 					}
 				};
 				dialog.ShowDialog(this);
@@ -7723,7 +7723,7 @@ worksExcelTimer.Tick += async delegate
                 try{OpenProjectDocument(snapshot.Document,snapshot.Sources,snapshot.SourcesDeferred?fileName:null);}catch{CancelDeferredSources();/* a partly loaded window must not overwrite any project file */currentPowPath=null;knownPowWriteUtc=null;throw;}currentPowPath=Path.GetFullPath(fileName);RememberPowFile(currentPowPath);WarnIfEmptyProject(snapshot.Document,fileName);if(!snapshot.SourcesDeferred)VerifySourcesInBackground(snapshot.Sources);
                 if(worksExcel!=null&&linkedHasBackup){busy.Status("Refreshing linked BACKUP items…");await LoadCatalogue();PowTiming.Mark("Excel BACKUP items");lastExcelXml="";dashboardDirty=true;RefreshVisibleWorksViews();saved=DataXml();ScheduleWorksExcel();}
                 ShowTiming(PowTiming.Finish());}
-            }}catch(Exception ex){if(!IsDisposed)MessageBox.Show(this,ex.Message,"Open Bill of Quantities",MessageBoxButtons.OK,MessageBoxIcon.Information);}finally{openingPow=false;if(!IsDisposed&&worksExcel!=null&&!excelBroken)ScheduleWorksExcel();}
+            }}catch(Exception ex){if(!IsDisposed)AppMessage.Show(this,ex.Message,"Open Bill of Quantities",MessageBoxButtons.OK,MessageBoxIcon.Information);}finally{openingPow=false;if(!IsDisposed&&worksExcel!=null&&!excelBroken)ScheduleWorksExcel();}
         }
 
 		internal void OpenFrom(string path)
@@ -8017,7 +8017,7 @@ worksExcelTimer.Tick += async delegate
 			PowTiming.Mark("check unsaved changes");
 			if (closeDirty)
 			{
-				switch (MessageBox.Show(this, "Save Bill of Quantities entries before closing?", "Bill of Quantities", MessageBoxButtons.YesNoCancel))
+				switch (AppMessage.Show(this, "Save Bill of Quantities entries before closing?", "Bill of Quantities", MessageBoxButtons.YesNoCancel))
 				{
 				case DialogResult.Cancel:
 					e.Cancel = true;
@@ -10736,7 +10736,7 @@ void SetupBackupBillEditing(){boqGrid.ReadOnly=false;foreach(DataGridViewColumn 
 					List<StructureProfile> incoming = StructureProfileLibrary.Load(openFileDialog.FileName);
                     projectSourceFiles.CaptureFile(openFileDialog.FileName,"Structure profile library");
 					StructureProfileLibrary.Save(StructureProfileLibrary.DefaultPath, StructureProfileLibrary.Merge(SavedStructureProfiles(), incoming));
-					MessageBox.Show(this, "Profiles imported and saved in Documents. Select the structure type, then Load Profile to add one. App updates reuse this library.", "Structure profiles");
+					AppMessage.Show(this, "Profiles imported and saved in Documents. Select the structure type, then Load Profile to add one. App updates reuse this library.", "Structure profiles");
 				}
 			}
 		}

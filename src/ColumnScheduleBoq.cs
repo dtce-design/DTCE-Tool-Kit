@@ -14,8 +14,8 @@ partial class ProgramOfWorksForm {
  internal static int[] OpenTiesOf(ColumnCell c){int w=0,d=0;foreach(var l in c.Links.Skip(1)){bool tie=l.W<1||l.H<1;int legs=tie?1:2;if(tie?l.W<1:l.W<l.H)d+=legs;else w+=legs;}return new[]{w,d};}
  void LoadColumnScheduleDxf(){string path;using(var d=new OpenFileDialog{Filter="Column schedule DXF|*.dxf",Title="Column schedule DXF (Column Formatter output or the RCDC original)"}){if(d.ShowDialog(this)!=DialogResult.OK)return;path=d.FileName;}
   try{var s=ColumnScheduleReader.Read(File.ReadAllText(path));if(s.Originals.Count==0)s=ColumnFormatter.Merged(s,"C");int added=LoadColumnSchedule(s);
-   MessageBox.Show(this,"Loaded "+Path.GetFileName(path)+": "+s.Marks.Count+" column marks, "+added+" level types in Manual column schedules, one Column Estimate row per mark.\n\nInner links count as two open ties per set and crossties as one (Open ties parallel Width / Depth).","Column schedule DXF",MessageBoxButtons.OK,MessageBoxIcon.Information);}
-  catch(Exception ex){MessageBox.Show(this,ex.Message,"Column schedule DXF",MessageBoxButtons.OK,MessageBoxIcon.Warning);}}
+   AppMessage.Show(this,"Loaded "+Path.GetFileName(path)+": "+s.Marks.Count+" column marks, "+added+" level types in Manual column schedules, one Column Estimate row per mark.\n\nInner links count as two open ties per set and crossties as one (Open ties parallel Width / Depth).","Column schedule DXF",MessageBoxButtons.OK,MessageBoxIcon.Information);}
+  catch(Exception ex){AppMessage.Show(this,ex.Message,"Column schedule DXF",MessageBoxButtons.OK,MessageBoxIcon.Warning);}}
  internal int LoadColumnSchedule(ColumnSchedule s){var m=memberSchedules.First(x=>x.Kind=="Column");var cs=m.Schedule;var est=m.Estimate;int markAt=est.Columns[ScheduleMarkColumn].Index;int types=0;
   /* check everything first, so a bad column changes nothing */
   foreach(var mark in s.Marks)for(int l=0;l<s.Levels.Count;l++){var c=s.Cell(mark,l);if(c!=null&&c.Counts.Count>2)throw new Exception("Column "+mark+", "+s.Levels[l].Text+": "+c.Counts.Count+" bar sizes; the column estimate takes two (main group 1 and 2).");}

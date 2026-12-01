@@ -28,7 +28,7 @@ static class RowDeleteAffordance {
   grid.CellToolTipTextNeeded+=(s,e)=>{if(e.ColumnIndex==-1&&CanDelete(grid,e.RowIndex)){Include inc;e.ToolTipText=includes.TryGetValue(grid,out inc)?"x: delete this row (confirmation required).  Box: include this row in the totals (untick to leave it out; its inputs are kept).":"Delete this row (confirmation required). Ctrl/Shift-click row headers to select multiple rows; right-click to delete the selection.";}};
   grid.CellToolTipTextNeeded+=(s,e)=>{Include inc;if(e.ColumnIndex==-1&&e.RowIndex==-1&&includes.TryGetValue(grid,out inc))e.ToolTipText="×: delete row.  ✓: include the row in the totals.";};
   GridEditHistory.Attach(grid);
-  grid.CellMouseClick+=(s,e)=>{if(e.Button!=MouseButtons.Left||e.ColumnIndex!=-1||!CanDelete(grid,e.RowIndex)||(Control.ModifierKeys&(Keys.Control|Keys.Shift))!=0)return;Include inc;if(includes.TryGetValue(grid,out inc)&&e.X>=BoxLeft){inc.Toggle(grid.Rows[e.RowIndex]);grid.InvalidateCell(-1,e.RowIndex);return;}try{GridEditHistory.Attach(grid).DeleteRow(e.RowIndex);}catch(Exception error){MessageBox.Show(grid.FindForm(),error.Message,"Delete row",MessageBoxButtons.OK,MessageBoxIcon.Information);}};
+  grid.CellMouseClick+=(s,e)=>{if(e.Button!=MouseButtons.Left||e.ColumnIndex!=-1||!CanDelete(grid,e.RowIndex)||(Control.ModifierKeys&(Keys.Control|Keys.Shift))!=0)return;Include inc;if(includes.TryGetValue(grid,out inc)&&e.X>=BoxLeft){inc.Toggle(grid.Rows[e.RowIndex]);grid.InvalidateCell(-1,e.RowIndex);return;}try{GridEditHistory.Attach(grid).DeleteRow(e.RowIndex);}catch(Exception error){AppMessage.Show(grid.FindForm(),error.Message,"Delete row",MessageBoxButtons.OK,MessageBoxIcon.Information);}};
  }
 }
 }

@@ -37,7 +37,7 @@ static class ProjectSave {
  /* the project details are complete (a project is open or was saved) */
  internal static bool HasDetails{get{try{var p=ProjectInfoStore.Read();return p!=null&&p.Complete;}catch(Exception){return false;}}}
  /* the project details as a dialog; true when they are complete afterwards */
- internal static bool AskDetails(IWin32Window owner){try{ProjectInformationForm.AsDetails=true;using(var f=new ProjectInformationForm()){f.Text="Project details";f.StartPosition=FormStartPosition.CenterParent;f.ShowDialog(owner);}}catch(Exception ex){MessageBox.Show(owner,ex.Message,"Project details",MessageBoxButtons.OK,MessageBoxIcon.Information);}finally{ProjectInformationForm.AsDetails=false;}
+ internal static bool AskDetails(IWin32Window owner){try{ProjectInformationForm.AsDetails=true;using(var f=new ProjectInformationForm()){f.Text="Project details";f.StartPosition=FormStartPosition.CenterParent;f.ShowDialog(owner);}}catch(Exception ex){AppMessage.Show(owner,ex.Message,"Project details",MessageBoxButtons.OK,MessageBoxIcon.Information);}finally{ProjectInformationForm.AsDetails=false;}
   try{var p=ProjectInfoStore.Read();return p!=null&&p.Complete;}catch(Exception){return false;}}
  /* saves every open workspace into the project file; returns the message to show (empty when cancelled) */
  internal static async Task<string> SaveAll(IWin32Window owner){if(Saving)return "";var ws=Open().Where(w=>{try{return w.CanSaveToProject;}catch(Exception){return false;}}).ToList();
@@ -58,7 +58,7 @@ static class ProjectSave {
   if(ws.Count==0)return "Project saved: "+file;string msg=await SaveAll(owner);return msg==""?"Project saved: "+file:msg;}
  /* asks before the app closes with unsaved workspaces: true = go on closing */
  internal static bool ConfirmClose(IWin32Window owner){var names=DirtyNames();if(names.Count==0)return true;
-  var r=MessageBox.Show(owner,"These workspaces have changes that are not saved:\n\n  "+string.Join("\n  ",names)+"\n\nSave them in the project file before closing?","Save project",MessageBoxButtons.YesNoCancel,MessageBoxIcon.Question);
-  if(r==DialogResult.Cancel)return false;if(r==DialogResult.No)return true;var t=SaveAll(owner);while(!t.IsCompleted)Application.DoEvents();if(t.Result!="")MessageBox.Show(owner,t.Result,"Save project");return !AnyDirty();}
+  var r=AppMessage.Show(owner,"These workspaces have changes that are not saved:\n\n  "+string.Join("\n  ",names)+"\n\nSave them in the project file before closing?","Save project",MessageBoxButtons.YesNoCancel,MessageBoxIcon.Question);
+  if(r==DialogResult.Cancel)return false;if(r==DialogResult.No)return true;var t=SaveAll(owner);while(!t.IsCompleted)Application.DoEvents();if(t.Result!="")AppMessage.Show(owner,t.Result,"Save project");return !AnyDirty();}
 }
 }

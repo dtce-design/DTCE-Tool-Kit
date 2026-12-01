@@ -69,7 +69,7 @@ sealed class WallDxfViewer:Form {
   list.CellEndEdit+=(s,e)=>ReadList();
   var remove=new Button{Text="Remove selected",AutoSize=true,Height=32};remove.Click+=(s,e)=>{foreach(var w in list.SelectedRows.Cast<DataGridViewRow>().Select(r=>(DxfWall)r.Tag).ToList())Remove(w);};
   var side=new Panel{Dock=DockStyle.Right,Width=360,Padding=new Padding(10,8,10,8),BackColor=Color.White};var sideBar=new FlowLayoutPanel{Dock=DockStyle.Bottom,AutoSize=true,FlowDirection=FlowDirection.RightToLeft,Padding=new Padding(0,8,0,0)};
-  var add=addButton;add.Height=32;add.Click+=(s,e)=>{list.EndEdit();ReadList();if(Picked.Count==0){MessageBox.Show(this,"Click the walls on the drawing first.",Text);return;}DialogResult=DialogResult.OK;};
+  var add=addButton;add.Height=32;add.Click+=(s,e)=>{list.EndEdit();ReadList();if(Picked.Count==0){AppMessage.Show(this,"Click the walls on the drawing first.",Text);return;}DialogResult=DialogResult.OK;};
   var cancel=closeButton;cancel.Height=32;CancelButton=cancel;cancel.Click+=(s,e)=>{if(Assign!=null)Close();};sideBar.Controls.Add(cancel);sideBar.Controls.Add(add);sideBar.Controls.Add(remove);
   side.Controls.Add(list);side.Controls.Add(sideBar);side.Controls.Add(new Label{Dock=DockStyle.Top,Height=30,Text="Walls measured",Font=ReportPaperScope.MakeFont(11f,FontStyle.Bold),ForeColor=Color.FromArgb(30,45,60)});
   status.BackColor=Color.FromArgb(232,238,242);status.ForeColor=Color.FromArgb(40,55,70);status.Height=34;status.TextAlign=ContentAlignment.MiddleLeft;
@@ -95,9 +95,9 @@ sealed class WallDxfViewer:Form {
  void ReadList(){foreach(DataGridViewRow r in list.Rows){var w=r.Tag as DxfWall;if(w==null)continue;string id=Convert.ToString(r.Cells[0].Value).Trim();if(id!="")w.Id=id;double v;
    if(double.TryParse(Convert.ToString(r.Cells[1].Value),NumberStyles.Float,CultureInfo.InvariantCulture,out v)&&v>0)w.LengthM=v;if(double.TryParse(Convert.ToString(r.Cells[2].Value),NumberStyles.Float,CultureInfo.InvariantCulture,out v)&&v>0)w.ThicknessMm=v;}canvas.Invalidate();}
  double LabelHeight(){var ext=drawing.Extents();return Math.Max(ext.Width,ext.Height)/60;}
- void SaveWithLabels(){list.EndEdit();ReadList();if(Picked.Count==0){MessageBox.Show(this,"Click the walls on the drawing first.",Text);return;}
+ void SaveWithLabels(){list.EndEdit();ReadList();if(Picked.Count==0){AppMessage.Show(this,"Click the walls on the drawing first.",Text);return;}
   using(var dialog=new SaveFileDialog{Filter="AutoCAD DXF (*.dxf)|*.dxf",FileName=Path.GetFileNameWithoutExtension(SourceName)+" - Wall IDs.dxf"}){if(dialog.ShowDialog(this)!=DialogResult.OK)return;
-   try{File.WriteAllText(dialog.FileName,drawing.WithLabels(Picked,LabelHeight()));MessageBox.Show(this,"Saved. Open it in AutoCAD: the Wall IDs are on layer "+AutoCadLink.LabelLayer+".",Text);}catch(Exception ex){MessageBox.Show(this,ex.Message,Text);}}}
+   try{File.WriteAllText(dialog.FileName,drawing.WithLabels(Picked,LabelHeight()));AppMessage.Show(this,"Saved. Open it in AutoCAD: the Wall IDs are on layer "+AutoCadLink.LabelLayer+".",Text);}catch(Exception ex){AppMessage.Show(this,ex.Message,Text);}}}
  /* nearest dimension or wall line to a world point within the given world distance (dimensions first) */
  internal DxfSeg HitTest(double x,double y,double reach){DxfSeg best=null;double bestD=reach;foreach(var s in drawing.Segs.OrderBy(s=>s.Dimension?0:1)){var dl=s.DimLine();double d=Dist(new DxfSeg{X1=dl[0],Y1=dl[1],X2=dl[2],Y2=dl[3]},x,y);if(s.Dimension)d=Math.Min(d,Math.Sqrt(Math.Pow(s.TextX-x,2)+Math.Pow(s.TextY-y,2)));if(d<bestD-(s.Dimension?0:1e-9)){bestD=d;best=s;}}return best;}
  static double Dist(DxfSeg s,double x,double y){double dx=s.X2-s.X1,dy=s.Y2-s.Y1,l2=dx*dx+dy*dy;double t=l2<=0?0:Math.Max(0,Math.Min(1,((x-s.X1)*dx+(y-s.Y1)*dy)/l2));double px=s.X1+t*dx,py=s.Y1+t*dy;return Math.Sqrt((x-px)*(x-px)+(y-py)*(y-py));}
@@ -154,7 +154,7 @@ partial class ProgramOfWorksForm {
  internal static string WallFinishKind(string group,string stored){string g=(group??"").ToUpperInvariant();if(g.Contains("PAINT"))return "Paint";if(g.Contains("TILE"))return "Tiles";return string.IsNullOrWhiteSpace(stored)?"Tiles":stored;}
  /* Wall Finishes: the drawing with its Wall IDs; a click gives the ID to the selected finish row */
  void ShowWallsForFinishes(){if(wallViewer==null||wallViewer.IsDisposed){string path=lastWallDxf;if(path==null||!File.Exists(path)){using(var open=new OpenFileDialog{Title="Open the floor plan DXF (with Wall IDs)",Filter="AutoCAD DXF (*.dxf)|*.dxf"}){if(open.ShowDialog(this)!=DialogResult.OK)return;path=open.FileName;}}
-   try{OpenWallDxfViewer(path);}catch(Exception ex){MessageBox.Show(this,"Cannot open the DXF: "+ex.Message,"Show walls on DXF");return;}}
+   try{OpenWallDxfViewer(path);}catch(Exception ex){AppMessage.Show(this,"Cannot open the DXF: "+ex.Message,"Show walls on DXF");return;}}
   wallViewer.ChooseWall=ChooseFinishWall;wallViewer.TargetText=()=>{var r=wallFinishes.CurrentRow;return r==null||r.IsNewRow?"Wall Finishes: new row":"Wall Finishes "+(Cell(r,0)==""?"row "+(r.Index+1):Cell(r,0))+(Cell(r,3)!=""?"  ·  wall "+Cell(r,3):"");};
   if(!finishHooked){finishHooked=true;wallFinishes.CurrentCellChanged+=(s,e)=>{if(wallViewer!=null&&!wallViewer.IsDisposed&&wallViewer.ChooseWall!=null)wallViewer.RefreshTarget();};}
   wallViewer.FinishMode(true);wallViewer.Show();wallViewer.BringToFront();wallViewer.Activate();}

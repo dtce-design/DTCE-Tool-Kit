@@ -25,7 +25,7 @@ class LoginForm:Form {
    failures++;message.Text="Invalid or expired code. Normal codes must match this request.\nCertification codes must match User version "+Engine.Version+" and key ID.";response.SelectAll();response.Focus();if(failures>=3){unlock.Enabled=false;delay.Start();}
   }catch(Exception ex){message.Text="Cannot save approval: "+ex.Message;}};
  }
- internal static void Copy(string text){try{Clipboard.SetText(text);}catch(Exception){MessageBox.Show("Clipboard is busy. Select and copy the text manually.");}}
+ internal static void Copy(string text){try{Clipboard.SetText(text);}catch(Exception){AppMessage.Show("Clipboard is busy. Select and copy the text manually.");}}
 }
 #if !ADMIN_APP
 class AccessRenewal:IDisposable {
@@ -85,7 +85,7 @@ partial class CodeGeneratorForm:Form {
   var import=new Button{Text="Import existing key",Location=new Point(25,446),Size=new Size(146,34)};Controls.Add(import);
   message.Location=new Point(25,488);message.Size=new Size(300,100);
   Action loadKey=()=>{try{privateKey=AdminKeyStore.Load();generate.Enabled=true;message.Text="Key ID: "+AccessCodes.KeyId(AccessCodes.PublicKey())+"\nOwner only. Keep a backup of your existing key.";}catch(Exception){privateKey=null;generate.Enabled=false;message.Text="Import your existing AdminPrivateKey.dat. It must match this app and be used under its original Windows account.";}};
-  import.Click+=(o,e)=>{using(var dialog=new OpenFileDialog{Title="Import existing Admin private key",Filter="Admin private key|AdminPrivateKey.dat",CheckFileExists=true}){if(dialog.ShowDialog(this)!=DialogResult.OK)return;try{AdminKeyStore.Import(dialog.FileName);output.Clear();loadKey();}catch(Exception){MessageBox.Show(this,"Cannot import this key. Use the matching original key under its original Windows account.","Key import failed");}}};
+  import.Click+=(o,e)=>{using(var dialog=new OpenFileDialog{Title="Import existing Admin private key",Filter="Admin private key|AdminPrivateKey.dat",CheckFileExists=true}){if(dialog.ShowDialog(this)!=DialogResult.OK)return;try{AdminKeyStore.Import(dialog.FileName);output.Clear();loadKey();}catch(Exception){AppMessage.Show(this,"Cannot import this key. Use the matching original key under its original Windows account.","Key import failed");}}};
   var certification=new CheckBox{Text="Store certification (30 days)",Location=new Point(345,386),Size=new Size(360,28)};Controls.Add(certification);
   Controls.Add(new Label{Text="Exact User version",Location=new Point(345,422),Size=new Size(160,25)});
   var certVersion=new TextBox{Text=Engine.Version,Location=new Point(515,419),Size=new Size(160,30),Enabled=false};Controls.Add(certVersion);
@@ -97,7 +97,7 @@ partial class CodeGeneratorForm:Form {
   var importFile=new Button{Text="Import key file from another computer (.dtcekey)",Location=new Point(25,486),Size=new Size(300,34)};Controls.Add(importFile);
   importFile.Click+=(o,e)=>{string path=null;using(var dialog=new OpenFileDialog{Title="Import password-protected key file",Filter="DTCE key file|*.dtcekey",CheckFileExists=true})if(dialog.ShowDialog(this)==DialogResult.OK)path=dialog.FileName;if(path==null)return;
    using(var prompt=new KeyFilePasswordForm()){if(prompt.ShowDialog(this)!=DialogResult.OK)return;try{string key=KeyFileImport.Open(File.ReadAllText(path),prompt.Password);AdminKeyStore.ImportKey(key);key=null;loadKey();
-     MessageBox.Show(this,"Key imported for this Windows account. Delete the copied key file from the USB / download folder.","Key imported");}catch(Exception ex){MessageBox.Show(this,"Cannot import the key file: "+ex.Message,"Key import failed");}}};
+     AppMessage.Show(this,"Key imported for this Windows account. Delete the copied key file from the USB / download folder.","Key imported");}catch(Exception ex){AppMessage.Show(this,"Cannot import the key file: "+ex.Message,"Key import failed");}}};
   var exportMobile=new Button{Text="Export key for iPhone",Location=new Point(179,446),Size=new Size(146,34)};Controls.Add(exportMobile);
   exportMobile.Click+=async(o,e)=>{
    try{
@@ -105,13 +105,13 @@ partial class CodeGeneratorForm:Form {
     using(var prompt=new MobileExportPasswordForm()){if(prompt.ShowDialog(this)!=DialogResult.OK)return;password=prompt.ExportPassword;}
     using(var save=new SaveFileDialog{Title="Save password-protected mobile key",Filter="DTCE encrypted mobile key|*.dtcekey",FileName="DTCE-Mobile-Access.dtcekey",DefaultExt="dtcekey",AddExtension=true}){
      if(save.ShowDialog(this)!=DialogResult.OK)return;exportMobile.Enabled=false;
-     try{string encrypted=await System.Threading.Tasks.Task.Run(()=>MobileKeyExport.Create(key,password,AccessCodes.PublicKey()));File.WriteAllText(save.FileName,encrypted,new UTF8Encoding(false));MessageBox.Show(this,"Mobile key exported. Transfer it privately to your iPhone Files app. Do not upload it to GitHub. The original Windows key is unchanged.","Export complete");}
+     try{string encrypted=await System.Threading.Tasks.Task.Run(()=>MobileKeyExport.Create(key,password,AccessCodes.PublicKey()));File.WriteAllText(save.FileName,encrypted,new UTF8Encoding(false));AppMessage.Show(this,"Mobile key exported. Transfer it privately to your iPhone Files app. Do not upload it to GitHub. The original Windows key is unchanged.","Export complete");}
      finally{exportMobile.Enabled=true;password=null;key=null;}
     }
-   }catch(Exception){MessageBox.Show(this,"Cannot export the mobile key. Import the matching existing Admin key first and choose a writable file location.","Export failed");}
+   }catch(Exception){AppMessage.Show(this,"Cannot export the mobile key. Import the matching existing Admin key first and choose a writable file location.","Export failed");}
   };
   ConfigureResponsiveLayout(apps,generate,import,copy,clear,certification,certVersion,exportMobile);
-  generate.Click+=(o,e)=>{output.Clear();try{output.Text=certification.Checked?AccessCodes.GenerateCertification(privateKey,certVersion.Text.Trim()):AccessCodes.Generate(request.Text,privateKey,SelectedPrograms(apps));message.Text="Key ID: "+AccessCodes.KeyId(AccessCodes.PublicKey())+(certification.Checked?"\nCertification: all apps, 30 days. User v"+certVersion.Text.Trim()+" only. Expires "+DateTime.UtcNow.AddDays(30).ToLocalTime().ToString("yyyy-MM-dd HH:mm") :"\nApproved for 8 hours from now, including after reopening the user app.");}catch(Exception ex){MessageBox.Show(this,ex.Message,"Cannot generate code");}};
+  generate.Click+=(o,e)=>{output.Clear();try{output.Text=certification.Checked?AccessCodes.GenerateCertification(privateKey,certVersion.Text.Trim()):AccessCodes.Generate(request.Text,privateKey,SelectedPrograms(apps));message.Text="Key ID: "+AccessCodes.KeyId(AccessCodes.PublicKey())+(certification.Checked?"\nCertification: all apps, 30 days. User v"+certVersion.Text.Trim()+" only. Expires "+DateTime.UtcNow.AddDays(30).ToLocalTime().ToString("yyyy-MM-dd HH:mm") :"\nApproved for 8 hours from now, including after reopening the user app.");}catch(Exception ex){AppMessage.Show(this,ex.Message,"Cannot generate code");}};
  }
 }
 #endif

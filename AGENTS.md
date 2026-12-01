@@ -1002,3 +1002,6 @@ v14.1.21 (owner: "paki check yung automatic sync, yung pag exclude"; "mabilis na
 IDs / links / formulas (RowExclusion.Held, GridFormulas.Quiet) and never raise issues; Excel sync stamp includes mapping overrides, backupBillRoutes
 merged (never erased at 0), Excel settings restored with retry and reported (BeginQuiet / EndQuiet / RestoreSettings), one 45 s busy deadline plus
 3 / 10 / 30 s automatic retries, 0 empties BACKUP!BC, block reads and batched clears (tests/BackupExcelSyncTests.cs, tests/RowExclusionEdgeTests.cs).
+Owner (1 December 2026, v14.1.22): message boxes go through AppMessage.Show (always in front; never call MessageBox.Show directly); short messages;
+a saved design sheet always opens (Restore catches Calculate errors into the status line); multiline inputs get \r\n back on restore; Redundancy factor
+tab = inputs left, step-by-step calculation right ("yung calculation pwede sa isang side?"); ρ is not computed for wall models without wall shears.

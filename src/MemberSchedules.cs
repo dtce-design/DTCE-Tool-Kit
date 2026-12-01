@@ -63,8 +63,8 @@ partial class ProgramOfWorksForm {
    Func<DataGridViewRow> selected=()=>list.SelectedItems.Count>0?(DataGridViewRow)list.SelectedItems[0].Tag:null;
    Action<DataGridViewRow> edit=row=>{if(EditScheduleType(form,s,row))fill();};
    var add=new Button{Text="Add new schedule",AutoSize=true,Height=30};add.Click+=(x,e)=>edit(null);
-   var change=new Button{Text="Edit selected",AutoSize=true,Height=30};change.Click+=(x,e)=>{var r=selected();if(r==null){MessageBox.Show(form,"Select a type to edit.",caption);return;}edit(r);};
-   var remove=new Button{Text="Delete selected",AutoSize=true,Height=30};remove.Click+=(x,e)=>{var r=selected();if(r==null){MessageBox.Show(form,"Select a type to delete.",caption);return;}DeleteScheduleType(form,s,r);fill();};
+   var change=new Button{Text="Edit selected",AutoSize=true,Height=30};change.Click+=(x,e)=>{var r=selected();if(r==null){AppMessage.Show(form,"Select a type to edit.",caption);return;}edit(r);};
+   var remove=new Button{Text="Delete selected",AutoSize=true,Height=30};remove.Click+=(x,e)=>{var r=selected();if(r==null){AppMessage.Show(form,"Select a type to delete.",caption);return;}DeleteScheduleType(form,s,r);fill();};
    tools.Controls.AddRange(new Control[]{add,change,remove});list.DoubleClick+=(x,e)=>{var r=selected();if(r!=null)edit(r);};
    var bottom=new FlowLayoutPanel{Dock=DockStyle.Bottom,AutoSize=true,FlowDirection=FlowDirection.RightToLeft,Padding=new Padding(10)};var close=new Button{Text="Close",AutoSize=true,DialogResult=DialogResult.OK};bottom.Controls.Add(close);form.CancelButton=close;
    var host=new Panel{Dock=DockStyle.Fill,Padding=new Padding(12,6,12,6)};host.Controls.Add(list);form.Controls.Add(host);form.Controls.Add(tools);form.Controls.Add(bottom);form.Controls.Add(heading);
@@ -83,14 +83,14 @@ partial class ProgramOfWorksForm {
    if(row==null)foreach(var pair in ScheduleDefaults(s))if(inputs[pair.Key] is TextBox)inputs[pair.Key].Text=pair.Value;else{var box=(ComboBox)inputs[pair.Key];box.SelectedItem=pair.Value;}
    var bottom=new FlowLayoutPanel{Dock=DockStyle.Bottom,AutoSize=true,FlowDirection=FlowDirection.RightToLeft,Padding=new Padding(10)};var ok=new Button{Text="Save",AutoSize=true};var cancel=new Button{Text="Cancel",AutoSize=true,DialogResult=DialogResult.Cancel};bottom.Controls.Add(cancel);bottom.Controls.Add(ok);form.CancelButton=cancel;
    string oldMark=row!=null?MarkKey(row.Cells[0].Value):"";
-   ok.Click+=(x,e)=>{string mark=inputs[0].Text.Trim();if(mark==""){MessageBox.Show(form,"Enter the mark (for example "+(s.Kind=="Column"?"C1":"F1")+").",form.Text);return;}
+   ok.Click+=(x,e)=>{string mark=inputs[0].Text.Trim();if(mark==""){AppMessage.Show(form,"Enter the mark (for example "+(s.Kind=="Column"?"C1":"F1")+").",form.Text);return;}
     int fromAt=s.First+s.Targets.Length;Func<string,string> lvl=t=>t.Trim();
     foreach(DataGridViewRow other in g.Rows)if(other!=row&&!other.IsNewRow&&string.Equals(MarkKey(other.Cells[0].Value),mark,StringComparison.OrdinalIgnoreCase)){
      /* a column mark may repeat with another level range */bool ranged=s.Extra>0&&inputs[fromAt].Text.Trim()!=""&&Convert.ToString(other.Cells[fromAt].Value).Trim()!="";
-     if(!ranged){MessageBox.Show(form,"Mark "+mark+" is already on the schedule"+(s.Extra>0?" - give both rows their From / To levels to use one row per level range":"")+".",form.Text);return;}
-     if(lvl(inputs[fromAt].Text)==lvl(Convert.ToString(other.Cells[fromAt].Value))){MessageBox.Show(form,"Mark "+mark+" already has a range from level "+inputs[fromAt].Text.Trim()+" m.",form.Text);return;}}
-    for(int c=2;c<count;c++){string t=inputs[c].Text.Trim();double v;if(inputs[c] is TextBox&&t!=""&&!t.StartsWith("=")&&!double.TryParse(t,System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out v)){MessageBox.Show(form,g.Columns[c].HeaderText+": enter a number.",form.Text);return;}
-     if(t.StartsWith("=")){string err;if(!GridFormulas.TryEvaluate(t.Substring(1),out v,out err)){MessageBox.Show(form,g.Columns[c].HeaderText+": "+err,form.Text);return;}}}
+     if(!ranged){AppMessage.Show(form,"Mark "+mark+" is already on the schedule"+(s.Extra>0?" - give both rows their From / To levels to use one row per level range":"")+".",form.Text);return;}
+     if(lvl(inputs[fromAt].Text)==lvl(Convert.ToString(other.Cells[fromAt].Value))){AppMessage.Show(form,"Mark "+mark+" already has a range from level "+inputs[fromAt].Text.Trim()+" m.",form.Text);return;}}
+    for(int c=2;c<count;c++){string t=inputs[c].Text.Trim();double v;if(inputs[c] is TextBox&&t!=""&&!t.StartsWith("=")&&!double.TryParse(t,System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out v)){AppMessage.Show(form,g.Columns[c].HeaderText+": enter a number.",form.Text);return;}
+     if(t.StartsWith("=")){string err;if(!GridFormulas.TryEvaluate(t.Substring(1),out v,out err)){AppMessage.Show(form,g.Columns[c].HeaderText+": "+err,form.Text);return;}}}
     bool before=filling;filling=true;try{var target=row;if(target==null){int n=g.Rows.Add();target=g.Rows[n];}
      for(int c=0;c<count;c++){string t=inputs[c].Text.Trim();if(t.StartsWith("=")){double v;string err;GridFormulas.TryEvaluate(t.Substring(1),out v,out err);target.Cells[c].Value=GridFormulas.Format(v);GridFormulas.Set(target.Cells[c],t);}else{target.Cells[c].Value=t;GridFormulas.Set(target.Cells[c],null);}}
      /* a renamed mark follows on the estimate rows */
@@ -101,7 +101,7 @@ partial class ProgramOfWorksForm {
  void DeleteScheduleType(IWin32Window owner,MemberSchedule s,DataGridViewRow row){string mark=MarkKey(row.Cells[0].Value);var markColumn=s.Estimate.Columns[ScheduleMarkColumn];
   var users=s.Estimate.Rows.Cast<DataGridViewRow>().Where(r=>!r.IsNewRow&&mark!=""&&string.Equals(MarkKey(r.Cells[markColumn.Index].Value),mark,StringComparison.OrdinalIgnoreCase)).ToList();
   string text="Delete "+s.Kind.ToLowerInvariant()+" type "+(mark==""?"(no mark)":mark)+"?"+(users.Count>0?"\n\n"+users.Count+" "+s.Kind+" Estimate row"+(users.Count==1?" uses":"s use")+" it. They keep the values they took from it and become ordinary rows (Schedule mark cleared).":"");
-  if(MessageBox.Show(owner,text,"Delete schedule type",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
+  if(AppMessage.Show(owner,text,"Delete schedule type",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
   bool before=filling;filling=true;try{foreach(var r in users)r.Cells[markColumn.Index].Value="";s.Schedule.Rows.Remove(row);}finally{filling=before;}}
  /* the status column of a sheet stays the last one before the appended Schedule mark */
  internal static int StatusIndex(DataGridView g){int i=g.Columns.Count-1;if(i>0&&g.Columns[i].Name==ScheduleMarkColumn)i--;return i;}

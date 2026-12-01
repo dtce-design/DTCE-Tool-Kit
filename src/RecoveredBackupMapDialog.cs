@@ -108,7 +108,7 @@ namespace BeamScheduleFormatter
 					{
 						if (Compatible((BackupDemand)row.Tag).Any(t => t.Row == picker.Selected.Row)) SetTarget(row.Cells[3], picker.Selected); else skipped++;
 					}
-					if (skipped > 0) MessageBox.Show(backupMapDialog, skipped + " selected row(s) have a different unit and were not changed.", "BACKUP mapping");
+					if (skipped > 0) AppMessage.Show(backupMapDialog, skipped + " selected row(s) have a different unit and were not changed.", "BACKUP mapping");
 				}
 			};
 			grid.CellClick += delegate(object s, DataGridViewCellEventArgs e) { if (e.RowIndex >= 0 && e.ColumnIndex == 3) pick(); };
@@ -175,7 +175,7 @@ namespace BeamScheduleFormatter
 				}
 				catch (Exception ex)
 				{
-					MessageBox.Show(backupMapDialog, ex.Message, "BACKUP mapping");
+					AppMessage.Show(backupMapDialog, ex.Message, "BACKUP mapping");
 				}
 			};
 			base.Controls.Add(grid);

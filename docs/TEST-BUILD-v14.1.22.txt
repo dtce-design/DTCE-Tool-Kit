@@ -1,0 +1,14 @@
+DTCE Tool Kit v14.1.22 (1 December 2026) - PATCH
+
+Owner (screenshot "Project files ... could not be opened"): "ang haba naman ng wording anhirap basahin, dapat yung mga ganitong window e laging nasa
+harap"; (Redundancy factor tab) "AYUSIN"; "yung calculation pwede sa isang side?".
+- A saved design sheet always opens, also when its inputs are not complete yet (Beam Deflection without nodes, Pile Capacity without layers, Truss
+  Support without reactions); what is missing shows in the sheet's status line instead of "could not be opened". The message for a file that really
+  cannot be opened is short: "Not opened:" with one line per file.
+- Every message window of the app opens in front (AppMessage: an always-on-top owner over the window in use), never behind a workspace window.
+- Pasted STAAD tables keep their line breaks when a sheet is reopened (they ran together on one line).
+- Redundancy factor tab: inputs and the short result on the left, the step-by-step calculation on the right (split, adjustable). The result lines are
+  short: lateral system, one line per direction (r_max -> ρ), A_B and ρ used.
+- With wall plates in the model but no wall shears in the .ANL (no ELEMENT FORCE output), ρ is not computed (it would be too low) and the tab says
+  what to do; the ρ in the combinations is left as it is.
+Checks (Mono): RedundancyFactorTests 35, ProjectPackageTests 20, DesignLoadsFileTests 26; both editions compile; the tab rendered and checked.

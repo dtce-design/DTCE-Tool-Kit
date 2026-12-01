@@ -53,7 +53,7 @@ partial class ProgramOfWorksForm {
   Button(bar,"Load walls from DXF",LoadWallsFromDxf);bar.Visible=true;}
  void LoadWallsFromDxf(){string path;using(var open=new OpenFileDialog{Title="Open the floor plan DXF with the wall dimensions",Filter="AutoCAD DXF (*.dxf)|*.dxf"}){if(open.ShowDialog(this)!=DialogResult.OK)return;path=open.FileName;}
   /* the drawing opens in the app; the owner clicks the walls (owner, 20 November 2026) */
-  try{OpenWallDxfViewer(path);}catch(Exception ex){MessageBox.Show(this,"Cannot open the DXF: "+ex.Message,"Load walls from DXF");}}
+  try{OpenWallDxfViewer(path);}catch(Exception ex){AppMessage.Show(this,"Cannot open the DXF: "+ex.Message,"Load walls from DXF");}}
  /* shows the walls found for review and adds / updates them on CHB Estimate; returns the number of rows added or updated */
  internal int ImportWalls(List<DxfWall> found,string source,bool ask){
   var used=new HashSet<string>(walls.Rows.Cast<DataGridViewRow>().Where(r=>!r.IsNewRow).Select(r=>HeldCell(r,0)).Where(s=>s!=""),StringComparer.OrdinalIgnoreCase);
@@ -71,7 +71,7 @@ partial class ProgramOfWorksForm {
     var bottom=new FlowLayoutPanel{Dock=DockStyle.Bottom,AutoSize=true,FlowDirection=FlowDirection.RightToLeft,Padding=new Padding(10)};var ok=new Button{Text="Add to CHB Estimate",AutoSize=true};var cancel=new Button{Text="Cancel",AutoSize=true,DialogResult=DialogResult.Cancel};bottom.Controls.Add(cancel);bottom.Controls.Add(ok);form.CancelButton=cancel;
     ok.Click+=(s,e)=>{grid.EndEdit();
      for(int i=0;i<found.Count;i++){var r=grid.Rows[i];include[i]=Convert.ToBoolean(r.Cells[0].Value);string id=Convert.ToString(r.Cells[1].Value).Trim();double len=0,t=0;
-      if(include[i]&&(id==""||!double.TryParse(Convert.ToString(r.Cells[2].Value),NumberStyles.Float,CultureInfo.InvariantCulture,out len)||len<=0||!double.TryParse(Convert.ToString(r.Cells[3].Value),NumberStyles.Float,CultureInfo.InvariantCulture,out t)||t<=0)){MessageBox.Show(form,"Check row "+(i+1)+": Wall ID, length and thickness.",form.Text);return;}
+      if(include[i]&&(id==""||!double.TryParse(Convert.ToString(r.Cells[2].Value),NumberStyles.Float,CultureInfo.InvariantCulture,out len)||len<=0||!double.TryParse(Convert.ToString(r.Cells[3].Value),NumberStyles.Float,CultureInfo.InvariantCulture,out t)||t<=0)){AppMessage.Show(form,"Check row "+(i+1)+": Wall ID, length and thickness.",form.Text);return;}
       if(include[i]){found[i].Id=id;found[i].LengthM=len;found[i].ThicknessMm=t;}}
      form.DialogResult=DialogResult.OK;};
     form.Controls.Add(grid);form.Controls.Add(top);form.Controls.Add(bottom);if(form.ShowDialog(this)!=DialogResult.OK)return 0;}}

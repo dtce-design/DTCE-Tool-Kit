@@ -18,8 +18,8 @@ static class GridClipboard {
    else{string text="";try{text=Clipboard.ContainsText()?Clipboard.GetText():"";}catch(System.Runtime.InteropServices.ExternalException){return false;}
     bool block=Parse(text).Length>1||Parse(text).Any(r=>r.Length>1);if(selected<=1&&!block)return false;}}
   try{if(keys==(Keys.Control|Keys.C))Copy(grid);else Paste(grid);}
-  catch(System.Runtime.InteropServices.ExternalException){MessageBox.Show(grid.FindForm(),"The clipboard is busy. Try again.","Copy / paste",MessageBoxButtons.OK,MessageBoxIcon.Information);}
-  catch(Exception ex){MessageBox.Show(grid.FindForm(),ex.Message,"Paste",MessageBoxButtons.OK,MessageBoxIcon.Information);}
+  catch(System.Runtime.InteropServices.ExternalException){AppMessage.Show(grid.FindForm(),"The clipboard is busy. Try again.","Copy / paste",MessageBoxButtons.OK,MessageBoxIcon.Information);}
+  catch(Exception ex){AppMessage.Show(grid.FindForm(),ex.Message,"Paste",MessageBoxButtons.OK,MessageBoxIcon.Information);}
   return true;}
  static List<DataGridViewColumn> VisibleColumns(DataGridView grid){return grid.Columns.Cast<DataGridViewColumn>().Where(c=>c.Visible).OrderBy(c=>c.DisplayIndex).ToList();}
  /* an excluded row (RowInclusion.cs) is copied with the values it shows, its held inputs */
@@ -36,7 +36,7 @@ static class GridClipboard {
   return text.Trim();}
  static void Paste(WorksDataGridView grid){
   if(grid.ReadOnly||!Clipboard.ContainsText())return;var result=PasteText(grid,Clipboard.GetText());
-  if(result[1]>0)MessageBox.Show(grid.FindForm(),result[0]+" cell(s) pasted. "+result[1]+" cell(s) were skipped: read-only/computed cells, rows left out of the totals (tick the row's box to include it first), or values that are not in a dropdown's list.","Paste",MessageBoxButtons.OK,MessageBoxIcon.Information);}
+  if(result[1]>0)AppMessage.Show(grid.FindForm(),result[0]+" cell(s) pasted. "+result[1]+" cell(s) were skipped: read-only/computed cells, rows left out of the totals (tick the row's box to include it first), or values that are not in a dropdown's list.","Paste",MessageBoxButtons.OK,MessageBoxIcon.Information);}
  // Returns {changed, skipped}.
  internal static int[] PasteText(WorksDataGridView grid,string text){
   var block=Parse(text);if(block.Length==0||grid.ReadOnly)return new[]{0,0};

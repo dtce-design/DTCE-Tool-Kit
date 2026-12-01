@@ -28,7 +28,7 @@ static class ViewOnly {
   var banner=new Panel{Dock=DockStyle.Top,Height=44,BackColor=Color.FromArgb(255,244,214),Padding=new Padding(12,8,12,8),Name="ViewOnlyBanner"};
   var note=new Label{Dock=DockStyle.Fill,Text="View only - this app is not included in your access code. You can open the tabs and scroll, but inputs, calculations and exports are locked.",ForeColor=Color.FromArgb(110,70,0),TextAlign=ContentAlignment.MiddleLeft,AutoEllipsis=true};
   var enter=new Button{Text="Enter access code",Dock=DockStyle.Right,Width=170};enter.Click+=(s,e)=>{LoginDeclined=false;using(var login=new LoginForm())if(login.ShowDialog(form)==DialogResult.OK){
-   int n=UnlockAllowed();if(!IsLocked(form))MessageBox.Show(form,"Access accepted. This app can now be used"+(n>1?" (with the other open apps your code includes)":"")+".","Access code");else MessageBox.Show(form,"The access code does not include this app.","Access code");}};
+   int n=UnlockAllowed();if(!IsLocked(form))AppMessage.Show(form,"Access accepted. This app can now be used"+(n>1?" (with the other open apps your code includes)":"")+".","Access code");else AppMessage.Show(form,"The access code does not include this app.","Access code");}};
   banner.Controls.Add(note);banner.Controls.Add(enter);
   foreach(Control c in form.Controls)LockTree(c);form.Controls.Add(banner);banner.SendToBack();locked.Add(banner,new object());
   Remember(form,()=>{form.AllowDrop=true;if(!banner.IsDisposed){form.Controls.Remove(banner);banner.Dispose();}});}

@@ -16,7 +16,7 @@ partial class LoadCombinationsForm {
   var bar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,Padding=new Padding(6)};bar.Controls.Add(copy);t3.Controls.Add(roofLiveText);t3.Controls.Add(bar);
   /* the LLR calculation report on its own tab (owner, 29 November 2026: "calculation report ni LLR wala?") */
   var t4=new TabPage("Calculation report"){BackColor=Color.White};var rbar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,Padding=new Padding(6)};
-  var rprint=new Button{Text="Print / Save PDF…",AutoSize=true};rprint.Click+=(s,e)=>{try{using(var d=RoofLiveDocument())CalculationReportView.ShowReport(this,d);}catch(Exception ex){MessageBox.Show(this,ex.Message,"Roof live load report");}};
+  var rprint=new Button{Text="Print / Save PDF…",AutoSize=true};rprint.Click+=(s,e)=>{try{using(var d=RoofLiveDocument())CalculationReportView.ShowReport(this,d);}catch(Exception ex){AppMessage.Show(this,ex.Message,"Roof live load report");}};
   rbar.Controls.Add(rprint);t4.Controls.Add(roofLiveReport);t4.Controls.Add(rbar);
   t4.VisibleChanged+=(s,e)=>{if(t4.Visible)ShowRoofLiveReport();};
   sub.TabPages.Add(t1);sub.TabPages.Add(t2);sub.TabPages.Add(t3);sub.TabPages.Add(t4);page.Controls.Add(sub);page.Controls.Add(roofLiveStatus);AddResultPage(page);
@@ -41,7 +41,7 @@ partial class LoadCombinationsForm {
  void ToggleOpening(double y,double x,double z){var pts=ParseOpenings(Value("RoofOpenings"));
   int hit=RoofLiveLoads.LastOpenings.FindIndex(o=>Math.Abs(o[0]-y)<1e-6&&x>=o[1]-1e-6&&x<=o[2]+1e-6&&z>=o[3]-1e-6&&z<=o[4]+1e-6);
   if(hit>=0){var o=RoofLiveLoads.LastOpenings[hit];int before=pts.Count;pts.RemoveAll(p=>Math.Abs(p[0]-y)<0.011&&p[1]>=o[1]-1e-6&&p[1]<=o[2]+1e-6&&p[2]>=o[3]-1e-6&&p[2]<=o[4]+1e-6);
-   if(pts.Count==before){MessageBox.Show(this,"This opening comes from the STAAD member group (a group name with OPEN). Remove its members from the group in STAAD to load it again.","Roof live load");return;}}
+   if(pts.Count==before){AppMessage.Show(this,"This opening comes from the STAAD member group (a group name with OPEN). Remove its members from the group in STAAD to load it again.","Roof live load");return;}}
   else{if(!RoofLiveLoads.LastPanels.Any(p=>Math.Abs(p[0]-y)<1e-6&&x>=p[1]-1e-6&&x<=p[2]+1e-6&&z>=p[3]-1e-6&&z<=p[4]+1e-6))return;pts.Add(new[]{y,x,z});}
   Inputs["RoofOpenings"].Text=string.Join("\r\n",pts.Select(p=>string.Join(" ",p.Select(v=>Math.Round(v,3).ToString(Inv)))));}
  /* the picked openings go with the model wherever it is used */
