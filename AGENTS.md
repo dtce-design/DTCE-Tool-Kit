@@ -944,3 +944,7 @@ WriteMappedBackup quiets Excel (screen, events, manual calculation) before Verif
 BACKUP read, one pass per link.
 Owner (1 December 2026, v14.1.9, "yung sa purlins allow mag input ng cut length more than commercial length"): purlin cuts longer than the 6 m stock are
 allocated as 6 m stock portions (AngleSegments.Expand, as for angle bars); no splice / lap length is added.
+New owner request (1 December 2026, "push at upload sa store"; chose "Replace v14.1.4"): release v14.1.9 (User and Admin; v14.1.5-v14.1.9: report text 6.5 pt,
+report zoom, line spacing, faster BOQ Excel link, purlin cuts over 6 m) after its Windows CI passes (PR to main for the GitHub release, then
+publish_microsoft_store=true with replace_pending_store_submission=true for this release only; User visibility stays Public). Later versions again need a
+new explicit request.
