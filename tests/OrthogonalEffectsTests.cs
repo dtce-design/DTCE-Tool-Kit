@@ -31,7 +31,7 @@ class OrthogonalEffectsTests {
   /* forces in N with the .ANL unit (the caller passes kN per unit): 1 000 000 N = 1000 kN, required again */
   var inN=OrthogonalEffects.Check(model,new[]{Model(true)},Forces(1000000,300000),eq,0,0,0.01,0.001);Check(inN.Result==OrthogonalEffects.Required,"end forces in N converted to kN");
   /* a skewed beam: nonparallel systems, required whatever the forces */
-  var skew=RedundancyFactor.ReadModel(Model(true,"19 3 3.5 13;\n","22 18 19;\n"));var ns=OrthogonalEffects.Check(skew,new[]{Model(true)},null,eq,0,0,0.01,1);
+  var skew=RedundancyFactor.ReadModel(Model(true,"19 3 3.5 13;\n20 3 0 13;\n","22 18 19;\n23 20 19;\n"));var ns=OrthogonalEffects.Check(skew,new[]{Model(true)},null,eq,0,0,0.01,1);
   Check(ns.NonParallel==1&&ns.Result==OrthogonalEffects.Required&&ns.Value.Contains("type 5"),"nonparallel system (Table 208-10 type 5): required - "+ns.Value);
   /* no f'c / fy: not checked until they are typed; typed values then check it */
   var noMat=OrthogonalEffects.Check(model,new[]{Model(false)},Forces(1000,300),eq,0,0,0.01,1);Check(noMat.Result==OrthogonalEffects.NotChecked&&noMat.Why.Contains("f'c"),"no f'c / fy: not checked - "+noMat.Value);
