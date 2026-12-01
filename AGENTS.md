@@ -1054,3 +1054,7 @@ v14.1.34 (owner: "supplier weights na lang"): steel and railing unit weights are
 New owner request (1 December 2026, "upload sa store"): release v14.1.34 (User and Admin; supplier steel weights) after its Windows CI passes (PR to
 main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true as the owner asked for the last release
 ("kung may submission ireplace mo") - the v14.1.33 submissions are replaced; User visibility stays Public). Later versions again need a new request.
+Done 1 December 2026 (owner chose "Replace v14.1.33"): v14.1.34 merged to main (PR #57, Windows CI green; GitHub release v14.1.34-build-496). Store run
+46764698112 (replace_pending_store_submission=true): new User (1152921505702567148; visibility Public) and Admin (1152921505702567229; visibility Private)
+submissions were created and committed; Partner Center reported "accepted for processing". Certification is not guaranteed. v14.1.35 and later need a
+new explicit request.
