@@ -311,7 +311,7 @@ static class SteelCatalog {
  /* listed unit weights more than 3 % off the geometry are replaced by the geometric weight and the source says so (1 December 2026 check: the
     tube tables listed every SHS / RHS above the geometric maximum 2 (H + B) t x 7.85e-3, e.g. SHS 50x50x2.6 4.214 kg/m vs 3.870; L150x75x7 /
     x8 / x11 were listed 10.6 / 12.07 / 17.72 vs 11.98 / 13.63 / 18.48; pipe OD323.8x10.3 76.628 vs 79.63) */
- internal static void CheckWeights(List<SteelProfile> list){foreach(var p in list){double g=GeometricKgM(p);if(double.IsNaN(g)||g<=0||p.KgM<=0||Math.Abs(p.KgM/g-1)<=0.03)continue;
-   p.Source=(p.Source??"")+"; kg/m from the section geometry (listed "+p.KgM.ToString("0.###",System.Globalization.CultureInfo.InvariantCulture)+" was more than 3 % off)";p.KgM=Math.Round(g,3);}}
+ internal static void CheckWeights(List<SteelProfile> list){foreach(var p in list){double g=GeometricKgM(p);if(double.IsNaN(g)||g<=0||p.KgM<=0||p.KgM>=g*0.97)continue;/* only listed weights more than 3 % BELOW the geometry are raised; tube weights above it are the supplier billing convention (2(H+B) t, owner choice pending) and are kept */
+   p.Source=(p.Source??"")+"; kg/m from the section geometry (listed "+p.KgM.ToString("0.###",System.Globalization.CultureInfo.InvariantCulture)+" was more than 3 % below it)";p.KgM=Math.Round(g,3);}}
 }
 }

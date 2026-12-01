@@ -30,6 +30,12 @@ class TrussConnectionLayoutTests {
   var h=new ConnectionInput{Family="HSS rectangle",Connection="Weld",Area=900,Thickness=4,Offset=30,Demand=50,Weld=4,LL1=100,LL2=100,ConnectedWidth=100};Check(TrussConnectionDesigner.Calculate(h).BlockPaths.Count==0,"no block shear for a slotted HSS");
   /* slotted HSS: An = Ag - 2 t (gusset + 2 mm) = 900 - 2 x 4 x 8 = 836 (gusset 6 mm) */
   var rh=TrussConnectionDesigner.Calculate(h);Check(Math.Abs(rh.NominalRupture-400*rh.U*836/1000)<1e-9,"slotted HSS rupture on An = Ag - 2 t slot");
+  /* slotted HSS base metal at the welds: each wall shears on both sides of the slot (member 2 x (LL1 + LL2)), the gusset once along each wall;
+     the transverse end weld LT is not a shear plane for the base metal */
+  h.LT=60;var rbm=TrussConnectionDesigner.Calculate(h);
+  Check(Math.Abs(rbm.Checks.Single(c=>c.Name=="Member base metal at welds").Capacity-Math.Min(1.0*.6*248*4*400,.75*.6*400*4*400)/1000)<1e-9,"slotted HSS member base metal over 2 x (LL1 + LL2) = 400 mm, LT left out");
+  Check(Math.Abs(rbm.Checks.Single(c=>c.Name=="Gusset base metal at welds").Capacity-Math.Min(1.0*.6*248*6*200,.75*.6*400*6*200)/1000)<1e-9,"slotted HSS gusset base metal over LL1 + LL2 = 200 mm, LT left out");
+  h.LT=0;
   h.SlotWidth=10;Check(Math.Abs(TrussConnectionDesigner.Calculate(h).NominalRupture-400*rh.U*820/1000)<1e-9,"entered slot width");
   var hd=TrussConnectionDesigner.Report(h,TrussConnectionDesigner.Calculate(h),"HSS","test");Check(hd.Contains("Member rupture Rn=Fu*U*An/1000")&&!hd.Contains("Member rupture Rn=Fu*U*Ag/1000"),"detailed text: HSS rupture on An");
   Check(hd.Contains("Gusset base metal at welds")&&hd.Contains("phi*Rn=1*"),"section 07 written with the stored phi");

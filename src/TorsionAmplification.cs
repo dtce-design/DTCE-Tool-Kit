@@ -40,8 +40,11 @@ static class TorsionAmplification {
    if(js.Count<2||js.Max(perp)-js.Min(perp)<=tol){if(all.Count>=2&&all.Max(perp)-all.Min(perp)>tol){js=all;r.Notes.Add("level "+((lvl-baseH)*m.ToMetre).ToString("0.##",Ci)+" m: no columns / braces / walls with displacements at two edges, every joint of the level used");}else continue;}
    double lo=js.Min(perp),hi=js.Max(perp);
    Func<double,StaadJoint> pick=c=>js.Where(j=>Math.Abs(perp(j)-c)<=tol).OrderByDescending(j=>Math.Abs(D(j))).ThenBy(j=>j.No).First();
-   var j1=pick(lo);var j2=pick(hi);double d1=D(j1),d2=D(j2);double dmax=Math.Max(Math.Abs(d1),Math.Abs(d2)),davg=Math.Abs((d1+d2)/2);if(dmax<=1e-12||davg<=1e-12)continue;
-   double ratio=dmax/davg,ax=Math.Max(1.0,Math.Min(3.0,Math.Pow(dmax/(1.2*davg),2)));
+   var j1=pick(lo);var j2=pick(hi);double d1=D(j1),d2=D(j2);double dmax=Math.Max(Math.Abs(d1),Math.Abs(d2)),davg=Math.Abs((d1+d2)/2);if(dmax<=1e-12)continue;
+   /* pure torsion: the edges move opposite ways by the same amount, davg = 0 - dmax / davg is infinite, torsionally irregular, Ax = 3.0 (the
+      upper limit), not a level to skip */
+   bool pure=StructuralIrregularity.PureTorsion(dmax,davg);double ratio=pure?double.PositiveInfinity:dmax/davg,ax=pure?3.0:Math.Max(1.0,Math.Min(3.0,Math.Pow(dmax/(1.2*davg),2)));
+   if(pure)r.Notes.Add("level "+((lvl-baseH)*m.ToMetre).ToString("0.##",Ci)+" m: pure torsion (edges "+d1.ToString("0.####",Ci)+" / "+d2.ToString("0.####",Ci)+", davg = 0): torsionally irregular, Ax = 3.0");
    /* the floor below on the same plan line: the joint right under the edge joint, else the nearest lateral joint on that line; the base
       (supports without displacements) counts as 0 */
    var low=m.Joints.Values.Where(j=>Math.Abs(m.H(j)-below)<=tol).ToList();
@@ -53,6 +56,6 @@ static class TorsionAmplification {
    r.Levels.Add(lv);}
   if(r.Levels.Count==0)throw new Exception("Load case "+load+": no floor level with displacements at two edges.");
   var g=r.Levels.OrderByDescending(l=>l.Ax).ThenByDescending(l=>l.Ratio).First();r.Ax=g.Ax;
-  r.Governing="Ax = "+g.Ax.ToString("0.###",Ci)+" at "+g.Level.ToString("0.##",Ci)+" m (dmax / davg = "+g.Ratio.ToString("0.###",Ci)+(g.Ratio>1.2?", torsionally irregular":", not over 1.2")+")";return r;}
+  r.Governing="Ax = "+g.Ax.ToString("0.###",Ci)+" at "+g.Level.ToString("0.##",Ci)+" m (dmax / davg = "+StructuralIrregularity.Ratio(g.Ratio)+(g.Ratio>1.2?", torsionally irregular":", not over 1.2")+")";return r;}
 }
 }

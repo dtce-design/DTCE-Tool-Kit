@@ -55,6 +55,26 @@ class TrussSupportTests {
   Check(en.Any(x=>x.Contains("417.2.3.4.4"))&&!c("Concrete breakout - tension").Note.Contains("0.75 (E"),"seismic note; the wind case keeps the full strength");
   var un2=new List<string>();var ur=TrussSupport.Check(input,TrussSupport.Reactions("1 7 0 -25 0\n",out unit),un2);Near(ur.First(x=>x.Name=="Concrete breakout - tension").Capacity,.75*c("Concrete breakout - tension").Capacity,1e-9,"untitled case taken as seismic");Check(un2.Any(x=>x.Contains("cannot be read")),"untitled case note");
   var noEq=hooked(70);noEq.Headed=true;noEq.Seismic="No";var ne=TrussSupport.Check(noEq,eqRows,new List<string>());noEq.Seismic="Auto";Check(ne.First(x=>x.Name=="Concrete breakout - tension").Capacity>TrussSupport.Check(noEq,eqRows,new List<string>()).First(x=>x.Name=="Concrete breakout - tension").Capacity,"Seismic = No keeps the full strength");
+  /* seismic titles: response spectrum / SX / EQ with letter suffixes / SEISMIC; titles with no recognisable token are taken as seismic */
+  foreach(var t in new[]{"201 RSX","RS","RSZ","SPEC X","RSA 1","SX","1.2D+1.0SZ+L","EQXP","0.9D+1.0EQZN","SEISMIC","EARTHQUAKE X","1.2D+1.0EXP"})Check(TrussSupport.LooksSeismic(t,out un)&&!un,"seismic title: "+t);
+  foreach(var t in new[]{"COMB 1003","GENERATED NSCP 1","LOAD CASE 5"})Check(TrussSupport.LooksSeismic(t,out un)&&un,"no recognisable token: taken as seismic - "+t);
+  foreach(var t in new[]{"WL+X","1.2DL+1.6LL","DEAD","0.6D+0.6W","LOAD 3 LLR","WIND LOAD X"})Check(!TrussSupport.LooksSeismic(t,out un)&&!un,"non-seismic title: "+t);
+  var mixed=TrussSupport.Reactions("Node\tL/C\tFx kN\tFy kN\tFz kN\n1\t101 1.2D+1.6L\t1\t30\t0\n1\t1003 COMB 1003\t-8\t-25\t3\n1\t104 RSX\t2\t-5\t0\n",out unit);var mn=new List<string>();TrussSupport.Check(input,mixed,mn);
+  var list=mn.Single(x=>x.StartsWith("Seismic load cases"));Check(list.Contains("taken as seismic - 1003 COMB 1003, 104 RSX")&&list.Contains("taken as non-seismic - 101 1.2D+1.6L"),"report lists the cases taken as seismic / non-seismic: "+list);
+  Check(mn.Any(x=>x.Contains("without a recognisable title (1003 COMB 1003)")),"note names the unreadable case");
+  /* seismic cases use cracked concrete (417.2.3.4.4): psi c,N = psi c,P = psi c,V = 1.0 even with Cracked off */
+  var unc=hooked(70);unc.Cracked=false;var plainRows=TrussSupport.Reactions("Node\tL/C\tFx kN\tFy kN\tFz kN\n1\t102 0.9D+1.6W\t-8\t-25\t3\n",out unit);
+  var pu=TrussSupport.Check(unc,plainRows,new List<string>());var su=TrussSupport.Check(unc,eqRows,new List<string>());Func<List<SupportCheck>,string,double> cap=(l,n)=>l.First(x=>x.Name==n).Capacity;
+  Near(cap(su,"Concrete breakout - tension"),.75*cap(pu,"Concrete breakout - tension")/1.25,1e-9,"seismic breakout: cracked (psi c,N 1.0) x 0.75");
+  Near(cap(su,"Anchor pullout"),.75*cap(pu,"Anchor pullout")/1.4,1e-9,"seismic pullout: cracked (psi c,P 1.0) x 0.75");
+  Near(cap(su,"Concrete breakout - shear"),cap(pu,"Concrete breakout - shear")/1.4,1e-9,"seismic shear breakout: cracked (psi c,V 1.0)");
+  Near(cap(su,"Concrete pryout"),cap(pu,"Concrete pryout")/1.25,1e-9,"seismic pryout from the cracked breakout");
+  var crk=hooked(70);Near(cap(TrussSupport.Check(crk,eqRows,new List<string>()),"Concrete breakout - tension"),cap(su,"Concrete breakout - tension"),1e-9,"Cracked input or not: the same seismic strength");
+  /* a hook too short is NG only when a case has uplift; no uplift: no NaN, no NG */
+  var down=TrussSupport.Reactions("Node\tL/C\tFx kN\tFy kN\tFz kN\n1\t101 1.2D+1.6L\t4\t30\t0\n",out unit);var dsn=new List<string>();var ds=TrussSupport.Check(hooked(50),down,dsn);
+  var dp=ds.First(x=>x.Name=="Anchor pullout");Check(dp.Capacity==0&&dp.Ratio==0&&dp.Ok,"short hook without uplift: pullout not failed");
+  Check(ds.All(x=>!double.IsNaN(x.Ratio)&&!double.IsNaN(x.Demand)),"no NaN in any check");var di=ds.First(x=>x.Name=="Tension-shear interaction");Check(!double.IsNaN(di.Ratio)&&di.Ok,"interaction without uplift is the shear ratio ("+di.Ratio+")");
+  Check(TrussSupport.Check(hooked(50),rows,new List<string>()).First(x=>x.Name=="Tension-shear interaction").Ratio>1,"short hook with uplift fails the interaction too");
   /* ANc: the anchor spacing counts up to 3 hef (417.4.2.1) */
   var wide=new TrussSupportInput{PlateB=1100,PlateN=300,PlateT=12,SupportB=2000,SupportN=400,SupportDepth=400,Fc=21,BoltDia=20,BoltColumns=1,BoltS2=1000,Hef=200,Angle=input.Angle,Angles=2};
   Near(TrussSupport.Check(wide,rows,new List<string>()).First(x=>x.Name=="Concrete breakout - tension").Capacity,.70*((300*2+600)*(200*2.0)/(9*200*200))*(.7+.3*200/300.0)*(10*Math.Sqrt(21)*Math.Pow(200,1.5)/1000),1e-6,"ANc with s2 capped at 3hef");

@@ -27,4 +27,9 @@ class TorsionAmplificationTests{static int checks;static void Check(bool ok,stri
   /* edges -2 and +10 move opposite ways: dmax 10, davg |(-2 + 10) / 2| = 4, ratio 2.5 (absolute values gave 10 / 6 = 1.67) */
   Check(r3.Levels[0].D1==-2&&r3.Levels[0].D2==10&&Math.Abs(r3.Levels[0].DAvg-4)<1e-9&&Math.Abs(r3.Levels[0].Ratio-2.5)<1e-9&&Math.Abs(r3.Ax-3)<1e-9,"signed davg: "+r3.Levels[0].Ratio);
   var td=StructuralIrregularity.TorsionDrifts(r3);Check(td.Count==2&&Math.Abs(td[1][1]+2)<1e-9&&Math.Abs(td[1][2]-10)<1e-9&&Math.Abs(td[1][5]-2.5)<1e-9,"signed storey drifts of the same plan lines: "+string.Join(" | ",td.Select(x=>x[1]+"/"+x[2])));}
+ /* review: pure torsion - edges -10 / +10 (and -20 / +20): davg = 0, ratio infinite, Ax = 3.0, torsionally irregular; the level is kept */
+ {var tp=new StringBuilder();for(int j=7;j<=18;j++){var jt=model.Joints[j];double v=(jt.Z>1?10:-10)*(jt.Y>5?2:1);tp.AppendLine(j+"\t1 EQ+X+E\t"+v+"\t0\t0\t0\t0\t0\t0");}
+  var rp=TorsionAmplification.Compute(model,TorsionAmplification.ReadDisplacements(tp.ToString()),1,"1","X");
+  Check(rp.Levels.Count==2&&rp.Levels.All(l=>double.IsPositiveInfinity(l.Ratio)&&l.Ax==3.0)&&rp.Ax==3.0&&rp.Governing.Contains("pure torsion")&&rp.Governing.Contains("torsionally irregular")&&rp.Notes.Any(x=>x.Contains("pure torsion")),"pure torsion: "+rp.Governing);
+  var tdp=StructuralIrregularity.TorsionDrifts(rp);Check(tdp.Count==2&&tdp.All(x=>double.IsPositiveInfinity(x[5])),"pure torsion storey drifts: infinite ratio");}
  Console.WriteLine("TorsionAmplificationTests passed: "+checks+" checks");}}

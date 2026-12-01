@@ -69,7 +69,11 @@ static class RedundancyFactor {
   foreach(var pj in m.PlateJoints){var hs=pj.Where(m.Joints.ContainsKey).Select(j=>m.H(m.Joints[j])*m.ToMetre).ToList();if(hs.Count<3)continue;if(hs.Max()-hs.Min()>0.05)m.WallPlates++;else m.SlabPlates++;}
   m.Plates=m.WallPlates>0;
   /* BETA angles (CONSTANTS: BETA 90 MEMB 1 TO 12 / BETA 90 ALL) and the member releases */
-  foreach(var raw in BeamOffsets.Joined(text??"")){string u=raw.Trim().ToUpperInvariant();var bm=Regex.Match(u,@"^BETA\s+(-?[\d.]+)\s+(.*)$");double bv;if(!bm.Success||!double.TryParse(bm.Groups[1].Value,NumberStyles.Float,Ci,out bv))continue;
+  foreach(var raw in BeamOffsets.Joined(text??"")){string u=raw.Trim().ToUpperInvariant();var bm=Regex.Match(u,@"^BETA\s+(-?[\d.]+)\s+(.*)$");double bv;
+   /* BETA ANGLE / BETA RANGLE: STAAD sets the angle itself (principal axes) - the local axes are unknown here, so the member is taken as not
+      along X / Z (NaN: resultant of both local shears) */
+   if(!bm.Success){bm=Regex.Match(u,@"^BETA\s+R?ANGLE\s+(.*)$");if(bm.Success){var la=Regex.IsMatch(bm.Groups[1].Value,@"\bALL\b")?m.Members.Keys.ToList():MemberList(Regex.Replace(bm.Groups[1].Value,@"\b(MEMBER|MEMB)\b",""));foreach(var no in la)m.Beta[no]=double.NaN;}continue;}
+   if(!double.TryParse(bm.Groups[1].Value,NumberStyles.Float,Ci,out bv))continue;
    var list=Regex.IsMatch(bm.Groups[2].Value,@"\bALL\b")?m.Members.Keys.ToList():MemberList(Regex.Replace(bm.Groups[2].Value,@"\b(MEMBER|MEMB)\b",""));foreach(var no in list)m.Beta[no]=bv;}
   try{m.Pins=OrthogonalEffects.PinnedEnds(text,m);}catch(Exception){}
   return m;}
@@ -88,10 +92,9 @@ static class RedundancyFactor {
   foreach(var raw in (text??"").Replace("\r","").Split('\n')){var c=raw.Split('\t');if(c.Length>=2){var m=Regex.Match(c[1].Trim(),@"^(\d+)\s*[:.]?\s+(\S.*)$");if(m.Success)lines.Add(m.Groups[1].Value+" "+m.Groups[2].Value);}}
   return StaadCombinations.Parse(string.Join("\n",lines.Distinct())).Where(p=>p.Kind=="E").ToList();}
  /* the model has inclined members (braces) */
- internal static bool HasBraces(StaadModel m){var cols=new List<StaadMember>();var inclined=new List<StaadMember>();
-  foreach(var mem in m.Members.Values){StaadJoint a,b;if(!m.Joints.TryGetValue(mem.A,out a)||!m.Joints.TryGetValue(mem.B,out b))continue;double dv=Math.Abs(m.H(b)-m.H(a)),dh=Math.Sqrt(Math.Pow(m.P1(b)-m.P1(a),2)+Math.Pow(m.P2(b)-m.P2(a),2));if(dv>1e-6&&dh<=0.02*dv)cols.Add(mem);else if(dv>1e-6)inclined.Add(mem);}
-  return inclined.Any(b=>AtLevel(m,cols,m.Joints[b.A])&&AtLevel(m,cols,m.Joints[b.B]));}
- static bool AtLevel(StaadModel m,List<StaadMember> cols,StaadJoint j){double h=m.H(j);return cols.Any(c=>{StaadJoint a,b;return m.Joints.TryGetValue(c.A,out a)&&Math.Abs(m.H(a)-h)<1e-3||m.Joints.TryGetValue(c.B,out b)&&Math.Abs(m.H(b)-h)<1e-3;});}
+ /* braces: straight chains of inclined members from floor to floor (X-braces split at the crossing, multi-storey braces) or from a floor to a
+    column mid-height (K-braces) - StructuralIrregularity.Braces; stair flights and rafters are not */
+ internal static bool HasBraces(StaadModel m){return StructuralIrregularity.Braces(m,StructuralIrregularity.StoreyLevels(m),0.05/(m.ToMetre>0?m.ToMetre:1)).Count>0;}
  /* member end forces: member, load case, joint -> Fx, Fy, Fz (local); from the STAAD table copy or the .ANL block */
  internal static Dictionary<string,double[]> ReadForces(string text){return ReadForces(text,null);}
  /* the .ANL prints LOAD and JT in narrow columns: with 6-digit joint numbers they run together ("1200001" = load 1, joint 200001; owner,
@@ -164,8 +167,9 @@ static class RedundancyFactor {
   var ends=m.Members.Values.SelectMany(mm=>new[]{mm.A,mm.B}).Where(no=>m.Joints.ContainsKey(no)).Select(no=>m.H(m.Joints[no])).Distinct().ToList();
   /* column shear along the loading direction from the local shears: a vertical member (Y up) with BETA 0 / 180 has local y along global X and
      local z along global Z, BETA 90 / 270 the other way round; other BETA angles and Z-up models use the resultant (conservative) */
-  int resultant=0;Func<StaadMember,double[],double> along=(mm,v)=>{var ja=J(mm.A);var jb=J(mm.B);double lean=Math.Sqrt(Math.Pow(m.P1(jb)-m.P1(ja),2)+Math.Pow(m.P2(jb)-m.P2(ja),2));/* STAAD's vertical-member axis rule holds for truly vertical members only (a leaning column has other local axes) */if(lean>1e-6*Math.Max(1,Math.Abs(m.H(jb)-m.H(ja)))){resultant++;return Math.Sqrt(v[1]*v[1]+v[2]*v[2]);}double b;m.Beta.TryGetValue(mm.No,out b);double r90=((b%180)+180)%180;bool b0=Math.Abs(r90)<1e-6||Math.Abs(r90-180)<1e-6,b90=Math.Abs(r90-90)<1e-6;
-   if(m.ZUp||!(b0||b90)){resultant++;return Math.Sqrt(v[1]*v[1]+v[2]*v[2]);}return Math.Abs(alongX!=b90?v[1]:v[2]);};var pinned=new HashSet<int>();int stairs=0;
+  int resultant=0,betaAngle=0;double leanTol=StructuralIrregularity.LevelTol(m);Func<StaadMember,double[],double> along=(mm,v)=>{var ja=J(mm.A);var jb=J(mm.B);double lean=Math.Sqrt(Math.Pow(m.P1(jb)-m.P1(ja),2)+Math.Pow(m.P2(jb)-m.P2(ja),2));/* STAAD's vertical-member axis rule holds for vertical members only (a leaning column has other local axes); a plan offset within the
+     level tolerance (20 mm: coordinate rounding) is vertical */if(lean>leanTol){resultant++;return Math.Sqrt(v[1]*v[1]+v[2]*v[2]);}double b;m.Beta.TryGetValue(mm.No,out b);if(double.IsNaN(b)){betaAngle++;return Math.Sqrt(v[1]*v[1]+v[2]*v[2]);}double r90=((b%180)+180)%180;bool b0=Math.Abs(r90)<1e-6||Math.Abs(r90-180)<1e-6,b90=Math.Abs(r90-90)<1e-6;
+   if(m.ZUp||!(b0||b90)){resultant++;return Math.Sqrt(v[1]*v[1]+v[2]*v[2]);}return Math.Abs(alongX!=b90?v[1]:v[2]);};var pinned=new HashSet<int>();int stairs=0;var braces=StructuralIrregularity.Braces(m,floors,0.05/m.ToMetre);
   Func<StaadMember,double[]> F=mm=>{double[] v;if(forces.TryGetValue(mm.No+"|"+load+"|"+mm.A,out v))return v;return forces.TryGetValue(mm.No+"|"+load+"|"+mm.B,out v)?v:null;};
   Func<double,double,string> key=(x,z)=>Math.Round(x,3).ToString(Ci)+"|"+Math.Round(z,3).ToString(Ci);bool missing=false;
   if(!m.Members.Values.Any(mm=>{var a=J(mm.A);var b=J(mm.B);return Math.Abs(m.H(b)-m.H(a))>1e-6;}))throw new Exception("No columns (vertical members) found in the model.");
@@ -175,7 +179,7 @@ static class RedundancyFactor {
     double dv=hi-lo,dh=Math.Sqrt(Math.Pow(m.P1(b)-m.P1(a),2)+Math.Pow(m.P2(b)-m.P2(a),2));var v=F(mm);if(v==null){missing=true;continue;}
     if(dh<=0.02*dv){var t=m.H(a)>m.H(b)?a:b;string kk=key(m.P1(t),m.P2(t));colShear[kk]=(colShear.ContainsKey(kk)?colShear[kk]:0)+along(mm,v);colName[kk]=mm.No;}
     /* brace: the horizontal component of its axial force along the loading direction (a brace of the other direction carries none of it) */
-    else{if(Math.Abs(lo-b0)>lvTol||Math.Abs(hi-b1)>lvTol){stairs++;continue;}double L=Math.Sqrt(dh*dh+dv*dv),da=Math.Abs(alongX?m.P1(b)-m.P1(a):m.P2(b)-m.P2(a));if(da>1e-9)bh[mm.No]=Math.Abs(v[0])*da/L;}}
+    else{if(!braces.Contains(mm.No)){stairs++;continue;}double L=Math.Sqrt(dh*dh+dv*dv),da=Math.Abs(alongX?m.P1(b)-m.P1(a):m.P2(b)-m.P2(a));if(da>1e-9)bh[mm.No]=Math.Abs(v[0])*da/L;}}
    /* wall shears from the plate corner forces: the plates of the wall within the story, their forces at the joints of the story bottom, in the
       loading direction (NSCP 2015 208.5.1.1: r_i of a wall = V_wall x 3.05 / lw / story shear) */
    var wallShear=new List<KeyValuePair<Wall,double>>();double tol=0.02/m.ToMetre;int ci=alongX?0:(m.ZUp?1:2);
@@ -200,7 +204,8 @@ static class RedundancyFactor {
    foreach(var ws in wallShear){double rw=ws.Value*3.05/ws.Key.Lw/st.Shear;if(rw>ratio){ratio=rw;best=ws.Value;what=ws.Key.Name+": "+ws.Value.ToString("0.##",Ci)+" kN x 3.05 / "+ws.Key.Lw.ToString("0.##",Ci)+" m";}}
    st.Element=best;st.Element0=what;st.Ratio=ratio*(system=="Dual"?0.8:1.0);r.Stories.Add(st);}
   if(pinned.Count>0)r.Governing+=pinned.Count+" beam(s) along "+(alongX?"X":"Z")+" have pinned ends (MEMBER RELEASE MZ / TRUSS): not moment-frame bays. ";
-  if(stairs>0)r.Governing+="Inclined members not running floor to floor (stair flights, ramps, rafters) are not braces. ";
+  if(stairs>0)r.Governing+="Inclined members not running straight floor to floor or floor to column (stair flights, ramps, rafters) are not braces. ";
+  if(betaAngle>0)r.Governing+="BETA ANGLE / RANGLE members: local axes set by STAAD, not read - their shear is the resultant of both local shears. ";
   if(resultant>0)r.Governing+="Column shear as the resultant of both local shears (BETA not 0 / 90 / 180 / 270, leaning columns, or Z up). ";
   if(missing)r.Governing+="Some members have no end forces for load case "+load+" (copy the end forces of every member for this case). ";
   if(m.Plates&&!wallsRead)r.Governing+="The model has plate (wall) elements: their shear is not in the member end forces - run STAAD with PRINT ELEMENT FORCE of the EQ cases (in the generated output) and open the .ANL, or type the walls under Shear walls. ";

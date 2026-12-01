@@ -1038,3 +1038,10 @@ v14.1.31 (owner: "yung rho siguraduhin tama ang computation"): rho bays only thr
 OrthogonalEffects.PinnedEnds); column / story shears along the loading direction from the local shears and CONSTANTS BETA (StaadModel.Beta;
 resultant only for other angles / Z up, noted); brace component along the loading direction.
 v14.1.32: rho bay beams with 50 mm level / 1 % alignment tolerance; leaning columns use the resultant shear; braces only floor to floor.
+v14.1.33 (owner: "lahat ng computation suriin ng mabuti"; chose "Lahat ng unconservative"; "ulitin mo ulit ireview ... tapos iupload mo na
+sa microsoft store"; "kung may submission ireplace mo"): two full reviews of every computation; unconservative errors fixed in Design Loads,
+RC / steel design sheets, BBS, Beam Offsets, RCDC reports and wall finishes (docs/TEST-BUILD-v14.1.33.txt). Load combinations stay as the
+owner's printed NSCP 203.4 tables (v8.0.3) - do not "correct" them to the IBC omega form. Wall finishes (owner, 1 December 2026): paint rows
+without a Wall ID come off the masonry paint only; textured / Ducco / varnish are paint ("may kanya kanya silang pay item"); steel plates and
+steel doors / windows get no automatic painting ("imamap pa lang"); roofing keeps the laps. Steel tube weights: supplier values kept (owner
+choice pending); only listed weights more than 3 % below the geometry are raised.

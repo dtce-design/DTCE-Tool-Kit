@@ -1,0 +1,22 @@
+DTCE Tool Kit v14.1.33 (1 December 2026)
+
+Owner: "lahat ng computation suriin ng mabuti"; "lahat ng dasign bbs, calculation everythings"; chose "Lahat ng unconservative";
+then "ulitin mo ulit ireview lahat ng design calc kung tama, tapos iupload mo na sa microsoft store".
+Two full reviews of every computation against NSCP 2015; the unconservative errors were fixed:
+- Design Loads: storey weights (ELEMENT INCIDENCES SHELL, LIN, ONEWAY, joint loads, floor loads off storey levels, basements);
+  Ax / torsional irregularity (storey levels, signed edges of the lateral system, drifts on the same lines, pure torsion = 3.0);
+  irregularities (shear along the direction, braces through crossings / K / multi-storey, nonparallel by the major axes, offsets,
+  diaphragm openings per level, "Not checked" rows); rho (pinned bays, BETA, braces, tolerances); Ca SE 0.36Na; CT and UNIT METER KN in
+  DEFINE UBC LOAD; C&C Kz Exposure B at 9.1 m; R_L 15.4. Ground level = a real floor of beams (not a stair landing beam).
+  Load combinations stay as the owner's printed NSCP 203.4.1 / 203.4.2 tables (v8.0.3); a review change to them was reverted.
+- RC sheets: rho min 0.0020 (fy < 420); footing central band (on the flexure As); strap beam eps_t; stair moment coefficients
+  (wL2/11, wL2/16, wL2/9), landing thickness, railing load input, stringer top bars, 1.15 shear; pile Lb / bored clay / tip layer;
+  column phi with 0.005.
+- Steel sheets: purlin AISI Fy/1.67 with the effective section Se, no 4/3 on basic ASD, R-factor table and limits, through-fastened
+  input, on-screen verdict = report; truss connection +2 mm holes, slotted HSS An, base metal at welds; truss support hook limits,
+  seismic 0.75 and cracked factors, 3hef, plate n, Load cases with E choice.
+- BBS / reports: support extra bars and Ld reach, column lo fallback (assumed), open tie dimensions, MEMBER OFFSET / FLOOR DIAPHRAGM
+  length unit and restore line, RCDC final forces / Q sway / tags; steel weights below the geometry raised (tube supplier weights kept).
+- Wall finishes: paint rows without a Wall ID off the masonry paint only; textured / Ducco / varnish are paint; plaster finish rows off
+  the plaster only; wood / metal paint rows not off the CHB paint. Roofing keeps the laps (owner).
+Tests pass on Mono for every changed area; Windows CI to confirm.
