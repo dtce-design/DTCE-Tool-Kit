@@ -5,15 +5,17 @@ static class StoreyWeightsTests {
 
  static int checks;static void Check(bool ok,string what){checks++;if(!ok){Console.WriteLine("FAIL: "+what);Environment.Exit(1);}}
  static void Near(double a,double b,string what){Check(Math.Abs(a-b)<1e-6*Math.Max(1,Math.Abs(b)),what+" ("+a+" vs "+b+")");}
- internal static string Std(bool ll3){var b=new StringBuilder("STAAD SPACE\nINPUT WIDTH 79\nUNIT METER KN\nJOINT COORDINATES\n");int n=0;var id=new Dictionary<string,int>();
-  foreach(var y in new[]{0,4,8})foreach(var x in new[]{0,6})foreach(var z in new[]{0,8}){id[x+","+y+","+z]=++n;b.Append(n+" "+x+" "+y+" "+z+"; ");}b.Append("\nMEMBER INCIDENCES\n");int m=0;var beams=new List<int>();var cols=new List<int>();
+ internal static string Std(bool ll3){return Std(ll3,0);}
+ /* dy shifts the whole model (basements below Y = 0) */
+ internal static string Std(bool ll3,int dy){Func<double,string> Y=v=>(v+dy).ToString(System.Globalization.CultureInfo.InvariantCulture);var b=new StringBuilder("STAAD SPACE\nINPUT WIDTH 79\nUNIT METER KN\nJOINT COORDINATES\n");int n=0;var id=new Dictionary<string,int>();
+  foreach(var y in new[]{0,4,8})foreach(var x in new[]{0,6})foreach(var z in new[]{0,8}){id[x+","+y+","+z]=++n;b.Append(n+" "+x+" "+(y+dy)+" "+z+"; ");}b.Append("\nMEMBER INCIDENCES\n");int m=0;var beams=new List<int>();var cols=new List<int>();
   foreach(var y in new[]{4,8}){foreach(var z in new[]{0,8}){beams.Add(++m);b.Append(m+" "+id["0,"+y+","+z]+" "+id["6,"+y+","+z]+";\n");}foreach(var x in new[]{0,6}){beams.Add(++m);b.Append(m+" "+id[x+","+y+",0"]+" "+id[x+","+y+",8"]+";\n");}}
   foreach(var x in new[]{0,6})foreach(var z in new[]{0,8})foreach(var y in new[]{0,4}){cols.Add(++m);b.Append(m+" "+id[x+","+y+","+z]+" "+id[x+","+(y+4)+","+z]+";\n");}
   b.Append("DEFINE MATERIAL START\nISOTROPIC CONCRETE\nE 2.17e+07\nPOISSON 0.17\nDENSITY 24\nEND DEFINE MATERIAL\n");
   b.Append("MEMBER PROPERTY AMERICAN\n"+beams.Min()+" TO "+beams.Max()+" PRIS YD 0.5 ZD 0.3\n"+cols.Min()+" TO "+cols.Max()+" PRIS YD 0.4 ZD 0.4\nCONSTANTS\nMATERIAL CONCRETE ALL\nSUPPORTS\n1 TO 4 FIXED\n");
   b.Append("START GROUP DEFINITION\nMEMBER\n_WALL 3 -\n4\nEND GROUP DEFINITION\n");
-  b.Append("DEFINE REFERENCE LOADS\nLOAD R1 LOADTYPE DEAD TITLE DL\nSELFWEIGHT Y -1\nMEMBER LOAD\n1 -\n2 UNI GY -5\n_WALL UNI GY -2\nFLOOR LOAD\nYRANGE 3.9 4.1 FLOAD -3 GY\nYRANGE 7.9 8.1 FY -2\nLOAD R2 LOADTYPE LIVE TITLE LL1\nFLOOR LOAD\nYRANGE 3.9 4.1 FY -2.4\nLOAD R3 LOADTYPE LIVE TITLE LL2\nFLOOR LOAD\nYRANGE 7.9 8.1 FY -6\n");
-  if(ll3)b.Append("LOAD R4 LOADTYPE LIVE TITLE LL3\nFLOOR LOAD\nYRANGE 3.9 4.1 FY -10\n");b.Append("END DEFINE REFERENCE LOADS\nLOAD 1 LOADTYPE DEAD TITLE DL\nREFERENCE LOAD\nR1 1.0\nPERFORM ANALYSIS\nFINISH\n");return b.ToString();}
+  b.Append("DEFINE REFERENCE LOADS\nLOAD R1 LOADTYPE DEAD TITLE DL\nSELFWEIGHT Y -1\nMEMBER LOAD\n1 -\n2 UNI GY -5\n_WALL UNI GY -2\nFLOOR LOAD\nYRANGE "+Y(3.9)+" "+Y(4.1)+" FLOAD -3 GY\nYRANGE "+Y(7.9)+" "+Y(8.1)+" FY -2\nLOAD R2 LOADTYPE LIVE TITLE LL1\nFLOOR LOAD\nYRANGE "+Y(3.9)+" "+Y(4.1)+" FY -2.4\nLOAD R3 LOADTYPE LIVE TITLE LL2\nFLOOR LOAD\nYRANGE "+Y(7.9)+" "+Y(8.1)+" FY -6\n");
+  if(ll3)b.Append("LOAD R4 LOADTYPE LIVE TITLE LL3\nFLOOR LOAD\nYRANGE "+Y(3.9)+" "+Y(4.1)+" FY -10\n");b.Append("END DEFINE REFERENCE LOADS\nLOAD 1 LOADTYPE DEAD TITLE DL\nREFERENCE LOAD\nR1 1.0\nPERFORM ANALYSIS\nFINISH\n");return b.ToString();}
  [STAThread]static void Main(){Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);AccessCodes.Granted=true;
   var text=Std(true);var model=RedundancyFactor.ReadModel(text);List<string> notes;var w=StoreyWeights.Compute(text,model,out notes);
   Check(w.Count==2&&Math.Abs(w[0].Level-4)<1e-9&&Math.Abs(w[1].Level-8)<1e-9,"two storeys at 4 and 8 m");
@@ -26,6 +28,21 @@ static class StoreyWeightsTests {
      a line the app cannot read is named in the notes */
   {string t4=Std(false).Replace("_WALL UNI GY -2\n","_WALL UNI GY -2\n3 TRAP GY -1 -3\n4 STRANGE 5\n");var w4=StoreyWeights.Compute(t4,RedundancyFactor.ReadModel(t4),out notes);
    Near(w4[0].W,398.24+16,"TRAP member load counted");Check(notes.Any(n=>n.Contains("not counted")&&n.Contains("STRANGE")),"an unread dead load line is named ("+string.Join(" / ",notes)+")");}
+  /* audit fixes (1 December 2026) on small made-up models */
+  {Func<string,List<StoreyWeight>> Run=t=>{List<string> nn;return StoreyWeights.Compute(t,RedundancyFactor.ReadModel(t),out nn);};string b0=Std(false);
+   /* ELEMENT INCIDENCES SHELL: the plates are read (slab 6 x 8 x 0.15 x 24 = 172.8 kN at 4 m) */
+   {string t=b0.Replace("DEFINE MATERIAL START","ELEMENT INCIDENCES SHELL\n101 5 6 8 7;\nELEMENT PROPERTY\n101 THICKNESS 0.15\nDEFINE MATERIAL START");var r=Run(t);Near(r[0].Dead,398.24+172.8,"ELEMENT INCIDENCES SHELL: plate selfweight counted");Near(r[1].Dead,227.52,"SHELL plates: roof unchanged");}
+   /* FLOOR LOAD at a level that is not a storey level (roof without DIA): it goes to the nearest storey, CM kept */
+   {string t=b0.Replace("START GROUP DEFINITION","FLOOR DIAPHRAGM\nDIA 1 TYPE RIG HEI 4\nBASE 0\nSTART GROUP DEFINITION");var r=Run(t);Check(r.Count==1,"one storey with DIA at 4 m only ("+r.Count+")");Near(r[0].Dead,398.24+227.52,"FLOOR LOAD at 8 m (no DIA) counted in the nearest storey");Near(r[0].Cx,3,"CM x with the floor load of the roof");Near(r[0].Cz,4,"CM z with the floor load of the roof");}
+   /* LIN: triangle (0 0 w3: w3 L / 2) and linear (w1 w2: (w1 + w2) / 2 L) on 8 m members */
+   {string t=b0.Replace("_WALL UNI GY -2\n","_WALL UNI GY -2\n3 LIN GY 0 0 -4\n4 LIN GY -1 -3\n");var r=Run(t);Near(r[0].Dead,398.24+16+16,"LIN triangular and linear member loads");}
+   /* JOINT LOAD: the joint list stops at FX ("5 6 FX 10 FY -3": joints 5 and 6 only, not joint 10) */
+   {string t=b0.Replace("FLOOR LOAD\nYRANGE 3.9","JOINT LOAD\n5 6 FX 10 FY -3\nFLOOR LOAD\nYRANGE 3.9");var r=Run(t);Near(r[0].Dead,398.24+6,"JOINT LOAD FY on joints 5 and 6");Near(r[1].Dead,227.52,"JOINT LOAD: FX value is not a joint");}
+   /* ONEWAY LOAD "YRANGE a b ONE p GY" in the dead case: 1 x 48 m2 */
+   {string t=b0.Replace("FLOOR LOAD\nYRANGE 3.9","ONEWAY LOAD\nYRANGE 3.9 4.1 ONE -1 GY\nFLOOR LOAD\nYRANGE 3.9");var r=Run(t);Near(r[0].Dead,398.24+48,"ONEWAY LOAD counted");}
+   /* basement: the whole model 8 m lower (levels -8, -4, 0): the floor loads below Y = 0 are kept, and the diaphragm has its plan */
+   {string t=Std(false,-8);var md=RedundancyFactor.ReadModel(t);List<string> nn;var r=StoreyWeights.Compute(t,md,out nn);Check(r.Count==2&&Math.Abs(r[0].Level+4)<1e-9,"basement storeys at -4 and 0");Near(r[0].Dead,398.24,"floor load at -4 m counted");Near(r[1].Dead,227.52,"floor load at 0 m counted");
+    var dl=FloorDiaphragm.Levels(md,r);var b4=dl.FirstOrDefault(d=>Math.Abs(d.Level+4)<1e-6);Check(b4!=null&&b4.Plan!=null&&Math.Abs(b4.FloorArea-48)<1e-6,"floor diaphragm of the basement level has its plan");}}
   /* the sheet: weights from the model fill the irregularity box; LL3 on adds it to the primaries with f1 = 1.0 */
   var bf=BindingFlags.Instance|BindingFlags.NonPublic;var lc=new LoadCombinationsForm();lc.Show();for(int i=0;i<20;i++)Application.DoEvents();var inputs=(Dictionary<string,Control>)typeof(DesignSheetForm).GetField("Inputs",bf).GetValue(lc);
   ((CheckBox)inputs["StorageLL3"]).Checked=true;inputs["StaadInput"].Text=text;for(int i=0;i<60;i++)Application.DoEvents();

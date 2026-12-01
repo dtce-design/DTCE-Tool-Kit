@@ -13,7 +13,7 @@ sealed class DiaphragmLevel {public double Level,W,Cx,Cz,Distance;public int Con
 static class FloorDiaphragm {
  static readonly CultureInfo Ci=CultureInfo.InvariantCulture;
  static string F(double v){return Math.Abs(v)<5e-7?"0":v.ToString("0.###",Ci);}
- internal static List<DiaphragmLevel> Levels(StaadModel m,List<StoreyWeight> weights){var list=new List<DiaphragmLevel>();if(m==null||m.ZUp||weights==null)return list;double k=m.ToMetre;string pnote;var plans=WindEdgeLoads.Plans(m,0,1e9,out pnote,true);
+ internal static List<DiaphragmLevel> Levels(StaadModel m,List<StoreyWeight> weights){var list=new List<DiaphragmLevel>();if(m==null||m.ZUp||weights==null)return list;double k=m.ToMetre;/* from the lowest joint: basement levels below Y = 0 too */var plans=StoreyWeights.AllPlans(m);
   foreach(var w in weights){if(w.W<=0||double.IsNaN(w.Cx))continue;
    /* the floor joints: ends of the horizontal members at this level */
    var js=new HashSet<int>();var adj=new Dictionary<int,List<int>>();
