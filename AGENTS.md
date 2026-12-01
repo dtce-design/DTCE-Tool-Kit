@@ -938,3 +938,7 @@ zoom box menu. ("banschrift kasi ang imodel mo") report samples are rendered on 
 Linux has no Bahnschrift; never download or commit the font.
 Owner (1 December 2026, v14.1.7, "yung line spacing adjust mo siguro ng slight"): wrapped report text is drawn line by line at 1.12 x the line height
 (RichReport.Wrapped / Lines / Leading) and measured the same way; single lines unchanged.
+Owner (1 December 2026, v14.1.8, "mabagal mag link yung excel file sa boq sa user edition"): the Excel link is the same in both editions (cost: per-row
+COM calls); AccessCodes.Checkpoint reads the DPAPI access record at most every 20 s (three 1 s AccessRenewal timers in the BOQ, User only);
+WriteMappedBackup quiets Excel (screen, events, manual calculation) before VerifyQuantityTargets and looks targets up by row. Next if still slow: bulk
+BACKUP read, one pass per link.

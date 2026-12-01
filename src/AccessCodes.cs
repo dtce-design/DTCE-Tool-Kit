@@ -122,8 +122,11 @@ static class AccessCodes {
   if(IsCertification(code))Save(Normalize(request),code,DateTime.UtcNow);else if(File.Exists(storePath))File.Delete(storePath);
   sessionRequest=Normalize(request);requestExpiresUtc=end;allowedApps=AppsForApprovedCode(code);expiresUtc=end;lease.Start(end-DateTime.UtcNow,IsCertification(code));return Granted;
  }
+ /* the access windows call this every second; the stored record (DPAPI) is read at most every 20 s - it is saved once a minute anyway
+    (owner, 1 December 2026: "mabagal mag link yung excel file sa boq sa user edition": three such timers ran in the Bill of Quantities) */
+ static DateTime lastCheckpointUtc=DateTime.MinValue;
  public static void Checkpoint(){
-  if(!Granted)return;var data=Load();if(data==null||!IsCertification(data[1]))return;long ticks;if(data!=null&&long.TryParse(data[2],out ticks)&&DateTime.UtcNow.Ticks-ticks>TimeSpan.FromMinutes(1).Ticks)Save(data[0],data[1],DateTime.UtcNow);
+  if(!Granted)return;var now=DateTime.UtcNow;if(now>=lastCheckpointUtc&&now-lastCheckpointUtc<TimeSpan.FromSeconds(20))return;lastCheckpointUtc=now;var data=Load();if(data==null||!IsCertification(data[1]))return;long ticks;if(data!=null&&long.TryParse(data[2],out ticks)&&DateTime.UtcNow.Ticks-ticks>TimeSpan.FromMinutes(1).Ticks)Save(data[0],data[1],DateTime.UtcNow);
  }
 }
 }
