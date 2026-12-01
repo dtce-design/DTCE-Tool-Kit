@@ -1007,3 +1007,5 @@ a saved design sheet always opens (Restore catches Calculate errors into the sta
 tab = inputs left, step-by-step calculation right ("yung calculation pwede sa isang side?"); ρ is not computed for wall models without wall shears.
 Owner (1 December 2026, chose "Upload v14.1.22"): the release and Store upload are v14.1.22 (v14.1.21 plus the v14.1.22 fixes), the same way (PR #55,
 replace_pending_store_submission=true for this release only; User visibility stays Public). Later versions again need a new explicit request.
+v14.1.23: wind case figures draw the arrows of the full-face lines on exposed faces of upper levels (STAAD loads every exposed face; R lines only for
+shielded faces); staircase beam notes boxed and right-anchored (StaircaseViews.Boxed).
