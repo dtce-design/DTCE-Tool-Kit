@@ -164,18 +164,18 @@ static class RedundancyFactor {
   var ends=m.Members.Values.SelectMany(mm=>new[]{mm.A,mm.B}).Where(no=>m.Joints.ContainsKey(no)).Select(no=>m.H(m.Joints[no])).Distinct().ToList();
   /* column shear along the loading direction from the local shears: a vertical member (Y up) with BETA 0 / 180 has local y along global X and
      local z along global Z, BETA 90 / 270 the other way round; other BETA angles and Z-up models use the resultant (conservative) */
-  int resultant=0;Func<StaadMember,double[],double> along=(mm,v)=>{double b;m.Beta.TryGetValue(mm.No,out b);double r90=((b%180)+180)%180;bool b0=Math.Abs(r90)<1e-6||Math.Abs(r90-180)<1e-6,b90=Math.Abs(r90-90)<1e-6;
-   if(m.ZUp||!(b0||b90)){resultant++;return Math.Sqrt(v[1]*v[1]+v[2]*v[2]);}return Math.Abs(alongX!=b90?v[1]:v[2]);};var pinned=new HashSet<int>();
+  int resultant=0;Func<StaadMember,double[],double> along=(mm,v)=>{var ja=J(mm.A);var jb=J(mm.B);double lean=Math.Sqrt(Math.Pow(m.P1(jb)-m.P1(ja),2)+Math.Pow(m.P2(jb)-m.P2(ja),2));/* STAAD's vertical-member axis rule holds for truly vertical members only (a leaning column has other local axes) */if(lean>1e-6*Math.Max(1,Math.Abs(m.H(jb)-m.H(ja)))){resultant++;return Math.Sqrt(v[1]*v[1]+v[2]*v[2]);}double b;m.Beta.TryGetValue(mm.No,out b);double r90=((b%180)+180)%180;bool b0=Math.Abs(r90)<1e-6||Math.Abs(r90-180)<1e-6,b90=Math.Abs(r90-90)<1e-6;
+   if(m.ZUp||!(b0||b90)){resultant++;return Math.Sqrt(v[1]*v[1]+v[2]*v[2]);}return Math.Abs(alongX!=b90?v[1]:v[2]);};var pinned=new HashSet<int>();int stairs=0;
   Func<StaadMember,double[]> F=mm=>{double[] v;if(forces.TryGetValue(mm.No+"|"+load+"|"+mm.A,out v))return v;return forces.TryGetValue(mm.No+"|"+load+"|"+mm.B,out v)?v:null;};
   Func<double,double,string> key=(x,z)=>Math.Round(x,3).ToString(Ci)+"|"+Math.Round(z,3).ToString(Ci);bool missing=false;
   if(!m.Members.Values.Any(mm=>{var a=J(mm.A);var b=J(mm.B);return Math.Abs(m.H(b)-m.H(a))>1e-6;}))throw new Exception("No columns (vertical members) found in the model.");
   for(int i=0;i+1<floors.Count;i++){double b0=floors[i],b1=floors[i+1],cut=StructuralIrregularity.CutHeight(ends,b0,b1);
-   var colShear=new Dictionary<string,double>();var colName=new Dictionary<string,int>();var bh=new Dictionary<int,double>();
+   double lvTol=0.05/m.ToMetre;var colShear=new Dictionary<string,double>();var colName=new Dictionary<string,int>();var bh=new Dictionary<int,double>();
    foreach(var mm in m.Members.Values){var a=J(mm.A);var b=J(mm.B);double lo=Math.Min(m.H(a),m.H(b)),hi=Math.Max(m.H(a),m.H(b));if(!(lo<cut-1e-9&&hi>cut+1e-9))continue;
     double dv=hi-lo,dh=Math.Sqrt(Math.Pow(m.P1(b)-m.P1(a),2)+Math.Pow(m.P2(b)-m.P2(a),2));var v=F(mm);if(v==null){missing=true;continue;}
     if(dh<=0.02*dv){var t=m.H(a)>m.H(b)?a:b;string kk=key(m.P1(t),m.P2(t));colShear[kk]=(colShear.ContainsKey(kk)?colShear[kk]:0)+along(mm,v);colName[kk]=mm.No;}
     /* brace: the horizontal component of its axial force along the loading direction (a brace of the other direction carries none of it) */
-    else{double L=Math.Sqrt(dh*dh+dv*dv),da=Math.Abs(alongX?m.P1(b)-m.P1(a):m.P2(b)-m.P2(a));if(da>1e-9)bh[mm.No]=Math.Abs(v[0])*da/L;}}
+    else{if(Math.Abs(lo-b0)>lvTol||Math.Abs(hi-b1)>lvTol){stairs++;continue;}double L=Math.Sqrt(dh*dh+dv*dv),da=Math.Abs(alongX?m.P1(b)-m.P1(a):m.P2(b)-m.P2(a));if(da>1e-9)bh[mm.No]=Math.Abs(v[0])*da/L;}}
    /* wall shears from the plate corner forces: the plates of the wall within the story, their forces at the joints of the story bottom, in the
       loading direction (NSCP 2015 208.5.1.1: r_i of a wall = V_wall x 3.05 / lw / story shear) */
    var wallShear=new List<KeyValuePair<Wall,double>>();double tol=0.02/m.ToMetre;int ci=alongX?0:(m.ZUp?1:2);
@@ -188,7 +188,7 @@ static class RedundancyFactor {
    double best=0;string what="";
    if(system!="Braced"){/* beam lines at the floor above along the loading direction, chained through joints that have no column */
     var adj=new Dictionary<string,List<string>>();var pos=new Dictionary<string,double[]>();
-    foreach(var bm in m.Members.Values){var a=J(bm.A);var e=J(bm.B);if(Math.Abs(m.H(a)-b1)>1e-3||Math.Abs(m.H(e)-b1)>1e-3)continue;double d1=Math.Abs(m.P1(e)-m.P1(a)),d2=Math.Abs(m.P2(e)-m.P2(a));if(d1+d2<1e-9)continue;bool al=alongX?d2<=1e-6*Math.Max(1,d1)&&d1>0:d1<=1e-6*Math.Max(1,d2)&&d2>0;if(!al)continue;
+    foreach(var bm in m.Members.Values){var a=J(bm.A);var e=J(bm.B);if(Math.Abs(m.H(a)-b1)>lvTol||Math.Abs(m.H(e)-b1)>lvTol)continue;double d1=Math.Abs(m.P1(e)-m.P1(a)),d2=Math.Abs(m.P2(e)-m.P2(a));if(d1+d2<1e-9)continue;/* along the loading direction within 1 % (coordinate rounding) */bool al=alongX?d2<=0.01*d1&&d1>0:d1<=0.01*d2&&d2>0;if(!al)continue;
      /* a beam with a pinned end is no moment-frame bay (NSCP 208.5.1.1: two adjacent columns of a moment frame bay) */int pb;if(m.Pins.TryGetValue(bm.No,out pb)&&pb!=0){pinned.Add(bm.No);continue;}
      string ka=key(m.P1(a),m.P2(a)),ke=key(m.P1(e),m.P2(e));pos[ka]=new[]{m.P1(a),m.P2(a)};pos[ke]=new[]{m.P1(e),m.P2(e)};if(!adj.ContainsKey(ka))adj[ka]=new List<string>();if(!adj.ContainsKey(ke))adj[ke]=new List<string>();adj[ka].Add(ke);adj[ke].Add(ka);}
     Func<string,int,string> walk=(start,dir)=>{string cur=start;var seen=new HashSet<string>{start};while(true){List<string> nb;if(!adj.TryGetValue(cur,out nb))return null;double c0=alongX?pos[cur][0]:pos[cur][1];string next=nb.Where(n=>!seen.Contains(n)&&Math.Sign((alongX?pos[n][0]:pos[n][1])-c0)==dir).OrderBy(n=>Math.Abs((alongX?pos[n][0]:pos[n][1])-c0)).FirstOrDefault();if(next==null)return null;if(colShear.ContainsKey(next))return next;seen.Add(next);cur=next;}};
@@ -200,7 +200,8 @@ static class RedundancyFactor {
    foreach(var ws in wallShear){double rw=ws.Value*3.05/ws.Key.Lw/st.Shear;if(rw>ratio){ratio=rw;best=ws.Value;what=ws.Key.Name+": "+ws.Value.ToString("0.##",Ci)+" kN x 3.05 / "+ws.Key.Lw.ToString("0.##",Ci)+" m";}}
    st.Element=best;st.Element0=what;st.Ratio=ratio*(system=="Dual"?0.8:1.0);r.Stories.Add(st);}
   if(pinned.Count>0)r.Governing+=pinned.Count+" beam(s) along "+(alongX?"X":"Z")+" have pinned ends (MEMBER RELEASE MZ / TRUSS): not moment-frame bays. ";
-  if(resultant>0)r.Governing+="Column shear as the resultant of both local shears (BETA not 0 / 90 / 180 / 270, or Z up). ";
+  if(stairs>0)r.Governing+="Inclined members not running floor to floor (stair flights, ramps, rafters) are not braces. ";
+  if(resultant>0)r.Governing+="Column shear as the resultant of both local shears (BETA not 0 / 90 / 180 / 270, leaning columns, or Z up). ";
   if(missing)r.Governing+="Some members have no end forces for load case "+load+" (copy the end forces of every member for this case). ";
   if(m.Plates&&!wallsRead)r.Governing+="The model has plate (wall) elements: their shear is not in the member end forces - run STAAD with PRINT ELEMENT FORCE of the EQ cases (in the generated output) and open the .ANL, or type the walls under Shear walls. ";
   else if(wallsRead)r.Governing+="Wall shears from the plate corner forces (PRINT ELEMENT FORCE), "+walls.Count+" walls; the story shears include them. ";

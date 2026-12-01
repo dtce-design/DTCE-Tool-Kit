@@ -1,0 +1,9 @@
+DTCE Tool Kit v14.1.32 (1 December 2026)
+
+Redundancy factor, from the second review of the rho computation (src/RedundancyFactor.cs):
+- Bay beams are found with 50 mm level tolerance (FLOOR DIAPHRAGM heights a little off the beam elevations) and up to 1 %
+  out of line (coordinate rounding); before, an exact match was needed and r_i fell back to one column (rho too low).
+- Leaning columns (not exactly vertical) use the resultant shear: STAAD's vertical-member axis rule does not apply to them.
+- Inclined members count as braces only floor to floor within the story; stair flights / ramps / rafters to other levels are left
+  out (noted).
+Tests: RedundancyFactorTests 42, OrthogonalEffectsTests 19, StructuralIrregularityTests 15 pass on Mono.

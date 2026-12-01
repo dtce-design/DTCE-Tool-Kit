@@ -1037,3 +1037,4 @@ MZ / MP >= 0.99 and truss / cable members (OrthogonalEffects.PinnedEnds), uses f
 v14.1.31 (owner: "yung rho siguraduhin tama ang computation"): rho bays only through beams without pinned ends (StaadModel.Pins from
 OrthogonalEffects.PinnedEnds); column / story shears along the loading direction from the local shears and CONSTANTS BETA (StaadModel.Beta;
 resultant only for other angles / Z up, noted); brace component along the loading direction.
+v14.1.32: rho bay beams with 50 mm level / 1 % alignment tolerance; leaning columns use the resultant shear; braces only floor to floor.
