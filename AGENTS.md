@@ -1081,3 +1081,5 @@ process" error on drive F:). Not uploaded to the Store.
 v14.1.39 (owner: "hindi huwag na lagyan ng engineers review and approval yung nasa text lang na nilagay mo"; supersedes the v14.1.38 review block):
 the column / slab reports have no review / approval text, lines or seal box, and the basis paragraph no longer states that the report does not
 imply an engineer's review or approval. Never add an approval, signature or seal to these reports. The PDF temp-folder fix stays. Not uploaded.
+Owner (2 December 2026, "ang mangyayari lang e approved na siya kapag may dry seal na inaffix"): a report is approved only when the engineer
+affixes the dry seal on the printed copy. The app adds no approval text, no "not approved" disclaimer, no signature lines and no seal box.
