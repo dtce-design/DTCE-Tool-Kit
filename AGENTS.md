@@ -1073,3 +1073,8 @@ Done 2 December 2026: v14.1.37 merged to main (PR #58, Windows CI green; GitHub 
 (replace_pending_store_submission=true): new User (1152921505702568334; visibility Public) and Admin (1152921505702568333; visibility Private)
 submissions were created and committed; Partner Center reported "accepted for processing". Certification is not guaranteed. v14.1.38 and later
 need a new explicit request.
+v14.1.38 (owner: "yung report saka lang engineers review and approval saka lang kapag naapprove na affix na yung seal"): the Structural Report
+column / slab reports carry the review note (ColumnReport.ReviewNote) after the contents and a last-page block with blank Reviewed by / Approved
+by lines and an empty seal box (RichReport.Review); never filled in by the app. PDF export writes its temp / secured copies in the local temp
+folder and copies only the finished PDF to the destination (PdfProtection.TempFile / CopyHeld / SafeDelete; owner's "being used by another
+process" error on drive F:). Not uploaded to the Store.

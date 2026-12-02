@@ -1,0 +1,11 @@
+DTCE Tool Kit v14.1.38 (2 December 2026)
+
+1. Structural Report (owner: "yung report saka lang engineers review and approval saka lang kapag naapprove na affix na yung seal"):
+   the column and slab reports state on the first page that they are for the engineer's review and approval and that the seal is
+   affixed only after the review and approval; the last page has blank "Reviewed by" / "Approved by" lines (name, signature, PRC no.,
+   date) and an empty seal box. The app never fills them in and never implies an approval.
+2. PDF export (owner's error: "The process cannot access the file F:\...\Column-Design-Report.pdf....tmp because it is being used by
+   another process"): the unsecured and secured PDF copies are written in the local temp folder, not beside the destination; only the
+   finished PDF is copied to the chosen folder (retried while another program holds it; a clear message if it stays open). Temp files
+   are deleted with retries and never replace the real error. The qpdf step waits 2 min or more for large reports (was 30 s).
+Tests: StructuralReportTests 63, SlabReportTests 20 (Linux). Windows CI pending.

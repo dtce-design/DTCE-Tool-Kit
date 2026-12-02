@@ -12,6 +12,9 @@ static class ColumnReport {
  static readonly Color Ok=Color.FromArgb(32,128,96),Warn=Color.FromArgb(214,140,24),Bad=Color.FromArgb(192,48,40),Ink=Color.FromArgb(34,40,49),Grid=Color.FromArgb(214,220,228);
  static Color RatioColor(double r){return double.IsNaN(r)?Color.Gray:r>1?Bad:r>0.9?Warn:Ok;}
  static void T(Graphics g,string s,float x,float y,float w,float h,float size=7,bool bold=false,Color? c=null){CalculationDocument.Text(g,s,x,y,w,h,size,bold,c);}
+ internal const string ReviewNote="FOR THE ENGINEER'S REVIEW AND APPROVAL. This report is generated from the RCDC results and is not approved: the structural engineer reviews it first, and the engineer's seal is affixed only after the review and approval.";
+ /* the last page: review / approval lines and the empty seal box, kept together */
+ internal static void ReviewEnd(RichReport rep){rep.SideTab("REVIEW");rep.Space(20).Paragraph(ReviewNote,true).Review();}
  internal static RichReport Build(RcdcProject p,ColumnReportOptions o){
   MakeMarks(p);var rep=new RichReport("COLUMN DESIGN REPORT (STAAD / RCDC)"){Compact=true};int sec=0;
   /* report flow (owner, 30 November 2026: "MASMAGANDANG PRESENTATION, AT AYUSIN MO YUNG FLOW NG REPORT"): basis, summary of results, design criteria,
@@ -22,7 +25,7 @@ static class ColumnReport {
   if(hasCrit)toc("Design criteria","code references, materials, sway condition (stability index)");if(hasSched)toc("Column and wall schedule","sections and reinforcement by level range");
   if(hasDes)toc("Design calculations","by column group, then by level: data, checks, P-M diagrams, RCDC steps");if(hasJ)toc("Beam-column joints","strong column - weak beam and joint shear");
   if(hasA)contents.Add(new[]{"A","Load combinations","the factored combinations used"});if(hasB)contents.Add(new[]{"B","Governing cases of all load combinations","largest ratios per group and level"});
-  rep.Table(new[]{"No.","Contents","Covers"},contents,new float[]{6,34,60});
+  rep.Table(new[]{"No.","Contents","Covers"},contents,new float[]{6,34,60});rep.Paragraph(ColumnReport.ReviewNote,false,true);
   /* 1 basis */
   rep.SideTab("BASIS");rep.Heading(++sec+"  PROJECT AND BASIS").Paragraph("This report sets out the design of the reinforced concrete columns and walls of the structure from the STAAD.Pro analysis and the RCDC column design to NSCP 2015. Every force, capacity and check value is the value RCDC reported in its calculation reports; the section drawings, the P-M interaction diagrams (computed from the section, bars and materials) and the check bars illustrate them. The report does not imply an engineer's review or approval.");
   var basis=new List<string[]>();foreach(var k in new[]{"Project Name","Client Name","Engineer Name","Design File","Analysis File","Analysis Last Modified"}){string v;if(p.Header.TryGetValue(k,out v))basis.Add(new[]{k,v});}
@@ -82,7 +85,7 @@ static class ColumnReport {
   if(o.Governing&&p.CombSets.Count>0){rep.SideTab("APPENDIX B");rep.Heading("APPENDIX B  GOVERNING CASES OF ALL LOAD COMBINATIONS").Paragraph("From RCDC's design for all load combinations: for each column group and level the "+o.GoverningRows+" combinations with the largest capacity ratio MuRes / φMcap (Mcap at the factored axial force of that combination).");
    foreach(var s in p.CombSets){var top=s.Rows.OrderByDescending(r=>r.Ratio).Take(Math.Max(1,o.GoverningRows)).ToList();rep.Paragraph(s.Name+"  -  "+s.Level+"  ("+F(s.B,"0")+" × "+F(s.D,"0")+" mm, Pt "+F(s.Pt)+" %, "+s.Rows.Count+" rows)",false,true)
     .Table(new[]{"Member","Loc","L/C","Pu (kN)","Mux (kNm)","Muy (kNm)","MuRes","φMcap","Ratio"},top.Select(r=>new[]{r.Member,r.Loc,r.AnalysisLc,F(r.Pu),F(r.Mux),F(r.Muy),F(r.MuRes),F(r.Mcap),F(r.Ratio,"0.000")}),new float[]{12,7,8,12,12,12,12,12,10});}}
-  return rep;}
+  ReviewEnd(rep);return rep;}
  /* group marks (owner, 30 November 2026: "ISUSUMMARIZE MO NA LANG KAYA BY GROUP YUNG COLUMN NO. OR MARK"): column groups CG1, CG2 ... in the order of
     the design summary, combined-wall elements by wall and element (CW1-C2); the columns of each mark are listed once in the summary */
  [ThreadStatic]static Dictionary<string,string> marks;
