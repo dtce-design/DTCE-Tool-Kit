@@ -1,0 +1,15 @@
+DTCE Tool Kit v16.0.0 (2 December 2026)
+
+New design sheet: Beam Design (STAAD) (owner: "beam design sa design sheet for beam, na select na lang yung beam sa staad kukunin na niya lahat ng loads
+at idedesign na lang niya ito. Calculation report same doon sa output ng structural report for beams"; "may iseselect ka lang na button tapos pick sa
+staad kukunin na agad ng forces?"; "sa rcdc di niya kayang basahin yung beams na naka slant"):
+- STAAD beams tab: "Open STAAD files (.std and .ANL)" - the .std gives the model, PRIS sections, f'c / fy per member and the load combinations; the .ANL
+  the MEMBER END FORCES. Every horizontal and inclined member is listed (level filter, slope); select members and "Design selected as one beam" or
+  "Design each selected member". The members of a beam are joined and split into spans at the columns, left to right.
+- Design (NSCP 2015 / ACI 318-14) from the envelope of the factored combinations (or the typed cases), in each member's own axes (inclined beams too):
+  moments at the left face, midspan and right face (M(x) from the end forces, uniform load between them), As singly / doubly reinforced, As,min, the
+  418.6.3 special moment frame limits, bars by layer; shear by zone with the 418.6.5 capacity design (Mpr 1.25 fy, gravity shear from the gravity-only
+  combinations, Vc = 0 where the sway shear is half or more), hoop spacing d/4, 6db, 150 in 2h; torsion threshold, At/s and Al.
+- Report: the Structural Report > Beams layout (summary, deflection check 424.2 from the service cases, elevation and sections, flexure / shear
+  tables, step-by-step calculation). Saved with the .std, the designed members' forces and the beam list. Access: the Beam Deflection grant.
+Tests: BeamDesignTests 21 (Linux).

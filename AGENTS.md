@@ -1135,3 +1135,7 @@ reinf ng beam"): Staircase.DesignSupports - support beam across (StairSupportBea
 footing (StairGround; inputs Qa, FootDepth, FootWallT, FootBar, GammaSoil, SupportSpan); the section draws the floor slab before the beam and the bars of each
 connection. Next requested: Beam design sheet - open the STAAD .std / .ANL, select the beam (inclined beams too, which RCDC cannot read), forces of all
 combinations taken by the app, report like Structural Report > Beams (RCDC).
+v16.0.0 (owner, 2 December 2026, "beam design sa design sheet ... select na lang yung beam sa staad"; "sa rcdc di niya kayang basahin yung beams na naka
+slant"): new design sheet "Beam Design (STAAD)" (sheet type "Beam-Design", Beam Deflection grant; src/BeamDesign.cs, BeamDesignWindow.cs): .std + .ANL,
+pick members, spans split at columns, envelope of the factored combinations in member axes, NSCP 2015 flexure / shear (418.6 SMF capacity design) /
+torsion; output is an RcdcBeam per span in a BeamProject with Source "app", reported by BeamReport.Build (same layout as Structural Report > Beams).
