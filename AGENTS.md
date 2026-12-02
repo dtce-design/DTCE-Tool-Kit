@@ -1065,3 +1065,7 @@ becomes "Wall frame" (no 80 %), a chosen Dual is kept with a note; reported as "
 v14.1.37 (owner: "gawin mo lahat ng kulang"): rho wall piers, rotated-grid bays, signed story shear, no rho from missing end forces, RhoFrames25
 confirmation; sets A / C get "(TORSION CHECK)" cases EQ+/-X/Z ACC +/-0.05 (LOADTYPE NONE, after the last primary, never combined) used by Ax and
 the torsional irregularity; Ax per level; flexible diaphragm check (UBC 1630.6). Not uploaded.
+New owner request (2 December 2026, "upload sa store"; chose "Replace v14.1.34"): release v14.1.37 (User and Admin; v14.1.35-v14.1.37: grid scroll,
+rho table in the report, dual 25 % check, rho piers / rotated bays / signed shear / missing forces, torsion check cases, Ax per level, flexible
+diaphragm) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true
+for this release only; User visibility stays Public). Later versions again need a new explicit request.
