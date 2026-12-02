@@ -120,8 +120,8 @@ static class PileCapacity {
   foreach(var db in sizes){double ab=Math.PI*db*db/4;int n=Math.Max(6,(int)Math.Ceiling(rho*Ag/ab-1e-9));double rc=Dm/2-cover-dt-db/2;double clear=2*Math.PI*rc/n-db;r.Bars=n;r.BarDia=db;r.AsProvided=n*ab;r.ClearSpacing=clear;if(clear>=Math.Max(1.5*db,40))break;}
   r.RhoL=r.AsProvided/Ag;double Dc=Dm-2*cover,Ach=Math.PI*Dc*Dc/4,fyt=inp.Fy;
   for(int k=0;k<3;k++){double asp=Math.PI*dt*dt/4;r.RhoSReq=0.12*inp.Fc/fyt;double sReq=4*asp/(Dc*r.RhoSReq);
-   double sTop=Math.Floor(Math.Min(sReq,Math.Min(6*r.BarDia,Math.Min(150,Dm/4)))/5)*5;if(sTop-dt>=25||k==2){r.SpiralDia=dt;r.PitchTop=sTop;r.RhoS=4*asp/(Dc*sTop);break;}dt=dt<12?12:16;}
-  r.PitchRest=Math.Floor(Math.Min(16*r.BarDia,300)/5)*5;r.TopZone=inp.Zone4?3*D:0;if(!inp.Zone4)r.PitchTop=r.PitchRest;
+   /* spacings in 25 mm steps (owner, 2 December 2026: "by 25mm ang spacing") */double sTop=Math.Floor(Math.Min(sReq,Math.Min(6*r.BarDia,Math.Min(150,Dm/4)))/25)*25;if(sTop-dt>=25||k==2){r.SpiralDia=dt;r.PitchTop=sTop;r.RhoS=4*asp/(Dc*sTop);break;}dt=dt<12?12:16;}
+  r.PitchRest=Math.Floor(Math.Min(16*r.BarDia,300)/25)*25;r.TopZone=inp.Zone4?3*D:0;if(!inp.Zone4)r.PitchTop=r.PitchRest;
   r.RebarBasis="ρ = max(input "+F(inp.SteelRatio*100)+" %, minimum "+F(need*100)+" %) = "+F(rho*100)+" %: As ≥ "+F(rho*Ag)+" mm² → "+r.Bars+"-Ø"+F(r.BarDia)+" = "+F(r.AsProvided)+" mm² (ρ = "+F(r.RhoL*100)+" %), clear spacing "+F(r.ClearSpacing)+" mm";}
  internal static List<PileResult> All(PileInput inp){return inp.Diameters.Select(d=>inp.AutoLength?Required(inp,d):Tag(Single(inp,d),inp.Length)).ToList();}
  static PileResult Tag(PileResult r,double L){r.Length=L;return r;}

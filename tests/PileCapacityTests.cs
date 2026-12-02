@@ -55,7 +55,7 @@ static class PileCapacityTests {
   {var ri=new PileInput{Type="Bored cast-in-place",Length=12,CutOff=1,Layers=layers,SteelRatio=0.01,Fc=28,Fy=414,BarDia=20,SpiralDia=10,Cover=75};var rr=PileCapacity.Single(ri,600);
    Check(rr.Bars==9&&rr.BarDia==20&&Math.Abs(rr.AsProvided-9*Math.PI*100)<1e-6,"9-Ø20 for 1 % of a Ø600 pile ("+rr.MainBars+")");
    double Ag=Math.PI*360000/4,Ach=Math.PI*450*450/4,req=0.12*28/414.0;Check(Math.Abs(rr.RhoSReq-req)<1e-12&&rr.RhoS>=req-1e-9&&rr.PitchTop<=Math.Min(6*20,150)&&rr.PitchTop-rr.SpiralDia>=25,"spiral: ρs "+rr.RhoS+" >= "+req+", pitch "+rr.PitchTop);
-   Check(Math.Abs(rr.TopZone-1.8)<1e-9&&rr.PitchRest==Math.Min(16*20,300)&&rr.ClearSpacing>=40,"top 3 D confinement zone, 16 db below, bar clear spacing");}
+   Check(Math.Abs(rr.TopZone-1.8)<1e-9&&rr.PitchRest==300&&rr.PitchTop%25==0&&rr.ClearSpacing>=40,"top 3 D confinement zone, 16 db below, bar clear spacing");}
   /* 2 December 2026: no length -> set from the borehole (tip into the first N >= 50 layer, embedded max(3D, 1.5 m), 0.5 m steps) */
   {var pr=new System.Collections.Generic.List<string>();var ai=new PileInput{CutOff=1.5,Layers=PileCapacity.ReadLayers("0\t3\tClay\t6\r\n3\t9\tSand\t18\r\n9\t25\tSand\t55",pr),Diameters=new System.Collections.Generic.List<double>{600,1000}};
    Check(ai.AutoLength,"blank length is automatic");var rs=PileCapacity.All(ai);Check(Math.Abs(rs[0].Length-9.5)<1e-9&&Math.Abs(rs[1].Length-10.5)<1e-9,"tip into the N 55 sand: 600 -> L 9.5 m, 1000 -> L 10.5 m ("+rs[0].Length+", "+rs[1].Length+")");

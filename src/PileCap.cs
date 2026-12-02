@@ -86,8 +86,9 @@ static class PileCap {
   Func<double,double,double> AsReq=(mu,b)=>{if(mu<=0)return 0;double Rn=mu*1e6/(0.9*b*d*d),rho=0.85*fc/fy*(1-Math.Sqrt(Math.Max(0,1-2*Rn/(0.85*fc))));return rho*b*d;};
   double bz=r.Lz*1000,bx=r.Lx*1000;/* bars along X spread over the width Lz (moment MuX), bars along Z over Lx */
   r.AsX=Math.Max(AsReq(r.MuX,bz),r.AsMin*bz);r.AsZ=Math.Max(AsReq(r.MuZ,bx),r.AsMin*bx);double ab=Math.PI*inp.Bar*inp.Bar/4;
-  r.BarsX=(int)Math.Ceiling(r.AsX/ab-1e-9);r.BarsZ=(int)Math.Ceiling(r.AsZ/ab-1e-9);double cl=2*inp.Cover;r.SpacingX=Math.Floor((bz-cl)/Math.Max(1,r.BarsX-1)/5)*5;r.SpacingZ=Math.Floor((bx-cl)/Math.Max(1,r.BarsZ-1)/5)*5;
-  if(r.SpacingX>300){r.SpacingX=300;r.BarsX=(int)Math.Ceiling((bz-cl)/300)+1;}if(r.SpacingZ>300){r.SpacingZ=300;r.BarsZ=(int)Math.Ceiling((bx-cl)/300)+1;}
+  r.BarsX=(int)Math.Ceiling(r.AsX/ab-1e-9);r.BarsZ=(int)Math.Ceiling(r.AsZ/ab-1e-9);/* spacing in 25 mm steps, at most 300 mm (owner, 2 December 2026: "by 25mm ang spacing"); the bar count follows the spacing */double cl=2*inp.Cover;
+  r.SpacingX=Math.Min(300,Math.Floor((bz-cl)/Math.Max(1,r.BarsX-1)/25)*25);r.SpacingZ=Math.Min(300,Math.Floor((bx-cl)/Math.Max(1,r.BarsZ-1)/25)*25);if(r.SpacingX<25)r.SpacingX=25;if(r.SpacingZ<25)r.SpacingZ=25;
+  r.BarsX=Math.Max(r.BarsX,(int)Math.Ceiling((bz-cl)/r.SpacingX-1e-9)+1);r.BarsZ=Math.Max(r.BarsZ,(int)Math.Ceiling((bx-cl)/r.SpacingZ-1e-9)+1);
   /* checks */
   var p0=r.Pile;Add(r,"Pile compression (most loaded pile, service)","Pile Capacity",r.Pmax,p0.Compression,"kN");
   r.Checks.Add(new PileCheck{Name="Pile tension (least loaded pile, service)",Clause="Pile Capacity",Demand=r.Pmin<0?F(-r.Pmin,"0")+" kN":"none (all in compression)",Capacity=F(p0.Tension,"0")+" kN",Ratio=r.Pmin<0?-r.Pmin/p0.Tension:0,Result=r.Pmin<0&&-r.Pmin>p0.Tension?"NOT OK":"OK"});

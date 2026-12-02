@@ -1112,7 +1112,7 @@ v15.0.0 (owner, 2 December 2026: "design of pile cap ... mamili na lang ako ng s
 drawings illustrations 3D or 2D"): new design sheet "Pile Cap Design" (sheet type "Pile-Cap", Foundations / StrapFoundation grant; src/PileCap.cs, PileCapWindow.cs,
 PileCapFigures.cs, PileCapReport.cs). Loads from the STAAD .ANL SUPPORT REACTIONS of the chosen node (service vs factored by the dead load factor), piles from the
 Pile Capacity link "pile-capacity"; pile group, cap size, thickness and bars chosen by the app; 3D / plan / section / pile-load drawings in the app and the report.
-New owner request (2 December 2026, "push at upload sa store"; chose "Replace v14.1.41"): release v15.0.2 (v15.0.0 plus the most economical pile cap and the pile reinforcement; User and Admin; v14.2.0 Beams (RCDC) with deflection,
+New owner request (2 December 2026, "push at upload sa store"; chose "Replace v14.1.41"): release v15.0.3 (v15.0.0 plus the most economical pile cap, the pile reinforcement and 25 mm spacings; User and Admin; v14.2.0 Beams (RCDC) with deflection,
 v14.3.0 Foundations (RCDC), v14.3.1 / v14.3.2 Pile Capacity table, check list, sketch and automatic length, v15.0.0 Pile Cap Design) after its Windows CI passes
 (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true for this release only; User visibility stays
 Public). Later versions again need a new explicit request.
@@ -1120,3 +1120,4 @@ v15.0.1 (owner: "piliin ang most economical"): Pile Cap Design compares the full
 costs CostPile / CostCap / CostSteel, blank = relative weights 1.5 / 1.0 / 0.0125 per kg) and uses the cheapest.
 v15.0.2 (owner: "isama mo na din yung design ng rebar niya"): PileCapacity.Rebar designs the pile bars (ρ >= Zone 4 minimum, >= 6 bars, clear spacing) and the
 spiral (ρs >= 0.12 fc'/fyt, top 3 D confinement pitch, 16 db below); the bars provided feed the structural capacity and My, and go to the Pile Cap Design.
+v15.0.3 (owner: "by 25mm ang spacing"): bar / spiral spacings of the pile and pile cap designs are multiples of 25 mm.

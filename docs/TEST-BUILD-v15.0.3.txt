@@ -1,0 +1,5 @@
+DTCE Tool Kit v15.0.3 (2 December 2026)
+
+Spacings in 25 mm steps (owner: "by 25mm ang spacing"): the pile spiral pitch (top 3 D and below) and the pile cap bottom bar spacing are rounded down to
+multiples of 25 mm (pile cap at most 300 mm; the number of bars follows the spacing so the bars cover the cap).
+Tests: PileCapacityTests 48, PileCapTests 46 (Linux).

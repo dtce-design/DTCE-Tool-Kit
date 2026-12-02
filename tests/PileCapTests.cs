@@ -26,6 +26,7 @@ static class PileCapTests {
   Check(res.Tried.Count>0&&res.Lx>=res.Layout.Max(p=>p.X)*2+2*res.Edge-1e-6&&Math.Abs(res.S-3*res.Pile.D/1000)<1e-9,"cap size and spacing 3D");
   Check(res.VuX<=res.PhiVcX&&res.VuZ<=res.PhiVcZ&&res.VuPunch<=res.PhiVcPunch&&res.VuCorner<=res.PhiVcCorner,"thickness raised until the shear checks pass (h "+res.H+")");
   Check(res.AsX>=0.0018*res.H*1000*res.Lz*1000-1e-6&&res.BarsX*Math.PI*100>=res.AsX-1e-6,"bars >= As and >= 0.0018 b h");
+  Check(res.SpacingX%25==0&&res.SpacingZ%25==0&&res.SpacingX<=300&&(res.BarsX-1)*res.SpacingX>=res.Lz*1000-2*75-1e-6,"bar spacing in 25 mm steps covering the cap ("+res.SpacingX+")");
   /* an independent check of the governing pile load: P = 1700 + weights, Mx 12 about X, Mz 100 about Z */
   double P=1700+res.Weight+res.SoilWeight,sx=res.Layout.Sum(p=>p.X*p.X),sz=res.Layout.Sum(p=>p.Z*p.Z);double exp=res.Layout.Max(p=>P/res.N+(sz>0?12*Math.Abs(p.Z)/sz:0)+(sx>0?100*Math.Abs(p.X)/sx:0));
   Check(Math.Abs(res.Pmax-exp)<1e-6,"governing pile load = P/n + Mx z/Σz² + Mz x/Σx² ("+res.Pmax+" vs "+exp+")");
