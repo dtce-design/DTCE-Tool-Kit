@@ -1062,3 +1062,6 @@ v14.1.35: tables scroll back left (GridFullColumn reveals the last column only a
 shows the story table per direction (governing row highlighted) instead of the bar chart (owner: "diko magets yung bar chart"). Not uploaded.
 v14.1.36 (owner: "lagyan mo ng check yung 25%"): rho dual check - frames (columns + braces) share of the lowest story shear; Automatic under 25 %
 becomes "Wall frame" (no 80 %), a chosen Dual is kept with a note; reported as "Dual check (25 %)". Not uploaded.
+v14.1.37 (owner: "gawin mo lahat ng kulang"): rho wall piers, rotated-grid bays, signed story shear, no rho from missing end forces, RhoFrames25
+confirmation; sets A / C get "(TORSION CHECK)" cases EQ+/-X/Z ACC +/-0.05 (LOADTYPE NONE, after the last primary, never combined) used by Ax and
+the torsional irregularity; Ax per level; flexible diaphragm check (UBC 1630.6). Not uploaded.

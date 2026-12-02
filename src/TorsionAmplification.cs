@@ -6,8 +6,12 @@ namespace BeamScheduleFormatter {
    when dmax > 1.2 davg; Ax = (dmax / 1.2 davg)^2, not less than 1.0 nor more than 3.0; the accidental torsion is 0.05 Ax. */
 /* D1 / D2 signed edge displacements; Drift1 / Drift2 the storey drifts of the same plan lines (HasDrift: set by Compute, NaN = floor below
    not found) */
-sealed class AxLevel {public double Level,D1,D2,DMax,DAvg,Ratio,Ax;public int Joints,Joint1,Joint2;public bool HasDrift;public double Drift1=double.NaN,Drift2=double.NaN;}
-sealed class AxResult {public string Case,Axis;public List<AxLevel> Levels=new List<AxLevel>();public double Ax=1;public string Governing="";public List<string> Notes=new List<string>();}
+/* Flexible: the diaphragm of the level is flexible (UBC 1997 1630.6 definition, NSCP 2015 horizontal distribution of shear: its maximum lateral deformation, DiaDeform at
+   joint DiaJoint, is more than 2 times the average storey drift DriftAvg of the storey) - Table 208-10 type 1 does not apply there and Ax is
+   not used for it; FlexChecked: the check was made (no FLOOR DIAPHRAGM in the model and the storey drifts known) */
+sealed class AxLevel {public double Level,D1,D2,DMax,DAvg,Ratio,Ax;public int Joints,Joint1,Joint2;public bool HasDrift;public double Drift1=double.NaN,Drift2=double.NaN;public bool FlexChecked,Flexible;public double DiaDeform=double.NaN,DriftAvg=double.NaN;public int DiaJoint;}
+/* Accidental: the displacements of the case include the accidental torsion (ACC: the torsion check cases of sets A / C, the +E / -E cases of B) */
+sealed class AxResult {public string Case,Axis;public List<AxLevel> Levels=new List<AxLevel>();public double Ax=1;public string Governing="";public List<string> Notes=new List<string>();public bool Accidental;}
 static class TorsionAmplification {
  static readonly CultureInfo Ci=CultureInfo.InvariantCulture;
  static bool IsNum(string s){double v;return double.TryParse(s,NumberStyles.Float,Ci,out v);}
@@ -31,7 +35,13 @@ static class TorsionAmplification {
     |displacement| (conservative where the diaphragm is not rigid; one value per line where it is). UBC 1630.7 / NSCP 2015 208.5.7.6:
     dmax = max(|d1|, |d2|), davg = |d1 + d2| / 2 - with the two edges moving opposite ways davg is small and the ratio large. The storey
     drifts at the two edges (Table 208-10 type 1) subtract the displacement of the same plan line at the storey level below. */
- internal static AxResult Compute(StaadModel m,Dictionary<string,double[]> disp,int load,string caseName,string axis){var r=new AxResult{Case=caseName,Axis=axis};bool x=axis!="Z";int comp=x?0:(m.ZUp?1:2);
+ internal static AxResult Compute(StaadModel m,Dictionary<string,double[]> disp,int load,string caseName,string axis){return Compute(m,disp,load,caseName,axis,m!=null&&m.Diaphragms.Count>0);}
+ /* rigid: the model declares rigid floors (FLOOR DIAPHRAGM, or CONTROL / DEPENDENT lines) - no flexible diaphragm check; otherwise each level
+    is checked: the deformation of a diaphragm joint = its displacement in the load direction minus the straight line between the two edge
+    displacements (at its position across the load), the largest over the joints between the edges; flexible when it is more than 2 times
+    the average storey drift of the storey, (|drift 1| + |drift 2|) / 2 of the two edges (UBC 1630.6). A rigid rotation gives no deformation.
+    Two separate blocks at one level read as one (their gap looks like a deformation): give such models a FLOOR DIAPHRAGM per block. */
+ internal static AxResult Compute(StaadModel m,Dictionary<string,double[]> disp,int load,string caseName,string axis,bool rigid){var r=new AxResult{Case=caseName,Axis=axis};bool x=axis!="Z";int comp=x?0:(m.ZUp?1:2);
   double baseH=m.Joints.Values.Min(j=>m.H(j)),tol=StructuralIrregularity.LevelTol(m);var floors=StructuralIrregularity.MergedLevels(m);var lateral=StructuralIrregularity.LateralJoints(m);
   Func<StaadJoint,bool> has=j=>disp.ContainsKey(j.No+"|"+load);Func<StaadJoint,double> D=j=>disp[j.No+"|"+load][comp];
   Func<StaadJoint,double> perp=j=>x?m.P2(j):m.P1(j);Func<StaadJoint,double> along=j=>x?m.P1(j):m.P2(j);
@@ -53,9 +63,30 @@ static class TorsionAmplification {
     return i-1==0?0:double.NaN;};
    double u1=under(j1,lo),u2=under(j2,hi);var lv=new AxLevel{Level=(lvl-baseH)*m.ToMetre,D1=d1,D2=d2,DMax=dmax,DAvg=davg,Ratio=ratio,Ax=ax,Joints=js.Count,Joint1=j1.No,Joint2=j2.No,HasDrift=true,Drift1=d1-u1,Drift2=d2-u2};
    if(double.IsNaN(u1)||double.IsNaN(u2))r.Notes.Add("storey to "+lv.Level.ToString("0.##",Ci)+" m: no displacement at the floor below on the edge line (joint "+(double.IsNaN(u1)?j1.No:j2.No)+"), its storey drift is not checked");
+   if(!rigid&&!double.IsNaN(lv.Drift1)&&!double.IsNaN(lv.Drift2)&&hi-lo>tol){double dev=0;int dj=0;
+    foreach(var j in all){double c=perp(j);if(c<lo-tol||c>hi+tol)continue;double lin=d1+(d2-d1)*(c-lo)/(hi-lo),e=Math.Abs(D(j)-lin);if(e>dev){dev=e;dj=j.No;}}
+    double avgDrift=(Math.Abs(lv.Drift1)+Math.Abs(lv.Drift2))/2;lv.FlexChecked=true;lv.DiaDeform=dev;lv.DriftAvg=avgDrift;lv.DiaJoint=dj;
+    lv.Flexible=dev>2*avgDrift&&dev>1e-6*Math.Max(dmax,1e-12);
+    if(lv.Flexible)r.Notes.Add("level "+lv.Level.ToString("0.##",Ci)+" m: flexible diaphragm (deformation "+dev.ToString("0.####",Ci)+" at joint "+dj+" > 2 x average storey drift "+avgDrift.ToString("0.####",Ci)+"): Table 208-10 type 1 does not apply, Ax not used for this level");}
    r.Levels.Add(lv);}
   if(r.Levels.Count==0)throw new Exception("Load case "+load+": no floor level with displacements at two edges.");
-  var g=r.Levels.OrderByDescending(l=>l.Ax).ThenByDescending(l=>l.Ratio).First();r.Ax=g.Ax;
+  /* flexible diaphragm levels are left out of Ax (and of Table 208-10 type 1) */
+  var rig=r.Levels.Where(l=>!l.Flexible).ToList();if(rig.Count==0){r.Ax=1;r.Governing="Ax = 1.0: every level has a flexible diaphragm (Table 208-10 type 1 does not apply, Ax not used)";return r;}
+  var g=rig.OrderByDescending(l=>l.Ax).ThenByDescending(l=>l.Ratio).First();r.Ax=g.Ax;
   r.Governing="Ax = "+g.Ax.ToString("0.###",Ci)+" at "+g.Level.ToString("0.##",Ci)+" m (dmax / davg = "+StructuralIrregularity.Ratio(g.Ratio)+(g.Ratio>1.2?", torsionally irregular":", not over 1.2")+")";return r;}
+ /* Ax of each level (the largest over the cases; flexible diaphragm levels marked) and the single Ax applied to all levels: NSCP 2015
+    208.5.7.6 gives Ax per level; one value, the largest, is used for every level through ACC = 0.05 Ax (conservative) */
+ internal static string PerLevel(List<AxResult> results){if(results==null||results.Count==0)return "";
+  var lv=results.SelectMany(r=>r.Levels).GroupBy(l=>Math.Round(l.Level,2)).OrderBy(g=>g.Key).ToList();if(lv.Count==0)return "";
+  var parts=lv.Select(g=>{var rg=g.Where(l=>!l.Flexible).ToList();return g.Key.ToString("0.##",Ci)+" m: "+(rg.Count==0?"flexible diaphragm, not used":"Ax = "+rg.Max(l=>l.Ax).ToString("0.###",Ci)+(g.Any(l=>l.Flexible)?" (flexible in some cases)":""));}).ToList();
+  double max=results.Max(r=>r.Ax);
+  return "Ax per level: "+string.Join("; ",parts)+". A single Ax, the largest ("+max.ToString("0.###",Ci)+"), is applied to all levels (conservative).";}
+ /* the levels with a flexible diaphragm, in words ("" = none or not checked) */
+ internal static string FlexibleNote(List<AxResult> results){if(results==null)return "";var f=results.SelectMany(r=>r.Levels.Where(l=>l.Flexible)).Select(l=>Math.Round(l.Level,2)).Distinct().OrderBy(x=>x).ToList();
+  if(f.Count==0)return "";return "Flexible diaphragm at "+string.Join(", ",f.Select(x=>x.ToString("0.##",Ci)+" m"))+" (diaphragm deformation > 2 x average storey drift, UBC 1630.6): Table 208-10 type 1 does not apply and Ax is not used there.";}
+ /* the model text declares rigid floors: FLOOR DIAPHRAGM, or CONTROL / DEPENDENT (SLAVE / MASTER) lines */
+ internal static bool RigidFloors(string text){foreach(var raw in (text??"").Replace("\r","").Split('\n')){string u=Regex.Replace(raw.Trim(),@"^\d+\.\s+","").ToUpperInvariant();if(u.StartsWith("*"))continue;if(u.StartsWith("FLOOR DIAPH")||Regex.IsMatch(u,@"^(DEPENDENT|SLAVE)\s"))return true;}return false;}
+ /* no rigid floor declared: the flexible diaphragm check was made at some level */
+ internal static bool FlexChecked(List<AxResult> results){return results!=null&&results.Any(r=>r.Levels.Any(l=>l.FlexChecked));}
 }
 }

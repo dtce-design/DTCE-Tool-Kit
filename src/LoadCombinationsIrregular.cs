@@ -73,10 +73,11 @@ partial class LoadCombinationsForm {
   string ax;ComputeAx(out ax);/* openings picked on the plans count in the diaphragm check */try{model=WithOpenings(model);}catch(Exception){}var rows=StructuralIrregularity.Check(model,forces,disp,eq,axResults,IrrInput());
   try{string mt2,ft2;RhoTexts(out mt2,out ft2);string unit;double toKn=OrthogonalEffects.ForceUnit(ft2,mt2,out unit);Func<string,double> d=k=>{double v;return double.TryParse(Value(k),NumberStyles.Float,CultureInfo.InvariantCulture,out v)?v:0;};
    irrOrtho=OrthogonalEffects.Check(model,new[]{mt2,Value("StaadInput"),Value("AxDisplacements"),ft2,Value("RhoModel"),Value("RhoForces")},forces,eq,d("RegFc"),d("RegFy"),Value("RegRhoG").Trim()==""?0.01:d("RegRhoG"),toKn);irrOrtho.ForceUnit=unit;}
-  catch(Exception e){irrOrtho=new OrthoResult{Value="could not be checked: "+e.Message,Why=e.Message};}string why;irrSuggested=StructuralIrregularity.Suggest(rows,axResults,out why);
+  catch(Exception e){irrOrtho=new OrthoResult{Value="could not be checked: "+e.Message,Why=e.Message};}string why;/* symmetrical / unsymmetrical from the natural torsion (the EQ cases without the accidental eccentricity) */irrSuggested=StructuralIrregularity.Suggest(rows,axNatural.Count>0?axNatural:axResults,out why);
   /* the class only picks the seismic primary cases of the combinations (owner, 26 November 2026: "bat ano yung structure C sa summary? e for load
      combo lang naman yun para madetermine yung primary cases") */
-  summary=(irrSuggested==""?"Result: not complete - ":"Result: ")+why+"."+(irrSuggested==""?"":" Seismic load cases for the combinations: "+CaseSet(irrSuggested)+".")+OrthoSentence();return rows;}
+  summary=(irrSuggested==""?"Result: not complete - ":"Result: ")+why+"."+(irrSuggested==""?"":" Seismic load cases for the combinations: "+CaseSet(irrSuggested)+".")+OrthoSentence();
+  /* flexible diaphragms (UBC 1630.6) and displacements without the accidental torsion, in the summary too */string flex=TorsionAmplification.FlexibleNote(axResults);if(flex!="")summary+=" "+flex;if(axResults.Count>0&&!axResults.Any(r=>r.Accidental))summary+=" Torsion check: no accidental torsion in the displacements - add the torsion check cases of the generated STAAD input.";return rows;}
  /* the orthogonal effects check in one sentence for the summary */
  string OrthoSentence(){var o=irrOrtho;if(o==null)return "";return " Orthogonal effects: "+o.Result+" ("+o.Why+")"+"."+(o.Suggest==""?"":" "+o.Suggest);}
  string[] OrthoRow(){var o=irrOrtho;return new[]{"208","Orthogonal effects required? (from UBC 1633.1)",OrthogonalEffects.Criterion,o.Value,o.Result};}

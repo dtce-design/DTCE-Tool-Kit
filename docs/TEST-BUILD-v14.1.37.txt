@@ -1,0 +1,19 @@
+DTCE Tool Kit v14.1.37 (2 December 2026)
+
+Owner: "gawin mo lahat ng kulang" (the remaining limits of rho and Ax).
+Redundancy factor (src/RedundancyFactor.cs, LoadCombinationsRho.cs):
+- Walls split into piers per story (openings separate piers); each pier its own lw and shear.
+- Rotated grids: bays along the building's major axis nearest the loading direction.
+- Story shear = |algebraic sum| of the element shears along the loading direction (signs from the member direction and BETA);
+  absolute sum only when signs cannot be known (noted).
+- A load case with columns / braces without end forces (at or below 2/3 h) is not computed (members listed); a direction with no
+  computed case gives no rho.
+- Dual: check box "Frames checked to resist 25 % of V on their own (separate frame-only analysis)" (RhoFrames25).
+Torsion / Ax (src/StaadCombinations.cs, TorsionAmplification.cs, StructuralIrregularity.cs, LoadCombinationsAx.cs):
+- Sets A and C: four torsion check cases EQ+/-X / +/-Z with UBC LOAD ... DEC 1 ACC +/-0.05, LOADTYPE NONE, numbered after the last primary,
+  never in a combination / envelope / rho, printed (joint displacements, story drift); Ax and Table 208-10 type 1 use them (set B: its +E / -E).
+- Ax listed per level; the single largest Ax is applied to all levels (stated).
+- Flexible diaphragm check (UBC 1630.6) when the model has no rigid floors: a level whose diaphragm deformation exceeds 2 x the average
+  story drift is flexible - no Ax and no type 1 check there.
+Tests on Mono: RedundancyFactorTests 69, TorsionAmplificationTests 18, StructuralIrregularityTests 30, StaadCombinationsTests 48,
+OrthogonalEffectsTests 19. Not uploaded to the Store.

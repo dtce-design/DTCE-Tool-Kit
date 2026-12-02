@@ -203,7 +203,11 @@ static class StructuralIrregularity {
   /* plan 1: torsion */
   /* Table 208-10 type 1 compares storey DRIFTS at the two ends (not the floor displacements, which Ax uses) */
   var tdr=ax==null?new List<Tuple<AxResult,double[]>>():ax.SelectMany(r=>TorsionDrifts(r).Select(d=>Tuple.Create(r,d))).ToList();
-  if(tdr.Count>0){var g=tdr.OrderByDescending(x=>x.Item2[5]).First();add("208-10","1 Torsional irregularity","maximum storey drift at one end > 1.2 times the average of the storey drifts of the two ends","drift max / avg = "+Ratio(g.Item2[5])+" ("+g.Item1.Case+", storey to "+F(g.Item2[0],"0.##")+" m)",g.Item2[5]>1.2?Irregular:Regular);}
+  /* the drifts must include the accidental torsion (5 % eccentricity, UBC 1630.7): the torsion check cases of sets A / C, the +E / -E cases of B */
+  string accNote=ax!=null&&ax.Count>0&&!ax.Any(r=>r.Accidental)?" - no accidental torsion in the displacements: add the torsion check cases (EQ+X ACC+ ... of the generated STAAD input) and run again":"";
+  string flexNote=TorsionAmplification.FlexibleNote(ax);
+  if(tdr.Count>0){var g=tdr.OrderByDescending(x=>x.Item2[5]).First();add("208-10","1 Torsional irregularity","maximum storey drift at one end > 1.2 times the average of the storey drifts of the two ends (rigid diaphragms)","drift max / avg = "+Ratio(g.Item2[5])+" ("+g.Item1.Case+", storey to "+F(g.Item2[0],"0.##")+" m)"+accNote+(flexNote==""?"":". "+flexNote),g.Item2[5]>1.2?Irregular:Regular);}
+  else if(ax!=null&&ax.Count>0&&ax.Any(r=>r.Levels.Count>0)&&ax.All(r=>r.Levels.All(l=>l.Flexible)))add("208-10","1 Torsional irregularity","maximum storey drift at one end > 1.2 times the average of the storey drifts of the two ends (rigid diaphragms)","does not apply: "+flexNote,Regular);
   else add("208-10","1 Torsional irregularity","maximum storey drift at one end > 1.2 times the average of the two ends","needs the joint displacements (Ax tab)",NotChecked);
   /* plan 2: re-entrant corners */
   if(inp.PlanX>0&&inp.PlanZ>0){double rx=inp.ProjX/inp.PlanX,rz=inp.ProjZ/inp.PlanZ;add("208-10","2 Re-entrant corners","both projections beyond a re-entrant corner > 15 % of the plan dimension in that direction","typed: X "+F(inp.ProjX,"0.##")+" / "+F(inp.PlanX,"0.##")+" m = "+F(rx*100,"0")+" %, Z "+F(inp.ProjZ,"0.##")+" / "+F(inp.PlanZ,"0.##")+" m = "+F(rz*100,"0")+" %",rx>0.15&&rz>0.15?Irregular:Regular);}
@@ -234,6 +238,7 @@ static class StructuralIrregularity {
     floor below was not found are skipped); levels built by hand use the previous level (the base has no drift) */
  internal static List<double[]> TorsionDrifts(AxResult r){var res=new List<double[]>();double p1=0,p2=0;foreach(var l in r.Levels.OrderBy(x=>x.Level)){double d1,d2;
    if(l.HasDrift){d1=l.Drift1;d2=l.Drift2;}else{d1=l.D1-p1;d2=l.D2-p2;}p1=l.D1;p2=l.D2;if(double.IsNaN(d1)||double.IsNaN(d2))continue;
+   /* a flexible diaphragm level: Table 208-10 type 1 does not apply (UBC 1630.6 / Table 16-M type 1 is for rigid diaphragms) */if(l.Flexible)continue;
    double avg=Math.Abs(d1+d2)/2,mx=Math.Max(Math.Abs(d1),Math.Abs(d2));if(mx<=1e-12)continue;
    /* pure torsion: the ends drift opposite ways by the same amount - the ratio is infinite, torsionally irregular (not skipped) */
    res.Add(new[]{l.Level,d1,d2,mx,avg,PureTorsion(mx,avg)?double.PositiveInfinity:mx/avg});}return res;}
@@ -272,6 +277,11 @@ static class StructuralIrregularity {
    if(gv!=null){tor.Calcs.Add(new[]{"Governing: "+gv.Item1.Case+", storey to "+F(gv.Item2[0],"0.##")+" m","drift avg = (Δ1 + Δ2) / 2 = ("+F(gv.Item2[1])+" + "+F(gv.Item2[2])+") / 2",F(gv.Item2[4])});
     tor.Calcs.Add(new[]{"","drift max / drift avg = "+F(gv.Item2[3])+" / "+F(gv.Item2[4]),Ratio(gv.Item2[5])+(gv.Item2[5]>1.2?" > 1.2":" ≤ 1.2")});
     if(double.IsPositiveInfinity(gv.Item2[5]))tor.Calcs.Add(new[]{"Note","the two ends drift opposite ways by the same amount (pure torsion): the average is 0, the ratio infinite","torsionally irregular, Ax = 3.0"});}
+   foreach(var r in ax)foreach(var l in r.Levels.Where(l=>l.FlexChecked)){string lvTxt=F(l.Level,"0.##");
+     if(l.Flexible)tor.Rows.Add(new[]{r.Case,lvTxt,F(l.Drift1),F(l.Drift2),"-","-","-","Flexible diaphragm (n/a)"});
+     if(l.Flexible||l==r.Levels.Where(x=>x.FlexChecked).OrderByDescending(x=>x.DriftAvg>0?x.DiaDeform/x.DriftAvg:0).First())tor.Calcs.Add(new[]{"Diaphragm "+r.Case+", level "+lvTxt+" m","deformation (joint "+l.DiaJoint+", from the line between the edges) / 2 x average storey drift = "+F(l.DiaDeform)+" / (2 × "+F(l.DriftAvg)+")",l.Flexible?"flexible: type 1 n/a, no Ax":"rigid"});}
+   if(ax.Any(r=>r.Accidental))tor.Calcs.Add(new[]{"Accidental torsion","the displacements include the 5 % accidental eccentricity (ACC), UBC 1630.7","included"});
+   else tor.Calcs.Add(new[]{"Accidental torsion","the displacements have no accidental eccentricity: add the torsion check cases (EQ+X ACC+ / ACC- ...) and run STAAD again","not included - unconservative"});
    tor.Caption="";}
   /* 208-10 type 2: re-entrant corner with its plan */
   var rc0=row("2 Re-entrant");if(rc0!=null&&re!=null&&re.PlanX>0&&re.PlanZ>0&&inp.PlanX<=0){rc0.Calcs.Add(new[]{"X","projection / plan = "+F(re.ProjX,"0.##")+" / "+F(re.PlanX,"0.##"),F(re.ProjX/re.PlanX*100,"0")+" %"});
