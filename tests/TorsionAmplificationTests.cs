@@ -32,4 +32,26 @@ class TorsionAmplificationTests{static int checks;static void Check(bool ok,stri
   var rp=TorsionAmplification.Compute(model,TorsionAmplification.ReadDisplacements(tp.ToString()),1,"1","X");
   Check(rp.Levels.Count==2&&rp.Levels.All(l=>double.IsPositiveInfinity(l.Ratio)&&l.Ax==3.0)&&rp.Ax==3.0&&rp.Governing.Contains("pure torsion")&&rp.Governing.Contains("torsionally irregular")&&rp.Notes.Any(x=>x.Contains("pure torsion")),"pure torsion: "+rp.Governing);
   var tdp=StructuralIrregularity.TorsionDrifts(rp);Check(tdp.Count==2&&tdp.All(x=>double.IsPositiveInfinity(x[5])),"pure torsion storey drifts: infinite ratio");}
+ /* flexible diaphragm (UBC 1630.6): 1 bay x 2 bays, frames at Z = 0, 5, 10 (Y up, one storey). EQ+X: edges Z = 0 / 10 move 10 / 20, the
+    middle line Z = 5 moves 60 - deformation 60 - 15 = 45 > 2 x average storey drift (10 + 20) / 2 = 15: flexible, type 1 n/a, no Ax */
+ {var sf=new StringBuilder("UNIT METER KN\nJOINT COORDINATES\n");int q=1;foreach(var y in new[]{0.0,3.5})foreach(var z in new[]{0.0,5.0,10.0})foreach(var x in new[]{0.0,6.0})sf.AppendLine(q++ +" "+x+" "+y+" "+z+";");
+  sf.AppendLine("MEMBER INCIDENCES");for(int k=1;k<=6;k++)sf.AppendLine(k+" "+k+" "+(k+6)+";");sf.AppendLine("7 7 8;8 9 10;9 11 12;10 7 9;11 9 11;12 8 10;13 10 12;\nLOAD 1 LOADTYPE SEISMIC-H TITLE EQ+X\nUBC LOAD X 1\nFINISH");
+  var mf=RedundancyFactor.ReadModel(sf.ToString());Func<double,string> disp=mid=>{var b=new StringBuilder();foreach(var jt in mf.Joints.Values.Where(j=>j.Y>1)){double v=jt.Z<1?10:jt.Z>9?20:mid;b.AppendLine(jt.No+"\t1 EQ+X\t"+v+"\t0\t0\t0\t0\t0\t0");}return b.ToString();};
+  var rf=TorsionAmplification.Compute(mf,TorsionAmplification.ReadDisplacements(disp(60)),1,"1 EQ+X","X");var lf=rf.Levels[0];
+  Check(lf.FlexChecked&&lf.Flexible&&Math.Abs(lf.DiaDeform-45)<1e-9&&Math.Abs(lf.DriftAvg-15)<1e-9&&rf.Ax==1&&rf.Governing.Contains("flexible")&&StructuralIrregularity.TorsionDrifts(rf).Count==0,"flexible diaphragm: type 1 n/a, Ax 1.0: "+rf.Governing);
+  Check(TorsionAmplification.FlexibleNote(new System.Collections.Generic.List<AxResult>{rf}).Contains("Flexible diaphragm at 3.5 m"),"flexible note");
+  var irr=StructuralIrregularity.Check(mf,null,null,new System.Collections.Generic.List<StaadPrimary>(),new System.Collections.Generic.List<AxResult>{rf},new IrregularityInput()).First(r=>r.Type.StartsWith("1 Torsional"));
+  Check(irr.Result=="Regular"&&irr.Value.Contains("does not apply")&&irr.Value.Contains("Flexible diaphragm")&&irr.Rows.Any(x=>x[7].Contains("Flexible")),"irregularity row: type 1 does not apply on a flexible diaphragm: "+irr.Value);
+  /* the same displacements with FLOOR DIAPHRAGM (rigid declared): no check, ratio 20 / 15 = 1.33, Ax = (20 / 18)^2 */
+  var rr=TorsionAmplification.Compute(mf,TorsionAmplification.ReadDisplacements(disp(60)),1,"1 EQ+X","X",true);Check(!rr.Levels[0].FlexChecked&&Math.Abs(rr.Ax-Math.Pow(20/18.0,2))<1e-9,"rigid floors declared: no flexible check, Ax applies: "+rr.Ax);
+  /* the middle line on the straight line between the edges (rigid rotation): rigid, Ax = (20 / 18)^2 */
+  var rl=TorsionAmplification.Compute(mf,TorsionAmplification.ReadDisplacements(disp(15)),1,"1 EQ+X","X");Check(rl.Levels[0].FlexChecked&&!rl.Levels[0].Flexible&&rl.Levels[0].DiaDeform<1e-9&&Math.Abs(rl.Ax-Math.Pow(20/18.0,2))<1e-9,"rigid rotation is no deformation");
+  Check(TorsionAmplification.RigidFloors("FLOOR DIAPHRAGM\nDIA 1 TYPE RIG HEI 3.5")&&TorsionAmplification.RigidFloors("DEPENDENT ZX CONTROL 5 JOINT 1 TO 4")&&!TorsionAmplification.RigidFloors("* FLOOR DIAPHRAGM\nLOAD 1"),"rigid floors in the model text");
+  /* Ax per level, one (the largest) applied to all levels */
+  var two=TorsionAmplification.Compute(model,TorsionAmplification.ReadDisplacements(t2.ToString()),1,"1 EQ+X ACC+ (TORSION CHECK)","X");var pl=TorsionAmplification.PerLevel(new System.Collections.Generic.List<AxResult>{two});
+  Check(pl.StartsWith("Ax per level: 3.5 m: Ax = 1.56")&&pl.Contains("; 7 m: Ax = 1.56")&&pl.Contains("A single Ax, the largest (1.56")&&pl.Contains("), is applied to all levels (conservative)"),"per-level summary: "+pl);}
+ /* accidental torsion: a case without ACC is noted on the type 1 row; with the torsion check cases (Accidental) it is not */
+ {var axr=new AxResult{Case="1 EQ+X",Axis="X"};axr.Levels.Add(new AxLevel{Level=3.5,D1=10,D2=10});var nos=StructuralIrregularity.Check(model,null,null,new System.Collections.Generic.List<StaadPrimary>(),new System.Collections.Generic.List<AxResult>{axr},new IrregularityInput()).First(r=>r.Type.StartsWith("1 Torsional"));
+  var axa=new AxResult{Case="9 EQ+X ACC+ (TORSION CHECK)",Axis="X",Accidental=true};axa.Levels.Add(new AxLevel{Level=3.5,D1=10,D2=10});var wa=StructuralIrregularity.Check(model,null,null,new System.Collections.Generic.List<StaadPrimary>(),new System.Collections.Generic.List<AxResult>{axa},new IrregularityInput()).First(r=>r.Type.StartsWith("1 Torsional"));
+  Check(nos.Value.Contains("no accidental torsion")&&!wa.Value.Contains("no accidental torsion")&&wa.Calcs.Any(c=>c[0]=="Accidental torsion"&&c[2]=="included"),"accidental torsion note: "+nos.Value);}
  Console.WriteLine("TorsionAmplificationTests passed: "+checks+" checks");}}

@@ -46,10 +46,11 @@ static class StaadCombinations {
    string title=Regex.Replace(rest,@"\bTITLE\b","",RegexOptions.IgnoreCase).Trim();if(title=="")title="LOAD"+no.ToString(Ci);
    var p=new StaadPrimary{No=no,Title=Regex.Replace(title,@"\s+"," ")};p.Kind=Kind(type,p.Title);
    string u=p.Title.ToUpperInvariant();
-   if(p.Kind=="E"){var a=Regex.Match(u,@"([+\-]?)\s*([XZ])(?![A-Z])");if(a.Success){p.Axis=a.Groups[2].Value;p.Sign=a.Groups[1].Value=="+"?1:a.Groups[1].Value=="-"?-1:0;}}
+   if(p.Kind=="E"||p.Kind=="Et"){var a=Regex.Match(u,@"([+\-]?)\s*([XZ])(?![A-Z])");if(a.Success){p.Axis=a.Groups[2].Value;p.Sign=a.Groups[1].Value=="+"?1:a.Groups[1].Value=="-"?-1:0;}}
    if(list.Any(q=>q.No==no))continue;list.Add(p);}
   return list;}
  static string Kind(string type,string title){string u=title.ToUpperInvariant();var words=Regex.Split(u,"[^A-Z0-9]+").Where(w=>w!="").ToList();
+  /* the torsion check cases (EQ+X ACC+ (TORSION CHECK) ...): displacements only, never in a combination */if(IsTorsionCheck(title))return "Et";
   if(type=="DEAD")return "D";if(type=="LIVE")return words.Any(w=>w=="LR"||w=="LLR"||w=="RLL"||w=="ROOF")?"Lr":"L";if(type.StartsWith("ROOF"))return "Lr";if(type=="WIND")return "W";if(type=="SEISMIC-V")return "Ev";if(type.StartsWith("SEISMIC"))return "E";
   /* no LOADTYPE: from the title */
   if(Regex.IsMatch(u,@"^(EQ|E|EX|EZ|SEISMIC|EARTHQUAKE|RSA|SPEC)")||words.Any(w=>w=="EQ"||w=="EQX"||w=="EQZ"||w=="SEISMIC"||w=="EARTHQUAKE"))return words.Any(w=>w=="EV"||w=="EQV"||w=="VERTICAL")?"Ev":"E";
@@ -163,6 +164,33 @@ static class StaadCombinations {
    foreach(var x in new[]{"+X","-X"})foreach(var z in new[]{"+Z","-Z"})lines.Add("LOAD "+(++n)+" LOADTYPE WIND TITLE WL"+x+z+" CASE 3");
    if(torsion)foreach(var x in new[]{"+X","-X"})foreach(var z in new[]{"+Z","-Z"})foreach(var t in new[]{"+T","-T"})lines.Add("LOAD "+(++n)+" LOADTYPE WIND TITLE WL"+x+z+" CASE 4 "+t);}
   return string.Join("\n",lines);}
+ /* torsion check cases (sets A and C): the EQ cases of A / C carry no accidental torsion, but Table 208-10 type 1 and Ax (NSCP 2015
+    208.5.7.6 / UBC 1630.7, Table 16-M type 1) need the displacements with the 5 % accidental eccentricity. One primary case per direction
+    and sign of the eccentricity - EQ+X ACC+ / EQ+X ACC- / EQ+Z ACC+ / EQ+Z ACC- (TORSION CHECK) - with the same UBC LOAD command and DEC 1
+    ACC +-0.05 as the cases of set B (STAAD takes the torsion only with both factors). They are numbered after the last primary case (the
+    numbers of the other primaries and of the combinations stay), are LOADTYPE NONE (RCDC and CHECK IRREGULARITIES do not take them as
+    seismic design cases), are in no LOAD COMBINATION or envelope and are printed (joint displacements, story drift) for the Ax tab. The
+    sign of the direction is not needed: in a linear analysis EQ-X ACC- = -(EQ+X ACC+), the same ratios. Set B: its +E / -E cases carry ACC. */
+ internal const string TorsionCheckTitle="(TORSION CHECK)";
+ internal static bool IsTorsionCheck(string title){return Regex.IsMatch(title??"",@"TORSION\s*CHECK",RegexOptions.IgnoreCase);}
+ /* the sign of the accidental eccentricity of a torsion check case (ACC- = -1) */
+ internal static int EccentricitySign(string title){return Regex.IsMatch(title??"",@"\bACC\s*-",RegexOptions.IgnoreCase)?-1:1;}
+ /* the torsion check cases of the primary cases: those already in the list (pasted), else generated for sets A / C after the last case */
+ internal static List<StaadPrimary> TorsionChecks(List<StaadPrimary> cases,string structure){var have=cases.Where(p=>p.Kind=="Et").ToList();if(have.Count>0)return have;var res=new List<StaadPrimary>();
+  if(structure=="B")return res;var e=cases.Where(p=>p.Kind=="E").ToList();int n=cases.Count==0?0:cases.Max(p=>p.No);
+  foreach(var ax in new[]{"X","Z"}){if(!e.Any(p=>p.Axis==ax))continue;foreach(int sg in new[]{1,-1})res.Add(new StaadPrimary{No=++n,Kind="Et",Axis=ax,Sign=1,Title="EQ+"+ax+" ACC"+(sg>0?"+":"-")+" "+TorsionCheckTitle});}
+  return res;}
+ /* the torsion check cases written by the STAAD output of these settings */
+ internal static List<StaadPrimary> WrittenTorsionChecks(List<StaadPrimary> cases,StaadCombinationSettings s){if(s.Structure=="B"||s.EqCommand=="None")return new List<StaadPrimary>();
+  if(cases.Any(p=>p.Kind=="Et"))return cases.Where(p=>p.Kind=="Et").ToList();return s.AutoPrimary?TorsionChecks(cases,s.Structure):new List<StaadPrimary>();}
+ /* the torsion check cases of a STAAD input (.std / .ANL echo): LOAD lines titled ... (TORSION CHECK) */
+ internal static List<StaadPrimary> TorsionCheckCases(string text){var list=new List<StaadPrimary>();foreach(var raw in (text??"").Replace("\r","").Split('\n')){string line=Regex.Replace(raw.Trim(),@"^\d+\.\s+","");
+   if(!Regex.IsMatch(line,@"^LOAD\s+\d+",RegexOptions.IgnoreCase)||Regex.IsMatch(line,@"\bCOMB",RegexOptions.IgnoreCase))continue;var p=Parse(line).FirstOrDefault();if(p!=null&&p.Kind=="Et"&&p.Axis!=""&&!list.Any(q=>q.No==p.No))list.Add(p);}
+  return list;}
+ static void TorsionCheckCase(StringBuilder b,StaadPrimary p,StaadCombinationSettings s){b.Append("\nLOAD ").Append(p.No).Append(" LOADTYPE NONE TITLE ").Append(p.Title);
+  if(s.EqCommand!="None"&&p.Axis!="")b.Append("\n").Append(s.EqCommand).Append(" ").Append(p.Axis).Append(" ").Append(p.Sign<0?"-1":"1").Append(" DEC 1 ACC ").Append(F(EccentricitySign(p.Title)*s.Acc));
+  else b.Append("\n* add the seismic load of ").Append(p.Title).Append(" here (with ACC +-0.05)");
+  if(s.PerformChange)b.Append("\nPERFORM ANALYSIS\nCHANGE");}
  /* the STAAD primary load section: each EQ case with its seismic load command; PERFORM ANALYSIS / CHANGE after each only when chosen (owner, 27
     November 2026: "bat kapag trinansfer ko na sa rcdc di na maread yung analysis data" - RCDC reads one analysis only) */
  /* "WL+X" -> "+X" */
@@ -193,7 +221,7 @@ static class StaadCombinations {
   /* case B (owner: "apply also natural torsion kapag case b"): natural torsion from the centre of mass / centre of rigidity offset, accidental torsion through ACC = 0.05 Ax */
   if(s.Structure=="B"){b.Append("\n* Natural torsion: seismic weights at their true positions and\n* rigid floor diaphragms (FLOOR DIAPHRAGM ... TYPE RIG); DEC 1 = the\n* natural torsion from the offset of the centre of mass from the centre\n* of rigidity (STAAD ignores the torsion unless DEC and ACC are both\n* given).\n* Accidental torsion: ACC = 0.05 x Ax = ").Append(F(s.Acc*s.Ax)).Append(",\n* Ax = (dmax / 1.2 davg)^2, 1.0 to 3.0 (torsional irregularity).");}
   if(s.RefDefault&&s.RefLoads!=null&&s.RefLoads.Count>0)b.Append("\n* Reference loads (DEFINE REFERENCE LOADS of the model, in this order):\n* ").Append(string.Join(", ",s.RefLoads.Select(r=>r[0]+" "+r[1]+" "+r[2])));
-  foreach(var p in cases){string type=p.Kind=="E"?"SEISMIC-H":p.Kind=="D"?"DEAD":p.Kind=="L"?"LIVE":p.Kind=="Lr"?"ROOF LIVE":p.Kind=="W"?"WIND":p.Kind=="Ev"?"SEISMIC-V":"NONE";
+  foreach(var p in cases){if(p.Kind=="Et"){if(s.Structure!="B")TorsionCheckCase(b,p,s);continue;}string type=p.Kind=="E"?"SEISMIC-H":p.Kind=="D"?"DEAD":p.Kind=="L"?"LIVE":p.Kind=="Lr"?"ROOF LIVE":p.Kind=="W"?"WIND":p.Kind=="Ev"?"SEISMIC-V":"NONE";
    b.Append("\nLOAD ").Append(p.No).Append(" LOADTYPE ").Append(type).Append(" TITLE ").Append(p.Title);
    if(p.Kind=="E"){if(s.EqCommand!="None"&&p.Axis!=""){b.Append("\n").Append(s.EqCommand).Append(" ").Append(p.Axis).Append(" ").Append(p.Sign<0?"-1":"1");
       if(s.Structure=="B"){bool minus=System.Text.RegularExpressions.Regex.IsMatch(p.Title,@"-E$",System.Text.RegularExpressions.RegexOptions.IgnoreCase);/* DEC with ACC (owner's STAAD run, 27 November 2026: "PROVIDE BOTH DEC AND ACC FACTORS. TORSION IS IGNORED."): STAAD takes the
@@ -207,6 +235,8 @@ static class StaadCombinations {
    else if(p.Kind=="W"&&WindKey(p.Title)!=""&&s.WindText.ContainsKey(WindKey(p.Title)))b.Append("\n").Append(s.WindText[WindKey(p.Title)]);
    else if(p.Kind=="Lr"&&!string.IsNullOrEmpty(s.RoofLiveText))b.Append("\n").Append(s.RoofLiveText);
    else b.Append("\n* add the ").Append(p.Kind=="W"?"wind":p.Kind=="Lr"?"roof live":p.Kind=="L"?"live":"").Append(" loads here");}
+  var chk=WrittenTorsionChecks(cases,s);if(chk.Count>0&&!cases.Any(p=>p.Kind=="Et")){b.Append("\n* Torsion check cases (Table 208-10 type 1 and Ax, NSCP 2015 208.5.7.6):\n* the EQ cases with the 5 % accidental eccentricity, DEC 1 ACC +-0.05.\n* Displacements only - not in any load combination or envelope.");
+   foreach(var p in chk)TorsionCheckCase(b,p,s);}
   return b.ToString();}
  /* one envelope per group (owner, 26 November 2026: "add define envelope"): strength design and special seismic as STRENGTH, the ASD and
     drift groups as SERVICEABILITY. Written after PERFORM ANALYSIS (owner's STAAD 2026 runs, 27 November 2026: before the LOAD cases it is ignored - "Load # 1001 is not
@@ -245,6 +275,7 @@ static class StaadCombinations {
    if(drift.Count>0){b.Append("\n* story drift of the EQ cases (dS; dM = 0.7 R dS, 208.6.4.2)");if(s.SeismicDriftNote!="")b.Append("\n* ").Append(s.SeismicDriftNote);b.Append("\nLOAD LIST ").Append(Ranges(drift)).Append("\nPRINT STORY DRIFT");if(!double.IsNaN(s.SeismicDriftFactor)&&s.SeismicDriftFactor>0)b.Append(" ").Append(s.SeismicDriftFactor.ToString("0.#####",Ci));}
    /* wind drift combinations: serviceability h/400 or h/500 (NSCP 2015 gives no wind drift limit) */
    var wd=combos.Where(c=>c.Group=="Wind drift").Select(c=>c.No).OrderBy(x=>x).ToList();if(wd.Count>0)b.Append("\n* story drift of the wind drift combinations (D + 0.5L + 0.6W), allowable h/").Append(Math.Round(1/s.WindDriftFactor).ToString("0",Ci)).Append("\nLOAD LIST ").Append(Ranges(wd)).Append("\nPRINT STORY DRIFT ").Append(s.WindDriftFactor.ToString("0.#####",Ci));
+   var chk=WrittenTorsionChecks(cases,s).Select(p=>p.No).OrderBy(x=>x).ToList();if(chk.Count>0)b.Append("\n* torsion check cases (accidental torsion +-5 %): joint displacements and\n* story drift for Ax / Table 208-10 type 1 (Torsional amplification Ax tab)\nLOAD LIST ").Append(Ranges(chk)).Append("\nPRINT JOINT DISPLACEMENTS ALL\nPRINT STORY DRIFT");
    if(eqNos.Count>0)b.Append("\n* EQ cases: joint displacements (Ax) and member forces (rho)"+(s.WallPlates?", plate forces (walls in rho)":"")+"\nLOAD LIST ").Append(Ranges(eqNos)).Append("\nPRINT JOINT DISPLACEMENTS ALL\nPRINT MEMBER FORCES ALL").Append(s.WallPlates?"\nPRINT ELEMENT FORCE":"");
    b.Append("\n* all cases: support reactions (foundations)\nLOAD LIST ALL\nPRINT SUPPORT REACTION ALL");}
   else b.Append("\n* ---- ANALYSIS ----\nPERFORM ANALYSIS").Append(Envelopes(combos,s.Drift?SeismicDriftCases(combos,cases):new List<int>()));

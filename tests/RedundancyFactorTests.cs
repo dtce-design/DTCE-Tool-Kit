@@ -1,6 +1,7 @@
 using System;using System.Collections.Generic;using System.Linq;using System.Text;using BeamScheduleFormatter;
 /* Redundancy factor (NSCP 2015 208.5.1.1, Eq. 208-20) from a STAAD model and the member end forces of the EQ cases */
 class RedundancyFactorTests {
+ static StaadModel wm0;
  static int checks;static void Check(bool ok,string why){checks++;if(!ok)throw new Exception(why);}
  static void Main(){
   /* 2 bays along X (0, 6, 12 m) x 1 bay along Z (0, 5 m), 2 storeys of 3.5 m, Y up; joints 1-6 base, 7-12 level 1, 13-18 level 2 */
@@ -48,7 +49,9 @@ class RedundancyFactorTests {
   Check(RedundancyFactor.Rho(1.0,100,"Moment SMRF",false,out raw,out note)>1.25&&note.Contains("NG"),"SMRF: rho above 1.25 is NG");
   Check(RedundancyFactor.Rho(1.0,100,"Moment",true,out raw,out note)==1.0,"Zone 2: rho = 1.0");
   /* a missing member: reported, not silently zero */
-  var part=RedundancyFactor.ReadForces(string.Join("\n",anl.ToString().Split('\n').Skip(2)));var r3=RedundancyFactor.Compute(model,part,5,"5","X","Moment");Check(r3.Governing.StartsWith("Some members have no end forces"),"missing end forces reported");
+  /* review (2 December 2026): a column without end forces for the case - the case is not computed (never a rho from part of the story) */
+  var part=RedundancyFactor.ReadForces(string.Join("\n",anl.ToString().Split('\n').Skip(2)));string miss="";try{RedundancyFactor.Compute(model,part,5,"5 EQ+X","X","Moment");}catch(Exception ex){miss=ex.Message;}
+  Check(miss.Contains("not computed - no end forces for member 1 ")&&miss.Contains("5 EQ+X"),"missing end forces: case not computed: "+miss);
   /* automatic (owner, 26 November 2026, "ikaw na bahala sa redundancy basta paste ko na lang"): EQ cases and directions from the STAAD input */
   var loads="LOAD 1 LOADTYPE DEAD TITLE DL\nSELFWEIGHT Y -1\nLOAD 5 LOADTYPE SEISMIC TITLE EQ+X\n1893 LOAD X 1\nLOAD 6 LOADTYPE SEISMIC TITLE EQUAKE 2\nJOINT LOAD\n7 FZ 50\nLOAD 7 LOADTYPE SEISMIC TITLE SEISMIC Y\nLOAD COMB 100 1.2DL\n1 1.2\nPERFORM ANALYSIS\nFINISH";
   var eqs=RedundancyFactor.SeismicCases(std+"\n"+loads);Check(eqs.Count==3&&eqs[0].No==5&&eqs[0].Axis=="X"&&eqs[1].No==6&&eqs[1].Axis=="Z"&&eqs[2].Axis=="","seismic cases and directions from the input: "+string.Join(",",eqs.Select(e=>e.No+e.Axis)));
@@ -63,7 +66,7 @@ class RedundancyFactorTests {
   {var xb=std.ToString().Replace("DEFINE MATERIAL START","JOINT COORDINATES\n19 3 1.75 0;20 8 1.75 5;\nMEMBER INCIDENCES\n29 1 19;30 19 8;31 2 19;32 19 7;33 5 20;34 20 11;\nDEFINE MATERIAL START");
    var mx=RedundancyFactor.ReadModel(xb);Check(mx.Joints.Count==20&&mx.Members.Count==32,"X-brace model read: "+mx.Members.Count);Check(RedundancyFactor.HasBraces(mx),"an X-brace split at the crossing is a brace");
    var bs=StructuralIrregularity.Braces(mx,StructuralIrregularity.StoreyLevels(mx),0.05);Check(bs.SetEquals(new[]{29,30,31,32}),"brace chains 29-32, not the stair flight 33: "+string.Join(",",bs));
-   var fx=new StringBuilder(anl.ToString());foreach(var b0 in new[]{new[]{29,1,19},new[]{30,19,8},new[]{31,2,19},new[]{32,19,7},new[]{33,5,20}}){double ax=b0[0]==33?100:50;fx.AppendLine(b0[0]+" 5 "+b0[1]+" "+ax+" 0 0 0 0 0");fx.AppendLine("  "+b0[2]+" "+(-ax)+" 0 0 0 0 0");}
+   var fx=new StringBuilder(anl.ToString());foreach(var b0 in new[]{new[]{29,1,19},new[]{30,19,8},new[]{31,2,19},new[]{32,19,7},new[]{33,5,20}}){/* signed so that every brace resists in the direction of the columns (bottom-end force along -X) */double ax=b0[0]==33?100:b0[0]==29||b0[0]==30?-50:50;fx.AppendLine(b0[0]+" 5 "+b0[1]+" "+ax+" 0 0 0 0 0");fx.AppendLine("  "+b0[2]+" "+(-ax)+" 0 0 0 0 0");}
    var rbx=RedundancyFactor.Compute(mx,RedundancyFactor.ReadForces(fx.ToString()),5,"5","X","Braced");double hx=50*3/Math.Sqrt(9+1.75*1.75);
    Check(Math.Abs(rbx.Stories[0].Shear-(80+2*hx))<1e-6&&Math.Abs(rbx.Stories[0].Element-hx)<1e-6&&(rbx.Stories[0].Element0.StartsWith("brace 29")||rbx.Stories[0].Element0.StartsWith("brace 31")),"X-brace halves in the story shear and r_i: "+rbx.Stories[0].Shear+" "+rbx.Stories[0].Element0);
    Check(Math.Abs(rbx.RMax-hx/(80+2*hx))<1e-9&&rbx.Governing.Contains("not braces"),"stair flight left out of rho: "+rbx.Governing);
@@ -105,14 +108,56 @@ class RedundancyFactorTests {
   /* wall shears from PRINT ELEMENT FORCE (owner, 30 November 2026: "Mula sa STAAD plate forces"): a 6 m wall (plate 201) and four columns; columns
      10 kN each, the wall 60 kN at its bottom joints: story shear 100 kN, wall r = 60 x 3.05 / 6 / 100 = 0.305 (columns 20 / 100 = 0.2) */
   {string wb="STAAD SPACE\nUNIT METER KN\nJOINT COORDINATES\n1 0 0 0; 2 6 0 0; 3 0 0 6; 4 6 0 6; 11 0 4 0; 12 6 4 0; 13 0 4 6; 14 6 4 6;\nMEMBER INCIDENCES\n1 11 12; 2 13 14; 3 11 13; 4 12 14; 11 1 11; 12 2 12; 13 3 13; 14 4 14;\nELEMENT INCIDENCES SHELL\n201 1 2 12 11;\nFINISH\n";
-   var wm=RedundancyFactor.ReadModel(wb);Check(RedundancyFactor.Walls(wm).Count==1&&Math.Abs(RedundancyFactor.Walls(wm)[0].Lw-6)<1e-9,"one wall, lw = 6 m");
+   var wm=RedundancyFactor.ReadModel(wb);wm0=wm;Check(RedundancyFactor.Walls(wm).Count==1&&Math.Abs(RedundancyFactor.Walls(wm)[0].Lw-6)<1e-9,"one wall, lw = 6 m");
    var wf=RedundancyFactor.ReadForces("11 1 1 0 10 0 0 0 0\n1 11 0 -10 0 0 0 0\n12 1 2 0 10 0 0 0 0\n1 12 0 -10 0 0 0 0\n13 1 3 0 10 0 0 0 0\n1 13 0 -10 0 0 0 0\n14 1 4 0 10 0 0 0 0\n1 14 0 -10 0 0 0 0\n",wm);
-   string ef="ELEMENT FORCES   FORCE,LENGTH UNITS= KN  METE\nGLOBAL CORNER FORCES\nJOINT  FX  FY  FZ  MX  MY  MZ\nELE.NO.   201 FOR LOAD CASE   1\n1 30 0 0 0 0 0\n2 30 0 0 0 0 0\n12 -30 0 0 0 0 0\n11 -30 0 0 0 0 0\n";
+   string ef="ELEMENT FORCES   FORCE,LENGTH UNITS= KN  METE\nGLOBAL CORNER FORCES\nJOINT  FX  FY  FZ  MX  MY  MZ\nELE.NO.   201 FOR LOAD CASE   1\n1 -30 0 0 0 0 0\n2 -30 0 0 0 0 0\n12 30 0 0 0 0 0\n11 30 0 0 0 0 0\n";
    string dd,ff,ee;StaadAnl.Split("   12. PRINT ELEMENT FORCE\n"+ef+"\n  SUPPORT REACTIONS\n",out dd,out ff,out ee);Check(ee.Contains("ELE.NO.")&&ee.Contains("30"),"the .ANL ELEMENT FORCES block is kept");
    var pf=RedundancyFactor.ReadElementForces(ee);Check(pf.Count==4&&pf.ContainsKey("201|1|1"),"plate corner forces read");
    var wr=RedundancyFactor.Compute(wm,wf,1,"1 EQ+X","X","Moment SMRF",pf);var ws=wr.Stories[0];
+   /* dual check (25 %): FrameShear = columns + braces only; "Wall frame" takes r_i without the 80 %, "Dual" with it */
+   Check(ws.FrameShear>0&&ws.FrameShear<ws.Shear-1e-6,"frame shear excludes the walls: "+ws.FrameShear+" of "+ws.Shear);
+   var wd=RedundancyFactor.Compute(wm,wf,1,"1","X","Dual",pf);var wfr=RedundancyFactor.Compute(wm,wf,1,"1","X","Wall frame",pf);
+   Check(Math.Abs(wd.Stories[0].Ratio-0.8*wfr.Stories[0].Ratio)<1e-9&&Math.Abs(wfr.Stories[0].Ratio-ws.Ratio)<1e-9,"dual 80 %, wall frame 100 %: "+wd.Stories[0].Ratio+" / "+wfr.Stories[0].Ratio);
    Check(Math.Abs(ws.Shear-100)<1e-6,"story shear with the wall: "+ws.Shear);Check(Math.Abs(ws.Ratio-0.305)<1e-6&&ws.Element0.StartsWith("wall"),"the wall governs r_i = 0.305: "+ws.Ratio+" "+ws.Element0);
    var nw=RedundancyFactor.Compute(wm,wf,1,"1 EQ+X","X","Moment SMRF");Check(Math.Abs(nw.Stories[0].Shear-40)<1e-6,"without the plate forces: columns only");
    var sw=new StaadCombinationSettings{Structure="A",WallPlates=true};var lst=StaadCombinations.Parse("1 EQ+X\n2 EQ-X\n3 EQ+Z\n4 EQ-Z\n5 DL\n6 LL");Check(StaadCombinations.Staad(StaadCombinations.Build(lst,sw),lst,sw).Contains("PRINT MEMBER FORCES ALL\nPRINT ELEMENT FORCE"),"PRINT ELEMENT FORCE of the EQ cases when the model has walls");}
+  /* review (2 December 2026): the story shear is the algebraic sum along the loading direction. Column 1 carries its shear the other way
+     (Fy -10): story shear |-70 + 10| = 60, not 80; the bay share stays absolute: 10 + 0.7 x 20 = 24, r = 24 / 60 = 0.4. Column 2 defined top to
+     bottom (8 -> 2): local y = +X, its end A is the top - the same physical shear gives Fy +20 at joint 8 and -20 at joint 2 */
+  {var rev=RedundancyFactor.ReadModel(std.ToString().Replace("\n2 2 8;","\n2 8 2;"));Check(rev.Members[2].A==8,"column 2 reversed");
+   var fo=new StringBuilder();for(int c=1;c<=12;c++){bool interior=(c-1)%3==1;double v=c<=6?(interior?20:10):(interior?12:6);if(c==1)v=-10;if(c==2){fo.AppendLine("2 5 8 -100 20 0 0 0 0");fo.AppendLine("  2 100 -20 0 0 0 0");continue;}fo.AppendLine(c+" 5 "+c+" 100 "+v+" 0 0 0 0");fo.AppendLine("  "+(c+6)+" -100 "+(-v)+" 0 0 0 0");}
+   var ro=RedundancyFactor.Compute(rev,RedundancyFactor.ReadForces(fo.ToString()),5,"5 EQ+X","X","Moment");var s0=ro.Stories[0];
+   Check(s0.Signed&&Math.Abs(s0.Shear-60)<1e-9&&Math.Abs(s0.AbsShear-80)<1e-9,"algebraic story shear with an opposite column: "+s0.Shear+" (abs "+s0.AbsShear+")");
+   Check(Math.Abs(s0.Element-24)<1e-9&&Math.Abs(s0.Ratio-0.4)<1e-9,"shares absolute, r = 24 / 60: "+s0.Element+" "+s0.Ratio);
+   /* the same with all columns one way and column 2 reversed: 80 (the top-end force is turned round) */
+   var fs2=new StringBuilder(fo.ToString().Replace("1 5 1 100 -10","1 5 1 100 10").Replace("  7 -100 10 ","  7 -100 -10 "));var rs2=RedundancyFactor.Compute(rev,RedundancyFactor.ReadForces(fs2.ToString()),5,"5","X","Moment");
+   Check(Math.Abs(rs2.Stories[0].Shear-80)<1e-9,"top-to-bottom column, force at the top end: "+rs2.Stories[0].Shear);
+   /* signs not known (BETA ANGLE): the absolute sum, said so */
+   var ma2=RedundancyFactor.ReadModel(std.ToString().Replace("DEFINE MATERIAL","CONSTANTS\nBETA ANGLE MEMB 1\nDEFINE MATERIAL"));var ra2=RedundancyFactor.Compute(ma2,RedundancyFactor.ReadForces(fo.ToString().Replace("2 5 8 -100 20","2 5 2 -100 20").Replace("  2 100 -20","  8 100 -20")),5,"5","X","Moment");
+   Check(!ra2.Stories[0].Signed&&Math.Abs(ra2.Stories[0].Shear-80)<1e-9&&ra2.Governing.Contains("sum of the absolute"),"unknown signs: absolute sum, noted: "+ra2.Stories[0].Shear+" / "+ra2.Governing);}
+  /* review: a grid turned 30 degrees on plan - the bays run along the building axis; the column shears stay along global X */
+  {double cs=Math.Cos(Math.PI/6),sn=Math.Sin(Math.PI/6);var rot=new StringBuilder("STAAD SPACE\nUNIT METER KN\nJOINT COORDINATES\n");int q=1;foreach(var y in new[]{0.0,3.5,7.0})foreach(var z in new[]{0.0,5.0})foreach(var x in new[]{0.0,6.0,12.0}){rot.AppendLine(q++ +" "+(x*cs-z*sn).ToString("R")+" "+y+" "+(x*sn+z*cs).ToString("R")+";");}
+   var rs=std.ToString();rot.Append(rs.Substring(rs.IndexOf("MEMBER INCIDENCES")));var mr=RedundancyFactor.ReadModel(rot.ToString());
+   var rr2=RedundancyFactor.Compute(mr,f,5,"5 EQ+X","X","Moment");
+   Check(Math.Abs(rr2.Stories[0].Shear-80)<1e-9&&Math.Abs(rr2.Stories[0].Element-24)<1e-9&&Math.Abs(rr2.RMax-0.3)<1e-9,"rotated grid: bays along the 30 degree axis: "+rr2.Stories[0].Element0+" "+rr2.RMax);
+   Check(rr2.Governing.Contains("rotated grid")&&rr2.Governing.Contains("30"),"rotated grid noted: "+rr2.Governing);
+   var rr3=RedundancyFactor.Compute(mr,fZ,5,"5","Z","Moment");Check(Math.Abs(rr3.Stories[0].Element-40)<1e-9,"rotated grid, Z: bays along 120 degrees: "+rr3.Stories[0].Element0);
+   Check(!r.Governing.Contains("rotated"),"a grid along X / Z is not noted");}
+  /* review: walls with an opening - r_i per pier. A 6 m wall (z = 0) of 1.5 m x 2 m plates in two rows; a door in the second bay of the lower
+     row (plate 302 left out, the spandrel 312 above it stays): piers 0-1.5 m (plates 301, 311) and 3-6 m (303, 304, 313, 314). Columns 4 x 10 kN
+     (global -X), wall bottom corner forces -12 / -12 (pier 1) and -10 x 4 (pier 2): V = 40 + 64 = 104 kN; pier 1 r = 24 x 3.05 / 1.5 / 104 =
+     0.469 (the whole wall would give 64 x 3.05 / 6 / 104 = 0.313) */
+  {string pw="STAAD SPACE\nUNIT METER KN\nJOINT COORDINATES\n1 0 0 0; 2 6 0 0; 3 0 0 6; 4 6 0 6; 11 0 4 0; 12 6 4 0; 13 0 4 6; 14 6 4 6;\n21 1.5 0 0; 22 3 0 0; 23 4.5 0 0; 31 0 2 0; 32 1.5 2 0; 33 3 2 0; 34 4.5 2 0; 35 6 2 0; 41 1.5 4 0; 42 3 4 0; 43 4.5 4 0;\n"+
+     "MEMBER INCIDENCES\n1 11 12; 2 13 14; 3 11 13; 4 12 14; 11 1 11; 12 2 12; 13 3 13; 14 4 14;\nELEMENT INCIDENCES SHELL\n301 1 21 32 31; 303 22 23 34 33; 304 23 2 35 34; 311 31 32 41 11; 312 32 33 42 41; 313 33 34 43 42; 314 34 35 12 43;\nFINISH\n";
+   var pm=RedundancyFactor.ReadModel(pw);var pws=RedundancyFactor.Walls(pm);Check(pws.Count==1&&Math.Abs(pws[0].Lw-6)<1e-9,"one wall with a door, lw 6: "+pws.Count);
+   var lv=StructuralIrregularity.StoreyLevels(pm);var piers=RedundancyFactor.Piers(pm,pws[0],lv[0],lv[1],null,1,0).OrderBy(x=>x.Lw).ToList();
+   Check(lv.Count==2&&piers.Count==2&&Math.Abs(piers[0].Lw-1.5)<1e-9&&Math.Abs(piers[1].Lw-3)<1e-9,"two piers 1.5 m and 3 m: "+string.Join(" | ",piers.Select(x=>x.Name))+" levels "+lv.Count);
+   var pfc=RedundancyFactor.ReadForces("11 1 1 0 10 0 0 0 0\n1 11 0 -10 0 0 0 0\n12 1 2 0 10 0 0 0 0\n1 12 0 -10 0 0 0 0\n13 1 3 0 10 0 0 0 0\n1 13 0 -10 0 0 0 0\n14 1 4 0 10 0 0 0 0\n1 14 0 -10 0 0 0 0\n",pm);
+   var pe=RedundancyFactor.ReadElementForces("ELE.NO.   301 FOR LOAD CASE   1\n1 -12 0 0 0 0 0\n21 -12 0 0 0 0 0\nELE.NO.   303 FOR LOAD CASE   1\n22 -10 0 0 0 0 0\n23 -10 0 0 0 0 0\nELE.NO.   304 FOR LOAD CASE   1\n23 -10 0 0 0 0 0\n2 -10 0 0 0 0 0\n");
+   var pr=RedundancyFactor.Compute(pm,pfc,1,"1 EQ+X","X","Moment SMRF",pe);var p0=pr.Stories[0];
+   Check(Math.Abs(p0.Shear-104)<1e-6,"story shear with the wall: "+p0.Shear);
+   Check(p0.Element0.StartsWith("wall pier (plates 301 to 311")&&Math.Abs(p0.Ratio-24*3.05/1.5/104)<1e-9,"pier 1 governs: "+p0.Ratio+" "+p0.Element0);
+   /* no opening: one pier = the whole wall, named "wall (" as before */
+   var whole=RedundancyFactor.Piers(wm0,RedundancyFactor.Walls(wm0)[0],0,4,null,1,0);Check(whole.Count==1&&whole[0].Name.StartsWith("wall (plates 201"),"a wall without openings is one pier: "+whole[0].Name);}
   Console.WriteLine("RedundancyFactorTests passed: "+checks+" checks");}
 }

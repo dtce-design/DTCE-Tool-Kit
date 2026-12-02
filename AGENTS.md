@@ -1054,3 +1054,18 @@ v14.1.34 (owner: "supplier weights na lang"): steel and railing unit weights are
 New owner request (1 December 2026, "upload sa store"): release v14.1.34 (User and Admin; supplier steel weights) after its Windows CI passes (PR to
 main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true as the owner asked for the last release
 ("kung may submission ireplace mo") - the v14.1.33 submissions are replaced; User visibility stays Public). Later versions again need a new request.
+Done 1 December 2026 (owner chose "Replace v14.1.33"): v14.1.34 merged to main (PR #57, Windows CI green; GitHub release v14.1.34-build-496). Store run
+46764698112 (replace_pending_store_submission=true): new User (1152921505702567148; visibility Public) and Admin (1152921505702567229; visibility Private)
+submissions were created and committed; Partner Center reported "accepted for processing". Certification is not guaranteed. v14.1.35 and later need a
+new explicit request.
+v14.1.35: tables scroll back left (GridFullColumn reveals the last column only after scrolling right to the end); the redundancy factor report
+shows the story table per direction (governing row highlighted) instead of the bar chart (owner: "diko magets yung bar chart"). Not uploaded.
+v14.1.36 (owner: "lagyan mo ng check yung 25%"): rho dual check - frames (columns + braces) share of the lowest story shear; Automatic under 25 %
+becomes "Wall frame" (no 80 %), a chosen Dual is kept with a note; reported as "Dual check (25 %)". Not uploaded.
+v14.1.37 (owner: "gawin mo lahat ng kulang"): rho wall piers, rotated-grid bays, signed story shear, no rho from missing end forces, RhoFrames25
+confirmation; sets A / C get "(TORSION CHECK)" cases EQ+/-X/Z ACC +/-0.05 (LOADTYPE NONE, after the last primary, never combined) used by Ax and
+the torsional irregularity; Ax per level; flexible diaphragm check (UBC 1630.6). Not uploaded.
+New owner request (2 December 2026, "upload sa store"; chose "Replace v14.1.34"): release v14.1.37 (User and Admin; v14.1.35-v14.1.37: grid scroll,
+rho table in the report, dual 25 % check, rho piers / rotated bays / signed shear / missing forces, torsion check cases, Ax per level, flexible
+diaphragm) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true
+for this release only; User visibility stays Public). Later versions again need a new explicit request.
