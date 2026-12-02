@@ -1152,3 +1152,7 @@ first save and Save project as… show the project details with "Save to" in one
 Project details only edits the details. The Workspaces window shows the open project, its file and its saved state. Keep new workspaces on ProjectFileMenu.
 v16.0.3 (owner: "icons na lang siguro sa workspace"): the Workspaces window project commands are icon buttons with tooltips (WorkspaceIcons), the project line
 beside them.
+New owner request (2 December 2026, "upload and replace existing"): release v16.0.3 (User and Admin; v15.0.5-v16.0.3: stair supports and their design,
+Beam Design (STAAD) sheet, project open / save / details, Workspaces icons) after its Windows CI passes (PR to main for the GitHub release, then
+publish_microsoft_store=true with replace_pending_store_submission=true for this release only - the v15.0.4 submissions are replaced; User visibility stays
+Public). Later versions again need a new explicit request.
