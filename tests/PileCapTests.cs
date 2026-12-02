@@ -36,6 +36,16 @@ static class PileCapTests {
   Check(Math.Abs(res.Cost-(1.5*res.PileConcrete+res.CapConcrete+0.0125*res.Steel))<1e-9&&res.PileConcrete>0&&res.CapConcrete>0&&res.Steel>0,"relative cost from the quantities");
   {var pinp=new PileCapInput{Node="1",ColumnX=500,ColumnZ=600,Fc=28,Fy=420,Bar=20,CutOff=1.5,Piles=inp.Piles,Loads=inp.Loads,CostPile=20000,CostCap=8000,CostSteel=90};var pr=PileCap.Design(pinp);
    Check(pr.Priced&&Math.Abs(pr.Cost-(pr.PileConcrete*20000+pr.CapConcrete*8000+pr.Steel*90))<1e-6&&pr.Compared.All(x=>Rcdc.Num(x[6].Replace(",",""))>=pr.Cost-1),"priced comparison with the unit costs");}
+  /* top and side bars, development (owner: "pati ba rebar ng pile cap?") */
+  Check(res.BarsTop>0&&res.AsTop>=0.0009*res.H*1000*Math.Max(res.Lx,res.Lz)*1000-1e-6&&res.SpacingTop%25==0,"top mat >= 0.0009 b h, 25 mm spacing ("+res.BarsTop+" @ "+res.SpacingTop+")");
+  Check(res.SideBars==(res.D>0.9)&&res.LdBottom>0&&res.AvailBottom>0&&res.LdPile>0,"side bars only for d > 900, development lengths computed");
+  /* eccentric cap (owner: "if pwedeng eccentric"): column 300 mm off the cap centre along X */
+  {var e=new PileCapInput{Node="1",ColumnX=500,ColumnZ=600,Fc=28,Fy=420,Bar=20,CutOff=1.5,Diameter=600,Piles=inp.Piles,Loads=inp.Loads,OffsetX=300};var er=PileCap.Design(e);
+   var c0=PileCap.Design(new PileCapInput{Node="1",ColumnX=500,ColumnZ=600,Fc=28,Fy=420,Bar=20,CutOff=1.5,Diameter=600,Piles=inp.Piles,Loads=inp.Loads});
+   Check(Math.Abs(er.Ex-0.3)<1e-9&&er.Lx>=2*(0.3+0.25+0.15)-1e-9,"eccentric: the cap holds the column");
+   var l=inp.Loads.First(x=>!x.Factored&&x.Case=="2001");var pf=PileCap.PileForces(er.Layout,l.P,0,0,0.3,0,true);double esx=er.Layout.Sum(q=>q.X*q.X);
+   Check(Math.Abs(pf.Max()-(l.P/er.N+l.P*0.3*er.Layout.Max(q=>q.X)/esx))<1e-6,"P e x / Σx² added to the pile loads");
+   Check(er.Pmax>=c0.Pmax-1e-6||er.N>c0.N,"eccentricity raises the most loaded pile or the pile count");}
   var doc=PileCapReport.Build(inp,res).Build();Check(doc.Sheets.Count>=3,"report pages ("+doc.Sheets.Count+")");
   /* the form: STAAD files, node, link from Pile Capacity */
   PileCapacityForm.Publish(new PileInput{CutOff=1.5},new List<PileResult>{new PileResult{D=600,Length=12},new PileResult{D=800,Length=12}});
