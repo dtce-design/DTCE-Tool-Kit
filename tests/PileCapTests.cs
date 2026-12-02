@@ -2,7 +2,7 @@ using System;using System.Linq;using System.Collections.Generic;using System.Ref
 /* Pile Cap Design (owner, 2 December 2026). Made-up STAAD output and pile capacities. */
 static class PileCapTests {
  static int checks;static void Check(bool ok,string what){checks++;if(!ok)throw new Exception("FAILED: "+what);}
- [STAThread]static void Main(){
+ [STAThread]static void Main(){Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);AccessCodes.Granted=true;
   /* layouts */
   foreach(int n in PileCap.Groups){var l=PileCap.Layout(n,1.8);Check(l.Count==n&&Math.Abs(l.Sum(p=>p.X))<1e-6&&Math.Abs(l.Sum(p=>p.Z))<1e-6,"group of "+n+" centred");
    var minS=n==1?9:l.SelectMany(a=>l.Where(b=>b!=a).Select(b=>Math.Sqrt(Math.Pow(a.X-b.X,2)+Math.Pow(a.Z-b.Z,2)))).Min();Check(n==1||minS>=1.8-1e-3,"spacing >= s in the group of "+n+" ("+minS+")");}
