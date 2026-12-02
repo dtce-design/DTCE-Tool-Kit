@@ -19,12 +19,14 @@ namespace BeamScheduleFormatter {
 sealed class PileLayer {public double Top,Bottom,N,Gamma,Cu,Phi;public bool Clay;public string Name="";public double Thickness{get{return Bottom-Top;}}}
 sealed class PileInput {
  public string Type="Bored cast-in-place";public List<double> Diameters=new List<double>();public double Length,CutOff,WaterTable=double.NaN;public List<PileLayer> Layers=new List<PileLayer>();
- public double FsCompression=2.5,FsTension=3.0,FsLateral=2.5,Fc=28,Fy=414,SteelRatio=0.01,ConcreteUnit=24,Fpc;/* no length given: the app sets it from the borehole (owner, 2 December 2026: "hindi ba yung pile depth siya ang magdedetermine?"; no required loads to type: "ay joke ako maglalagay ng required compression / tension?") */public bool AutoLength{get{return !(Length>0);}}public bool Zone4=true;public bool FixedHead=true;public double HeadEccentricity;
+ public double FsCompression=2.5,FsTension=3.0,FsLateral=2.5,Fc=28,Fy=414,SteelRatio=0.01,ConcreteUnit=24,Fpc;/* pile reinforcement (owner, 2 December 2026: "isama mo na din yung design ng rebar niya") */public double BarDia=20,SpiralDia=10,Cover=75;/* no length given: the app sets it from the borehole (owner, 2 December 2026: "hindi ba yung pile depth siya ang magdedetermine?"; no required loads to type: "ay joke ako maglalagay ng required compression / tension?") */public bool AutoLength{get{return !(Length>0);}}public bool Zone4=true;public bool FixedHead=true;public double HeadEccentricity;
  public bool Bored{get{return Type.StartsWith("Bored");}}public bool Prestressed{get{return Type.Contains("prestressed");}}}
 sealed class PileLayerResult {public PileLayer Layer;public double From,To,SigmaV,Fs,Qs,Alpha=double.NaN,Beta=double.NaN,Cu;public string Basis="";
  /* the length that carries skin friction (bored piles in clay: less the top 1.5 m and the bottom 1 D), from EffFrom to EffTo; Qs = fs p Effective */public double Effective,EffFrom,EffTo;}
 sealed class PileResult {
  /* the pile length below the cut-off used for this diameter (set by the app from the borehole, or the one given) */public double Length;public bool Found=true;public string LengthBasis="";
+ /* the pile reinforcement: n bars of BarDia (mm) on a circle, spiral SpiralDia at PitchTop over the top TopZone (m) and PitchRest below; RhoS = volumetric spiral ratio needed */
+ public int Bars;public double BarDia,SpiralDia,PitchTop,PitchRest,TopZone,RhoS,RhoSReq,AsProvided,RhoL,ClearSpacing;public string RebarBasis="";public string MainBars{get{return Bars>0?Bars+"-Ø"+PileCapacity.F(BarDia):"-";}}public string Spiral{get{return Bars>0?"Ø"+PileCapacity.F(SpiralDia)+" spiral @ "+PileCapacity.F(PitchTop)+(TopZone>0?" (top "+PileCapacity.F(TopZone)+" m), @ "+PileCapacity.F(PitchRest)+" below":""):"-";}}
  public double D,Area,Perimeter,Qs,Qb,qb,Nbase=double.NaN,Lb=double.NaN,Qult,QaSoil,QaStructural,Qa,Weight,Qt,Hu,Ha,My;public string TipLayer="",BaseBasis="",LateralBasis="",Governing="";
  public List<PileLayerResult> Layers=new List<PileLayerResult>();public string StructuralBasis="";public List<string> Checks=new List<string>();
  /* STAAD / RCDC take whole kN: rounded down to 5 kN */
@@ -83,18 +85,17 @@ static class PileCapacity {
   /* structural: allowable axial compressive strength of deep foundation members, NSCP 2015 Chapter 4 = ACI 318-14 Section 13.4, Table 13.4.1.1
      (owner, 29 November 2026: "ACI 318"): uncased cast-in-place 0.30 fc' Ag + 0.4 fy As; precast nonprestressed 0.33 fc' Ag + 0.4 fy As; precast
      prestressed (0.33 fc' - 0.27 fpc) Ag (the same values as the UBC 1997 Chapter 18 pile provisions of NSCP Chapter 3) */
-  double As=inp.SteelRatio*r.Area;
+  if(!inp.Prestressed)Rebar(inp,r,D);double As=inp.Prestressed?inp.SteelRatio*r.Area:r.AsProvided/1e6;
   if(inp.Prestressed){double fc=Math.Max(0,0.33*inp.Fc-0.27*inp.Fpc);r.QaStructural=fc*r.Area*1000;r.StructuralBasis="precast prestressed (ACI 318-14 Table 13.4.1.1): (0.33 fc' - 0.27 fpc) Ag = (0.33 x "+F(inp.Fc)+" - 0.27 x "+F(inp.Fpc)+") x "+F(r.Area)+" m²";}
   else{double k=inp.Bored?0.30:0.33;r.QaStructural=(k*inp.Fc*r.Area+0.4*inp.Fy*As)*1000;r.StructuralBasis=(inp.Bored?"uncased cast-in-place":"precast nonprestressed")+" (ACI 318-14 Table 13.4.1.1): "+F(k)+" fc' Ag + 0.4 fy As = "+F(k)+" x "+F(inp.Fc)+" x "+F(r.Area)+" + 0.4 x "+F(inp.Fy)+" x "+F(As)+" (m², MPa)";}
-  /* minimum requirements of the same provisions (Seismic Zone 4) */
+  /* minimum requirements of the same provisions (Seismic Zone 4); the Zone 4 minimum steel is now provided by the bars chosen (Rebar) */
   if(inp.Bored&&inp.Length>30*D)r.Checks.Add("uncased cast-in-place pile longer than 30 D ("+F(inp.Length)+" m > "+F(30*D)+" m)");
-  if(inp.Zone4&&!inp.Prestressed){double need=inp.Bored?0.005:0.01;if(inp.SteelRatio<need-1e-9)r.Checks.Add("Zone 4: longitudinal steel ρ = "+F(inp.SteelRatio*100)+" % < "+F(need*100)+" % ("+(inp.Bored?"cast-in-place, top half of the pile":"precast")+")");}
   if(inp.Prestressed&&inp.Fpc<=0)r.Checks.Add("enter the effective prestress fpc");
   r.Qa=Math.Min(r.QaSoil,r.QaStructural);r.Governing=r.QaSoil<=r.QaStructural?"soil":"pile structure";
   /* tension: skin friction / FSt + effective pile weight */
   double wetLen=double.IsNaN(inp.WaterTable)?0:Math.Max(0,tip-Math.Max(top,inp.WaterTable)),dry=inp.Length-wetLen;r.Weight=r.Area*(dry*inp.ConcreteUnit+wetLen*(inp.ConcreteUnit-GammaW));r.Qt=r.Qs/inp.FsTension+r.Weight;
   /* lateral: Broms with the soil at the pile head */
-  r.My=MyOf(inp,D);var head=inp.Layers.FirstOrDefault(l=>top+1e-9>=l.Top&&top<l.Bottom)??inp.Layers.FirstOrDefault();
+  r.My=MyOf(inp,D,As);var head=inp.Layers.FirstOrDefault(l=>top+1e-9>=l.Top&&top<l.Bottom)??inp.Layers.FirstOrDefault();
   if(head!=null){double e=inp.HeadEccentricity,Lp=inp.Length;
    if(head.Clay){double cu=CuOf(head),f9=9*cu*D;/* short pile *//* short pile: fixed head Hu = 9 cu D (L - 1.5D); free head from the moment balance */double hShort=inp.FixedHead?f9*Math.Max(0,Lp-1.5*D):BromsFreeShortClay(cu,D,Lp,e);
      double hLong=BromsLongClay(cu,D,r.My,e,inp.FixedHead);r.Hu=Math.Max(0,Math.Min(hShort,hLong));r.LateralBasis="Broms, cohesive (cu = "+F(cu)+" kPa), "+(inp.FixedHead?"fixed":"free")+" head: short pile "+F(hShort)+" kN, long pile (My = "+F(r.My)+" kN·m) "+F(hLong)+" kN";}
@@ -107,7 +108,21 @@ static class PileCapacity {
  static double BromsLongClay(double cu,double D,double My,double e,bool fixedHead){/* fixed: 2 My = H (1.5D + 0.5 f); free: My = H (e + 1.5D + 0.5 f), f = H / (9 cu D) */double lo=0,hi=1e7;for(int i=0;i<100;i++){double h=(lo+hi)/2,f=h/(9*cu*D),m=fixedHead?h*(1.5*D+0.5*f)/2:h*(e+1.5*D+0.5*f);if(m<My)lo=h;else hi=h;}return lo;}
  static double BromsLongSand(double g,double D,double kp,double My,double e,bool fixedHead){/* f = 0.82 sqrt(H / (D kp g)); fixed: 2 My = H (e + 0.67 f); free: My = H (e + 0.67 f) */double lo=0,hi=1e7;for(int i=0;i<100;i++){double h=(lo+hi)/2,f=0.82*Math.Sqrt(h/(D*kp*g)),m=fixedHead?h*(e+0.67*f)/2:h*(e+0.67*f);if(m<My)lo=h;else hi=h;}return lo;}
  /* yield moment of a circular RC pile, steel ratio rho spread around the perimeter: My ~ As fy (0.8 x 0.75 D) ... the bars about 0.375 D from the centre, half in tension */
- internal static double MyOf(PileInput inp,double D){double As=inp.SteelRatio*Math.PI*D*D/4;return 0.5*As*inp.Fy*1000*0.75*D*0.9;}
+ internal static double MyOf(PileInput inp,double D){return MyOf(inp,D,inp.SteelRatio*Math.PI*D*D/4);}
+ internal static double MyOf(PileInput inp,double D,double As){return 0.5*As*inp.Fy*1000*0.75*D*0.9;}
+ /* pile reinforcement (NSCP 2015 / ACI 318-14): longitudinal ρ = max(the input ρ, Zone 4 minimum 0.5 % cast-in-place / 1 % precast (418.13.4)), at least 6 bars
+    (spiral, 410.7.3.1), clear spacing >= max(1.5 db, 40 mm) (425.2.3) - a larger bar when they do not fit; spiral: volumetric ratio
+    ρs >= 0.12 fc'/fyt (pile spirals, UBC 1997 1809.5 as carried by the NSCP pile provisions; the column formula 0.45 (Ag/Ach - 1) is not used for piles), pitch <= min(6 db, 150 mm, D/4) and >= 25 mm clear over the top 3 D below the cap
+    (Zone 4, 418.13.4); below it pitch <= min(16 db, 300 mm). The longitudinal bars run the full length and are developed into the cap. */
+ internal static readonly double[] BarSizes={16,20,25,28,32,36};
+ internal static void Rebar(PileInput inp,PileResult r,double D){double Dm=D*1000,Ag=r.Area*1e6,need=inp.Zone4?(inp.Bored?0.005:0.01):0.005;double rho=Math.Max(inp.SteelRatio,need);
+  double cover=inp.Cover>0?inp.Cover:75,dt=inp.SpiralDia>0?inp.SpiralDia:10;var sizes=BarSizes.Where(b=>b>=inp.BarDia-1e-9).DefaultIfEmpty(inp.BarDia).ToList();
+  foreach(var db in sizes){double ab=Math.PI*db*db/4;int n=Math.Max(6,(int)Math.Ceiling(rho*Ag/ab-1e-9));double rc=Dm/2-cover-dt-db/2;double clear=2*Math.PI*rc/n-db;r.Bars=n;r.BarDia=db;r.AsProvided=n*ab;r.ClearSpacing=clear;if(clear>=Math.Max(1.5*db,40))break;}
+  r.RhoL=r.AsProvided/Ag;double Dc=Dm-2*cover,Ach=Math.PI*Dc*Dc/4,fyt=inp.Fy;
+  for(int k=0;k<3;k++){double asp=Math.PI*dt*dt/4;r.RhoSReq=0.12*inp.Fc/fyt;double sReq=4*asp/(Dc*r.RhoSReq);
+   double sTop=Math.Floor(Math.Min(sReq,Math.Min(6*r.BarDia,Math.Min(150,Dm/4)))/5)*5;if(sTop-dt>=25||k==2){r.SpiralDia=dt;r.PitchTop=sTop;r.RhoS=4*asp/(Dc*sTop);break;}dt=dt<12?12:16;}
+  r.PitchRest=Math.Floor(Math.Min(16*r.BarDia,300)/5)*5;r.TopZone=inp.Zone4?3*D:0;if(!inp.Zone4)r.PitchTop=r.PitchRest;
+  r.RebarBasis="ρ = max(input "+F(inp.SteelRatio*100)+" %, minimum "+F(need*100)+" %) = "+F(rho*100)+" %: As ≥ "+F(rho*Ag)+" mm² → "+r.Bars+"-Ø"+F(r.BarDia)+" = "+F(r.AsProvided)+" mm² (ρ = "+F(r.RhoL*100)+" %), clear spacing "+F(r.ClearSpacing)+" mm";}
  internal static List<PileResult> All(PileInput inp){return inp.Diameters.Select(d=>inp.AutoLength?Required(inp,d):Tag(Single(inp,d),inp.Length)).ToList();}
  static PileResult Tag(PileResult r,double L){r.Length=L;return r;}
  /* the length from the borehole: the tip goes into the first competent bearing layer below the cut-off - SPT N >= 50 (refusal), else N >= 30 - embedded

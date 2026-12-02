@@ -10,6 +10,16 @@ static class PileFigures {
  /* pile lengths for the "capacity by length" table and curves: 1 m steps from 3 m (or less) to the bottom of the borehole */
  internal static List<double> Lengths(PileInput inp){var list=new List<double>();if(inp.Layers.Count==0)return list;double max=inp.Layers.Last().Bottom-inp.CutOff;for(double L=Math.Min(3,Math.Floor(max));L<=max+1e-9;L+=1)if(L>0)list.Add(Math.Round(L,3));
   if(inp.Length>0&&!list.Any(x=>Math.Abs(x-inp.Length)<1e-6))list.Add(inp.Length);list.Sort();return list;}
+ /* section of a pile with its bars and spiral (owner, 2 December 2026: rebar of the pile) */
+ internal static void Section(Graphics g,RectangleF r,PileResult res,PileInput inp,float fs){g.SmoothingMode=SmoothingMode.AntiAlias;double Dm=res.D;float sc=(float)(Math.Min(r.Width*0.45,r.Height-30)/Dm);float cx=r.X+r.Width*0.27f,cy=r.Y+r.Height/2,R=(float)(Dm/2*sc);
+  using(var b=new SolidBrush(Color.FromArgb(226,229,233)))g.FillEllipse(b,cx-R,cy-R,2*R,2*R);using(var p=new Pen(Color.FromArgb(34,40,49),1.2f))g.DrawEllipse(p,cx-R,cy-R,2*R,2*R);
+  float c=(float)(inp.Cover*sc),dt=(float)Math.Max(1.2,res.SpiralDia*sc);float rs=R-c-dt/2;using(var p=new Pen(Color.FromArgb(40,110,160),dt))g.DrawEllipse(p,cx-rs,cy-rs,2*rs,2*rs);
+  float db=(float)Math.Max(2,res.BarDia*sc),rb=R-c-dt-db/2;using(var b=new SolidBrush(Color.FromArgb(150,40,40)))for(int i=0;i<res.Bars;i++){double t=2*Math.PI*i/res.Bars-Math.PI/2;g.FillEllipse(b,cx+(float)(rb*Math.Cos(t))-db/2,cy+(float)(rb*Math.Sin(t))-db/2,db,db);}
+  using(var p=new Pen(Color.Gray,0.8f)){g.DrawLine(p,cx-R,cy+R+8,cx+R,cy+R+8);g.DrawLine(p,cx-R,cy+R+4,cx-R,cy+R+12);g.DrawLine(p,cx+R,cy+R+4,cx+R,cy+R+12);}
+  using(var f=ReportPaperScope.MakeFont(fs,FontStyle.Regular,GraphicsUnit.Point))using(var fb=ReportPaperScope.MakeFont(fs,FontStyle.Bold,GraphicsUnit.Point)){var sz=g.MeasureString("Ø "+F(Dm),f);g.DrawString("Ø "+F(Dm),f,Brushes.Black,cx-sz.Width/2,cy+R+10);
+   float tx=r.X+r.Width*0.55f,ty=r.Y+10;g.DrawString("Main bars: "+res.MainBars+" (ρ = "+F(res.RhoL*100)+" %)",fb,new SolidBrush(Color.FromArgb(150,40,40)),tx,ty);
+   g.DrawString("Spiral Ø"+F(res.SpiralDia)+" @ "+F(res.PitchTop)+(res.TopZone>0?" over the top "+F(res.TopZone)+" m":""),fb,new SolidBrush(Color.FromArgb(40,110,160)),tx,ty+18);
+   g.DrawString("Spiral Ø"+F(res.SpiralDia)+" @ "+F(res.PitchRest)+" below",f,new SolidBrush(Color.FromArgb(40,110,160)),tx,ty+34);g.DrawString("Clear cover "+F(inp.Cover)+" mm; bars full length,",f,Brushes.Black,tx,ty+52);g.DrawString("developed into the pile cap",f,Brushes.Black,tx,ty+66);}}
  static Color SoilColor(PileLayer l,int i){return l.Clay?(i%2==0?Color.FromArgb(214,190,160):Color.FromArgb(200,172,140)):(i%2==0?Color.FromArgb(240,226,170):Color.FromArgb(232,214,150));}
  internal static void Profile(Graphics g,RectangleF r,PileInput inp,float fs){g.SmoothingMode=SmoothingMode.AntiAlias;if(inp.Layers.Count==0)return;double bottom=inp.Layers.Last().Bottom;
   using(var font=ReportPaperScope.MakeFont(fs))using(var small=ReportPaperScope.MakeFont(fs*0.9f))using(var bold=ReportPaperScope.MakeFont(fs,FontStyle.Bold))using(var ink=new SolidBrush(Color.FromArgb(32,40,48)))using(var pen=new Pen(Color.FromArgb(90,90,90),1f)){

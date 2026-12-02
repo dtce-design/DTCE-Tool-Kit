@@ -9,7 +9,7 @@ namespace BeamScheduleFormatter {
      compression, tension and shear; with "Automatic" diameter, the one with the least pile concrete. Spacing 3 D, edge distance max(D, D/2 + 150 mm).
    - Cap (NSCP 2015 Chapter 13 / 22): thickness from one-way shear at d from the column face, two-way shear around the column and around a corner pile
      (piles within D/2 of a section counted in part, 413.4.2.5 / ACI 318-14 13.4.2.5), flexure at the column faces, minimum steel 0.0018 b h. */
-sealed class PileOption {public double D,L,Compression,Tension,Shear;}
+sealed class PileOption {public double D,L,Compression,Tension,Shear;public string Bars="",Spiral="";}
 sealed class CapLoad {public string Case="",Title="";public bool Factored;public double P,Mx,Mz,Hx,Hz;public double H{get{return Math.Sqrt(Hx*Hx+Hz*Hz);}}}
 sealed class CapPile {public int No;public double X,Z;}
 sealed class PileCapInput {

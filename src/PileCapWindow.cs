@@ -34,7 +34,7 @@ sealed class PileCapForm:DesignSheetForm {
   NumberField(cap,"CostPile","Unit cost, pile concrete in place (per m³), optional","");NumberField(cap,"CostCap","Unit cost, cap concrete in place (per m³), optional","");NumberField(cap,"CostSteel","Unit cost, reinforcing steel (per kg), optional","");
   Inputs.Add("Reactions",reactText);Inputs.Add("Coords",coordText);Inputs.Add("Combos",comboText);((ComboBox)Inputs["Bar"]).SelectedItem="20";
   /* piles from Pile Capacity */
-  var pp=new TabPage("Piles (from Pile Capacity)"){BackColor=Color.White};foreach(var h in new[]{"Pile Ø (mm)","Length L (m)","Compression (kN)","Tension (kN)","Shear (kN)"})piles.Columns.Add(h,h);GridAppearance.Apply(piles);
+  var pp=new TabPage("Piles (from Pile Capacity)"){BackColor=Color.White};foreach(var h in new[]{"Pile Ø (mm)","Length L (m)","Main bars","Spiral","Compression (kN)","Tension (kN)","Shear (kN)"})piles.Columns.Add(h,h);GridAppearance.Apply(piles);
   var pbar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=46,Padding=new Padding(6)};var refresh=new Button{Text="Refresh from Pile Capacity",AutoSize=true};refresh.Click+=(s,e)=>FillPiles();pbar.Controls.Add(refresh);
   pp.Controls.Add(piles);pp.Controls.Add(new Label{Dock=DockStyle.Top,Height=40,Padding=new Padding(8),Text="The pile diameters, lengths and allowable capacities of the Pile Capacity sheet (calculate it first). They are read again on every calculation.",ForeColor=PowTheme.Ink});pp.Controls.Add(pbar);
   Pages.TabPages.Insert(Pages.TabPages.Count-1,pp);
@@ -45,7 +45,7 @@ sealed class PileCapForm:DesignSheetForm {
   rp.Controls.Add(split);AddResultPage(rp);capNote.Text="Calculate to design the pile cap of the chosen support.";
   coordText.TextChanged+=(s,e)=>{if(!Restoring)FillSupports();};FillPiles();}
  protected override void AfterRestore(){FillSupports();FillPiles();}
- void FillPiles(){double cut;string type;var l=PileCapacityForm.Linked(out cut,out type);piles.Rows.Clear();foreach(var p in l)piles.Rows.Add(PileCap.F(p.D),PileCap.F(p.L),PileCap.F(p.Compression),PileCap.F(p.Tension),PileCap.F(p.Shear));
+ void FillPiles(){double cut;string type;var l=PileCapacityForm.Linked(out cut,out type);piles.Rows.Clear();foreach(var p in l)piles.Rows.Add(PileCap.F(p.D),PileCap.F(p.L),p.Bars,p.Spiral,PileCap.F(p.Compression),PileCap.F(p.Tension),PileCap.F(p.Shear));
   var c=(ComboBox)Inputs["PileDia"];string was=c.Text;c.Items.Clear();c.Items.Add("Automatic (most economical)");foreach(var p in l)c.Items.Add("Ø "+PileCap.F(p.D)+" mm");c.SelectedItem=c.Items.Contains(was)?was:c.Items[0];}
  /* STAAD files: the .std gives the coordinates, supports, column sizes and the combination factors; the .ANL the support reactions (and its input echo the rest) */
  void OpenStaad(){using(var d=new OpenFileDialog{Filter="STAAD input / output (*.std;*.anl)|*.std;*.anl|All files (*.*)|*.*",Multiselect=true,Title="Open the STAAD .std and .ANL"}){if(d.ShowDialog(this)!=DialogResult.OK)return;

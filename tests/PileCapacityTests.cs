@@ -26,11 +26,11 @@ static class PileCapacityTests {
    Near(sh.Lb,2,1e-9,"short embedment into the sand: Lb = 2 m, not the pile length 5 m");Near(sh.Nbase,nav,1e-9,"N averaged from 10 D above (in the clay) to 4 D below the tip");Near(sh.qb,Math.Min(400*nav,40*nav*2/0.4),1e-9,"qb = 40 N Lb/D with the average N");
    Check(sh.qb<40*30*5/0.4,"Lb and the average N reduce qb below 40 N L/D with the total length");}Check(rd.Layers[1].Fs==60,"driven sand fs = 2 N");
   /* NSCP 2015 Chapter 3 (UBC 1997 Ch. 18): concrete piles 0.33 fc' Ag; prestressed 0.33 fc' - 0.27 fpc; uncased CIP <= 30 D; Zone 4 minimum steel */
-  Near(r.QaStructural,(0.30*28*Math.PI*0.36/4+0.4*414*0.01*Math.PI*0.36/4)*1000,1e-6,"uncased cast-in-place 0.30 fc' Ag + 0.4 fy As (ACI 318-14 Table 13.4.1.1)");
-  Near(rd.QaStructural,(0.33*28*Math.PI*0.16/4+0.4*414*0.01*Math.PI*0.16/4)*1000,1e-6,"precast 0.33 fc' Ag + 0.4 fy As");
+  Near(r.QaStructural,(0.30*28*Math.PI*0.36/4+0.4*414*r.AsProvided/1e6)*1000,1e-6,"uncased cast-in-place 0.30 fc' Ag + 0.4 fy As (ACI 318-14 Table 13.4.1.1)");
+  Near(rd.QaStructural,(0.33*28*Math.PI*0.16/4+0.4*414*rd.AsProvided/1e6)*1000,1e-6,"precast 0.33 fc' Ag + 0.4 fy As");
   {var ps=new PileInput{Type="Driven precast prestressed concrete",Diameters=new List<double>{400},Length=12,CutOff=1,Layers=layers,Fc=40,Fpc=5};var rp=PileCapacity.Single(ps,400);Near(rp.QaStructural,(0.33*40-0.27*5)*Math.PI*0.16/4*1000,1e-6,"prestressed 0.33 fc' - 0.27 fpc");}
-  {var thin=new PileInput{Type="Bored cast-in-place",Length=19,CutOff=0,Layers=layers,SteelRatio=0.004};var rt=PileCapacity.Single(thin,600);Check(rt.Checks.Any(c=>c.Contains("30 D"))&&rt.Checks.Any(c=>c.Contains("Zone 4")),"length and Zone 4 steel checks ("+string.Join(" / ",rt.Checks)+")");}
-  {var pc=new PileInput{Type="Driven precast concrete",Length=12,CutOff=1,Layers=layers,SteelRatio=0.008};Check(PileCapacity.Single(pc,400).Checks.Any(c=>c.Contains("1 %")),"precast Zone 4 minimum 1 %");}
+  {var thin=new PileInput{Type="Bored cast-in-place",Length=19,CutOff=0,Layers=layers,SteelRatio=0.004};var rt=PileCapacity.Single(thin,600);Check(rt.Checks.Any(c=>c.Contains("30 D"))&&rt.RhoL>=0.005-1e-9,"length check, and the bars give at least the Zone 4 minimum 0.5 % ("+rt.RhoL+")");}
+  {var pc=new PileInput{Type="Driven precast concrete",Length=12,CutOff=1,Layers=layers,SteelRatio=0.008};Check(PileCapacity.Single(pc,400).RhoL>=0.01-1e-9,"precast Zone 4 minimum 1 % provided by the bars");}
   /* a tip on a layer boundary bears on the layer below (clay 0-4 / sand 4-20, tip at 4.000 m) */
   {var bt=PileCapacity.Single(new PileInput{Type="Bored cast-in-place",Length=4,CutOff=0,Layers=layers},600);Check(bt.TipLayer=="sand"&&Math.Abs(bt.qb-1725)<1e-9,"tip at the boundary: sand below, qb = 57.5 N ("+bt.TipLayer+", "+bt.qb+")");
    var dt=PileCapacity.Single(new PileInput{Type="Driven precast concrete",Length=4,CutOff=0,Layers=layers},400);Check(dt.TipLayer=="sand"&&Math.Abs(dt.Lb)<1e-9,"driven tip at the top of the sand: Lb = 0");
@@ -51,6 +51,11 @@ static class PileCapacityTests {
   var doc=(CalculationDocument)typeof(PileCapacityForm).GetMethod("BuildDocument",bf).Invoke(f,null);Check(doc.Sheets.Count>0,"calculation report built");
   string table=f.CheckedTable();Check(table.StartsWith("Pile Diameter (Ø)\tCompression Capacity (kN)\tTension Capacity (kN)\tShear Capacity (kN)")&&table.Contains("\r\n600\t")&&table.Contains("\r\n750\t"),"STAAD / RCDC table to copy");
   Check(ProgramAccess.ForSheet("Pile-Capacity")==ProgramAccess.StrapFoundation,"Pile Capacity opens with the Foundations (Strap Foundation) access");
+  /* 2 December 2026, pile reinforcement: Ø600 bored, ρ 1 %: As >= 2827 mm² -> 9-Ø20 (2827.4); spiral ρs >= max(0.12 fc'/fyt, 0.45 (Ag/Ach - 1) fc'/fyt) */
+  {var ri=new PileInput{Type="Bored cast-in-place",Length=12,CutOff=1,Layers=layers,SteelRatio=0.01,Fc=28,Fy=414,BarDia=20,SpiralDia=10,Cover=75};var rr=PileCapacity.Single(ri,600);
+   Check(rr.Bars==9&&rr.BarDia==20&&Math.Abs(rr.AsProvided-9*Math.PI*100)<1e-6,"9-Ø20 for 1 % of a Ø600 pile ("+rr.MainBars+")");
+   double Ag=Math.PI*360000/4,Ach=Math.PI*450*450/4,req=0.12*28/414.0;Check(Math.Abs(rr.RhoSReq-req)<1e-12&&rr.RhoS>=req-1e-9&&rr.PitchTop<=Math.Min(6*20,150)&&rr.PitchTop-rr.SpiralDia>=25,"spiral: ρs "+rr.RhoS+" >= "+req+", pitch "+rr.PitchTop);
+   Check(Math.Abs(rr.TopZone-1.8)<1e-9&&rr.PitchRest==Math.Min(16*20,300)&&rr.ClearSpacing>=40,"top 3 D confinement zone, 16 db below, bar clear spacing");}
   /* 2 December 2026: no length -> set from the borehole (tip into the first N >= 50 layer, embedded max(3D, 1.5 m), 0.5 m steps) */
   {var pr=new System.Collections.Generic.List<string>();var ai=new PileInput{CutOff=1.5,Layers=PileCapacity.ReadLayers("0\t3\tClay\t6\r\n3\t9\tSand\t18\r\n9\t25\tSand\t55",pr),Diameters=new System.Collections.Generic.List<double>{600,1000}};
    Check(ai.AutoLength,"blank length is automatic");var rs=PileCapacity.All(ai);Check(Math.Abs(rs[0].Length-9.5)<1e-9&&Math.Abs(rs[1].Length-10.5)<1e-9,"tip into the N 55 sand: 600 -> L 9.5 m, 1000 -> L 10.5 m ("+rs[0].Length+", "+rs[1].Length+")");
