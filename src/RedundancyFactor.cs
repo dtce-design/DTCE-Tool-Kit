@@ -20,7 +20,7 @@ sealed class StaadModel {public Dictionary<int,StaadJoint> Joints=new Dictionary
     (START GROUP DEFINITION / MEMBER / _OPENING 101 TO 104) frame an opening; points {level, x, z} in metres mark the panel under them as one */public HashSet<int> OpeningMembers=new HashSet<int>();public List<double[]> OpeningPoints=new List<double[]>();
  /* plan coordinates and the height, whatever axis is up */
  public double H(StaadJoint j){return ZUp?j.Z:j.Y;}public double P1(StaadJoint j){return j.X;}public double P2(StaadJoint j){return ZUp?j.Y:j.Z;}}
-sealed class RhoStory {public double Bottom,Top,Shear,Element,Ratio;public string Element0="";public bool Counted;}
+sealed class RhoStory {public double Bottom,Top,Shear,Element,Ratio;/* columns + braces (the frames), without the walls */public double FrameShear;public string Element0="";public bool Counted;}
 sealed class RhoResult {public string Case,Axis;public List<RhoStory> Stories=new List<RhoStory>();public double RMax,Rho;public string Governing="";}
 static class RedundancyFactor {
  static readonly CultureInfo Ci=CultureInfo.InvariantCulture;
@@ -187,7 +187,7 @@ static class RedundancyFactor {
      foreach(var j in js){if(Math.Abs(m.H(m.Joints[j])-b0)>tol)continue;double[] fv;if(plateForces.TryGetValue(pno+"|"+load+"|"+j,out fv)){sum+=fv[ci];any=true;}}}
     if(any)wallShear.Add(new KeyValuePair<Wall,double>(w,Math.Abs(sum)));}
    if(wallShear.Count>0)wallsRead=true;
-   var st=new RhoStory{Bottom=(b0-baseL)*m.ToMetre,Top=(b1-baseL)*m.ToMetre,Shear=colShear.Values.Sum()+bh.Values.Sum()+wallShear.Sum(x=>x.Value)};st.Counted=b0<=limit+1e-6;
+   var st=new RhoStory{Bottom=(b0-baseL)*m.ToMetre,Top=(b1-baseL)*m.ToMetre,Shear=colShear.Values.Sum()+bh.Values.Sum()+wallShear.Sum(x=>x.Value),FrameShear=colShear.Values.Sum()+bh.Values.Sum()};st.Counted=b0<=limit+1e-6;
    if(st.Shear<=1e-9){r.Stories.Add(st);continue;}
    double best=0;string what="";
    if(system!="Braced"){/* beam lines at the floor above along the loading direction, chained through joints that have no column */

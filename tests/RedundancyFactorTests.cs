@@ -111,6 +111,10 @@ class RedundancyFactorTests {
    string dd,ff,ee;StaadAnl.Split("   12. PRINT ELEMENT FORCE\n"+ef+"\n  SUPPORT REACTIONS\n",out dd,out ff,out ee);Check(ee.Contains("ELE.NO.")&&ee.Contains("30"),"the .ANL ELEMENT FORCES block is kept");
    var pf=RedundancyFactor.ReadElementForces(ee);Check(pf.Count==4&&pf.ContainsKey("201|1|1"),"plate corner forces read");
    var wr=RedundancyFactor.Compute(wm,wf,1,"1 EQ+X","X","Moment SMRF",pf);var ws=wr.Stories[0];
+   /* dual check (25 %): FrameShear = columns + braces only; "Wall frame" takes r_i without the 80 %, "Dual" with it */
+   Check(ws.FrameShear>0&&ws.FrameShear<ws.Shear-1e-6,"frame shear excludes the walls: "+ws.FrameShear+" of "+ws.Shear);
+   var wd=RedundancyFactor.Compute(wm,wf,1,"1","X","Dual",pf);var wfr=RedundancyFactor.Compute(wm,wf,1,"1","X","Wall frame",pf);
+   Check(Math.Abs(wd.Stories[0].Ratio-0.8*wfr.Stories[0].Ratio)<1e-9&&Math.Abs(wfr.Stories[0].Ratio-ws.Ratio)<1e-9,"dual 80 %, wall frame 100 %: "+wd.Stories[0].Ratio+" / "+wfr.Stories[0].Ratio);
    Check(Math.Abs(ws.Shear-100)<1e-6,"story shear with the wall: "+ws.Shear);Check(Math.Abs(ws.Ratio-0.305)<1e-6&&ws.Element0.StartsWith("wall"),"the wall governs r_i = 0.305: "+ws.Ratio+" "+ws.Element0);
    var nw=RedundancyFactor.Compute(wm,wf,1,"1 EQ+X","X","Moment SMRF");Check(Math.Abs(nw.Stories[0].Shear-40)<1e-6,"without the plate forces: columns only");
    var sw=new StaadCombinationSettings{Structure="A",WallPlates=true};var lst=StaadCombinations.Parse("1 EQ+X\n2 EQ-X\n3 EQ+Z\n4 EQ-Z\n5 DL\n6 LL");Check(StaadCombinations.Staad(StaadCombinations.Build(lst,sw),lst,sw).Contains("PRINT MEMBER FORCES ALL\nPRINT ELEMENT FORCE"),"PRINT ELEMENT FORCE of the EQ cases when the model has walls");}

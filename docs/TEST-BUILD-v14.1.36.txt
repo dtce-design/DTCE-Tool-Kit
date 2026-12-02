@@ -1,0 +1,9 @@
+DTCE Tool Kit v14.1.36 (2 December 2026)
+
+Owner: "lagyan mo ng check yung 25%". Redundancy factor dual check: a dual system needs moment frames able to resist at least 25 % of the
+base shear. From the analysis, the frames' share (columns + braces, RhoStory.FrameShear) of the lowest story shear is taken for every EQ
+case (smallest governs):
+- Automatic lateral system and share >= 25 %: dual, r_i x 0.8 (as before).
+- Automatic and share < 25 %: shear walls with frames (building frame, kind "Wall frame"): r_i without the 80 %.
+- Dual chosen by the user and share < 25 %: kept, with a note that the frames must be shown to resist 25 % of V on their own.
+The share is reported as a "Dual check (25 %)" calculation line and in the summary. RedundancyFactorTests 55 pass on Mono. Not uploaded.

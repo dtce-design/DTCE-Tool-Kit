@@ -8,7 +8,7 @@ partial class LoadCombinationsForm {
  readonly Label rhoStatus=new Label{Dock=DockStyle.Top,Height=150,Padding=new Padding(8),ForeColor=PowTheme.Teal,Font=ModernUi.Body};
  readonly Timer rhoTimer=new Timer{Interval=700};double rhoFound=double.NaN;List<string[]> rhoRows=new List<string[]>();
  /* the last computation, for the step-by-step calculation (owner, 30 November 2026: "clear and detailed computation explanation visualization ng computation ng redundancy factor") */
- List<RhoResult> rhoResults=new List<RhoResult>();double rhoArea=double.NaN;string rhoKind="";bool rhoZone2,rhoAreaTyped;readonly CalculationReportView rhoCalcView=new CalculationReportView{Dock=DockStyle.Fill};
+ List<RhoResult> rhoResults=new List<RhoResult>();double rhoArea=double.NaN;string rhoKind="";/* dual check (owner, 2 December 2026: "lagyan mo ng check yung 25%"): the smallest share of the base story shear taken by the frames */double rhoFrameShare=double.NaN;string rhoFrameCase="";bool rhoDualDropped;bool rhoZone2,rhoAreaTyped;readonly CalculationReportView rhoCalcView=new CalculationReportView{Dock=DockStyle.Fill};
  internal static readonly string[] RhoSystems={"Automatic (braces: braced; walls: dual; else SMRF in Zone 4)","Moment-resisting frame","Special moment-resisting frame (SMRF, ρ ≤ 1.25)","Braced frame","Dual system (80 % of r_i)","Shear walls (typed below)"};
  bool splitSet;
  void AddRhoPage(){var sec=Section("Redundancy factor ρ","NSCP 2015 Eq. 208-20: ρ = 2 − 6.1 / (r_max √A_B). Paste the STAAD input and the member end forces; the rest is automatic and ρ goes into Factors.");var tab=sec.Parent.Parent as TabPage;
@@ -93,6 +93,16 @@ partial class LoadCombinationsForm {
     if(eq.Count==0)throw new Exception("No seismic load case with an X or Z direction was found (LOAD n LOADTYPE SEISMIC TITLE EQ+X, or UBC / IBC LOAD X): paste the whole STAAD input.");
     foreach(var p in eq){if(!forces.Keys.Any(k=>k.Split('|')[1]==p.No.ToString(Ci)))continue;var r=RedundancyFactor.Compute(model,forces,p.No,p.No+" "+p.Title,p.Axis,kind,plates);results.Add(r);}
     if(results.Count==0)throw new Exception("The pasted end forces have none of the EQ load cases ("+string.Join(", ",eq.Select(p=>p.No+" "+p.Title))+").");
+    /* dual system (NSCP 208.4.6.4 / Table 208-11 note): the moment frames must be able to resist at least 25 % of the base shear on their own.
+       Check from the analysis: the frames' (columns + braces) share of the shear of the lowest story; under 25 % the automatic choice is a
+       building frame / shear wall system (no 80 %), a chosen Dual stays but is flagged */
+    rhoFrameShare=double.NaN;rhoFrameCase="";rhoDualDropped=false;
+    if(kind=="Dual"){foreach(var r in results){var b=r.Stories.Where(x=>x.Shear>1e-9).OrderBy(x=>x.Bottom).FirstOrDefault();if(b==null)continue;double share=b.FrameShear/b.Shear;if(double.IsNaN(rhoFrameShare)||share<rhoFrameShare){rhoFrameShare=share;rhoFrameCase=r.Case;}}
+     if(!double.IsNaN(rhoFrameShare)){
+      if(rhoFrameShare<0.25&&sys.StartsWith("Automatic")){kind="Wall frame";rhoDualDropped=true;results.Clear();foreach(var p in eq){if(!forces.Keys.Any(k=>k.Split('|')[1]==p.No.ToString(Ci)))continue;results.Add(RedundancyFactor.Compute(model,forces,p.No,p.No+" "+p.Title,p.Axis,kind,plates));}
+       summary+="Dual check: the frames take only "+Fr(100*rhoFrameShare,"0.#")+" % of the base story shear ("+rhoFrameCase+") - under 25 %, so the system is taken as shear walls (building frame): r_i without the 80 %.\n";}
+      else if(rhoFrameShare<0.25)summary+="Dual check: the frames take only "+Fr(100*rhoFrameShare,"0.#")+" % of the base story shear ("+rhoFrameCase+") - under 25 %. Dual is kept as chosen; the frames must be shown to resist 25 % of V on their own.\n";
+      else summary+="Dual check: the frames take "+Fr(100*rhoFrameShare,"0.#")+" % of the base story shear (lowest, "+rhoFrameCase+") - at least 25 %: dual system (80 % of r_i).\n";}}
     if(model.Notes.Count>0)summary+=string.Join(" ",model.Notes.Distinct())+"\n";}
    if(double.TryParse(Value("RhoArea"),NumberStyles.Float,Ci,out typed)&&typed>0)area=typed;if(!(area>0))throw new Exception("Enter the ground floor area A_B (m²).");
    rhoRows=results.SelectMany(r=>r.Stories.Select(st=>new[]{r.Case,Fr(st.Bottom,"0.##"),double.IsNaN(st.Top)?"":Fr(st.Top,"0.##"),Fr(st.Shear,"0.##"),st.Element0,Fr(st.Element,"0.##"),Fr(st.Ratio),st.Counted?"yes":"no"})).ToList();
@@ -117,7 +127,8 @@ partial class LoadCombinationsForm {
   rep.Paragraph("r_i = the share of the story shear carried by the single element that carries the most: moment frame - the two columns of one bay joined by beams with moment connections (beams with pinned ends, MEMBER RELEASE MZ / TRUSS, are no bay; 70 % of a column with bays on both sides); column and story shears along the loading direction (local shears turned by BETA); braced frame - the horizontal component along the loading direction of the most loaded brace; shear wall - V_wall × 3.05 / l_w (l_w in m). r_max = the largest r_i of the stories in the lower two-thirds of the height. A dual system takes 80 % of r_i. A_B = ground floor area (m²).");
   if(double.IsNaN(rho)||rhoResults.Count==0){foreach(var line in text.Split('\n'))if(line.Trim()!="")rep.Paragraph(line);return;}
   bool dual=rhoKind=="Dual";int step=1;
-  rep.Calc(no+"."+step++,"Lateral system",rhoKind=="Auto"?"automatic":rhoKind=="Moment SMRF"?"special moment-resisting frame (SMRF), Zone 4":rhoKind=="Moment"?"moment-resisting frame":rhoKind=="Braced"?"braced frame":rhoKind=="Dual"?"dual system: walls / braces with moment frames - 80 % of r_i":"shear walls (typed)",dual?"× 0.8":"× 1.0");
+  rep.Calc(no+"."+step++,"Lateral system",rhoKind=="Auto"?"automatic":rhoKind=="Moment SMRF"?"special moment-resisting frame (SMRF), Zone 4":rhoKind=="Moment"?"moment-resisting frame":rhoKind=="Braced"?"braced frame":rhoKind=="Dual"?"dual system: walls / braces with moment frames - 80 % of r_i":rhoKind=="Wall frame"?"shear walls with frames (building frame): the frames take under 25 % of the base shear, no 80 %":"shear walls (typed)",dual?"× 0.8":"× 1.0");
+  if(!double.IsNaN(rhoFrameShare))rep.Calc(no+"."+step++,"Dual check (25 %)","frames (columns + braces) / story shear of the lowest story, smallest of the EQ cases ("+rhoFrameCase+"); a dual system needs moment frames able to resist at least 25 % of the base shear",Fr(100*rhoFrameShare,"0.#")+" % "+(rhoFrameShare>=0.25?"≥ 25 %: dual":rhoDualDropped?"< 25 %: shear walls":"< 25 %: check the frames for 25 % V"));
   rep.Calc(no+"."+step++,"Ground floor area A_B",rhoAreaTyped?"typed":"ground floor plan of the model",Fr(rhoArea,"0.#")+" m²   √A_B = "+Fr(Math.Sqrt(rhoArea),"0.##"));
   double governing=1;
   foreach(var g in rhoResults.GroupBy(x=>x.Axis)){var worst=g.OrderByDescending(x=>x.RMax).First();string dir=g.Key==""?"":"direction "+g.Key+", ";

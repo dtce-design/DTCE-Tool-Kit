@@ -1060,3 +1060,5 @@ submissions were created and committed; Partner Center reported "accepted for pr
 new explicit request.
 v14.1.35: tables scroll back left (GridFullColumn reveals the last column only after scrolling right to the end); the redundancy factor report
 shows the story table per direction (governing row highlighted) instead of the bar chart (owner: "diko magets yung bar chart"). Not uploaded.
+v14.1.36 (owner: "lagyan mo ng check yung 25%"): rho dual check - frames (columns + braces) share of the lowest story shear; Automatic under 25 %
+becomes "Wall frame" (no 80 %), a chosen Dual is kept with a note; reported as "Dual check (25 %)". Not uploaded.
