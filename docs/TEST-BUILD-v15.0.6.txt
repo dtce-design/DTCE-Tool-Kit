@@ -1,0 +1,15 @@
+DTCE Tool Kit v15.0.6 (2 December 2026)
+
+Staircase Design - supports designed and the connections drawn (owner: "yung support reinf ng stair ayusin"; "kapag yung support naman ng lower flight
+is nasa ground ... i design if thickened slab or wall footing. Idesign yung wall at foundation niya"; "bat napuputol yung reinf ng beam"; "ayusin naman
+yung connection niya sa support"; "isama ang design ng foundation at beam niya at thickened slab"):
+- Support beam: designed for the largest flight reaction (end beams, landing beams) over its span (input, 0 = stair width + b): wu = reaction + 1.2 own
+  weight, Mu+ = wu L²/8, Mu- = wu L²/24, Vu = wu L/2; bottom / top bars, closed stirrups (min 409.6.3.3); drawn with its bars and the floor slab behind it.
+- Ground end of the lowest flight, two choices: "Ground - thickened slab on grade" (band B from Rs / (qa - γc h), depth from one-way shear, bottom bars
+  from the flexure of its projection, 0.0018 b h minimum; tapered 1:10 into the slab on grade, mesh continuous) and "Ground - wall on a wall footing"
+  (RC stem wall t from the footing to the slab end, axial check 411.5.3.1, vertical 0.0012 / horizontal 0.0020 bars; wall footing B = (Rs + Ww) / qe,
+  hf from one-way shear and >= 250, flexure, bearing). Inputs: qa (geotechnical report), footing depth below grade, stem wall t, bar Ø, soil weight.
+- Connections: floor slab ends - top bars rise into the floor slab top and run ld past the beam, bottom bars lapped into its bottom mat; stem wall - bottom
+  bars bent down into the wall (ldh), top bars hooked down into it, wall verticals dowelled into the footing and bent into the slab end; thickened slab -
+  bottom bars bent down to the band bottom, top bars ld into it.
+Tests: StaircaseTests 102 (Linux).

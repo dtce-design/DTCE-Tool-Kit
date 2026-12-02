@@ -1129,3 +1129,9 @@ v15.0.5 (owner: "isama yung ibang options if beam or wall ang support niya ... s
 "proper support ng any kinds of staircase na concrete"): Staircase BottomEnd / TopEnd (Same as the supports / Beam / Wall / Floor slab continuous /
 Ground), the flight continuity follows them (StairInput.End, Staircase.SetEnds, StairMember.ContStart); SideSupports for steps spanning across (side
 beams designed, Staircase.SupportBeam); CantileverFrom side wall / side beam (torsion 422.7) / central spine beam (half width each side). Not uploaded.
+Owner (2 December 2026, "additional huwag muna isubmit sa store"): v15.0.5 and later are not uploaded to the Store until the owner asks again.
+v15.0.6 (owner: "yung support reinf ng stair ayusin"; ground end "thickened slab or wall footing. Idesign yung wall at foundation niya"; "bat napuputol yung
+reinf ng beam"): Staircase.DesignSupports - support beam across (StairSupportBeam), GroundEnd 'G' thickened slab on grade / 'F' RC stem wall on a wall
+footing (StairGround; inputs Qa, FootDepth, FootWallT, FootBar, GammaSoil, SupportSpan); the section draws the floor slab before the beam and the bars of each
+connection. Next requested: Beam design sheet - open the STAAD .std / .ANL, select the beam (inclined beams too, which RCDC cannot read), forces of all
+combinations taken by the app, report like Structural Report > Beams (RCDC).
