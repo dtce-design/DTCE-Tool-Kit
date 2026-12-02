@@ -1088,3 +1088,7 @@ v14.1.40 (owner: "mas maayos at mas maganda", column elevation): ColumnReport.Dr
 v14.1.41 (owner: "yung diagram ayusin"; "ang alam ko may notes itong part na ito"): ColumnInteraction.DrawSurface scales phi Mnx and phi Mny each to
 its own maximum (axis labels give the max), curves evenly spaced in the drawn view, 1 degree NA step for slender sections; elevation full-height
 confinement when 2 lo >= h; Q to 3 decimals; the RCDC "Where A / B / C" notes stay under the design moment table (supersedes v14.0.31).
+New owner request (2 December 2026, "push at upload sa store"; chose "Replace v14.1.37"): release v14.1.41 (User and Admin; v14.1.38-v14.1.41: PDF temp
+folder fix, no review / seal block, column elevation, 3D surface per-axis scale, design moment notes) after its Windows CI passes (PR to main for the
+GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true for this release only; User visibility stays Public).
+Later versions again need a new explicit request.
