@@ -33,7 +33,7 @@ sealed partial class PowWorkbookForm : Form {
    var b=new Button{Text=t+"  ▾",AutoSize=true,Height=30,Margin=new Padding(0,0,8,0),AccessibleName=t+" menu"};b.Click+=(s,e)=>menu.Show(b,new Point(0,b.Height));b.Disposed+=(s,e)=>menu.Dispose();bar.Controls.Add(b);};
   Func<string,Action,KeyValuePair<string,Action>?> mi=(t,a)=>new KeyValuePair<string,Action>(t,a);
   btn("Save POW",()=>SaveProject(false));
-  menuBtn("File",new[]{mi("New POW",NewProject),mi("Open POW…\tCtrl+O",OpenProject),mi("Save POW As…\tCtrl+Shift+S",()=>SaveProject(true)),null,mi("Use another POW workbook…",ImportWorkbook)});
+  menuBtn("File",new[]{mi("Save project\tCtrl+S",SaveProjectAll),mi("Save project as…\tCtrl+Shift+S",()=>ProjectFileMenu.SaveAs(this)),mi("Open project…\tCtrl+O",()=>ProjectFileMenu.OpenProject(this)),null,mi("New POW",NewProject),mi("Export the POW as a separate file…",()=>SaveProject(true)),mi("Import a separate POW file…",OpenProject),null,mi("Use another POW workbook…",ImportWorkbook)});
   menuBtn("Print",new[]{mi("Print this sheet…\tCtrl+P",()=>PrintSheets(false)),mi("Print preview",()=>PrintSheets(true)),null,mi("Print DUPA of items with quantity…",PrintDupas)});
   btn("Update BACKUP from Bill of Quantities",()=>SyncBoq(true));btn("Recalculate",()=>Recalculate(null));
   var options=new FlowLayoutPanel{AutoSize=true,WrapContents=false,Margin=new Padding(16,0,0,0),Padding=Padding.Empty};
@@ -57,7 +57,7 @@ sealed partial class PowWorkbookForm : Form {
   groups.SelectedIndexChanged+=(s,e)=>{if(currentStep==3)ShowTab();};
   view.CellActivated+=(sheet,r,c)=>{Select(sheet,r,c);if(cellBox.Enabled){cellBox.Focus();cellBox.SelectAll();}else EditCell(sheet,r,c);};view.CellSelected+=(sheet,r,c)=>Select(sheet,r,c);
   BuildStudio(formula);
-  KeyDown+=(s,e)=>{if(e.Control&&e.KeyCode==Keys.S){if(e.Shift)SaveProject(true);else SaveProjectAll();e.SuppressKeyPress=true;}else if(e.Control&&e.KeyCode==Keys.O){OpenProject();e.SuppressKeyPress=true;}else if(e.Control&&e.KeyCode==Keys.P){PrintSheets(false);e.SuppressKeyPress=true;}};
+  KeyDown+=(s,e)=>{if(e.Control&&e.KeyCode==Keys.S){if(e.Shift)ProjectFileMenu.SaveAs(this);else SaveProjectAll();e.SuppressKeyPress=true;}else if(e.Control&&e.KeyCode==Keys.O){ProjectFileMenu.OpenProject(this);e.SuppressKeyPress=true;}else if(e.Control&&e.KeyCode==Keys.P){PrintSheets(false);e.SuppressKeyPress=true;}};
   FormClosing+=(s,e)=>{if(!ConfirmDiscard())e.Cancel=true;};
   Shown+=(s,e)=>{string first=pendingOpen;pendingOpen=null;if(first==null)first=StartProject();LoadTemplate(first);};}
  /* a project file chosen before the workbook had loaded opens once it has (it was dropped before) */

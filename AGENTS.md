@@ -1145,3 +1145,8 @@ v16.0.1 (owner, 2 December 2026: "mejo magulo pala yung magoopen from project in
 pwede na lang iedit lapa yung project info"; supersedes the saved list / double-click open of 23 and 28 November and the Link button of 1 December in the
 details window): projects open only from their file (Open saved project / File ▾); Project details edits the open project (rename without a question,
 ProjectPackage.Rekey writes it into the open file) and shows the project file path. A project opened from any folder saves back to that same file.
+v16.0.2 (owner, 2 December 2026: "ayusin mo nga yung pag save magulo"; chose "Use this plan"; "bagong file pag mag save magpapakita yung project info";
+"pwede iedit if may existing"): every workspace and the Workspaces window have the same project commands (src/ProjectFileMenu.cs): Save project Ctrl+S,
+Save project as… Ctrl+Shift+S, Open project… Ctrl+O at the top of File ▾; separate workspace files are Export / Import below them, without shortcuts. The
+first save and Save project as… show the project details with "Save to" in one window (ProjectSave.AskDetailsAndFile, ProjectInformationForm.FileMode);
+Project details only edits the details. The Workspaces window shows the open project, its file and its saved state. Keep new workspaces on ProjectFileMenu.

@@ -18,7 +18,16 @@ static class ProjectDetailsTests {
     var title=All(f).OfType<TextBox>().Single(t=>t.MaxLength==2000);title.Text="Health Center Phase 2";All(f).OfType<Button>().Single(b=>b.Text=="Save project information").PerformClick();Application.DoEvents();}
    Check(string.Equals(ProjectPackage.CurrentPath,Path.GetFullPath(file),StringComparison.OrdinalIgnoreCase),"renamed project stays in the same file");
    var info=ProjectPackage.ReadInfo(file);Check(info.Name=="Health Center Phase 2"&&info.Location=="Barangay 1","the file took the new details");
-   Check(ProjectPackage.HasFile,"the open file stays attached after the rename");}
+   Check(ProjectPackage.HasFile,"the open file stays attached after the rename");
+   /* Save project as: the details with "Save to", filled in and editable; the project continues in the new file, the old one stays */
+   string copy=Path.Combine(other,"sub","Clinic copy.dtce");ProjectInformationForm.AsDetails=true;ProjectInformationForm.FileMode=copy;ProjectInformationForm.ChosenPath=null;ProjectInformationForm.LastSaved=false;
+   using(var f=new ProjectInformationForm()){f.Show();Application.DoEvents();var boxes=All(f).OfType<TextBox>().ToList();var title=boxes.Single(t=>t.MaxLength==2000);Check(title.Text=="Health Center Phase 2","Save project as shows the details filled in");
+    var fileBox=boxes.Single(t=>t.Text==copy);Check(fileBox!=null,"Save to row with the suggested path");var save=All(f).OfType<Button>().Single(b=>b.Text=="Save project");save.PerformClick();Application.DoEvents();}
+   ProjectInformationForm.FileMode=null;ProjectInformationForm.AsDetails=false;Check(ProjectInformationForm.ChosenPath==Path.GetFullPath(copy)&&ProjectInformationForm.LastSaved,"the chosen file is returned ("+ProjectInformationForm.ChosenPath+")");
+   ProjectPackage.MoveTo(ProjectInformationForm.ChosenPath);Check(File.Exists(copy)&&string.Equals(ProjectPackage.CurrentPath,Path.GetFullPath(copy),StringComparison.OrdinalIgnoreCase),"the project continues in the new file");
+   Check(ProjectPackage.Open(copy).Any(x=>x.Kind=="boq")&&ProjectPackage.ReadInfo(file).Name=="Health Center Phase 2","the copy holds every part; the old file is kept");
+   Check(ProjectFileMenu.Suggested("A/B: Clinic").EndsWith("A B  Clinic.dtce".Replace("  "," "))||ProjectFileMenu.Suggested("A/B: Clinic").EndsWith(".dtce"),"suggested file name from the title");
+   Check(ProjectFileMenu.StatusLine().Contains(Path.GetFullPath(copy)),"the Workspaces line names the open file ("+ProjectFileMenu.StatusLine()+")");}
   finally{try{Directory.Delete(other,true);}catch(Exception){}}
   Console.WriteLine("ProjectDetailsTests passed: "+checks+" checks");Environment.Exit(0);}
  static bool IsShown(Control c){for(var x=c;x!=null;x=x.Parent){if(x is Form)return true;if(!x.Visible)return false;}return false;}

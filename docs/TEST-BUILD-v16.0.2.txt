@@ -1,0 +1,15 @@
+DTCE Tool Kit v16.0.2 (2 December 2026)
+
+Saving made one clear way (owner: "ayusin mo nga yung pag save magulo"; chose "Use this plan"; "bagong file pag mag save magpapakita yung project info";
+"pwede iedit if may existing"):
+- The same project commands in every workspace (design sheets, Bill of Quantities, BBS, POW, Splice / Development / Hooks) and on the Workspaces window:
+  Save project (Ctrl+S), Save project as… (Ctrl+Shift+S), Open project… (Ctrl+O), at the top of File ▾. A separate file of one workspace is below them as
+  "Export … as a separate file…" / "Import a separate … file…" (no shortcut). Ctrl+O always opens a project; Ctrl+Shift+S always saves the project as.
+- The first save of a new project and Save project as… show the project details and "Save to" in one window (Documents\DTCE Tool Kit\Projects\<title>.dtce
+  suggested, Browse…; replace asked when the file exists). The details are filled in and editable when the project already has them. Save project as…
+  continues in the new file and leaves the old file as it was (ProjectPackage.MoveTo).
+- Project details edits the details only (no file saving); the open project file takes them at once.
+- Workspaces window: buttons Open project… / Save project / Save project as… / Project details / Workspace settings, and a line beside "Your workspaces"
+  naming the open project, its file and whether it is saved (unsaved changes in amber).
+Tests: ProjectDetailsTests 16, ProjectPackageTests 20, ProjectFilesTests 9, ProjectLibraryTests 20, StaircaseTests, BeamDesignTests, PileCapTests (Linux);
+DxfLinkedTablesTests updated for the new File menu (runs on Windows; Mono stops in the BOQ grid as before).
