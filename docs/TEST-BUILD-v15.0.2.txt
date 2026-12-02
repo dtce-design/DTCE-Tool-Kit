@@ -1,0 +1,10 @@
+DTCE Tool Kit v15.0.2 (2 December 2026)
+
+Pile reinforcement (owner: "isama mo na din yung design ng rebar niya"): the Pile Capacity sheet designs the bars of every diameter (not for prestressed piles):
+- Longitudinal: ρ = max(the input ρ, Zone 4 minimum 0.5 % cast-in-place / 1 % precast), at least 6 bars, clear spacing >= max(1.5 db, 40 mm) - a larger bar
+  when they do not fit (Main bar diameter input, default 20). The bars provided are used for the structural capacity (0.4 fy As) and the yield moment of
+  the lateral check.
+- Spiral (input Ø10 / 12 / 16, clear cover input 75 mm): ρs >= 0.12 fc'/fyt, pitch <= min(6 db, 150 mm, D/4) with >= 25 mm clear over the top 3 D below the
+  cap (Zone 4), below it <= min(16 db, 300 mm); a larger spiral bar when the pitch would be too tight.
+- Results table, report (per diameter: pile section drawing and calculation lines) and the Pile Cap Design (piles table, summary, section) show the bars.
+Tests: PileCapacityTests 48, PileCapTests 45 (Linux).

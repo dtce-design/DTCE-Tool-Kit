@@ -1,0 +1,20 @@
+DTCE Tool Kit v15.0.0 (2 December 2026)
+
+New design sheet "Pile Cap Design" in Design Sheets > Foundations, beside Pile Capacity (owner: "another tab sa tabi niya design of pile cap, again
+mamili na lang ako ng support na idedesign niya tapos yung design ng piles kukunin sa pile capacity"; "gandahan mo ang presentation ng app niyan pati
+yung calculations niya. lagyan ng drawings illustrations etc. 3D or 2D"). A whole new design sheet = MAJOR. Same Foundations access (no new program,
+so the iPhone app and the web generator are unchanged).
+- STAAD support tab: "Open STAAD files (.std and / or .ANL)" reads the SUPPORT REACTIONS of the .ANL, the joint coordinates, SUPPORTS, column sizes
+  (MEMBER PROPERTY PRIS of the column on the node) and the LOAD COMBINATION factors; or paste the STAAD Support Reactions table. Click a support to design.
+  Service combinations (dead load factor 1.0 / 0.6) give the pile loads; factored ones (1.2, 1.4, 0.9 ...) the cap design; without factors the Load
+  Combinations numbering (1000 / 3000 strength, 2000 / 4000 / 5000 service).
+- Piles from the Pile Capacity sheet (link "pile-capacity": diameter, length, allowable compression / tension / shear), refreshed on every calculation.
+- The app chooses the pile group (1-16 piles, standard layouts, spacing 3 D, edge max(D, D/2 + 150)) - the fewest piles that carry the service loads,
+  and with "Automatic" diameter the one with the least pile concrete; the cap size; the thickness (50 mm steps until one-way shear at d, two-way shear
+  around the column and around a corner pile pass; piles within D/2 of a section counted in part); bottom bars both ways (flexure at the column faces,
+  0.0018 b h minimum). Pile loads by the rigid cap P/n ± Mx z/Σz² ± Mz x/Σx² with the cap and soil weight.
+- On screen: a Pile cap page with 3D (drag to turn), Plan, Section and Pile loads views and the checks table. Report: summary, 3D view, checks, plan
+  (piles numbered, bars, critical sections), section (h, d, embedment), pile capacities, groups tried, pile loads of the service combinations with a
+  bar chart against the allowable, cap design as calculation-sheet lines.
+- Pile Capacity publishes its results for the pile cap (PileCapacityForm.Publish / Linked).
+Tests: PileCapTests 42, PileCapacityTests 45 (Linux; the window itself is drawn only on Windows).

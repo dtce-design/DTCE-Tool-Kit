@@ -1092,3 +1092,34 @@ New owner request (2 December 2026, "push at upload sa store"; chose "Replace v1
 folder fix, no review / seal block, column elevation, 3D surface per-axis scale, design moment notes) after its Windows CI passes (PR to main for the
 GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true for this release only; User visibility stays Public).
 Later versions again need a new explicit request.
+Done 2 December 2026: v14.1.41 merged to main (PR #59, Windows CI green; GitHub release run 46805534254). Store run 46805539965 (replace_pending_store_submission=true):
+new User (1152921505702568474; visibility Public) and Admin (1152921505702569153; visibility Private) submissions were created and committed; Partner Center
+reported "accepted for processing". Certification is not guaranteed. v14.2.0 and later need a new explicit request.
+v14.2.0 (owner, 2 December 2026: beam report with deflection; "multiple design calcs para sa ibat ibang floor"; "automatic na yung allow deflection";
+"isang access na lang itong structural reports"): Structural Report main tab "Beams (RCDC)" (src/BeamReport.cs: RcdcBeams, BeamDeflectionRc, BeamReport).
+Designs keyed by level + group + beams. Deflection per NSCP 2015 424.2 from the STAAD .ANL member end forces (dead / live service cases) with Ie at
+midspan; Table 424.2.2 limits automatic - roof beams (highest beam level) L/180 and L/240, floor beams L/360 and L/480. RedundancyFactor.ReadForces keeps
+all six end forces. One access (Beam Deflection grant) for Structural Report, STAAD and Beam Deflection. Owner's RCDC files are project data, never committed.
+v14.3.0 (owner, 2 December 2026: "isama din ito sa foundation RCDC"): Structural Report main tab "Foundations (RCDC)" (src/FootingReport.cs: RcdcFootings,
+FootingReport, RcdcSheet) from the RCDC footing summary, calculations and pressure check of all combinations; checks table per footing (pressure, contact,
+sliding, overturning, flexure, one-way / punching shear, bearing). Values are RCDC's; the owner's files are project data, never committed.
+v14.3.1 (owner, 2 December 2026, Pile Capacity tab): borehole layers as a table (layer text kept as the saved input "Layers"), diameters as a check list
+(all checked by default, saved input "Diameters"), and the pile sketch on the Pile tab with the focused length highlighted (PileSketch in src/PileFigures.cs).
+v14.3.2 (owner: "hindi ba yung pile depth siya ang magdedetermine?"; no required loads to type): Pile Capacity with a blank length sets it per diameter from the
+borehole (PileCapacity.Required / BearingTip: first layer N >= 50, else N >= 30, embedment max(3 D, 1.5 m), 0.5 m steps; else borehole bottom - 1 m) and gives the
+allowable compression, tension and shear per diameter. Never ask the owner to type required pile loads.
+v15.0.0 (owner, 2 December 2026: "design of pile cap ... mamili na lang ako ng support ... piles kukunin sa pile capacity"; "gandahan mo ang presentation ...
+drawings illustrations 3D or 2D"): new design sheet "Pile Cap Design" (sheet type "Pile-Cap", Foundations / StrapFoundation grant; src/PileCap.cs, PileCapWindow.cs,
+PileCapFigures.cs, PileCapReport.cs). Loads from the STAAD .ANL SUPPORT REACTIONS of the chosen node (service vs factored by the dead load factor), piles from the
+Pile Capacity link "pile-capacity"; pile group, cap size, thickness and bars chosen by the app; 3D / plan / section / pile-load drawings in the app and the report.
+New owner request (2 December 2026, "push at upload sa store"; chose "Replace v14.1.41"): release v15.0.4 (v15.0.0 plus the most economical pile cap, the pile reinforcement, 25 mm spacings, pile cap top / side bars, development and eccentric caps; User and Admin; v14.2.0 Beams (RCDC) with deflection,
+v14.3.0 Foundations (RCDC), v14.3.1 / v14.3.2 Pile Capacity table, check list, sketch and automatic length, v15.0.0 Pile Cap Design) after its Windows CI passes
+(PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true for this release only; User visibility stays
+Public). Later versions again need a new explicit request.
+v15.0.1 (owner: "piliin ang most economical"): Pile Cap Design compares the full design of every diameter (PileCap.Price: pile + cap concrete + steel; optional unit
+costs CostPile / CostCap / CostSteel, blank = relative weights 1.5 / 1.0 / 0.0125 per kg) and uses the cheapest.
+v15.0.2 (owner: "isama mo na din yung design ng rebar niya"): PileCapacity.Rebar designs the pile bars (ρ >= Zone 4 minimum, >= 6 bars, clear spacing) and the
+spiral (ρs >= 0.12 fc'/fyt, top 3 D confinement pitch, 16 db below); the bars provided feed the structural capacity and My, and go to the Pile Cap Design.
+v15.0.3 (owner: "by 25mm ang spacing"): bar / spiral spacings of the pile and pile cap designs are multiples of 25 mm.
+v15.0.4 (owner: "pati ba rebar ng pile cap?"; "if pwedeng eccentric"): Pile Cap Design adds top bars, side face bars (d > 900), bottom bar development / hooks,
+pile bar anchorage, and eccentric caps (OffsetX / OffsetZ: column centre from the cap centre; PileCap.PileForces with ex / ez).

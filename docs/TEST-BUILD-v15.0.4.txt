@@ -1,0 +1,12 @@
+DTCE Tool Kit v15.0.4 (2 December 2026)
+
+Pile Cap Design (owner: "pati ba rebar ng pile cap?" - "isama mo na ngayon"; "tapos if pwedeng eccentric"):
+- Top bars each way: negative moment from piles in tension (factored) and the factored cap + soil weight on the overhang, at least 0.0009 b h (nominal top
+  mat); input bar size (default 16), 25 mm spacing steps, max 300 mm.
+- Side face bars when d > 900 mm (skin bars at <= 300 mm on each face).
+- Development of the bottom bars past the column face (ld = fy db / (2.1 or 1.7 sqrt fc')); 90-degree hooks (ldh) when the overhang is too short.
+- Pile bars into the cap: compression ldc = max(0.24 fy / sqrt fc', 0.043 fy) db (tension ld for piles in tension) against h - cover - embedment.
+- Eccentric caps: column centre from the cap centre along X / Z (inputs, 0 = concentric); pile loads P/n + P (ex x / Σx² + ez z / Σz²) + moments (worst way),
+  critical sections, overhangs and development from the column's own position; the cap holds the column with 150 mm all round.
+- Drawings (plan, section, 3D) and the report show the top / side bars, hooks and the column position; the cost comparison counts all bars.
+Tests: PileCapTests 51, PileCapacityTests 48 (Linux).

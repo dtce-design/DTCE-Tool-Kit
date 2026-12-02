@@ -1,0 +1,10 @@
+DTCE Tool Kit v14.3.2 (2 December 2026)
+
+Pile Capacity - pile length set by the app (owner: "hindi ba yung pile depth siya ang magdedetermine?"; "ay joke ako maglalagay ng required compression /
+tension?"; "ang kailangan ko sa app ay yung design tension, axial etc."):
+- Pile length below the cut-off blank = set from the borehole for every diameter: the tip goes into the first competent bearing layer below the cut-off
+  (SPT N >= 50, refusal; else N >= 30), embedded max(3 D, 1.5 m), rounded to 0.5 m and kept inside the layers; with no such layer, the bottom of the
+  borehole less 1 m. No loads are typed. A typed length still gives that length for every diameter.
+- The results give, per diameter, the pile length and the allowable axial compression, tension and shear (lateral) capacities for STAAD Advanced
+  Foundation / RCDC; the report states the bearing layer and the length of each diameter.
+Tests: PileCapacityTests 45 (Linux).

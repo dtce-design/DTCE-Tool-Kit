@@ -1,0 +1,11 @@
+DTCE Tool Kit v14.3.1 (2 December 2026)
+
+Pile Capacity (owner's screenshot: Borehole layers collapsed, headers "TopBottomSoilNγcuφ"; "interactive diagram kung anong lengths itong tinutukoy
+niya"; "pile diameters check list na lang siguro default naka check lahat"; "ayusin yung loob ng tab na yan"):
+- Borehole layers is a table (Top, Bottom, Soil list, SPT N, γ, cu, φ) with Add layer / Delete selected layers / Paste from Excel; the layer
+  text is kept behind it, so saved sheets open as before.
+- Pile diameters are a check list (300 ... 1500 mm, all checked by default) with Other (mm) / Add, Check all, Clear all; older sheets check their
+  own typed diameters.
+- The Pile tab draws the pile in the borehole: ground, layers, ground water, cut-off depth, pile length, tip and the lateral load height e, each
+  named with its value; the length box in focus is highlighted in the drawing (PileSketch).
+Tests: PileCapacityTests 41 (Linux). The window layout itself is only drawn on Windows.
