@@ -1,0 +1,8 @@
+DTCE Tool Kit v14.1.35 (2 December 2026)
+
+- Tables scroll back left (owner: "kapag nagscroll ako pa right di na gumagana pabalik sa left"): GridFullColumn revealed the last column after
+  every horizontal EndScroll, also after scrolling left; it now does so only when the user scrolled right to the end of the bar.
+- Redundancy factor report (owner: "iattached mo siguro yung table sa redundancy factor sa report. diko magets yung bar chart"): each direction
+  shows the table of every load case and story (story shear, governing element, element shear, r_i, <= 2/3 h) with the governing r_max row
+  highlighted, in place of the story bar chart.
+RedundancyFactorTests 53 pass on Mono; DesignLoadsReportTests needs tools/qpdf (Windows CI). Not uploaded to the Store.

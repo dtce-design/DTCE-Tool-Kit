@@ -1058,3 +1058,5 @@ Done 1 December 2026 (owner chose "Replace v14.1.33"): v14.1.34 merged to main (
 46764698112 (replace_pending_store_submission=true): new User (1152921505702567148; visibility Public) and Admin (1152921505702567229; visibility Private)
 submissions were created and committed; Partner Center reported "accepted for processing". Certification is not guaranteed. v14.1.35 and later need a
 new explicit request.
+v14.1.35: tables scroll back left (GridFullColumn reveals the last column only after scrolling right to the end); the redundancy factor report
+shows the story table per direction (governing row highlighted) instead of the bar chart (owner: "diko magets yung bar chart"). Not uploaded.

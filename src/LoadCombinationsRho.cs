@@ -123,7 +123,12 @@ partial class LoadCombinationsForm {
   foreach(var g in rhoResults.GroupBy(x=>x.Axis)){var worst=g.OrderByDescending(x=>x.RMax).First();string dir=g.Key==""?"":"direction "+g.Key+", ";
    rep.SubTitle(no+"."+step+"  "+(g.Key==""?"Shear walls":"Direction "+g.Key)+" - governing load case "+worst.Case);int sub=1;
    var stories=worst.Stories.Where(x=>x.Shear>1e-9).ToList();
-   if(stories.Count>0&&!double.IsNaN(stories[0].Top))rep.Figure(Math.Min(300,70+stories.Count*46),(gr,rc)=>DrawRhoStories(gr,rc,stories,worst),"Story shears and the share of the governing element (r_i) - "+worst.Case+"; dashed line: two-thirds of the height");
+   /* the table of every load case and story (owner, 2 December 2026: "iattached mo siguro yung table sa redundancy factor sa report. diko magets yung bar chart") */
+   var cases=g.ToList();var trows=cases.SelectMany(r=>r.Stories.Select(st=>new[]{r.Case,Fr(st.Bottom,"0.##"),double.IsNaN(st.Top)?"":Fr(st.Top,"0.##"),Fr(st.Shear,"0.##"),st.Element0,Fr(st.Element,"0.##"),Fr(st.Ratio),st.Counted?"yes":"no"})).ToList();
+   string gov=Fr(worst.RMax);
+   rep.Table(new[]{"Load case","Story from (m)","to (m)","Story shear (kN)","Governing element","Element shear (kN)","r_i","≤ 2/3 h"},trows,new float[]{14,8,7,10,33,10,7,7},
+    row=>row[0]==worst.Case&&row[6]==gov&&row[7]=="yes"?(Color?)Color.FromArgb(255,243,205):null);
+   rep.Paragraph("Highlighted: the governing r_max of direction "+(g.Key==""?"":g.Key)+". Stories above two-thirds of the height (\u2264 2/3 h = no) are listed but not counted.",true);
    foreach(var st in stories){string label="Story "+Fr(st.Bottom,"0.##")+(double.IsNaN(st.Top)?"":" – "+Fr(st.Top,"0.##"))+" m"+(st.Counted?"":" (above 2/3 h, not counted)");
     bool wall=st.Element0.StartsWith("wall");double raw=dual?st.Ratio/0.8:st.Ratio;
     string formula=wall?"r_i = V_wall × 3.05 / l_w / V_story = ("+st.Element0.Substring(st.Element0.IndexOf(':')+1).Trim()+") / "+Fr(st.Shear,"0.##")+" kN":"r_i = V_element / V_story = "+Fr(st.Element,"0.##")+" / "+Fr(st.Shear,"0.##")+" kN";
