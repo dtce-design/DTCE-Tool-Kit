@@ -1108,3 +1108,7 @@ v14.3.1 (owner, 2 December 2026, Pile Capacity tab): borehole layers as a table 
 v14.3.2 (owner: "hindi ba yung pile depth siya ang magdedetermine?"; no required loads to type): Pile Capacity with a blank length sets it per diameter from the
 borehole (PileCapacity.Required / BearingTip: first layer N >= 50, else N >= 30, embedment max(3 D, 1.5 m), 0.5 m steps; else borehole bottom - 1 m) and gives the
 allowable compression, tension and shear per diameter. Never ask the owner to type required pile loads.
+v15.0.0 (owner, 2 December 2026: "design of pile cap ... mamili na lang ako ng support ... piles kukunin sa pile capacity"; "gandahan mo ang presentation ...
+drawings illustrations 3D or 2D"): new design sheet "Pile Cap Design" (sheet type "Pile-Cap", Foundations / StrapFoundation grant; src/PileCap.cs, PileCapWindow.cs,
+PileCapFigures.cs, PileCapReport.cs). Loads from the STAAD .ANL SUPPORT REACTIONS of the chosen node (service vs factored by the dead load factor), piles from the
+Pile Capacity link "pile-capacity"; pile group, cap size, thickness and bars chosen by the app; 3D / plan / section / pile-load drawings in the app and the report.
