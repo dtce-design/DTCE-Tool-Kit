@@ -1141,3 +1141,7 @@ v16.0.0 (owner, 2 December 2026, "beam design sa design sheet ... select na lang
 slant"): new design sheet "Beam Design (STAAD)" (sheet type "Beam-Design", Beam Deflection grant; src/BeamDesign.cs, BeamDesignWindow.cs): .std + .ANL,
 pick members, spans split at columns, envelope of the factored combinations in member axes, NSCP 2015 flexure / shear (418.6 SMF capacity design) /
 torsion; output is an RcdcBeam per span in a BeamProject with Source "app", reported by BeamReport.Build (same layout as Structural Report > Beams).
+v16.0.1 (owner, 2 December 2026: "mejo magulo pala yung magoopen from project information.. aalisin na lang yun manual open na lang ng file, kapag inopen
+pwede na lang iedit lapa yung project info"; supersedes the saved list / double-click open of 23 and 28 November and the Link button of 1 December in the
+details window): projects open only from their file (Open saved project / File ▾); Project details edits the open project (rename without a question,
+ProjectPackage.Rekey writes it into the open file) and shows the project file path. A project opened from any folder saves back to that same file.
