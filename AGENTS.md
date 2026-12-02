@@ -1078,3 +1078,6 @@ column / slab reports carry the review note (ColumnReport.ReviewNote) after the 
 by lines and an empty seal box (RichReport.Review); never filled in by the app. PDF export writes its temp / secured copies in the local temp
 folder and copies only the finished PDF to the destination (PdfProtection.TempFile / CopyHeld / SafeDelete; owner's "being used by another
 process" error on drive F:). Not uploaded to the Store.
+v14.1.39 (owner: "hindi huwag na lagyan ng engineers review and approval yung nasa text lang na nilagay mo"; supersedes the v14.1.38 review block):
+the column / slab reports have no review / approval text, lines or seal box, and the basis paragraph no longer states that the report does not
+imply an engineer's review or approval. Never add an approval, signature or seal to these reports. The PDF temp-folder fix stays. Not uploaded.

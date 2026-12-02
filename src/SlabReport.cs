@@ -91,9 +91,9 @@ static class SlabReport {
  internal static RichReport Build(SlabProject p){var rep=new RichReport("SLAB DESIGN REPORT (STAAD / RCDC)"){Compact=true,GroupRoom=450};/* a slab starts on the page only with room for its title, data and plan */int sec=0;
   var contents=new List<string[]>{new[]{"1","Project and basis","design code, sources, method, terms"},new[]{"2","Summary of results","every slab: spans, thickness, reinforcement, steel and shear ratios"},
    new[]{"3","Design calculations","by slab group, then slab: data, plan and section of the reinforcement, moments, RCDC calculation, checks"}};
-  rep.Table(new[]{"No.","Contents","Covers"},contents,new float[]{6,34,60});rep.Paragraph(ColumnReport.ReviewNote,false,true);
+  rep.Table(new[]{"No.","Contents","Covers"},contents,new float[]{6,34,60});
   /* 1 basis */
-  rep.SideTab("BASIS");rep.Heading(++sec+"  PROJECT AND BASIS").Paragraph("This report sets out the design of the reinforced concrete slabs of the structure from the STAAD.Pro analysis and the RCDC slab design to "+(p.Code!=""?p.Code:"NSCP 2015")+". Every load, moment, area of steel and shear value is the value RCDC reported in its slab design calculations; the plans and sections illustrate them. The report does not imply an engineer's review or approval.");
+  rep.SideTab("BASIS");rep.Heading(++sec+"  PROJECT AND BASIS").Paragraph("This report sets out the design of the reinforced concrete slabs of the structure from the STAAD.Pro analysis and the RCDC slab design to "+(p.Code!=""?p.Code:"NSCP 2015")+". Every load, moment, area of steel and shear value is the value RCDC reported in its slab design calculations; the plans and sections illustrate them.");
   var basis=new List<string[]>();foreach(var k in new[]{"Project Name","Client Name","Engineer Name","Design File","Analysis File","Analysis Last Modified"}){string v;if(p.Header.TryGetValue(k,out v))basis.Add(new[]{k,v});}
   basis.Add(new[]{"Design code",p.Code!=""?p.Code:(p.Slabs.Select(s=>s.Value("Design Code")).FirstOrDefault(v=>v!="")??"-")});basis.Add(new[]{"Slabs",p.Slabs.Count.ToString(Ci)});
   basis.Add(new[]{"Two-way / one-way",p.Slabs.Count(s=>s.TwoWay)+" / "+p.Slabs.Count(s=>!s.TwoWay)});ColumnReport.Pairs(rep,basis);
@@ -123,7 +123,7 @@ static class SlabReport {
     list.Select(x=>new[]{x.Mark,x.Value("Level"),F(x.Lx,"0.00")+" × "+F(x.Ly,"0.00"),F(x.H,"0"),BarsOf(x,"SB"),BarsOf(x,"ST"),x.TwoWay?BarsOf(x,"LB"):"-",x.TwoWay?BarsOf(x,"LT"):"-",BarsOf(x,"D"),F(x.SteelRatio,"0.00"),F(x.ShearRatio,"0.00"),x==gov?"governing":""}).ToList(),
     new float[]{7,7,11,6,9,9,9,9,9,7,7,10},x=>x[11]=="governing"?Color.FromArgb(232,242,238):(Color?)null);
    int li=0;inGroup=true;foreach(var x in list){li++;if(li>1)rep.Space(14);rep.SubTitle(sec+"."+gi+"."+li+"  "+x.Mark+"  ·  "+Describe(x));Body(rep,x);}inGroup=false;}
-  ColumnReport.ReviewEnd(rep);return rep;}
+  return rep;}
  /* one slab: data, plan and section, checks, moments, RCDC calculation */
  static void Body(RichReport rep,RcdcSlab s){ColumnReport.Pairs(rep,s.Data.Where(kv=>kv.Key!="Design Code").Select(kv=>new[]{kv.Key,kv.Value}).ToList());
   rep.Figure(215,(g,r)=>{DrawPlan(g,new RectangleF(r.X,r.Y,r.Width*0.56f,r.Height),s);DrawSection(g,new RectangleF(r.X+r.Width*0.58f,r.Y,r.Width*0.42f,r.Height),s);},

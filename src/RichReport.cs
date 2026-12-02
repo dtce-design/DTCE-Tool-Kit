@@ -140,15 +140,6 @@ sealed class RichReport {
    using(var f=Bold)using(var ink=new SolidBrush(PowTheme.Ink))Wrapped(g,Result,f,ink,new RectangleF(Left+12,yy,Width-110,60));
    var badge=new RectangleF(Left+Width-78,yy-2,66,16);using(var b=new SolidBrush(Ok?Color.FromArgb(40,140,90):Color.FromArgb(200,50,50)))g.FillRectangle(b,badge);using(var f=Bold){var t=Ok?"OK":"NOT OK";var sz=g.MeasureString(t,f);g.DrawString(t,f,Brushes.White,badge.X+(badge.Width-sz.Width)/2,badge.Y+1);}}}
  sealed class SignatureBlock:Block {internal string[] Roles;internal override float Height(Graphics g){return 70;}internal override void Draw(Graphics g,float y){float w=Width/Roles.Length;using(var f=Body)using(var muted=new SolidBrush(PowTheme.Muted))using(var pen=new Pen(PowTheme.Ink))for(int k=0;k<Roles.Length;k++){float x=Left+k*w+6;g.DrawLine(pen,x,y+38,x+w-18,y+38);g.DrawString(Roles[k]+"\r\nName, PRC no., date",f,muted,x,y+42);}}}
- /* engineer's review, approval and seal (owner, 2 December 2026: "yung report saka lang engineers review and approval saka lang kapag naapprove na
-    affix na yung seal"): blank lines for the reviewer / approver and an empty seal box; nothing is ever filled in by the app */
- sealed class ReviewBlock:Block {internal override float Height(Graphics g){return 150;}internal override void Draw(Graphics g,float y){
-  using(var f=Body)using(var b=Bold)using(var ink=new SolidBrush(PowTheme.Ink))using(var muted=new SolidBrush(PowTheme.Muted))using(var pen=new Pen(PowTheme.Ink,.6f))using(var dash=new Pen(PowTheme.Muted,.6f){DashStyle=System.Drawing.Drawing2D.DashStyle.Dash}){
-   float box=120,bx=Left+Width-box,lw=bx-Left-24;
-   g.DrawString("ENGINEER'S REVIEW AND APPROVAL",b,ink,Left,y+2);
-   string[] roles={"Reviewed by","Approved by"};for(int k=0;k<roles.Length;k++){float ly=y+52+k*48;g.DrawLine(pen,Left,ly,Left+lw*.62f,ly);g.DrawLine(pen,Left+lw*.68f,ly,Left+lw,ly);
-    g.DrawString(roles[k]+": name, signature, PRC no.",f,muted,Left,ly+3);g.DrawString("Date",f,muted,Left+lw*.68f,ly+3);}
-   g.DrawRectangle(dash,bx,y+12,box,box);using(var c=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center})g.DrawString("ENGINEER'S SEAL\r\n\r\nto be affixed only after\r\nreview and approval",f,muted,new RectangleF(bx+6,y+12,box-12,box),c);}}}
  /* blank space before a new group (owner, 30 November 2026: "bago magstart ng new group lagyan mo ng enough space"); dropped at the top of a page */
  sealed class SpaceBlock:Block {internal float H;internal override float Height(Graphics g){return H;}internal override void Draw(Graphics g,float y){}}
  sealed class PageBreakBlock:Block {internal override float Height(Graphics g){return 0;}internal override void Draw(Graphics g,float y){}}
@@ -179,8 +170,6 @@ sealed class RichReport {
  /* space before a new group; the group title after it starts a new page when less than GroupRoom is left */
  public RichReport Space(float h=26){blocks.Add(new SpaceBlock{H=h});return this;}
  public RichReport PageBreak(){blocks.Add(new PageBreakBlock());return this;}
- internal bool HasReview(){return blocks.OfType<ReviewBlock>().Any();}
- public RichReport Review(){blocks.Add(new ReviewBlock());return this;}
  public RichReport Signatures(params string[] roles){blocks.Add(new SignatureBlock{Roles=roles});return this;}
  /* ---- layout into pages ---- */
  public CalculationDocument Build(){Frame(a3);compactNow=Compact;var doc=new CalculationDocument(title);if(a3)doc.UseA3Landscape();var pages=new List<List<KeyValuePair<Block,float>>>();var wideOf=new List<bool>();var tabsOf=new List<List<string>>();string curTab=null;var tabs=new List<string>();bool wide=false;var page=new List<KeyValuePair<Block,float>>();float y=Top;

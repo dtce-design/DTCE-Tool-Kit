@@ -92,8 +92,6 @@ static class StructuralReportTests {
   {double ey=275/200000.0;Check(Math.Abs(ColumnInteraction.Phi(ey,ey)-0.65)<1e-12&&Math.Abs(ColumnInteraction.Phi(0.005,ey)-0.90)<1e-12&&ColumnInteraction.Phi(ey+0.003,ey)<0.88,"tension-controlled limit 0.005 (Table 421.2.2), phi("+(ey+0.003)+") = "+ColumnInteraction.Phi(ey+0.003,ey));
    Check(Math.Abs(ColumnInteraction.Phi(0.0035,0.0021)-(0.65+0.25*0.0014/0.0029))<1e-12,"transition phi linear between ety and 0.005");}
   var opt=new ColumnReportOptions();var doc=ColumnReport.Build(p,opt).Build();
-  /* 2 December 2026: review / approval lines and an empty seal box, never filled in */
-  {var rr=ColumnReport.Build(p,opt);Check(rr.HasReview()&&ColumnReport.ReviewNote.Contains("seal is affixed only after the review and approval"),"engineer's review and seal block");}
   {string tmp=PdfProtection.TempFile(".tmp");Check(Path.GetDirectoryName(tmp).TrimEnd(Path.DirectorySeparatorChar)==Path.GetTempPath().TrimEnd(Path.DirectorySeparatorChar),"PDF temp files in the local temp folder");File.WriteAllText(tmp,"x");PdfProtection.SafeDelete(tmp);Check(!File.Exists(tmp),"temp file removed");}Check(doc.Sheets.Count>=3,"report pages ("+doc.Sheets.Count+")");
   using(var bmp=new System.Drawing.Bitmap(600,850))using(var g=System.Drawing.Graphics.FromImage(bmp))for(int i=0;i<doc.Sheets.Count;i++)doc.Draw(g,i);
   var small=ColumnReport.Build(p,new ColumnReportOptions{Steps=false,Joints=false,Governing=false}).Build();Check(small.Sheets.Count<=doc.Sheets.Count,"shorter report without the steps");
