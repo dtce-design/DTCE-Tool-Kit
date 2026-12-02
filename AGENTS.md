@@ -1069,3 +1069,26 @@ New owner request (2 December 2026, "upload sa store"; chose "Replace v14.1.34")
 rho table in the report, dual 25 % check, rho piers / rotated bays / signed shear / missing forces, torsion check cases, Ax per level, flexible
 diaphragm) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true
 for this release only; User visibility stays Public). Later versions again need a new explicit request.
+Done 2 December 2026: v14.1.37 merged to main (PR #58, Windows CI green; GitHub release v14.1.37-build-500). Store run 46787942015
+(replace_pending_store_submission=true): new User (1152921505702568334; visibility Public) and Admin (1152921505702568333; visibility Private)
+submissions were created and committed; Partner Center reported "accepted for processing". Certification is not guaranteed. v14.1.38 and later
+need a new explicit request.
+v14.1.38 (owner: "yung report saka lang engineers review and approval saka lang kapag naapprove na affix na yung seal"): the Structural Report
+column / slab reports carry the review note (ColumnReport.ReviewNote) after the contents and a last-page block with blank Reviewed by / Approved
+by lines and an empty seal box (RichReport.Review); never filled in by the app. PDF export writes its temp / secured copies in the local temp
+folder and copies only the finished PDF to the destination (PdfProtection.TempFile / CopyHeld / SafeDelete; owner's "being used by another
+process" error on drive F:). Not uploaded to the Store.
+v14.1.39 (owner: "hindi huwag na lagyan ng engineers review and approval yung nasa text lang na nilagay mo"; supersedes the v14.1.38 review block):
+the column / slab reports have no review / approval text, lines or seal box, and the basis paragraph no longer states that the report does not
+imply an engineer's review or approval. Never add an approval, signature or seal to these reports. The PDF temp-folder fix stays. Not uploaded.
+Owner (2 December 2026, "ang mangyayari lang e approved na siya kapag may dry seal na inaffix"): a report is approved only when the engineer
+affixes the dry seal on the printed copy. The app adds no approval text, no "not approved" disclaimer, no signature lines and no seal box.
+v14.1.40 (owner: "mas maayos at mas maganda", column elevation): ColumnReport.DrawElevation draws hatched floors, bars through the joints, hoops
+(tinted lo zones), a right dimension chain with lo / spacing and the clear height as a left dimension; no label cut or overlapping the section.
+v14.1.41 (owner: "yung diagram ayusin"; "ang alam ko may notes itong part na ito"): ColumnInteraction.DrawSurface scales phi Mnx and phi Mny each to
+its own maximum (axis labels give the max), curves evenly spaced in the drawn view, 1 degree NA step for slender sections; elevation full-height
+confinement when 2 lo >= h; Q to 3 decimals; the RCDC "Where A / B / C" notes stay under the design moment table (supersedes v14.0.31).
+New owner request (2 December 2026, "push at upload sa store"; chose "Replace v14.1.37"): release v14.1.41 (User and Admin; v14.1.38-v14.1.41: PDF temp
+folder fix, no review / seal block, column elevation, 3D surface per-axis scale, design moment notes) after its Windows CI passes (PR to main for the
+GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true for this release only; User visibility stays Public).
+Later versions again need a new explicit request.

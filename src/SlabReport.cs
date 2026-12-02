@@ -93,7 +93,7 @@ static class SlabReport {
    new[]{"3","Design calculations","by slab group, then slab: data, plan and section of the reinforcement, moments, RCDC calculation, checks"}};
   rep.Table(new[]{"No.","Contents","Covers"},contents,new float[]{6,34,60});
   /* 1 basis */
-  rep.SideTab("BASIS");rep.Heading(++sec+"  PROJECT AND BASIS").Paragraph("This report sets out the design of the reinforced concrete slabs of the structure from the STAAD.Pro analysis and the RCDC slab design to "+(p.Code!=""?p.Code:"NSCP 2015")+". Every load, moment, area of steel and shear value is the value RCDC reported in its slab design calculations; the plans and sections illustrate them. The report does not imply an engineer's review or approval.");
+  rep.SideTab("BASIS");rep.Heading(++sec+"  PROJECT AND BASIS").Paragraph("This report sets out the design of the reinforced concrete slabs of the structure from the STAAD.Pro analysis and the RCDC slab design to "+(p.Code!=""?p.Code:"NSCP 2015")+". Every load, moment, area of steel and shear value is the value RCDC reported in its slab design calculations; the plans and sections illustrate them.");
   var basis=new List<string[]>();foreach(var k in new[]{"Project Name","Client Name","Engineer Name","Design File","Analysis File","Analysis Last Modified"}){string v;if(p.Header.TryGetValue(k,out v))basis.Add(new[]{k,v});}
   basis.Add(new[]{"Design code",p.Code!=""?p.Code:(p.Slabs.Select(s=>s.Value("Design Code")).FirstOrDefault(v=>v!="")??"-")});basis.Add(new[]{"Slabs",p.Slabs.Count.ToString(Ci)});
   basis.Add(new[]{"Two-way / one-way",p.Slabs.Count(s=>s.TwoWay)+" / "+p.Slabs.Count(s=>!s.TwoWay)});ColumnReport.Pairs(rep,basis);

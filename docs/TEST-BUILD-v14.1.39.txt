@@ -1,0 +1,7 @@
+DTCE Tool Kit v14.1.39 (2 December 2026)
+
+Structural Report (owner: "huwag na lagyan ng engineers review and approval yung nasa text lang na nilagay mo"; supersedes v14.1.38 item 1):
+the column and slab reports carry no review / approval note, no Reviewed by / Approved by lines and no seal box; the basis paragraph no
+longer says "The report does not imply an engineer's review or approval." The app still never fills in or implies an approval.
+The v14.1.38 PDF export fix (temp files in the local temp folder) stays.
+Tests: StructuralReportTests 62, SlabReportTests 20 (Linux).

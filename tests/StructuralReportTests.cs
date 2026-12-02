@@ -1,4 +1,4 @@
-﻿using System;using System.Linq;using BeamScheduleFormatter;
+﻿using System;using System.IO;using System.Linq;using BeamScheduleFormatter;
 /* Structural Report workspace, columns from the RCDC HTML reports (owner, 30 November 2026). The samples below copy the loose markup of RCDC
    (rows without </tr>, a table left open, entities) with made-up numbers; the owner's own files are not part of the repository. */
 static class StructuralReportTests {
@@ -91,7 +91,8 @@ static class StructuralReportTests {
   /* phi from the net tensile strain, NSCP 2015 Table 421.2.2: 0.65 at ety, 0.90 from 0.005 (not ety + 0.003 of ACI 318-19: for fy 275 that gave 0.90 at 0.0044) */
   {double ey=275/200000.0;Check(Math.Abs(ColumnInteraction.Phi(ey,ey)-0.65)<1e-12&&Math.Abs(ColumnInteraction.Phi(0.005,ey)-0.90)<1e-12&&ColumnInteraction.Phi(ey+0.003,ey)<0.88,"tension-controlled limit 0.005 (Table 421.2.2), phi("+(ey+0.003)+") = "+ColumnInteraction.Phi(ey+0.003,ey));
    Check(Math.Abs(ColumnInteraction.Phi(0.0035,0.0021)-(0.65+0.25*0.0014/0.0029))<1e-12,"transition phi linear between ety and 0.005");}
-  var opt=new ColumnReportOptions();var doc=ColumnReport.Build(p,opt).Build();Check(doc.Sheets.Count>=3,"report pages ("+doc.Sheets.Count+")");
+  var opt=new ColumnReportOptions();var doc=ColumnReport.Build(p,opt).Build();
+  {string tmp=PdfProtection.TempFile(".tmp");Check(Path.GetDirectoryName(tmp).TrimEnd(Path.DirectorySeparatorChar)==Path.GetTempPath().TrimEnd(Path.DirectorySeparatorChar),"PDF temp files in the local temp folder");File.WriteAllText(tmp,"x");PdfProtection.SafeDelete(tmp);Check(!File.Exists(tmp),"temp file removed");}Check(doc.Sheets.Count>=3,"report pages ("+doc.Sheets.Count+")");
   using(var bmp=new System.Drawing.Bitmap(600,850))using(var g=System.Drawing.Graphics.FromImage(bmp))for(int i=0;i<doc.Sheets.Count;i++)doc.Draw(g,i);
   var small=ColumnReport.Build(p,new ColumnReportOptions{Steps=false,Joints=false,Governing=false}).Build();Check(small.Sheets.Count<=doc.Sheets.Count,"shorter report without the steps");
   /* a group name the owner gave replaces CGn */

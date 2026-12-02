@@ -1,0 +1,8 @@
+DTCE Tool Kit v14.1.40 (2 December 2026)
+
+Column report elevation (owner: "mas maayos at mas maganda"): the column is drawn between hatched floors above and below, with the
+longitudinal bars running through the joints, the hoops at their spacing (denser and tinted in the confinement zones lo at both ends),
+a dimension chain on the right with "lo 500 / @ 75" at each end and "@ 200" in the middle, and the clear height "h = 4835" as a
+dimension on the left; "ELEVATION" under it; assumed values marked "*" with "* assumed (not read)". Labels are no longer cut ("lo 5...",
+"@ 2...") and do not run into the section's "D =" label: section 20 %, elevation 19.5 %, 3D surface 59.5 % of the figure width.
+Tests: StructuralReportTests 62 (Linux); pages checked as rendered.
