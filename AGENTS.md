@@ -1156,3 +1156,7 @@ New owner request (2 December 2026, "upload and replace existing"): release v16.
 Beam Design (STAAD) sheet, project open / save / details, Workspaces icons) after its Windows CI passes (PR to main for the GitHub release, then
 publish_microsoft_store=true with replace_pending_store_submission=true for this release only - the v15.0.4 submissions are replaced; User visibility stays
 Public). Later versions again need a new explicit request.
+Done 2 December 2026: v16.0.3 merged to main (PR #61, Windows CI green; GitHub release run 46842643305). Store run 46842680557 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702571300; visibility Public) and Admin (1152921505702571217; visibility Private) submissions were
+created and committed, replacing the v15.0.4 submissions; Partner Center reported "accepted for processing". Certification is not guaranteed. v16.0.4 and later
+need a new explicit request.
