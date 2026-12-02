@@ -1150,3 +1150,5 @@ v16.0.2 (owner, 2 December 2026: "ayusin mo nga yung pag save magulo"; chose "Us
 Save project as… Ctrl+Shift+S, Open project… Ctrl+O at the top of File ▾; separate workspace files are Export / Import below them, without shortcuts. The
 first save and Save project as… show the project details with "Save to" in one window (ProjectSave.AskDetailsAndFile, ProjectInformationForm.FileMode);
 Project details only edits the details. The Workspaces window shows the open project, its file and its saved state. Keep new workspaces on ProjectFileMenu.
+v16.0.3 (owner: "icons na lang siguro sa workspace"): the Workspaces window project commands are icon buttons with tooltips (WorkspaceIcons), the project line
+beside them.

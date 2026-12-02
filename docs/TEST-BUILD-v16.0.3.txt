@@ -1,0 +1,6 @@
+DTCE Tool Kit v16.0.3 (2 December 2026)
+
+Workspaces window (owner: "icons na lang siguro sa workspace"): the five project buttons are icon buttons - Open project (folder), Save project (disk),
+Save project as (disk and pen), Project details (sheet), Workspace settings (gear) - with their names and shortcuts in a tooltip (and as the accessible
+name); the open project, its file and its saved state follow on the same row (WorkspaceIcons in src/ProjectFileMenu.cs).
+Tests: AppearanceUiTests finds the icon buttons by name; ProjectDetailsTests 16 (Linux).
