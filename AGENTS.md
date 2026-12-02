@@ -1123,8 +1123,10 @@ spiral (ρs >= 0.12 fc'/fyt, top 3 D confinement pitch, 16 db below); the bars p
 v15.0.3 (owner: "by 25mm ang spacing"): bar / spiral spacings of the pile and pile cap designs are multiples of 25 mm.
 v15.0.4 (owner: "pati ba rebar ng pile cap?"; "if pwedeng eccentric"): Pile Cap Design adds top bars, side face bars (d > 900), bottom bar development / hooks,
 pile bar anchorage, and eccentric caps (OffsetX / OffsetZ: column centre from the cap centre; PileCap.PileForces with ex / ez).
-Done 2 December 2026: v15.0.4 merged to main (PR #60, Windows CI green); Store run 46815634765 started (publish_microsoft_store=true,
-replace_pending_store_submission=true; owner: "store upload replace existing").
+Done 2 December 2026: v15.0.4 merged to main (PR #60, Windows CI green; GitHub release run 46815586751). Store run 46815634765 (first attempt,
+replace_pending_store_submission=true; owner: "store upload replace existing"): new User (1152921505702569399; visibility Public) and Admin
+(1152921505702569221; visibility Private) submissions were created and committed, replacing the v14.1.41 submissions; Partner Center reported "accepted
+for processing". Certification is not guaranteed. v15.0.5 and later need a new explicit request.
 v15.0.5 (owner: "isama yung ibang options if beam or wall ang support niya ... support sa gilid naka cantilever may support sa isang side na wall";
 "proper support ng any kinds of staircase na concrete"): Staircase BottomEnd / TopEnd (Same as the supports / Beam / Wall / Floor slab continuous /
 Ground), the flight continuity follows them (StairInput.End, Staircase.SetEnds, StairMember.ContStart); SideSupports for steps spanning across (side
