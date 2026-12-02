@@ -1,0 +1,13 @@
+DTCE Tool Kit v14.3.0 (2 December 2026)
+
+Structural Report main tab "Foundations (RCDC)" (owner: "isama din ito sa foundation RCDC"). New main tab of an existing workspace = MINOR.
+- Reads the RCDC "FOOTING DESIGN SUMMARY", "FOOTING DESIGN CALCULATIONS" and "PRESSURE CHECK FOR ALL LOAD COMBINATIONS" HTML (src/FootingReport.cs,
+  RcdcFootings) into one footing each (by footing mark), with the load combinations and code references.
+- Footing schedule; report with basis and soil data, summary (size, bars, governing check), and per footing: data, plan (bars both ways, column)
+  and section along L (founding depth, mats) to scale, a checks table - maximum soil pressure, soil pressure of every combination (governing
+  qmax / permissible net SBC), minimum pressure / loss of contact against RCDC's permitted loss, sliding and overturning factors of safety, flexure
+  along L / B (As,req / As,prv), one-way shear L / B, punching shear, bearing of the column - the governing pressure rows, and RCDC's calculation as
+  a calculation sheet (A. Check For ..., A.1 sub parts; several statements in one row split, "= value" continuations joined). Appendix A: load
+  combinations. Values are RCDC's.
+- RcdcSheet (statements split / calculation sheet) is shared for the RCDC reports.
+Tests: FootingReportTests 17 (made-up rows), StructuralReportTests, BeamReportTests (Linux).

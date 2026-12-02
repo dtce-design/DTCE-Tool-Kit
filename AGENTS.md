@@ -1097,3 +1097,6 @@ v14.2.0 (owner, 2 December 2026: beam report with deflection; "multiple design c
 Designs keyed by level + group + beams. Deflection per NSCP 2015 424.2 from the STAAD .ANL member end forces (dead / live service cases) with Ie at
 midspan; Table 424.2.2 limits automatic - roof beams (highest beam level) L/180 and L/240, floor beams L/360 and L/480. RedundancyFactor.ReadForces keeps
 all six end forces. One access (Beam Deflection grant) for Structural Report, STAAD and Beam Deflection. Owner's RCDC files are project data, never committed.
+v14.3.0 (owner, 2 December 2026: "isama din ito sa foundation RCDC"): Structural Report main tab "Foundations (RCDC)" (src/FootingReport.cs: RcdcFootings,
+FootingReport, RcdcSheet) from the RCDC footing summary, calculations and pressure check of all combinations; checks table per footing (pressure, contact,
+sliding, overturning, flexure, one-way / punching shear, bearing). Values are RCDC's; the owner's files are project data, never committed.
