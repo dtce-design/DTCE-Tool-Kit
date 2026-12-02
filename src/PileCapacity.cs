@@ -19,11 +19,12 @@ namespace BeamScheduleFormatter {
 sealed class PileLayer {public double Top,Bottom,N,Gamma,Cu,Phi;public bool Clay;public string Name="";public double Thickness{get{return Bottom-Top;}}}
 sealed class PileInput {
  public string Type="Bored cast-in-place";public List<double> Diameters=new List<double>();public double Length,CutOff,WaterTable=double.NaN;public List<PileLayer> Layers=new List<PileLayer>();
- public double FsCompression=2.5,FsTension=3.0,FsLateral=2.5,Fc=28,Fy=414,SteelRatio=0.01,ConcreteUnit=24,Fpc;public bool Zone4=true;public bool FixedHead=true;public double HeadEccentricity;
+ public double FsCompression=2.5,FsTension=3.0,FsLateral=2.5,Fc=28,Fy=414,SteelRatio=0.01,ConcreteUnit=24,Fpc;/* no length given: the app sets it from the borehole (owner, 2 December 2026: "hindi ba yung pile depth siya ang magdedetermine?"; no required loads to type: "ay joke ako maglalagay ng required compression / tension?") */public bool AutoLength{get{return !(Length>0);}}public bool Zone4=true;public bool FixedHead=true;public double HeadEccentricity;
  public bool Bored{get{return Type.StartsWith("Bored");}}public bool Prestressed{get{return Type.Contains("prestressed");}}}
 sealed class PileLayerResult {public PileLayer Layer;public double From,To,SigmaV,Fs,Qs,Alpha=double.NaN,Beta=double.NaN,Cu;public string Basis="";
  /* the length that carries skin friction (bored piles in clay: less the top 1.5 m and the bottom 1 D), from EffFrom to EffTo; Qs = fs p Effective */public double Effective,EffFrom,EffTo;}
 sealed class PileResult {
+ /* the pile length below the cut-off used for this diameter (set by the app from the borehole, or the one given) */public double Length;public bool Found=true;public string LengthBasis="";
  public double D,Area,Perimeter,Qs,Qb,qb,Nbase=double.NaN,Lb=double.NaN,Qult,QaSoil,QaStructural,Qa,Weight,Qt,Hu,Ha,My;public string TipLayer="",BaseBasis="",LateralBasis="",Governing="";
  public List<PileLayerResult> Layers=new List<PileLayerResult>();public string StructuralBasis="";public List<string> Checks=new List<string>();
  /* STAAD / RCDC take whole kN: rounded down to 5 kN */
@@ -107,6 +108,16 @@ static class PileCapacity {
  static double BromsLongSand(double g,double D,double kp,double My,double e,bool fixedHead){/* f = 0.82 sqrt(H / (D kp g)); fixed: 2 My = H (e + 0.67 f); free: My = H (e + 0.67 f) */double lo=0,hi=1e7;for(int i=0;i<100;i++){double h=(lo+hi)/2,f=0.82*Math.Sqrt(h/(D*kp*g)),m=fixedHead?h*(e+0.67*f)/2:h*(e+0.67*f);if(m<My)lo=h;else hi=h;}return lo;}
  /* yield moment of a circular RC pile, steel ratio rho spread around the perimeter: My ~ As fy (0.8 x 0.75 D) ... the bars about 0.375 D from the centre, half in tension */
  internal static double MyOf(PileInput inp,double D){double As=inp.SteelRatio*Math.PI*D*D/4;return 0.5*As*inp.Fy*1000*0.75*D*0.9;}
- internal static List<PileResult> All(PileInput inp){return inp.Diameters.Select(d=>Single(inp,d)).ToList();}
+ internal static List<PileResult> All(PileInput inp){return inp.Diameters.Select(d=>inp.AutoLength?Required(inp,d):Tag(Single(inp,d),inp.Length)).ToList();}
+ static PileResult Tag(PileResult r,double L){r.Length=L;return r;}
+ /* the length from the borehole: the tip goes into the first competent bearing layer below the cut-off - SPT N >= 50 (refusal), else N >= 30 - embedded
+    max(3 D, 1.5 m) into it (kept inside the layers given); with no such layer the pile goes to the bottom of the borehole less 1 m. The bearing layer and
+    the reason are reported. */
+ internal static PileResult Required(PileInput inp,double d){double D=d/1000,cut=inp.CutOff,max=inp.Layers.Count==0?0:inp.Layers.Last().Bottom;string why;double tip=BearingTip(inp,D,out why);
+  double L=Math.Max(0.5,Math.Round((tip-cut)*2,MidpointRounding.AwayFromZero)/2);if(cut+L>max)L=Math.Floor((max-cut)*2)/2;var r=Single(PileFigures.WithLength(inp,L),d);r.Length=L;r.LengthBasis=why;return r;}
+ internal static double BearingTip(PileInput inp,double D,out string why){double cut=inp.CutOff,max=inp.Layers.Count==0?cut+1:inp.Layers.Last().Bottom;double emb=Math.Max(3*D,1.5);
+  foreach(double n in new[]{50.0,30.0}){var l=inp.Layers.FirstOrDefault(x=>x.Bottom>cut+0.5&&x.N>=n);if(l==null)continue;double start=Math.Max(l.Top,cut+0.5);
+   why="tip in "+l.Name+" (N "+F(l.N)+(n>=50?", refusal":"")+") from "+F(start)+" m, embedded max(3 D, 1.5 m) = "+F(emb)+" m";return Math.Min(start+emb,max);}
+  why="no layer with N >= 30 in the borehole: tip at the bottom of the borehole less 1 m";return Math.Max(cut+0.5,max-1);}
 }
 }

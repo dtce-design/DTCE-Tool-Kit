@@ -51,5 +51,10 @@ static class PileCapacityTests {
   var doc=(CalculationDocument)typeof(PileCapacityForm).GetMethod("BuildDocument",bf).Invoke(f,null);Check(doc.Sheets.Count>0,"calculation report built");
   string table=f.CheckedTable();Check(table.StartsWith("Pile Diameter (Ø)\tCompression Capacity (kN)\tTension Capacity (kN)\tShear Capacity (kN)")&&table.Contains("\r\n600\t")&&table.Contains("\r\n750\t"),"STAAD / RCDC table to copy");
   Check(ProgramAccess.ForSheet("Pile-Capacity")==ProgramAccess.StrapFoundation,"Pile Capacity opens with the Foundations (Strap Foundation) access");
+  /* 2 December 2026: no length -> set from the borehole (tip into the first N >= 50 layer, embedded max(3D, 1.5 m), 0.5 m steps) */
+  {var pr=new System.Collections.Generic.List<string>();var ai=new PileInput{CutOff=1.5,Layers=PileCapacity.ReadLayers("0\t3\tClay\t6\r\n3\t9\tSand\t18\r\n9\t25\tSand\t55",pr),Diameters=new System.Collections.Generic.List<double>{600,1000}};
+   Check(ai.AutoLength,"blank length is automatic");var rs=PileCapacity.All(ai);Check(Math.Abs(rs[0].Length-9.5)<1e-9&&Math.Abs(rs[1].Length-10.5)<1e-9,"tip into the N 55 sand: 600 -> L 9.5 m, 1000 -> L 10.5 m ("+rs[0].Length+", "+rs[1].Length+")");
+   Check(rs.All(q=>q.Compression>0&&q.Tension>0&&q.Shear>0&&q.LengthBasis.Contains("N 55")),"capacities for every diameter with the bearing layer named");
+   var weak=new PileInput{CutOff=0,Layers=PileCapacity.ReadLayers("0\t12\tClay\t8",pr),Diameters=new System.Collections.Generic.List<double>{500}};Check(Math.Abs(PileCapacity.All(weak)[0].Length-11)<1e-9,"no N >= 30 layer: bottom of the borehole less 1 m");}
   f.Close();Console.WriteLine("PileCapacityTests passed: "+checks+" checks");Environment.Exit(0);}
 }

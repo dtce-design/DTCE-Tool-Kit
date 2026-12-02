@@ -1105,3 +1105,6 @@ FootingReport, RcdcSheet) from the RCDC footing summary, calculations and pressu
 sliding, overturning, flexure, one-way / punching shear, bearing). Values are RCDC's; the owner's files are project data, never committed.
 v14.3.1 (owner, 2 December 2026, Pile Capacity tab): borehole layers as a table (layer text kept as the saved input "Layers"), diameters as a check list
 (all checked by default, saved input "Diameters"), and the pile sketch on the Pile tab with the focused length highlighted (PileSketch in src/PileFigures.cs).
+v14.3.2 (owner: "hindi ba yung pile depth siya ang magdedetermine?"; no required loads to type): Pile Capacity with a blank length sets it per diameter from the
+borehole (PileCapacity.Required / BearingTip: first layer N >= 50, else N >= 30, embedment max(3 D, 1.5 m), 0.5 m steps; else borehole bottom - 1 m) and gives the
+allowable compression, tension and shear per diameter. Never ask the owner to type required pile loads.
