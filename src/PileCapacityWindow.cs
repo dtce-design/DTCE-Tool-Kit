@@ -11,12 +11,16 @@ sealed class PileCapacityForm:DesignSheetForm {
  public PileCapacityForm():base("Pile Capacity - allowable compression, tension and shear per pile diameter (STAAD Advanced Foundation / RCDC)","Pile-Capacity"){
   var pile=Section("Pile","Pile type, the diameters to give capacities for, and the pile length below the cut-off. Depths are measured from the ground surface of the borehole.");
   Choice(pile,"PileType","Pile type",PileCapacity.Types);
-  NumberField(pile,"Diameters","Pile diameters (mm), separated by commas","400, 500, 600, 750, 800, 900, 1000, 1200");
   NumberField(pile,"Length","Pile length below the cut-off (m)","");NumberField(pile,"CutOff","Cut-off depth below the ground (m)","0");
   NumberField(pile,"WaterTable","Ground water depth below the ground (m); blank = none","");
   Toggle(pile,"FixedHead","Pile head fixed in the pile cap (lateral capacity)",true);NumberField(pile,"Eccentricity","Lateral load height above the ground, e (m)","0");
-  var soil=Section("Borehole layers","One layer per line, from the top down: top (m), bottom (m), soil (clay / sand / silt …), SPT N, unit weight γ (kN/m³, blank = 18 clay / 19 sand), cu (kPa, clay; blank = 6 N), φ (°, sand; blank = from N). Columns separated by tabs (paste from Excel) or commas. The layers must reach below the pile tip.");
-  var layers=new TextBox{Multiline=true,ScrollBars=ScrollBars.Both,WordWrap=false,Width=1000,Height=220,Tag="FullWidth",Font=new Font("Consolas",9.5f),MaxLength=0};Field(soil,"Layers","Top\tBottom\tSoil\tN\tγ\tcu\tφ",layers);
+  /* pile diameters as a check list, all checked by default (owner, 2 December 2026: "pile diameters check list na lang siguro default naka check lahat") */
+  BuildDiameters(pile);
+  /* the lengths drawn and named on the pile tab (owner: "interactive diagram kung anong lengths itong tinutukoy niya"): the input in focus is highlighted */
+  var wide=pile.Tag as FlowLayoutPanel;if(wide!=null){sketch.Width=520;sketch.Height=560;wide.Controls.Add(sketch);}
+  foreach(var k in new[]{"Length","CutOff","WaterTable","Eccentricity"}){Control c;if(Inputs.TryGetValue(k,out c)){string key=k;c.Enter+=(s0,e0)=>{sketch.Focus=key;sketch.Invalidate();};c.Leave+=(s0,e0)=>{sketch.Focus="";sketch.Invalidate();};c.TextChanged+=(s0,e0)=>sketch.Invalidate();}}
+  /* borehole layers as a table (owner's screenshot: the text box was collapsed with the headers run together) */
+  BuildLayers();sketch.Data=SketchInput;
   var factors=Section("Factors and pile material","Factors of safety on the ultimate capacities, and the pile section for the structural limit and the yield moment of the lateral (Broms) check.");
   NumberField(factors,"FsCompression","Factor of safety, compression","2.5");NumberField(factors,"FsTension","Factor of safety, tension (uplift)","3.0");NumberField(factors,"FsLateral","Factor of safety, lateral","2.5");
   NumberField(factors,"Fc","Concrete fc' (MPa)","28");NumberField(factors,"Fy","Reinforcement fy (MPa)","414");NumberField(factors,"SteelRatio","Longitudinal steel ratio ρ (%)","1.0");NumberField(factors,"Fpc","Effective prestress fpc (MPa), prestressed piles","");Toggle(factors,"Zone4","Seismic Zone 4 (minimum pile reinforcement)",true);NumberField(factors,"ConcreteUnit","Concrete unit weight (kN/m³)","24");
@@ -27,6 +31,45 @@ sealed class PileCapacityForm:DesignSheetForm {
   var bar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,Padding=new Padding(6)};var copy=new Button{Text="Copy checked rows for STAAD / RCDC",AutoSize=true};copy.Click+=(s,e)=>{var t=CheckedTable();if(t!="")Clipboard.SetText(t);};bar.Controls.Add(copy);
   page.Controls.Add(results);page.Controls.Add(bar);page.Controls.Add(note);AddResultPage(page);
   note.Text="Calculate to get the allowable capacities. Check the diameters to use, then copy them into the Pile Capacity table of STAAD Advanced Foundation or RCDC.";}
+ readonly PileSketch sketch=new PileSketch();
+ readonly TextBox diaText=new TextBox{Visible=false,Text="300, 350, 400, 450, 500, 600, 700, 750, 800, 900, 1000, 1100, 1200, 1500"},layerText=new TextBox{Visible=false,Multiline=true,MaxLength=0};
+ readonly CheckedListBox diaList=new CheckedListBox{Width=260,Height=230,CheckOnClick=true,MultiColumn=true,ColumnWidth=84,BorderStyle=BorderStyle.FixedSingle};
+ readonly DataGridView layerGrid=new DataGridView{Dock=DockStyle.Fill,AllowUserToAddRows=true,AllowUserToDeleteRows=true,RowHeadersVisible=true,RowHeadersWidth=28,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill};
+ bool syncing;
+ internal static readonly double[] StandardDiameters={300,350,400,450,500,600,700,750,800,900,1000,1100,1200,1500};
+ void BuildDiameters(FlowLayoutPanel pile){Inputs.Add("Diameters",diaText);pile.Controls.Add(diaText);
+  var box=new Panel{Width=420,Height=300,BackColor=Color.White,Margin=new Padding(0,4,0,6)};box.Controls.Add(new Label{Text="Pile diameters (mm) - checked ones are calculated",Left=0,Top=0,Width=410,Height=18,ForeColor=PowTheme.Ink});
+  diaList.Left=0;diaList.Top=20;box.Controls.Add(diaList);
+  var other=new TextBox{Left=270,Top=22,Width=70};var add=new Button{Text="Add",Left=344,Top=20,Width=60,Height=26};var all=new Button{Text="Check all",Left=270,Top=56,Width=134,Height=26};var none=new Button{Text="Clear all",Left=270,Top=86,Width=134,Height=26};
+  box.Controls.Add(new Label{Text="Other (mm):",Left=270,Top=4,Width=130,Height=16,ForeColor=PowTheme.Ink});foreach(Control c in new Control[]{other,add,all,none})box.Controls.Add(c);pile.Controls.Add(box);
+  add.Click+=(s,e)=>{double d;if(!double.TryParse(other.Text,NumberStyles.Float,Ci,out d)||d<=0)return;if(!Items().Contains(d))InsertDiameter(d);diaList.SetItemChecked(diaList.Items.IndexOf(Label(d)),true);other.Clear();};
+  all.Click+=(s,e)=>{for(int i=0;i<diaList.Items.Count;i++)diaList.SetItemChecked(i,true);};none.Click+=(s,e)=>{for(int i=0;i<diaList.Items.Count;i++)diaList.SetItemChecked(i,false);};
+  foreach(var d in StandardDiameters)diaList.Items.Add(Label(d),true);
+  diaList.ItemCheck+=(s,e)=>BeginInvoke((Action)(()=>{if(syncing)return;syncing=true;try{diaText.Text=string.Join(", ",Checked().Select(x=>x.ToString("0.##",Ci)));}finally{syncing=false;}}));
+  /* a saved sheet (or an older one with typed diameters) checks its own diameters */
+  diaText.TextChanged+=(s,e)=>{if(syncing)return;syncing=true;try{var want=PileCapacity.ReadDiameters(diaText.Text);foreach(var d in want)if(!Items().Contains(d))InsertDiameter(d);for(int i=0;i<diaList.Items.Count;i++)diaList.SetItemChecked(i,want.Contains(DiaOf(diaList.Items[i])));}finally{syncing=false;}};}
+ static string Label(double d){return "Ø "+d.ToString("0.##",Ci);}static double DiaOf(object item){double d;return double.TryParse(Convert.ToString(item).Replace("Ø","").Trim(),NumberStyles.Float,Ci,out d)?d:0;}
+ List<double> Items(){return diaList.Items.Cast<object>().Select(DiaOf).ToList();}List<double> Checked(){return diaList.CheckedItems.Cast<object>().Select(DiaOf).OrderBy(x=>x).ToList();}
+ void InsertDiameter(double d){int i=0;while(i<diaList.Items.Count&&DiaOf(diaList.Items[i])<d)i++;diaList.Items.Insert(i,Label(d));}
+ void BuildLayers(){var page=new TabPage("Borehole layers"){BackColor=Color.White};Inputs.Add("Layers",layerText);page.Controls.Add(layerText);
+  var soilCol=new DataGridViewComboBoxColumn{HeaderText="Soil",Name="Soil",FlatStyle=FlatStyle.Flat,DisplayStyleForCurrentCellOnly=true};soilCol.Items.AddRange("Clay","Silty clay","Sandy clay","Silt","Clayey silt","Sandy silt","Sand","Silty sand","Clayey sand","Gravel","Sandy gravel");
+  layerGrid.Columns.Add("Top","Top (m)");layerGrid.Columns.Add("Bottom","Bottom (m)");layerGrid.Columns.Add(soilCol);layerGrid.Columns.Add("N","SPT N");layerGrid.Columns.Add("Gamma","γ (kN/m³)");layerGrid.Columns.Add("Cu","cu (kPa)");layerGrid.Columns.Add("Phi","φ (°)");
+  layerGrid.Columns[2].FillWeight=160;GridAppearance.Apply(layerGrid);
+  var bar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,Padding=new Padding(6)};var add=new Button{Text="Add layer",AutoSize=true};var del=new Button{Text="Delete selected layers",AutoSize=true};var paste=new Button{Text="Paste from Excel",AutoSize=true};
+  add.Click+=(s,e)=>{layerGrid.EndEdit();double top=0;var last=layerGrid.Rows.Cast<DataGridViewRow>().LastOrDefault(r=>!r.IsNewRow);if(last!=null)double.TryParse(Convert.ToString(last.Cells[1].Value),NumberStyles.Float,Ci,out top);int i=layerGrid.Rows.Add();layerGrid.Rows[i].Cells[0].Value=top.ToString("0.##",Ci);layerGrid.CurrentCell=layerGrid.Rows[i].Cells[1];layerGrid.BeginEdit(true);};
+  del.Click+=(s,e)=>{layerGrid.EndEdit();var rows=layerGrid.SelectedCells.Cast<DataGridViewCell>().Select(c=>c.OwningRow).Distinct().Where(r=>!r.IsNewRow).ToList();foreach(var r in rows)layerGrid.Rows.Remove(r);SaveLayers();};
+  paste.Click+=(s,e)=>{var t=Clipboard.GetText();if(string.IsNullOrWhiteSpace(t))return;layerText.Text=t.Replace("\r","").Replace("\n","\r\n");};
+  foreach(var b in new[]{add,del,paste})bar.Controls.Add(b);
+  var note=new Label{Dock=DockStyle.Top,Height=46,Padding=new Padding(8),ForeColor=PowTheme.Ink,Text="One layer per row, from the top down (depths below the ground of the borehole). γ blank = 18 clay / 19 sand; cu blank = 6 N (clay); φ blank = from N (sand). The layers must follow each other and reach below the pile tip."};
+  page.Controls.Add(layerGrid);page.Controls.Add(bar);page.Controls.Add(note);
+  /* the page replaces a section page in the input tabs, after "Pile" */
+  int at=Math.Min(1,Pages.TabPages.Count);Pages.TabPages.Insert(at,page);
+  layerGrid.CellValueChanged+=(s,e)=>SaveLayers();layerGrid.RowsRemoved+=(s,e)=>SaveLayers();layerGrid.DataError+=(s,e)=>{e.ThrowException=false;};
+  layerText.TextChanged+=(s,e)=>{if(!syncing)LoadLayers();sketch.Invalidate();};}
+ void SaveLayers(){if(syncing)return;syncing=true;try{var b=new StringBuilder("Top\tBottom\tSoil\tN\tγ\tcu\tφ");foreach(DataGridViewRow r in layerGrid.Rows){if(r.IsNewRow)continue;var cells=Enumerable.Range(0,7).Select(i=>Convert.ToString(r.Cells[i].Value).Trim()).ToArray();if(cells.All(c=>c==""))continue;b.Append("\r\n").Append(string.Join("\t",cells));}layerText.Text=b.ToString();}finally{syncing=false;}sketch.Invalidate();}
+ void LoadLayers(){syncing=true;try{layerGrid.Rows.Clear();var soil=(DataGridViewComboBoxColumn)layerGrid.Columns[2];foreach(var raw in layerText.Text.Replace("\r","").Split('\n')){var t=raw.Split(new[]{'\t',',',';'}).Select(x=>x.Trim()).ToArray();double v;if(t.Length<3||!double.TryParse(t[0],NumberStyles.Float,Ci,out v))continue;
+   if(t[2]!=""&&!soil.Items.Contains(t[2]))soil.Items.Add(t[2]);layerGrid.Rows.Add(Enumerable.Range(0,7).Select(i=>(object)(i<t.Length?t[i]:"")).ToArray());}}finally{syncing=false;}}
+ internal PileInput SketchInput(){var problems=new List<string>();var inp=Input(problems);return inp;}
  PileInput Input(List<string> problems){var inp=new PileInput{Type=Value("PileType"),Diameters=PileCapacity.ReadDiameters(Value("Diameters")),FixedHead=On("FixedHead")};
   Func<string,double,double> num=(k,dflt)=>{double v;return double.TryParse(Value(k),NumberStyles.Float,Ci,out v)?v:dflt;};
   inp.Length=num("Length",double.NaN);inp.CutOff=num("CutOff",0);inp.WaterTable=num("WaterTable",double.NaN);inp.HeadEccentricity=num("Eccentricity",0);

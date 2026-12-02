@@ -1103,3 +1103,5 @@ all six end forces. One access (Beam Deflection grant) for Structural Report, ST
 v14.3.0 (owner, 2 December 2026: "isama din ito sa foundation RCDC"): Structural Report main tab "Foundations (RCDC)" (src/FootingReport.cs: RcdcFootings,
 FootingReport, RcdcSheet) from the RCDC footing summary, calculations and pressure check of all combinations; checks table per footing (pressure, contact,
 sliding, overturning, flexure, one-way / punching shear, bearing). Values are RCDC's; the owner's files are project data, never committed.
+v14.3.1 (owner, 2 December 2026, Pile Capacity tab): borehole layers as a table (layer text kept as the saved input "Layers"), diameters as a check list
+(all checked by default, saved input "Diameters"), and the pile sketch on the Pile tab with the focused length highlighted (PileSketch in src/PileFigures.cs).

@@ -59,3 +59,39 @@ static class PileFigures {
  static double Nice(double v){double p=Math.Pow(10,Math.Floor(Math.Log10(v)));foreach(var m in new[]{1,1.5,2,2.5,3,4,5,6,8,10})if(m*p>=v)return m*p;return 10*p;}
 }
 }
+namespace BeamScheduleFormatter {
+/* the pile tab's sketch (owner, 2 December 2026: "interactive diagram kung anong lengths itong tinutukoy niya"): ground, borehole layers, ground water,
+   cut-off depth, pile length below the cut-off, the tip and the lateral load height e, each named with its value; the input in focus is drawn in colour */
+sealed class PileSketch:System.Windows.Forms.Panel {
+ public string Focus="";public System.Func<PileInput> Data;
+ public PileSketch(){DoubleBuffered=true;ResizeRedraw=true;BackColor=System.Drawing.Color.White;}
+ static readonly System.Drawing.Color Ink=System.Drawing.Color.FromArgb(34,40,49),Hot=System.Drawing.Color.FromArgb(214,96,24),Water=System.Drawing.Color.FromArgb(40,110,160);
+ protected override void OnPaint(System.Windows.Forms.PaintEventArgs e){base.OnPaint(e);var g=e.Graphics;g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;PileInput inp=null;try{inp=Data==null?null:Data();}catch(System.Exception){}
+  if(inp==null)return;double cut=inp.CutOff>0?inp.CutOff:0,len=inp.Length>0?inp.Length:0,tip=cut+len,bottom=System.Math.Max(tip+1,inp.Layers.Count>0?inp.Layers[inp.Layers.Count-1].Bottom:tip+2);double ecc=inp.HeadEccentricity>0?inp.HeadEccentricity:0;
+  float top=40+(float)System.Math.Min(60,ecc*20),h=Height-top-30,x0=120,w=Width-150;float sc=(float)(h/bottom);System.Func<double,float> Y=z=>top+(float)z*sc;
+  using(var f=ReportPaperScope.MakeFont(8.5f,System.Drawing.FontStyle.Regular,System.Drawing.GraphicsUnit.Point))using(var fb=ReportPaperScope.MakeFont(8.5f,System.Drawing.FontStyle.Bold,System.Drawing.GraphicsUnit.Point)){
+   /* layers */
+   var shades=new[]{System.Drawing.Color.FromArgb(232,220,200),System.Drawing.Color.FromArgb(214,200,176),System.Drawing.Color.FromArgb(226,214,190),System.Drawing.Color.FromArgb(206,192,168)};int k=0;
+   if(inp.Layers.Count==0)using(var b=new System.Drawing.SolidBrush(shades[0]))g.FillRectangle(b,x0,Y(0),w,Y(bottom)-Y(0));
+   foreach(var l in inp.Layers){using(var b=new System.Drawing.SolidBrush(shades[k++%shades.Length]))g.FillRectangle(b,x0,Y(l.Top),w,Y(l.Bottom)-Y(l.Top));using(var p=new System.Drawing.Pen(System.Drawing.Color.FromArgb(160,140,110),0.8f))g.DrawLine(p,x0,Y(l.Bottom),x0+w,Y(l.Bottom));
+    g.DrawString(l.Name+"  N "+PileCapacity.F(l.N),f,System.Drawing.Brushes.DimGray,x0+w-150,Y(l.Top)+2);}
+   using(var p=new System.Drawing.Pen(System.Drawing.Color.FromArgb(110,80,50),2f))g.DrawLine(p,x0-10,Y(0),x0+w+10,Y(0));g.DrawString("Ground (0.00)",fb,System.Drawing.Brushes.Black,x0+4,Y(0)-16);
+   /* water */
+   if(!double.IsNaN(inp.WaterTable)&&inp.WaterTable>=0){var c=Focus=="WaterTable"?Hot:Water;using(var p=new System.Drawing.Pen(c,Focus=="WaterTable"?2.2f:1.2f){DashStyle=System.Drawing.Drawing2D.DashStyle.Dash})g.DrawLine(p,x0,Y(inp.WaterTable),x0+w,Y(inp.WaterTable));
+    using(var b=new System.Drawing.SolidBrush(c))g.DrawString("▽ Ground water "+PileCapacity.F(inp.WaterTable)+" m",Focus=="WaterTable"?fb:f,b,x0+w*0.42f,Y(inp.WaterTable)-15);}
+   /* pile */
+   float px=x0+w*0.3f,pw=28;using(var b=new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(200,204,210)))g.FillRectangle(b,px-pw/2,Y(cut),pw,Y(tip)-Y(cut));using(var p=new System.Drawing.Pen(Ink,1.2f))g.DrawRectangle(p,px-pw/2,Y(cut),pw,Y(tip)-Y(cut));
+   /* pile cap at the cut-off */using(var b=new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(160,164,170)))g.FillRectangle(b,px-48,Y(cut)-14,96,14);
+   /* dimensions on the left of the pile */
+   System.Action<string,double,double,float,string> dim=(key,z1,z2,x,text)=>{var c=Focus==key?Hot:Ink;using(var p=new System.Drawing.Pen(c,Focus==key?2f:1f)){g.DrawLine(p,x,Y(z1),x,Y(z2));g.DrawLine(p,x-5,Y(z1),x+5,Y(z1));g.DrawLine(p,x-5,Y(z2),x+5,Y(z2));}
+    var ft=Focus==key?fb:f;var sz=g.MeasureString(text,ft);using(var b=new System.Drawing.SolidBrush(c)){if(Y(z2)-Y(z1)<sz.Width+10){/* short: the label horizontal, left of the line */g.DrawString(text,ft,b,x-sz.Width-6,(Y(z1)+Y(z2))/2-sz.Height/2);}
+     else{var st=g.Save();g.TranslateTransform(x-4,(Y(z1)+Y(z2))/2);g.RotateTransform(-90);g.DrawString(text,ft,b,-sz.Width/2,-sz.Height);g.Restore(st);}}};
+   if(cut>0)dim("CutOff",0,cut,x0-8,"Cut-off depth "+PileCapacity.F(cut)+" m");
+   if(len>0)dim("Length",cut,tip,x0-8,"Pile length "+PileCapacity.F(len)+" m");
+   using(var b=new System.Drawing.SolidBrush(Ink))g.DrawString("Tip "+PileCapacity.F(tip)+" m",f,b,px+pw/2+6,Y(tip)-8);
+   /* lateral load at e above the ground */
+   {var c=Focus=="Eccentricity"?Hot:Ink;float ye=Y(0)-(float)ecc*20;using(var sp=new System.Drawing.Pen(System.Drawing.Color.Gray,1f){DashStyle=System.Drawing.Drawing2D.DashStyle.Dot})g.DrawLine(sp,px,Y(cut)-14,px,ye);using(var p=new System.Drawing.Pen(c,Focus=="Eccentricity"?2.2f:1.4f){EndCap=System.Drawing.Drawing2D.LineCap.ArrowAnchor})g.DrawLine(p,px+80,ye,px+1,ye);
+    using(var b=new System.Drawing.SolidBrush(c))g.DrawString("H at e = "+PileCapacity.F(ecc)+" m above the ground",Focus=="Eccentricity"?fb:f,b,px+84,ye-16);}
+   using(var b=new System.Drawing.SolidBrush(System.Drawing.Color.Gray))g.DrawString("Click a length box on the left: its dimension is highlighted here.",f,b,8,8);}}
+}
+}
