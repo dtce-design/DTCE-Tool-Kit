@@ -1,0 +1,16 @@
+DTCE Tool Kit v15.0.5 (2 December 2026)
+
+Staircase Design - supports of any concrete stair (owner: "isama yung ibang options if beam or wall ang support niya tapos yung support sa gilid naka
+cantilever may support sa isang side na wall or if ano basta"; "proper support ng any kinds of staircase na concrete"):
+- Waist-slab, dog-legged and open-well flights: "Bottom end of the flight on" / "Top end of the flight on" - Same as the supports (older sheets),
+  Beam, Wall, Floor slab (continuous over the support), Ground (grade beam / footing). The continuity of the flight follows the ends: a floor slab
+  end is continuous (wL²/9 at it, 1.15 wL/2 shear; wL²/11 / wL²/16 with both), a beam or grade beam end is integral (wL²/24), a wall end is free.
+  Ends at the landings stay on the Supports choice. Notes per end (anchorage, bearing); a ground end gives the service reaction for the footing.
+- Steps spanning across: rest on walls on both sides, beams on both sides, or a wall on one side and a beam on the other; the side beam is designed
+  (half the flight load, flexure, shear, top bars, depth).
+- Cantilever steps: from an RC side wall (the wall moment per metre is given for its design), a side beam (equilibrium torsion of the steps,
+  NSCP 422.7: threshold, section check 422.7.7.1, closed stirrups At/s, longitudinal Al) or a central spine beam (steps cantilever half the width on
+  both sides; live load on one side twists the spine).
+- Inputs: side / spine beam b x h; the section and the 3D model draw each end (beam, wall, floor slab, footing with the ground line), the side beams
+  and the spine beam, with the bars into each support.
+Tests: StaircaseTests 94 (Linux).

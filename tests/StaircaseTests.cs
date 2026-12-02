@@ -77,5 +77,27 @@ class StaircaseTests {
     using(var g3=new StaircaseForm()){g3.Restore(xml);Check(g3.Input().Rail==1.2,"railing restored");}
     string rep=(string)typeof(StaircaseForm).GetMethod("BuildReport",bf).Invoke(f,null);Check(rep.Contains("Railing load: 1.20 kN/m"),"railing in the report");
     var doc=(CalculationDocument)typeof(StaircaseForm).GetMethod("BuildDocument",bf).Invoke(f,null);Check(doc.Sheets.Count>0,"report document");}}
+  /* supports of the ends, the sides and cantilever steps (owner, 2 December 2026: "proper support ng any kinds of staircase na concrete") */
+  {var b0=new StairInput{Type="Straight flight (waist slab)",N1=9};double m0,n0,v0;Staircase.Analyse(Staircase.Design(b0).Members[0],true,out m0,out n0,out v0);
+   var e1=new StairInput{Type="Straight flight (waist slab)",N1=9,BottomEnd="Wall",TopEnd="Floor slab (continuous over the support)"};var r1=Staircase.Design(e1);var f1=r1.Members[0];var c1=Staircase.Moments(f1,true);
+   Check(f1.Support=="One end continuous"&&!f1.ContStart&&!f1.Integral&&c1.NegEnd>c1.NegStart&&Near(c1.NegEnd,c1.Wavg*f1.Length*f1.Length/9,0.002),"wall at the bottom, floor slab at the top: wL²/9 at the top end");
+   var e2=new StairInput{Type="Straight flight (waist slab)",N1=9,BottomEnd="Floor slab (continuous over the support)",TopEnd="Beam"};var f2=Staircase.Design(e2).Members[0];var c2=Staircase.Moments(f2,true);
+   Check(f2.ContStart&&f2.Integral&&c2.NegStart>c2.NegEnd&&Near(c2.NegEnd,c2.Wavg*f2.Length*f2.Length/24,0.002)&&c2.VStart>c2.VEnd,"floor slab at the bottom, beam at the top: wL²/9 at the bottom, wL²/24 at the beam, 1.15 wL/2 at the bottom");
+   var e3=new StairInput{Type="Straight flight (waist slab)",N1=9,BottomEnd="Ground (grade beam / footing)",TopEnd="Wall"};var r3=Staircase.Design(e3);Check(r3.Members[0].Support=="Simply supported"&&r3.Notes.Any(q=>q.StartsWith("Service reaction at the ground end"))&&r3.Notes.Any(q=>q.StartsWith("Bottom end on the ground")),"ground end: reaction for the footing");
+   var e4=new StairInput{Type="Dog-legged (two flights, half landing)",BottomEnd="Ground (grade beam / footing)",TopEnd="Floor slab (continuous over the support)"};var r4=Staircase.Design(e4);Check(r4.Members[0].Support=="Simply supported"&&r4.Members[1].Support=="One end continuous"&&!r4.Members[1].ContStart,"dog-legged: the bottom end on flight 1, the top end on flight 2");
+   /* spanning across on side beams: the beam carries half the flight */var t1=Staircase.Design(new StairInput{Type=StairInput.Types[3],SideSupports="Wall on one side, beam on the other"});Check(t1.Members.Any(q=>q.Name=="Side beam")&&t1.Checks.Any(q=>q.Name=="Side beam flexure"),"steps across on a wall and a side beam: side beam designed");
+   var t0=Staircase.Design(new StairInput{Type=StairInput.Types[3]});Check(!t0.Members.Any(q=>q.Name.Contains("beam")),"steps across on walls: no beam");
+   /* cantilever from a side beam: equilibrium torsion; from a spine: half the width each side */
+   var k1=Staircase.Design(new StairInput{Type=StairInput.Types[5],CantileverFrom="Side beam (takes the torsion)",SideBeamB=350,SideBeamH=600});Check(k1.Calc.Any(q=>q[1]=="Torsion from the steps")&&k1.Checks.Any(q=>q.Clause=="422.7.7.1")&&k1.Steel.Any(q=>q[1].StartsWith("Longitudinal torsion")),"side beam: torsion designed");
+   var kin=new StairInput{Type=StairInput.Types[5],CantileverFrom="Side beam (takes the torsion)"};var kr=Staircase.Design(kin);double Lq=1.2,tuD=kr.Wd*Lq*Lq/2+Staircase.RailPlan(kin)*Lq,tuL=kr.Wl*Lq*Lq/2,going=(kin.N1-1)*kin.Tread/1000;
+   Check(kr.Calc.Any(q=>q[1]=="Torsion from the steps"&&q[3]=="Tu = "+Staircase.F((1.2*tuD+1.6*tuL)*going/2,"0.00")+" kN·m"),"Tu = (1.2 tD + 1.6 tL) going / 2");
+   var k2=Staircase.Design(new StairInput{Type=StairInput.Types[5],CantileverFrom="Central spine beam (steps on both sides)"});var k3=Staircase.Design(new StairInput{Type=StairInput.Types[5]});
+   Check(k2.Members.Any(q=>q.Name=="Spine beam")&&k2.Checks.First(q=>q.Name.StartsWith("Flexure at the support")).Demand<k3.Checks.First(q=>q.Name.StartsWith("Flexure at the support")).Demand/2,"spine: steps cantilever half the width");
+   Check(k3.Steel.Any(q=>q[0]=="Side wall")&&k3.Notes.Any(q=>q.Contains("RC side wall")),"side wall: the wall moment given");
+   /* the drawings of every support draw */
+   foreach(var inp in new[]{e1,e2,e3,e4,new StairInput{Type=StairInput.Types[3],SideSupports="Beams on both sides"},kin,new StairInput{Type=StairInput.Types[5],CantileverFrom="Central spine beam (steps on both sides)"}})
+    using(var bmp=new System.Drawing.Bitmap(900,600))using(var gq=System.Drawing.Graphics.FromImage(bmp)){gq.Clear(System.Drawing.Color.White);var res=Staircase.Design(inp);var sec=new StairSectionView{Input=inp,Result=res,Size=new System.Drawing.Size(900,600)};sec.RenderTo(gq,new System.Drawing.RectangleF(0,0,900,600));
+     var dir=Environment.GetEnvironmentVariable("STAIR_PNG");if(dir!=null)bmp.Save(System.IO.Path.Combine(dir,"sec-"+(checks++)+".png"));gq.Clear(System.Drawing.Color.White);var m3=new Stair3DView{Input=inp,Result=res,Size=new System.Drawing.Size(900,600)};m3.RenderTo(gq,new System.Drawing.RectangleF(0,0,900,600));if(dir!=null)bmp.Save(System.IO.Path.Combine(dir,"m3-"+(checks++)+".png"));}
+   checks++;}
   Console.WriteLine("PASS: "+checks+" staircase design checks");}
 }
