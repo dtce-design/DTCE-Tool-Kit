@@ -124,7 +124,7 @@ static class ColumnReport {
     ColumnInteraction.DrawSurface(g,new RectangleF(r.X+r.Width*0.405f,r.Y+2,r.Width*0.595f,r.Height-4),sd,fc,fy,rows.Select(x=>new[]{x.Pu,double.IsNaN(x.Mux)?0:x.Mux,double.IsNaN(x.Muy)?0:x.Muy}).ToList(),gov==null?null:new[]{gov.Pu,double.IsNaN(gov.Mux)?0:gov.Mux,double.IsNaN(gov.Muy)?0:gov.Muy},"3D interaction surface: φPn - φMnx - φMny");},
    "Section (hoop with 135° hooks; crossties 135° / 90°, the 90° ends alternating along the height), confinement, 3D interaction surface; dots "+(pm?set.Rows.Count+" combinations":"critical forces")+", red governing");
   /* the checks in one table: demand, capacity, ratio */
-  var checks=Checks(d,ratio);if(checks.Count>0)rep.Table(new[]{"Check","Demand","Capacity","Ratio","Result"},checks.Select(c=>{double q=c.Capacity>0?Math.Abs(c.Demand)/c.Capacity:double.NaN;return new[]{CheckName(c.Name),F(c.Demand),F(c.Capacity),F(q,"0.000"),CheckResult(c)};}),new float[]{40,12,12,10,26},x=>x[4]=="NOT OK"?Color.FromArgb(255,230,226):(Color?)null);
+  var checks=Checks(d,ratio);if(checks.Count>0)rep.Table(new[]{"Check","Demand","Capacity","Ratio","Result"},checks.Select(c=>{double q=c.Capacity>0?Math.Abs(c.Demand)/c.Capacity:double.NaN;return new[]{CheckName(c.Name),c.Sway?F(c.Demand,"0.000"):F(c.Demand),c.Sway?F(c.Capacity,"0.00"):F(c.Capacity),F(q,"0.000"),CheckResult(c)};}),new float[]{40,12,12,10,26},x=>x[4]=="NOT OK"?Color.FromArgb(255,230,226):(Color?)null);
   if(o.Steps)Steps(rep,d.Tables);}
  static string CheckName(string n){switch(n){case "MRes / φMcap":return "Biaxial bending: MRes / φMcap (load angle, NA angle by RCDC)";case "Pu / φPn,max":return "Axial: Pu / φPn,max (NSCP 422.4.2.1)";case "Ash req / prov (D)":return "Confinement Ash along D (NSCP 418.7.5.4)";case "Ash req / prov (B)":return "Confinement Ash along B (NSCP 418.7.5.4)";case "Av/s min / prov":return "Shear links Av/s min / provided";case "Pt min / Pt":return "Longitudinal steel: Pt min / Pt (NSCP 418.7.4)";case "Q / 0.05 (sway)":return "Stability index Q / 0.05 (NSCP 406.6.4.4.1)";case "Q / 0.05 (sway, D)":return "Stability index Q along D / 0.05 (NSCP 406.6.4.4.1)";case "Q / 0.05 (sway, B)":return "Stability index Q along B / 0.05 (NSCP 406.6.4.4.1)";}return n;}
  /* the result of a check: the stability index is a classification, not a pass / fail (NSCP 406.6.4.4.1: Q <= 0.05 non-sway, else sway, designed
@@ -181,9 +181,10 @@ static class ColumnReport {
    /* blocks repeated elsewhere in the report stay out, as before v14.0.28 (owner: "HINDI IBIG SABIHIN NA YUNG MGA DATI NANG NASA REPORT ILAGAY MO") */
    if(c0=="General Data"||c0=="Combined Wall No."){skipping="general";continue;}if(c0=="Final Critical Design Forces"){skipping="final";continue;}
    if(c0=="Beam Capacity At Joint:"){skipping="beams";flushGrid();half=null;kv.Add(new[]{"\vBeam capacities at the joints: see the beam-column joints section."});continue;}
-   if(r[0]=="Where"){legend=true;continue;}if(legend&&r.Length>=3&&(r[0]=="A"||r[0]=="B"||r[0]=="C")&&r[1]=="=")continue;legend=false;
-
-   /* "Where A = Moments from analysis ..." repeats on every level: left out (the table header says it) */
+   /* the "Where A = ... B = ... C = ..." notes under the design moment table are kept (owner, 2 December 2026: "ang alam ko may notes itong
+      part na ito"; supersedes v14.0.31 leaving them out), as note lines right under the table */
+   if(r[0]=="Where"){flushGrid();half=null;legend=true;string rest=string.Join(" ",r.Skip(1).Where(c=>c!=""));kv.Add(new[]{"\vWhere"+(rest!=""?" "+rest:"")+":"});continue;}
+   if(legend&&r.Length>=3&&(r[0]=="A"||r[0]=="B"||r[0]=="C")&&r[1]=="="){kv.Add(new[]{"\v"+r[0]+" = "+string.Join(" ",r.Skip(2).Where(c=>c!=""))});continue;}legend=false;
    
    bool op=r.Length>=3&&(r[1]=="="||r[1]==":"||r[1]==">="||r[1]=="<=");
    /* "Av/s min-2 | (blank) | 0.35 x B x 1000 / fyt": a formula row without its "=" */
@@ -290,22 +291,23 @@ static class ColumnReport {
    legs(dFace,s.LegsB,true);turn=1;legs(bFace,s.LegsD,false);}
   for(int i=0;i<pts.Count;i++){double dia;if(wall)dia=s.Bars[Math.Min(s.Bars.Count-1,i)];else if(i<4)dia=big[Math.Min(i,big.Count-1)];else{var rest=big.Skip(4).ToList();dia=rest.Count>0?rest[Math.Min(rest.Count-1,i-4)]:big[0];}
    double u=rotate?pts[i].Y:pts[i].X;if(!shown(u)){hidden++;continue;}var q=P(pts[i].X,pts[i].Y);float rr=Math.Max(1.4f,(float)dia*sc/2);using(var b=new SolidBrush(Color.FromArgb(150,40,40)))g.FillEllipse(b,q.X-rr,q.Y-rr,2*rr,2*rr);}
-  T(g,(rotate?"D":"B")+" = "+F(L,"0")+(broken?" (drawn with a break)":""),ox,oy-13,drawnL,12,7,false,Ink);T(g,(rotate?"B":"D")+" = "+F(t,"0"),U(L)+3,oy+(float)t*sc/2-6,60,12,7,false,Ink);
+  T(g,(rotate?"D":"B")+" = "+F(L,"0"),ox,oy-13,Math.Max(drawnL,70),12,7,false,Ink);T(g,(rotate?"B":"D")+" = "+F(t,"0"),U(L)+3,oy+(float)t*sc/2-6,60,12,7,false,Ink);
   /* two lines under the section so nothing is cut: bars, then links and cover */
-  T(g,s.Main+(hidden>0?" ("+hidden+" in the break)":""),r.X+4,r.Bottom-34,r.Width-8,11,7,false,Color.FromArgb(90,98,110));T(g,(s.Links!=""?"links "+s.Links+", ":"")+"cover "+F(s.Cover,"0"),r.X+4,r.Bottom-23,r.Width-8,22,7,false,Color.FromArgb(90,98,110));}
+  /* bars, then links and cover right under them (one text, so a wrapped bar line never leaves a gap) */T(g,s.Main+(hidden>0?" ("+hidden+" in the break)":"")+"\n"+(s.Links!=""?"links "+s.Links+", ":"")+"cover "+F(s.Cover,"0"),r.X+4,r.Bottom-58,r.Width-8,56,7,false,Color.FromArgb(90,98,110));}
  /* column elevation (owner, 2 December 2026: "mas maayos at mas maganda"): the column between the floors above and below (hatched), the
     longitudinal bars running through, the hoops at their spacing (confinement zones lo tinted at both ends), a dimension chain on the right with
     lo and the spacing of each zone, and the clear height as a dimension on the left; nothing is written over the drawing */
+ static string At(string sp){return string.IsNullOrWhiteSpace(sp)||sp=="---"?"":"@ "+sp;}
  static void DrawElevation(Graphics g,RectangleF r,RcdcDesign d,Links l){double h=d.Number("Clear Floor Height @ lux");if(double.IsNaN(h)||h<=0)h=d.Number("Clear Floor Height @ D");
   /* RCDC values missing: the figure is drawn with a stand-in height / NSCP 418.7.5.1 lo and says so ("assumed"), never as if read */
   bool hAssumed=double.IsNaN(h)||h<=0;if(hAssumed)h=3000;bool zAssumed=!(l.Zone>0);double big=Math.Max(d.Number(d.Kind=="Wall"?"Wall B":"Column B"),d.Number(d.Kind=="Wall"?"Wall D":"Column D"));double zone=zAssumed?Math.Max(Math.Max(450,h/6),double.IsNaN(big)?0:big):l.Zone;
   var state=g.Save();g.SmoothingMode=SmoothingMode.AntiAlias;
   var muted=Color.FromArgb(90,98,110);var tieInk=Color.FromArgb(40,110,160);var barInk=Color.FromArgb(150,40,40);
-  float top=r.Y+14,bot=r.Bottom-26,cw=Math.Min(20,r.Width*0.22f),x=r.X+34,slabT=8;
+  float top=r.Y+14,bot=r.Bottom-30,cw=Math.Min(20,r.Width*0.22f),x=r.X+34,slabT=8;
   /* floors above and below, hatched, wider than the column */
   using(var fill=new SolidBrush(Color.FromArgb(226,230,235)))using(var hatch=new HatchBrush(HatchStyle.BackwardDiagonal,Color.FromArgb(168,176,186),Color.Transparent))using(var pen=new Pen(Color.FromArgb(130,138,148),0.6f))
    foreach(float y in new[]{top-slabT,bot}){var rc=new RectangleF(x-10,y,cw+20,slabT);g.FillRectangle(fill,rc);g.FillRectangle(hatch,rc);g.DrawLine(pen,rc.X,y==bot?rc.Y:rc.Bottom,rc.Right,y==bot?rc.Y:rc.Bottom);}
-  float zh=(float)Math.Min(0.45,zone/h)*(bot-top);
+  /* lo of both ends reaching mid-height (walls, short columns): the whole clear height is confined (owner, 2 December 2026: "lo 8000" on h 5080) */bool full=2*zone>=h;float zh=full?(bot-top)/2:(float)Math.Min(0.45,zone/h)*(bot-top);
   /* confinement zones tinted */
   using(var tint=new SolidBrush(Color.FromArgb(228,238,248))){g.FillRectangle(tint,x,top,cw,zh);g.FillRectangle(tint,x,bot-zh,cw,zh);}
   using(var body=new SolidBrush(Color.FromArgb(246,247,249)))g.FillRectangle(body,x,top+zh,cw,bot-top-2*zh);
@@ -316,17 +318,18 @@ static class ColumnReport {
   double sz=sd>0?sd:sn;ties(top,top+zh,sz,1.0f);ties(bot-zh,bot,sz,1.0f);ties(top+zh,bot-zh,sn,0.7f);
   using(var pen=new Pen(Ink,0.9f))g.DrawRectangle(pen,x,top,cw,bot-top);
   /* dimension chain on the right */
-  float dx=x+cw+7;using(var pen=new Pen(muted,0.6f)){g.DrawLine(pen,dx,top,dx,bot);foreach(float y in new[]{top,top+zh,bot-zh,bot}){g.DrawLine(pen,x+cw+1,y,dx+3,y);g.DrawLine(pen,dx-2.2f,y+2.2f,dx+2.2f,y-2.2f);}}
-  float tx=dx+4,tw=r.Right-tx+2;string sd0=l.SDuctile!=""&&l.SDuctile!="---"?l.SDuctile:l.SNormal;string star=zAssumed?"*":"";
+  float dx=x+cw+7;using(var pen=new Pen(muted,0.6f)){g.DrawLine(pen,dx,top,dx,bot);foreach(float y in full?new[]{top,bot}:new[]{top,top+zh,bot-zh,bot}){g.DrawLine(pen,x+cw+1,y,dx+3,y);g.DrawLine(pen,dx-2.2f,y+2.2f,dx+2.2f,y-2.2f);}}
+  float tx=dx+4,tw=r.Right-tx+20;/* the 3D figure keeps a blank left margin */string sd0=l.SDuctile!=""&&l.SDuctile!="---"?l.SDuctile:l.SNormal;string star=zAssumed?"*":"";
   Action<float,string,string> zoneText=(y,a,b2)=>{T(g,a,tx,y,tw,10,7,true,Ink);T(g,b2,tx,y+9,tw,10,7,false,tieInk);};
   /* top zone from its top, bottom zone up to its bottom, middle centred */
-  zoneText(top,"lo "+F(zone,"0")+star,"@ "+sd0);T(g,"@ "+l.SNormal,tx,(top+bot)/2-5,tw,10,7,false,tieInk);zoneText(bot-19,"lo "+F(zone,"0")+star,"@ "+sd0);
+  if(full){T(g,"lo "+F(zone,"0")+star,tx,(top+bot)/2-24,tw,10,7,true,Ink);T(g,"≥ h/2:",tx,(top+bot)/2-14,tw,10,7,false,Ink);T(g,"full height",tx,(top+bot)/2-5,tw,10,7,false,Ink);T(g,At(sd0),tx,(top+bot)/2+5,tw,10,7,false,tieInk);}
+  else{zoneText(top,"lo "+F(zone,"0")+star,At(sd0));T(g,At(l.SNormal),tx,(top+bot)/2-5,tw,10,7,false,tieInk);zoneText(bot-19,"lo "+F(zone,"0")+star,At(sd0));}
   /* clear height on the left, written along the dimension */
   float hx=x-12;using(var pen=new Pen(muted,0.6f)){g.DrawLine(pen,hx,top,hx,bot);foreach(float y in new[]{top,bot}){g.DrawLine(pen,hx-2,y,x-1,y);g.DrawLine(pen,hx-2.2f,y+2.2f,hx+2.2f,y-2.2f);}}
   var mid=new PointF(hx-1,(top+bot)/2);g.TranslateTransform(mid.X,mid.Y);g.RotateTransform(-90);string hs="h = "+F(h,"0")+(hAssumed?"*":"");
   using(var f=ReportPaperScope.MakeFont(7,FontStyle.Regular,GraphicsUnit.Point))using(var br=new SolidBrush(Ink))using(var c=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Far}){var box=new RectangleF(-60,-12,120,11);using(var bg=new SolidBrush(Color.White))g.FillRectangle(bg,-g.MeasureString(hs,f).Width/2-1,-10,g.MeasureString(hs,f).Width+2,9);g.DrawString(hs,f,br,box,c);}
   g.Restore(state);
-  T(g,"ELEVATION",x-14,r.Bottom-17,r.Width,10,7,true,Ink);if(hAssumed||zAssumed)T(g,"* assumed (not read)",r.X,r.Bottom-9,r.Width+30,10,7,false,muted);}
+  T(g,"ELEVATION",x-14,r.Bottom-21,r.Width,10,7,true,Ink);if(hAssumed||zAssumed)T(g,"* assumed (not read)",r.X,r.Bottom-12,r.Width+30,10,7,false,muted);}
  static void DrawChecks(Graphics g,RectangleF r,List<CheckBar> checks){if(checks.Count==0){T(g,"No checks read.",r.X,r.Y,r.Width,12);return;}
   float row=Math.Min(22,r.Height/checks.Count),lw=r.Width*0.42f,bw=r.Width-lw-46;
   for(int i=0;i<checks.Count;i++){var c=checks[i];float y=r.Y+i*row;double ratio=c.Capacity>0?Math.Abs(c.Demand)/c.Capacity:double.NaN;

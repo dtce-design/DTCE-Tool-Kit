@@ -1,0 +1,14 @@
+DTCE Tool Kit v14.1.41 (2 December 2026)
+
+Column report (owner's wall CW1-C7, 8000 x 250, h 5080: "tama ba ito"; "yung diagram ayusin"; "ang alam ko may notes itong part na ito"):
+1. 3D interaction surface: each moment axis has its own scale (a wall's phi Mnx is about 30-40 x its phi Mny; one common scale flattened the
+   surface into a thin fin); each axis end gives "max <value> kNm"; the curves are spaced evenly in the drawn view and slender sections
+   (D/B or B/D > 2.5) use a 1 degree neutral-axis step, so the wall surface is smooth instead of jagged.
+2. Elevation: when lo reaches mid-height (2 lo >= h, e.g. lo 8000 on h 5080) the whole clear height is drawn confined and labelled
+   "lo 8000 / >= h/2: full height / @ 200" instead of two zones with "lo 8000..." cut off.
+3. Section: "(drawn with a break)" is no longer written (the break is drawn); the bar line wraps up to three lines with links / cover
+   right under it, so "(138 in the break)" is not cut.
+4. Stability index Q shown with 3 decimals (it read "0" with ratio 0.040).
+5. The "Where A = ... B = ... C = ..." notes under the Calculation of Design Moment table are shown again, right under the table
+   (supersedes v14.0.31 leaving them out).
+Tests: StructuralReportTests 62 (Linux); figures checked as rendered.

@@ -1085,3 +1085,6 @@ Owner (2 December 2026, "ang mangyayari lang e approved na siya kapag may dry se
 affixes the dry seal on the printed copy. The app adds no approval text, no "not approved" disclaimer, no signature lines and no seal box.
 v14.1.40 (owner: "mas maayos at mas maganda", column elevation): ColumnReport.DrawElevation draws hatched floors, bars through the joints, hoops
 (tinted lo zones), a right dimension chain with lo / spacing and the clear height as a left dimension; no label cut or overlapping the section.
+v14.1.41 (owner: "yung diagram ayusin"; "ang alam ko may notes itong part na ito"): ColumnInteraction.DrawSurface scales phi Mnx and phi Mny each to
+its own maximum (axis labels give the max), curves evenly spaced in the drawn view, 1 degree NA step for slender sections; elevation full-height
+confinement when 2 lo >= h; Q to 3 decimals; the RCDC "Where A / B / C" notes stay under the design moment table (supersedes v14.0.31).

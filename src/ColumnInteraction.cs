@@ -78,7 +78,9 @@ static class ColumnInteraction {
  internal static List<List<Point3>> Surface(ColumnReport.SectionData s,double fc,double fy,out double phiPnMax){var mer=new List<List<Point3>>();phiPnMax=0;
   if(double.IsNaN(s.B)||double.IsNaN(s.D)||s.Bars.Count==0||!(fc>0)||!(fy>0))return mer;var bars=Bars2(s);double ast=bars.Sum(x=>x[2]),po=0.85*fc*(s.B*s.D-ast)+fy*ast;phiPnMax=0.80*0.65*po/1000;
   double hmax=Math.Sqrt(s.B*s.B+s.D*s.D);
-  for(int k=0;k<72;k++){double t=k*Math.PI/36;var one=new List<Point3>{new Point3{Pn=-fy*ast/1000,Phi=0.90}};
+  /* slender sections (walls) need a finer neutral-axis step: a small turn of the neutral axis swings the moment far (1 degree when D/B or B/D > 2.5) */
+  int na=Math.Max(s.B,s.D)>2.5*Math.Min(s.B,s.D)?360:72;
+  for(int k=0;k<na;k++){double t=k*2*Math.PI/na;var one=new List<Point3>{new Point3{Pn=-fy*ast/1000,Phi=0.90}};
    for(int j=0;j<=90;j++){double c=hmax*0.02*Math.Pow(60/0.02,j/90.0);one.Add(At(bars,s.B,s.D,fc,fy,t,c));}
    one.Add(new Point3{Pn=po/1000,Phi=0.65});mer.Add(one);}
   return mer;}
@@ -111,10 +113,15 @@ static class ColumnInteraction {
   double cap;var mer=Surface(s,fc,fy,out cap);var ink=Color.FromArgb(34,40,49);CalculationDocument.Text(g,title,r.X,r.Y,r.Width,10,7,true,ink);
   if(mer.Count==0){CalculationDocument.Text(g,"Section, bars or f'c / fy not read.",r.X,r.Y+14,r.Width,10);return;}
   /* the surface as curves at constant moment angle (5 degrees apart), design values capped at phi Pn,max */
-  var sides=new List<List<double[]>>();for(int k=0;k<72;k++){double b=k*Math.PI/36;sides.Add(Capped(Side(mer,b),cap));}
-  var all=sides.SelectMany(x=>x).ToList();double mm=Math.Max(all.Max(q=>Math.Max(Math.Abs(q[0]),Math.Abs(q[1]))),demand.Count>0?demand.Max(q=>Math.Max(Math.Abs(q[1]),Math.Abs(q[2]))):0)*1.12;
-  double pbot=all.Min(q=>q[2]),pmin=Math.Min(pbot,demand.Count>0?demand.Min(q=>q[0]):0),pmax=Math.Max(cap,demand.Count>0?demand.Max(q=>q[0]):0)*1.12;if(!(mm>0)||pmax<=pmin)return;
-  const double c30=0.866,s30=0.28,vh=1.1;Func<double,double,double,PointF> raw=(mx,my,p)=>new PointF((float)((mx-my)/mm*c30),(float)(-(p-pmin)/(pmax-pmin)*vh+(mx+my)/mm*s30));
+  /* the curves are spaced evenly in the drawn (per-axis scaled) view, so a wall's curves do not crowd at one axis */
+  double axm=mer.SelectMany(m=>m).Max(q=>Math.Abs(q.Phi*q.Mx)),aym=mer.SelectMany(m=>m).Max(q=>Math.Abs(q.Phi*q.My));if(!(axm>0))axm=1;if(!(aym>0))aym=1;
+  var sides=new List<List<double[]>>();for(int k=0;k<72;k++){double bn=k*Math.PI/36,b=Math.Atan2(Math.Sin(bn)*aym,Math.Cos(bn)*axm);sides.Add(Capped(Side(mer,b),cap));}
+  var all=sides.SelectMany(x=>x).ToList();
+  /* each moment axis on its own scale (owner, 2 December 2026: "yung diagram ayusin" - a wall 8000 x 250 has phi Mnx about 30 times phi Mny, and one
+     common scale flattened the surface into a thin fin); the axis ends give the scale of each */
+  double mmx=Math.Max(all.Max(q=>Math.Abs(q[0])),demand.Count>0?demand.Max(q=>Math.Abs(q[1])):0)*1.12,mmy=Math.Max(all.Max(q=>Math.Abs(q[1])),demand.Count>0?demand.Max(q=>Math.Abs(q[2])):0)*1.12;double mm=Math.Max(mmx,mmy);
+  double pbot=all.Min(q=>q[2]),pmin=Math.Min(pbot,demand.Count>0?demand.Min(q=>q[0]):0),pmax=Math.Max(cap,demand.Count>0?demand.Max(q=>q[0]):0)*1.12;if(!(mmx>0)||!(mmy>0)||pmax<=pmin)return;
+  const double c30=0.866,s30=0.28,vh=1.1;Func<double,double,double,PointF> raw=(mx,my,p)=>new PointF((float)((mx/mmx-my/mmy)*c30),(float)(-(p-pmin)/(pmax-pmin)*vh+(mx/mmx+my/mmy)*s30));
   var plot=new RectangleF(r.X+44,r.Y+14,r.Width-54,r.Height-20);float rx0=(float)(-c30*1.02),rx1=(float)(c30*1.02),ry0=(float)(-vh-0.04),ry1=(float)(s30*1.08);
   float sc=Math.Min(plot.Width/(rx1-rx0),plot.Height/(ry1-ry0));float ox=plot.X+(plot.Width-(rx1-rx0)*sc)/2-rx0*sc,oy=plot.Y+(plot.Height-(ry1-ry0)*sc)/2-ry0*sc;
   Func<double,double,double,PointF> P=(mx,my,p)=>{var q=raw(mx,my,p);return new PointF(ox+q.X*sc,oy+q.Y*sc);};
@@ -126,8 +133,11 @@ static class ColumnInteraction {
   /* back half (away from the viewer, moment angle 135..315 degrees) light, front half dark */
   Func<int,bool> front=k=>Math.Cos(k*Math.PI/36-Math.PI/4)>-0.02;
   using(var back=new Pen(Color.FromArgb(70,32,128,96),0.45f))for(int k=0;k<72;k+=3)if(!front(k))g.DrawLines(back,sides[k].Select(q=>P(q[0],q[1],q[2])).ToArray());
-  using(var ax=new Pen(Color.FromArgb(150,128,128,128),0.6f)){g.DrawLine(ax,P(-mm,0,0),P(mm,0,0));g.DrawLine(ax,P(0,-mm,0),P(0,mm,0));g.DrawLine(ax,P(0,0,pmin),P(0,0,pmax));}
-  var ex=P(mm,0,0);CalculationDocument.Text(g,"φMnx",Math.Min(ex.X-30,r.Right-34),ex.Y+2,40,10,6,true,ink);var ey=P(0,mm,0);CalculationDocument.Text(g,"φMny",Math.Max(ey.X-30,r.X+2),ey.Y+2,40,10,6,true,ink);
+  using(var ax=new Pen(Color.FromArgb(150,128,128,128),0.6f)){g.DrawLine(ax,P(-mmx,0,0),P(mmx,0,0));g.DrawLine(ax,P(0,-mmy,0),P(0,mmy,0));g.DrawLine(ax,P(0,0,pmin),P(0,0,pmax));}
+  double sxm=all.Max(q=>Math.Abs(q[0])),sym=all.Max(q=>Math.Abs(q[1]));
+  var ex=P(mmx,0,0);float exX=Math.Min(ex.X-58,r.Right-62);CalculationDocument.Text(g,"φMnx (kNm)",exX,ex.Y+2,64,10,6,true,ink);CalculationDocument.Text(g,"max "+F(sxm),exX,ex.Y+11,64,10,6,false,grey);
+  var ey=P(0,mmy,0);float eyX=Math.Max(ey.X-10,r.X+2);CalculationDocument.Text(g,"φMny (kNm)",eyX,ey.Y+2,64,10,6,true,ink);CalculationDocument.Text(g,"max "+F(sym),eyX,ey.Y+11,64,10,6,false,grey);
+  /* tick at the surface's largest moment on each axis */using(var tp=new Pen(grey,0.6f)){foreach(var t in new[]{P(sxm,0,0),P(-sxm,0,0),P(0,sym,0),P(0,-sym,0)})g.DrawLine(tp,t.X,t.Y-2,t.X,t.Y+2);}
   /* rings at the scale levels */
   foreach(var l in levels){var ring=new List<PointF>();var fr=new List<bool>();for(int k=0;k<72;k++){var d=sides[k];for(int j=0;j+1<d.Count;j++){if((d[j][2]-l)*(d[j+1][2]-l)<=0&&d[j][2]!=d[j+1][2]){double t=(l-d[j][2])/(d[j+1][2]-d[j][2]);ring.Add(P(d[j][0]+t*(d[j+1][0]-d[j][0]),d[j][1]+t*(d[j+1][1]-d[j][1]),l));fr.Add(front(k));break;}}}
    if(ring.Count<3)continue;bool top=Math.Abs(l-cap)<1e-6,zero=Math.Abs(l)<1e-6;
