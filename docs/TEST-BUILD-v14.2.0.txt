@@ -1,0 +1,21 @@
+DTCE Tool Kit v14.2.0 (2 December 2026)
+
+Structural Report main tab "Beams (RCDC)" (owner: "sa structural reports for beam ito, pero ang kulang kasi nito walang beam deflection check kaya
+gusto ko idagdag mo iyon"; "pwede magdagdag ng multiple design calcs para sa ibat ibang floor"; "allowable deflection as per NSCP 2015";
+"automatic na yung allow deflection"; "baka may sub ang D maximum spacing"). New main tab of an existing workspace = MINOR.
+- Reads the RCDC "BEAM DESIGN CALCULATION" and / or "BEAM DESIGN SUMMARY" HTML (src/BeamReport.cs, RcdcBeams): one design per level, group and
+  beams, so the calculation files of every floor can be opened together (the same G1 / B1 names on another floor stay separate).
+- Beam schedule, flexure (As,req / As,prv per section), shear and torsion (Av,req / Av,prv per zone), elevation with bars and stirrup zones,
+  sections at left / mid / right to scale, and RCDC's calculation as a calculation sheet with parts and sub parts (C. Maximum Spacing Criteria >
+  C.1 Basic / C.2 For Torsion / C.3 For Ductility > Left Section, Right Section / Mid Section).
+- Deflection check (RCDC has none), NSCP 2015 424.2: from the STAAD .ANL MEMBER END FORCES of the dead and live service cases (cases found from
+  LOADTYPE / titles, editable) and the .std (or the .ANL input echo) for the beam members, spans and levels. Ie of Eq. 424.2.3.5a at midspan
+  (424.2.3.7; support for cantilevers), Ec = 4700 sqrt(f'c), fr = 0.62 sqrt(f'c), cracked section of the RCDC bars; Mm = W L / 8 - (M1 + M2) / 2
+  (uniform; triangular W L / 6 or central point W L / 4 as options), Δ = 5 L² / (48 Ec Ie) [Mm - 0.1 (M1 + M2)], cantilever Ms L² / (4 Ec Ie);
+  ΔL = ΔD+L - ΔD; λΔ = ξ / (1 + 50 ρ') on the sustained load. Allowable deflection of Table 424.2.2 chosen automatically: roof beams (highest
+  beam level) L/180 live and L/240 after attachment; floor beams L/360 and L/480. The table of limits is printed in the report.
+- STAAD .ANL member end forces now keep all six values (FX FY FZ MX MY MZ); rho and torsion use the first three as before.
+- One access for the whole Structural Report (columns, slabs, beams), the STAAD workspace and the Beam Deflection Check (generator choice renamed
+  "Beam Deflection Check, STAAD and Structural Report").
+Tests: BeamReportTests 28 (made-up RCDC rows and STAAD results; checked against 5wL⁴/384EI and wL⁴/384EI), StructuralReportTests, SlabReportTests,
+RedundancyFactorTests, OrthogonalEffectsTests, TorsionAmplificationTests, StructuralIrregularityTests (Linux).

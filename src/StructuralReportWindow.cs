@@ -17,6 +17,13 @@ sealed class StructuralReportForm:Form {
  SlabProject slabs=new SlabProject();readonly NavigationTabs slabSub=new NavigationTabs{Dock=DockStyle.Fill};readonly DataGridView slabFiles=Grid(),slabGrid=Grid();
  readonly CalculationReportView slabView=new CalculationReportView{Dock=DockStyle.Fill};bool slabBuilt;
  readonly Label slabStatus=new Label{Dock=DockStyle.Top,Height=40,Padding=new Padding(10,8,10,4),ForeColor=PowTheme.Ink,Text="Open the RCDC slab design calculations (HTML), or drop them on this window."};
+ /* main tab Beams (RCDC) with the deflection check (owner, 2 December 2026) */
+ BeamProject beams=new BeamProject();readonly NavigationTabs beamSub=new NavigationTabs{Dock=DockStyle.Fill};readonly DataGridView beamFiles=Grid(),beamGrid=Grid(),deflGrid=Grid();
+ readonly CalculationReportView beamView=new CalculationReportView{Dock=DockStyle.Fill};bool beamBuilt;readonly CheckBox beamSteps=new CheckBox{Text="Every RCDC calculation step",Checked=true,AutoSize=true};
+ readonly Label beamStatus=new Label{Dock=DockStyle.Top,Height=54,Padding=new Padding(10,8,10,4),ForeColor=PowTheme.Ink,Text="Open the RCDC beam design calculations (HTML) of every floor, and the STAAD analysis output (.ANL, with the .std) for the deflection check."};
+ readonly ComboBox dMember=Pick(BeamDeflectionSettings.Members),dElements=Pick(BeamDeflectionSettings.ElementChoices),dDist=Pick(BeamDeflectionSettings.Distributions),dXi=Pick(BeamDeflection.Durations);
+ readonly TextBox dDead=new TextBox{Width=180},dLive=new TextBox{Width=180};readonly NumericUpDown dSus=new NumericUpDown{Minimum=0,Maximum=100,Value=0,Width=56};
+ static ComboBox Pick(string[] items){var c=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Width=230};c.Items.AddRange(items);c.SelectedIndex=0;return c;}
  static DataGridView Grid(){var g=new DataGridView{Dock=DockStyle.Fill,ReadOnly=true,AllowUserToAddRows=false,AllowUserToDeleteRows=false,RowHeadersVisible=false,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill,BackgroundColor=Color.White,SelectionMode=DataGridViewSelectionMode.FullRowSelect};return g;}
  static void Columns(DataGridView g,params string[] names){foreach(var n in names)g.Columns.Add(n,n);GridAppearance.Apply(g);}
  Button Command(FlowLayoutPanel bar,string text,Action act){var b=new Button{Text=text,AutoSize=true};b.Click+=(s,e)=>act();bar.Controls.Add(b);busyButtons.Add(b);return b;}
@@ -55,24 +62,65 @@ sealed class StructuralReportForm:Form {
   ExportMenu(qr,()=>{if(!slabBuilt)BuildSlabReport();return slabView.Document;},"Slab-Design-Report.pdf",slabStatus);
   q3.Controls.Add(slabView);q3.Controls.Add(qr);q3.VisibleChanged+=(s2,e2)=>{if(q3.Visible&&!slabBuilt&&!slabs.Empty)BuildSlabReport();};
   foreach(var q in new[]{q1,q2,q3})slabSub.TabPages.Add(q);
+  var beamPage=new TabPage("Beams (RCDC)"){BackColor=Color.White};beamPage.Controls.Add(beamSub);main.TabPages.Add(beamPage);
+  var b1=new TabPage("RCDC and STAAD files"){BackColor=Color.White};var bbar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,Padding=new Padding(6)};
+  Command(bbar,"Open RCDC HTML files…",OpenFiles);Command(bbar,"Open STAAD files (.std / .ANL)…",OpenStaad);Command(bbar,"Clear",()=>{beams=new BeamProject();FillDeflectionInputs();Refill();});
+  Columns(beamFiles,"File","Contents","Designs","Size (MB)","Folder");b1.Controls.Add(beamFiles);b1.Controls.Add(beamStatus);b1.Controls.Add(bbar);
+  var b2=new TabPage("Beam schedule"){BackColor=Color.White};Columns(beamGrid,"Level","Group","Beams","Members","b × h (mm)","L (m)","Bottom mid","Top left","Top right","Stirrups (support)","Flexure ratio","Shear ratio","Deflection ratio","Status");b2.Controls.Add(beamGrid);
+  var b3=new TabPage("Deflection"){BackColor=Color.White};var dbar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=92,Padding=new Padding(6),WrapContents=true};
+  Action<string,Control> add=(t,c)=>{dbar.Controls.Add(new Label{Text=t,AutoSize=true,Padding=new Padding(8,6,0,0)});dbar.Controls.Add(c);};
+  dbar.Controls.Add(new Label{Text="Allowable deflection (NSCP 2015 Table 424.2.2) is automatic: roof beams L/180 and L/240, floor beams L/360 and L/480.",AutoSize=true,Padding=new Padding(8,6,12,0)});add("Load on the beam:",dDist);add("Sustained load duration:",dXi);
+  add("Dead load cases:",dDead);add("Live load cases:",dLive);add("Sustained live load %:",dSus);Command(dbar,"Check deflection",()=>{ReadDeflectionInputs();Refill();});
+  foreach(var c in new[]{dDist,dXi})c.SelectedIndexChanged+=(s4,e4)=>{if(filling)return;ReadDeflectionInputs();FillDeflection();};
+  Columns(deflGrid,"Level","Group","Beam","Members","L (m)","Mm D / L (kNm)","Mcr (kNm)","ΔL (mm)","Limit (mm)","λΔ ΔD + ΔL (mm)","Limit (mm)","Ratio","Result");b3.Controls.Add(deflGrid);b3.Controls.Add(dbar);
+  var b4=new TabPage("Calculation report"){BackColor=Color.White};var br=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,Padding=new Padding(6)};
+  Command(br,"Build report",BuildBeamReport);Command(br,"Print preview",()=>{if(!beamBuilt)BuildBeamReport();if(beamView.Document!=null)try{CalculationReportView.ShowReport(this,beamView.Document);}catch(Exception ex){AppMessage.Show(this,ex.Message,"Structural Report");}});
+  ExportMenu(br,()=>{if(!beamBuilt)BuildBeamReport();return beamView.Document;},"Beam-Design-Report.pdf",beamStatus);br.Controls.Add(beamSteps);beamSteps.CheckedChanged+=(s5,e5)=>beamBuilt=false;
+  b4.Controls.Add(beamView);b4.Controls.Add(br);b4.VisibleChanged+=(s2,e2)=>{if(b4.Visible&&!beamBuilt&&!beams.Empty)BuildBeamReport();};
+  foreach(var q in new[]{b1,b2,b3,b4})beamSub.TabPages.Add(q);
   AllowDrop=true;DragEnter+=(s,e)=>{if(e.Data.GetDataPresent(DataFormats.FileDrop))e.Effect=DragDropEffects.Copy;};DragDrop+=(s,e)=>{var paths=e.Data.GetData(DataFormats.FileDrop) as string[];if(paths!=null)OpenPaths(paths.SelectMany(Expand).ToArray());};}
- static IEnumerable<string> Expand(string path){if(Directory.Exists(path))return Directory.GetFiles(path).Where(IsHtml);return IsHtml(path)?new[]{path}:new string[0];}
+ static IEnumerable<string> Expand(string path){if(Directory.Exists(path))return Directory.GetFiles(path).Where(IsHtml);return IsHtml(path)||IsStaad(path)?new[]{path}:new string[0];}
+ static bool IsStaad(string f){var e=Path.GetExtension(f).ToLowerInvariant();return e==".anl"||e==".std";}
  static bool IsHtml(string f){var e=Path.GetExtension(f).ToLowerInvariant();return e==".html"||e==".htm";}
  void OpenFiles(){using(var d=new OpenFileDialog{Filter="RCDC report (*.html;*.htm)|*.html;*.htm|All files (*.*)|*.*",Multiselect=true,Title="Open the RCDC column reports"})if(d.ShowDialog(this)==DialogResult.OK)OpenPaths(d.FileNames);}
  void OpenFolder(){using(var d=new FolderBrowserDialog{Description="Folder with the RCDC column reports (HTML)"})if(d.ShowDialog(this)==DialogResult.OK)OpenPaths(Expand(d.SelectedPath).ToArray());}
  /* reading is done off the window thread (the reports can be tens of MB); the files already open stay */
- internal void OpenPaths(string[] paths){paths=paths.Where(p=>!project.Files.Any(f=>string.Equals(f.Path,p,StringComparison.OrdinalIgnoreCase))&&!slabs.Files.Any(f=>string.Equals(f.Path,p,StringComparison.OrdinalIgnoreCase))).ToArray();if(paths.Length==0)return;
-  foreach(var b in busyButtons)b.Enabled=false;UseWaitCursor=true;var target=project;var slabTarget=slabs;var errors=new List<string>();
+ internal void OpenPaths(string[] paths){var staad=paths.Where(IsStaad).ToArray();if(staad.Length>0)OpenStaadPaths(staad);paths=paths.Where(p=>!IsStaad(p)).ToArray();paths=paths.Where(p=>!project.Files.Any(f=>string.Equals(f.Path,p,StringComparison.OrdinalIgnoreCase))&&!beams.Files.Any(f=>string.Equals(f.Path,p,StringComparison.OrdinalIgnoreCase))&&!slabs.Files.Any(f=>string.Equals(f.Path,p,StringComparison.OrdinalIgnoreCase))).ToArray();if(paths.Length==0)return;
+  foreach(var b in busyButtons)b.Enabled=false;UseWaitCursor=true;var target=project;var slabTarget=slabs;var beamTarget=beams;var errors=new List<string>();
   var worker=new Thread(()=>{for(int i=0;i<paths.Length;i++){string p=paths[i];Ui(()=>status.Text="Reading "+(i+1)+" of "+paths.Length+": "+Path.GetFileName(p)+" …");
-     try{if(IsSlabFile(p)){lock(slabTarget)RcdcSlabs.Read(slabTarget,p);}else lock(target)Rcdc.Read(target,p);}catch(Exception ex){errors.Add(Path.GetFileName(p)+": "+ex.Message);}}
-    Ui(()=>{UseWaitCursor=false;foreach(var b in busyButtons)b.Enabled=true;built=false;Refill();if(!slabs.Empty&&project.Empty)main.SelectedIndex=1;if(errors.Count>0)AppMessage.Show(this,string.Join("\n",errors),"Structural Report");});}){IsBackground=true};worker.Start();}
+     try{string kind=FileKind(p);if(kind=="slab"){lock(slabTarget)RcdcSlabs.Read(slabTarget,p);}else if(kind=="beam"){lock(beamTarget)RcdcBeams.Read(beamTarget,p);}else lock(target)Rcdc.Read(target,p);}catch(Exception ex){errors.Add(Path.GetFileName(p)+": "+ex.Message);}}
+    Ui(()=>{UseWaitCursor=false;foreach(var b in busyButtons)b.Enabled=true;built=false;Refill();if(project.Empty&&!slabs.Empty&&beams.Empty)main.SelectedIndex=1;if(project.Empty&&slabs.Empty&&!beams.Empty)main.SelectedIndex=2;if(errors.Count>0)AppMessage.Show(this,string.Join("\n",errors),"Structural Report");});}){IsBackground=true};worker.Start();}
  /* a slab design calculation is told apart by its title near the top of the file */
+ static string FileKind(string path){try{using(var r=new StreamReader(path)){var buf=new char[200000];int n=r.Read(buf,0,buf.Length);var t=new string(buf,0,n);return RcdcSlabs.IsSlab(t)?"slab":RcdcBeams.IsBeam(t)?"beam":"column";}}catch(Exception){return "column";}}
+ /* the STAAD files for the beam deflection check: the .std (model and load titles) and the .ANL (MEMBER END FORCES; its input echo gives the model when no .std is open) */
+ void OpenStaad(){using(var d=new OpenFileDialog{Filter="STAAD input / output (*.std;*.anl)|*.std;*.anl|All files (*.*)|*.*",Multiselect=true,Title="Open the STAAD .std and .ANL"})if(d.ShowDialog(this)==DialogResult.OK)OpenStaadPaths(d.FileNames);}
+ void OpenStaadPaths(string[] paths){var target=beams;foreach(var b in busyButtons)b.Enabled=false;UseWaitCursor=true;var errors=new List<string>();
+  var worker=new Thread(()=>{foreach(var p in paths.OrderBy(x=>Path.GetExtension(x).ToLowerInvariant()==".std"?0:1)){Ui(()=>beamStatus.Text="Reading "+Path.GetFileName(p)+" …");
+    try{BeamDeflectionRc.ReadStaad(target,p,File.ReadAllText(p));}catch(Exception ex){errors.Add(Path.GetFileName(p)+": "+ex.Message);}}
+   Ui(()=>{UseWaitCursor=false;foreach(var b in busyButtons)b.Enabled=true;FillDeflectionInputs();Refill();main.SelectedIndex=2;if(errors.Count>0)AppMessage.Show(this,string.Join("\n",errors),"Structural Report");});}){IsBackground=true};worker.Start();}
+ bool filling;
+ void FillDeflectionInputs(){filling=true;try{var s=beams.Settings;dMember.SelectedItem=s.Member;dElements.SelectedItem=s.Elements;dDist.SelectedItem=s.Distribution;dXi.SelectedIndex=Math.Max(0,new[]{2.0,1.4,1.2,1.0}.ToList().IndexOf(s.Xi));dDead.Text=s.DeadCases;dLive.Text=s.LiveCases;dSus.Value=(decimal)Math.Round(s.SustainedLive*100);}finally{filling=false;}}
+ void ReadDeflectionInputs(){var s=beams.Settings;s.Member=dMember.SelectedItem as string??s.Member;s.Elements=dElements.SelectedItem as string??s.Elements;s.Distribution=dDist.SelectedItem as string??s.Distribution;
+  try{s.Xi=BeamDeflection.XiFor(dXi.SelectedItem as string);}catch(Exception){}s.DeadCases=dDead.Text.Trim();s.LiveCases=dLive.Text.Trim();s.SustainedLive=(double)dSus.Value/100;beamBuilt=false;}
+ void FillDeflection(){deflGrid.Rows.Clear();foreach(var x in BeamReport.Ordered(beams))foreach(var r in BeamDeflectionRc.Check(beams,x)){int i=r.Checked?deflGrid.Rows.Add(x.Level,x.Group,r.Beam,r.Members,F(r.L),F(r.Mmd,"0.0")+" / "+F(r.Mml,"0.0"),F(r.Mcr,"0.0"),F(r.DeltaL,"0.00"),F(r.LimLive,"0.0"),r.RowAfter==0?"-":F(r.LongTerm,"0.00"),r.RowAfter==0?"-":F(r.LimAfter,"0.0"),F(Math.Max(r.RatioLive,double.IsNaN(r.RatioAfter)?0:r.RatioAfter),"0.000"),r.Ok?"OK":"NOT OK")
+   :deflGrid.Rows.Add(x.Level,x.Group,r.Beam,r.Members,"","","","","","","","","Not checked: "+r.Note);if(!r.Checked||!r.Ok)deflGrid.Rows[i].DefaultCellStyle.BackColor=Color.FromArgb(255,230,226);}}
+ void BuildBeamReport(){if(beams.Empty){AppMessage.Show(this,"Open the RCDC beam design calculations first (RCDC and STAAD files tab).","Structural Report");return;}ReadDeflectionInputs();
+  Cursor=Cursors.WaitCursor;try{beamView.SetDocument(BeamReport.Build(beams,beamSteps.Checked).Build());beamBuilt=true;}catch(Exception ex){AppMessage.Show(this,ex.Message,"Structural Report");}finally{Cursor=Cursors.Default;}}
  static bool IsSlabFile(string path){try{using(var r=new StreamReader(path)){var buf=new char[200000];int n=r.Read(buf,0,buf.Length);return RcdcSlabs.IsSlab(new string(buf,0,n));}}catch(Exception){return false;}}
  void BuildSlabReport(){if(slabs.Empty){AppMessage.Show(this,"Open the RCDC slab design calculations first (RCDC files tab).","Structural Report");return;}
   Cursor=Cursors.WaitCursor;try{slabView.SetDocument(SlabReport.Build(slabs).Build());slabBuilt=true;}catch(Exception ex){AppMessage.Show(this,ex.Message,"Structural Report");}finally{Cursor=Cursors.Default;}}
  void Ui(Action a){try{if(IsHandleCreated&&!IsDisposed)BeginInvoke(a);}catch(Exception){}}
  static string F(double v,string fmt="0.##"){return double.IsNaN(v)?"-":v.ToString(fmt,System.Globalization.CultureInfo.InvariantCulture);}
- void Refill(){slabFiles.Rows.Clear();slabGrid.Rows.Clear();slabBuilt=false;slabView.SetDocument(null);
+ void Refill(){RefillBeams();RefillRest();}
+ void RefillBeams(){beamFiles.Rows.Clear();beamGrid.Rows.Clear();beamBuilt=false;beamView.SetDocument(null);
+  foreach(var f in beams.Files)beamFiles.Rows.Add(f.Name,f.Title,"",(f.Size/1048576.0).ToString("0.0"),Path.GetDirectoryName(f.Path));
+  foreach(var f in beams.StaadFiles){long n=0;try{n=new FileInfo(f).Length;}catch(Exception){}beamFiles.Rows.Add(Path.GetFileName(f),Path.GetExtension(f).ToLowerInvariant()==".std"?"STAAD input (model, load titles)":"STAAD output (member end forces)","",(n/1048576.0).ToString("0.0"),Path.GetDirectoryName(f));}
+  foreach(var x in BeamReport.Ordered(beams)){var d=BeamDeflectionRc.Check(beams,x).Where(r=>r.Checked).ToList();double dq=d.Count==0?double.NaN:d.Max(r=>Math.Max(r.RatioLive,double.IsNaN(r.RatioAfter)?0:r.RatioAfter));
+   int i=beamGrid.Rows.Add(x.Level,x.Group,x.Beams,System.Text.RegularExpressions.Regex.Replace(x.Members,@"\s*\(.*?\)",""),F(x.B,"0")+" × "+F(x.D,"0"),F(x.Length/1000),x.Bars(1),x.Bars(3),x.Bars(5),x.Stirrups(0),F(x.FlexRatio,"0.000"),F(x.ShearRatio,"0.000"),F(dq,"0.000"),BeamReport.Status(x,d));if(BeamReport.Status(x,d)!="OK")beamGrid.Rows[i].DefaultCellStyle.BackColor=Color.FromArgb(255,230,226);}
+  FillDeflection();var levels=beams.Beams.Select(x=>x.Level).Distinct().Count();
+  beamStatus.Text=beams.Empty&&beams.StaadFiles.Count==0?"Open the RCDC beam design calculations (HTML) of every floor, and the STAAD analysis output (.ANL, with the .std) for the deflection check.":
+   beams.Beams.Count+" beam designs ("+beams.Beams.Sum(x=>x.BeamNames().Count)+" beams) on "+levels+" level(s) from "+beams.Files.Count+" RCDC file(s).  STAAD: "+(beams.Forces==null?"no member end forces yet - open the .ANL (and .std) for the deflection check.":beams.Forces.Count+" member end force rows, "+(beams.Model==null?0:beams.Model.Members.Count)+" members; dead "+(beams.Settings.DeadCases==""?"-":beams.Settings.DeadCases)+", live "+(beams.Settings.LiveCases==""?"-":beams.Settings.LiveCases)+".");}
+ void RefillRest(){slabFiles.Rows.Clear();slabGrid.Rows.Clear();slabBuilt=false;slabView.SetDocument(null);
   foreach(var f in slabs.Files)slabFiles.Rows.Add(f.Name,f.Title,slabs.Slabs.Count,(f.Size/1048576.0).ToString("0.0"),Path.GetDirectoryName(f.Path));
   foreach(var x in SlabGroups.Ordered(slabs).SelectMany(g=>g.Value)){Func<string,string> bars=k=>{var b=x.Steel.FirstOrDefault(y=>SlabReport.Part(y)==k);return b==null?"":RcdcSlab.Bars(b);};
    int i=slabGrid.Rows.Add(x.Group,x.Mark,x.Value("Level"),F(x.Lx),F(x.Ly),F(x.H),x.Value("Span"),bars("SB"),bars("ST"),bars("LB"),bars("LT"),bars("D"),F(x.SteelRatio),F(x.ShearRatio));

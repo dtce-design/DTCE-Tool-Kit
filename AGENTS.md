@@ -1092,3 +1092,8 @@ New owner request (2 December 2026, "push at upload sa store"; chose "Replace v1
 folder fix, no review / seal block, column elevation, 3D surface per-axis scale, design moment notes) after its Windows CI passes (PR to main for the
 GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true for this release only; User visibility stays Public).
 Later versions again need a new explicit request.
+v14.2.0 (owner, 2 December 2026: beam report with deflection; "multiple design calcs para sa ibat ibang floor"; "automatic na yung allow deflection";
+"isang access na lang itong structural reports"): Structural Report main tab "Beams (RCDC)" (src/BeamReport.cs: RcdcBeams, BeamDeflectionRc, BeamReport).
+Designs keyed by level + group + beams. Deflection per NSCP 2015 424.2 from the STAAD .ANL member end forces (dead / live service cases) with Ie at
+midspan; Table 424.2.2 limits automatic - roof beams (highest beam level) L/180 and L/240, floor beams L/360 and L/480. RedundancyFactor.ReadForces keeps
+all six end forces. One access (Beam Deflection grant) for Structural Report, STAAD and Beam Deflection. Owner's RCDC files are project data, never committed.
