@@ -15,6 +15,8 @@ sealed class CapPile {public int No;public double X,Z;}
 sealed class PileCapInput {
  public string Node="";public double ColumnX=500,ColumnZ=500,Fc=28,Fy=420,Bar=20,Cover=75,Embed=75,GammaC=24,GammaSoil=18,CutOff=1.5,Diameter;/* Diameter 0 = automatic */
  public List<PileOption> Piles=new List<PileOption>();public List<CapLoad> Loads=new List<CapLoad>();
+ /* unit costs for the most economical choice (owner, 2 December 2026: "piliin ang most economical"); 0 = relative weights (pile concrete 1.5, cap concrete 1.0, rebar 0.0125 per kg) */
+ public double CostPile,CostCap,CostSteel;
 }
 sealed class PileCheck {public string Name,Clause,Demand,Capacity,Result;public double Ratio=double.NaN;}
 sealed class PileCapResult {
@@ -22,6 +24,8 @@ sealed class PileCapResult {
  public CapLoad GovMax,GovMin,GovH,GovFactored;public double Pmax,Pmin,Hpile;public List<double[]> PileLoads=new List<double[]>();/* per service case: P per pile */
  public double MuX,MuZ,AsX,AsZ,AsMin,VuX,VuZ,PhiVcX,PhiVcZ,VuPunch,PhiVcPunch,B0,VuCorner,PhiVcCorner,B0Corner;public int BarsX,BarsZ;public double SpacingX,SpacingZ;
  public List<PileCheck> Checks=new List<PileCheck>();public List<string> Notes=new List<string>();public List<string[]> Tried=new List<string[]>();
+ /* quantities and the cost used to choose the most economical design; the designs compared */
+ public double PileConcrete,CapConcrete,Steel,Cost;public bool Priced;public List<string[]> Compared=new List<string[]>();
  public bool Ok{get{return Checks.All(c=>c.Result=="OK");}}
 }
 static class PileCap {
@@ -48,11 +52,17 @@ static class PileCap {
   var service=inp.Loads.Where(l=>!l.Factored).ToList();var factored=inp.Loads.Where(l=>l.Factored).ToList();if(service.Count==0)throw new Exception("No service load combination of node "+inp.Node+" (dead load factor 1.0 or 0.6).");
   if(factored.Count==0)throw new Exception("No factored load combination of node "+inp.Node+" (strength design).");
   var options=inp.Diameter>0?inp.Piles.Where(p=>Math.Abs(p.D-inp.Diameter)<1e-6).ToList():inp.Piles;if(options.Count==0)throw new Exception("Pile Ø "+F(inp.Diameter)+" is not in the Pile Capacity sheet.");
-  PileCapResult best=null;var tried=new List<string[]>();
-  foreach(var pile in options){foreach(int n in Groups){var r=Group(inp,pile,n,service,factored);tried.Add(new[]{"Ø "+F(pile.D),F(pile.L),n.ToString(Ci),F(r.Pmax,"0")+" / "+F(pile.Compression,"0"),F(r.Pmin,"0")+" / -"+F(pile.Tension,"0"),F(r.Hpile,"0")+" / "+F(pile.Shear,"0"),Pass(r,pile)?"OK":"-"});
-    if(!Pass(r,pile))continue;double vol=n*Math.PI*pile.D*pile.D/4e6*pile.L;if(best==null||vol<best.N*Math.PI*best.Pile.D*best.Pile.D/4e6*best.Pile.L-1e-9)best=r;break;}}
-  if(best==null){best=Group(inp,options.OrderByDescending(p=>p.Compression).First(),16,service,factored);best.Notes.Add("No pile group of up to 16 piles carries the loads: take a larger diameter or longer piles in the Pile Capacity sheet.");}
-  best.Tried=tried;Cap(inp,best,factored);return best;}
+  /* every diameter: the fewest piles that carry the service loads, then the full cap design; the cheapest of these is chosen */
+  var tried=new List<string[]>();var designs=new List<PileCapResult>();
+  foreach(var pile in options){foreach(int n in Groups){var r=Group(inp,pile,n,service,factored);bool ok=Pass(r,pile);tried.Add(new[]{"Ø "+F(pile.D),F(pile.L),n.ToString(Ci),F(r.Pmax,"0")+" / "+F(pile.Compression,"0"),F(r.Pmin,"0")+" / -"+F(pile.Tension,"0"),F(r.Hpile,"0")+" / "+F(pile.Shear,"0"),ok?"OK":"-"});
+    if(!ok)continue;Cap(inp,r,factored);Price(inp,r);designs.Add(r);break;}}
+  PileCapResult best=designs.OrderBy(x=>x.Cost).FirstOrDefault();
+  if(best==null){best=Group(inp,options.OrderByDescending(p=>p.Compression).First(),16,service,factored);Cap(inp,best,factored);Price(inp,best);best.Notes.Add("No pile group of up to 16 piles carries the loads: take a larger diameter or longer piles in the Pile Capacity sheet.");}
+  best.Tried=tried;best.Compared=designs.OrderBy(x=>x.Cost).Select(x=>new[]{"Ø "+F(x.Pile.D),x.N.ToString(Ci),F(x.Lx*1000,"0")+" × "+F(x.Lz*1000,"0")+" × "+F(x.H*1000,"0"),F(x.PileConcrete,"0.00"),F(x.CapConcrete,"0.00"),F(x.Steel,"0"),(x.Priced?"PHP ":"")+F(x.Cost,x.Priced?"#,##0":"0.00"),x==best?"chosen":""}).ToList();return best;}
+ /* cost: pile concrete n A L, cap concrete Lx Lz h, cap steel (bottom bars both ways at their lengths, 7850 kg/m³) */
+ static void Price(PileCapInput inp,PileCapResult r){double A=Math.PI*r.Pile.D*r.Pile.D/4e6,ab=Math.PI*inp.Bar*inp.Bar/4e6;r.PileConcrete=r.N*A*r.Pile.L;r.CapConcrete=r.Lx*r.Lz*r.H;
+  r.Steel=(r.BarsX*(r.Lx-2*inp.Cover/1000+2*r.H*0.5)+r.BarsZ*(r.Lz-2*inp.Cover/1000+2*r.H*0.5))*ab*7850;
+  r.Priced=inp.CostPile>0&&inp.CostCap>0&&inp.CostSteel>0;r.Cost=r.Priced?r.PileConcrete*inp.CostPile+r.CapConcrete*inp.CostCap+r.Steel*inp.CostSteel:1.5*r.PileConcrete+r.CapConcrete+0.0125*r.Steel;}
  static bool Pass(PileCapResult r,PileOption p){return r.Pmax<=p.Compression+1e-6&&-r.Pmin<=p.Tension+1e-6&&r.Hpile<=p.Shear+1e-6;}
  static PileCapResult Group(PileCapInput inp,PileOption pile,int n,List<CapLoad> service,List<CapLoad> factored){var r=new PileCapResult{Pile=pile,N=n};double D=pile.D/1000;
   r.S=3*D;r.Edge=Math.Max(D,D/2+0.15);r.Layout=Layout(n,r.S);
@@ -65,6 +75,7 @@ static class PileCap {
  static void Weights(PileCapInput inp,PileCapResult r){r.Weight=r.Lx*r.Lz*r.H*inp.GammaC;r.SoilWeight=r.Lx*r.Lz*Math.Max(0,inp.CutOff-r.H)*inp.GammaSoil;}
  /* the cap: thickness from shear, then flexure */
  static void Cap(PileCapInput inp,PileCapResult r,List<CapLoad> factored){double D=r.Pile.D/1000,cx=inp.ColumnX/1000,cz=inp.ColumnZ/1000,fc=inp.Fc,fy=inp.Fy,db=inp.Bar/1000;
+  r.Checks.Clear();r.PileLoads.Clear();
   for(int iter=0;iter<60;iter++){r.D=r.H-(inp.Embed+inp.Cover)/1000-db;Weights(inp,r);ShearChecks(inp,r,factored,D,cx,cz,fc);
    bool ok=r.VuX<=r.PhiVcX&&r.VuZ<=r.PhiVcZ&&(r.N==1||r.VuPunch<=r.PhiVcPunch)&&(r.N<=1||r.VuCorner<=r.PhiVcCorner);if(ok)break;r.H=Math.Round(r.H+0.05,3);}
   /* flexure at the column faces */

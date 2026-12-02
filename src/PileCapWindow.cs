@@ -28,9 +28,10 @@ sealed class PileCapForm:DesignSheetForm {
   Pages.TabPages.Insert(0,sp);
   var cap=Section("Column and cap","The node to design, the column on it (from the .std when found), materials and bars. The number of piles, the layout, the cap size and thickness are set by the app.");
   NumberField(cap,"Node","STAAD support node","");NumberField(cap,"ColumnX","Column size along X (mm)","");NumberField(cap,"ColumnZ","Column size along Z (mm)","");
-  Choice(cap,"PileDia","Pile diameter",new[]{"Automatic (least pile concrete)"});Toggle(cap,"ZUp","STAAD model with Z up (SET Z UP)",false);
+  Choice(cap,"PileDia","Pile diameter",new[]{"Automatic (most economical)"});Toggle(cap,"ZUp","STAAD model with Z up (SET Z UP)",false);
   NumberField(cap,"Fc","Concrete fc' (MPa)","28");NumberField(cap,"Fy","Reinforcement fy (MPa)","420");Choice(cap,"Bar","Bottom bar diameter (mm)",new[]{"16","20","25","28","32"});
   NumberField(cap,"Cover","Clear cover above the pile heads (mm)","75");NumberField(cap,"Embed","Pile embedment into the cap (mm)","75");NumberField(cap,"GammaSoil","Soil unit weight over the cap (kN/m³)","18");
+  NumberField(cap,"CostPile","Unit cost, pile concrete in place (per m³), optional","");NumberField(cap,"CostCap","Unit cost, cap concrete in place (per m³), optional","");NumberField(cap,"CostSteel","Unit cost, reinforcing steel (per kg), optional","");
   Inputs.Add("Reactions",reactText);Inputs.Add("Coords",coordText);Inputs.Add("Combos",comboText);((ComboBox)Inputs["Bar"]).SelectedItem="20";
   /* piles from Pile Capacity */
   var pp=new TabPage("Piles (from Pile Capacity)"){BackColor=Color.White};foreach(var h in new[]{"Pile Ø (mm)","Length L (m)","Compression (kN)","Tension (kN)","Shear (kN)"})piles.Columns.Add(h,h);GridAppearance.Apply(piles);
@@ -45,7 +46,7 @@ sealed class PileCapForm:DesignSheetForm {
   coordText.TextChanged+=(s,e)=>{if(!Restoring)FillSupports();};FillPiles();}
  protected override void AfterRestore(){FillSupports();FillPiles();}
  void FillPiles(){double cut;string type;var l=PileCapacityForm.Linked(out cut,out type);piles.Rows.Clear();foreach(var p in l)piles.Rows.Add(PileCap.F(p.D),PileCap.F(p.L),PileCap.F(p.Compression),PileCap.F(p.Tension),PileCap.F(p.Shear));
-  var c=(ComboBox)Inputs["PileDia"];string was=c.Text;c.Items.Clear();c.Items.Add("Automatic (least pile concrete)");foreach(var p in l)c.Items.Add("Ø "+PileCap.F(p.D)+" mm");c.SelectedItem=c.Items.Contains(was)?was:c.Items[0];}
+  var c=(ComboBox)Inputs["PileDia"];string was=c.Text;c.Items.Clear();c.Items.Add("Automatic (most economical)");foreach(var p in l)c.Items.Add("Ø "+PileCap.F(p.D)+" mm");c.SelectedItem=c.Items.Contains(was)?was:c.Items[0];}
  /* STAAD files: the .std gives the coordinates, supports, column sizes and the combination factors; the .ANL the support reactions (and its input echo the rest) */
  void OpenStaad(){using(var d=new OpenFileDialog{Filter="STAAD input / output (*.std;*.anl)|*.std;*.anl|All files (*.*)|*.*",Multiselect=true,Title="Open the STAAD .std and .ANL"}){if(d.ShowDialog(this)!=DialogResult.OK)return;
    Cursor=Cursors.WaitCursor;try{foreach(var f in d.FileNames.OrderBy(x=>Path.GetExtension(x).ToLowerInvariant()==".std"?0:1))ReadStaad(File.ReadAllText(f),Path.GetExtension(f).ToLowerInvariant()==".std");}finally{Cursor=Cursors.Default;}}}
@@ -81,7 +82,7 @@ sealed class PileCapForm:DesignSheetForm {
   if(inp.Node=="")throw new Exception("Choose the STAAD support node (STAAD support tab).");
   var row=coordText.Text.Replace("\r","").Split('\n').Select(l=>l.Split('\t')).FirstOrDefault(t=>t[0]==inp.Node);double cx=double.NaN,cz=double.NaN;if(row!=null&&row.Length>5){double.TryParse(row[4],NumberStyles.Float,Ci,out cx);double.TryParse(row[5],NumberStyles.Float,Ci,out cz);}
   inp.ColumnX=num("ColumnX",double.IsNaN(cx)||cx<=0?double.NaN:cx);inp.ColumnZ=num("ColumnZ",double.IsNaN(cz)||cz<=0?double.NaN:cz);if(double.IsNaN(inp.ColumnX)||double.IsNaN(inp.ColumnZ))throw new Exception("Enter the column size of node "+inp.Node+" (not found in the .std).");
-  inp.Fc=num("Fc",28);inp.Fy=num("Fy",420);inp.Bar=num("Bar",20);inp.Cover=num("Cover",75);inp.Embed=num("Embed",75);inp.GammaSoil=num("GammaSoil",18);
+  inp.Fc=num("Fc",28);inp.Fy=num("Fy",420);inp.Bar=num("Bar",20);inp.Cover=num("Cover",75);inp.Embed=num("Embed",75);inp.GammaSoil=num("GammaSoil",18);inp.CostPile=num("CostPile",0);inp.CostCap=num("CostCap",0);inp.CostSteel=num("CostSteel",0);
   double cut;string type;inp.Piles=PileCapacityForm.Linked(out cut,out type);if(!double.IsNaN(cut))inp.CutOff=cut;var pd=Value("PileDia");inp.Diameter=pd.StartsWith("Ø")?Rcdc.Num(pd):0;
   inp.Loads=LoadsOf(inp.Node);if(inp.Loads.Count==0)throw new Exception("No load combination reactions for node "+inp.Node+".");return inp;}
  protected override string BuildReport(){var inp=Input();var r=PileCap.Design(inp);return r.N+" piles Ø"+PileCap.F(r.Pile.D)+", cap "+PileCap.F(r.Lx)+" x "+PileCap.F(r.Lz)+" x "+PileCap.F(r.H)+" m";}

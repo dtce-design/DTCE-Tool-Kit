@@ -1,0 +1,7 @@
+DTCE Tool Kit v15.0.1 (2 December 2026)
+
+Pile Cap Design - most economical (owner: "piliin ang most economical"): with "Automatic (most economical)" diameter, every diameter of the Pile Capacity sheet
+is designed in full (the fewest piles that carry the service loads, then the cap size, thickness and bars) and the cheapest is used. Cost = pile concrete
+n A L + cap concrete Lx Lz h + cap steel; optional unit costs (pile concrete / m³, cap concrete / m³, steel / kg) give a priced comparison, blank = relative
+cost 1.5 x pile concrete + cap concrete + 0.0125 x steel kg. The report lists the designs compared with their quantities and cost.
+Tests: PileCapTests 45 (Linux).

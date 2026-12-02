@@ -30,6 +30,11 @@ static class PileCapTests {
   double P=1700+res.Weight+res.SoilWeight,sx=res.Layout.Sum(p=>p.X*p.X),sz=res.Layout.Sum(p=>p.Z*p.Z);double exp=res.Layout.Max(p=>P/res.N+(sz>0?12*Math.Abs(p.Z)/sz:0)+(sx>0?100*Math.Abs(p.X)/sx:0));
   Check(Math.Abs(res.Pmax-exp)<1e-6,"governing pile load = P/n + Mx z/Σz² + Mz x/Σx² ("+res.Pmax+" vs "+exp+")");
   Check(res.Ok,"all checks OK: "+string.Join("; ",res.Checks.Where(c=>c.Result!="OK").Select(c=>c.Name)));
+  /* most economical (owner: "piliin ang most economical"): every diameter designed in full, the cheapest chosen */
+  Check(res.Compared.Count==2&&res.Compared[0][7]=="chosen"&&Rcdc.Num(res.Compared[0][6])<=Rcdc.Num(res.Compared[1][6]),"cheapest of the full designs chosen");
+  Check(Math.Abs(res.Cost-(1.5*res.PileConcrete+res.CapConcrete+0.0125*res.Steel))<1e-9&&res.PileConcrete>0&&res.CapConcrete>0&&res.Steel>0,"relative cost from the quantities");
+  {var pinp=new PileCapInput{Node="1",ColumnX=500,ColumnZ=600,Fc=28,Fy=420,Bar=20,CutOff=1.5,Piles=inp.Piles,Loads=inp.Loads,CostPile=20000,CostCap=8000,CostSteel=90};var pr=PileCap.Design(pinp);
+   Check(pr.Priced&&Math.Abs(pr.Cost-(pr.PileConcrete*20000+pr.CapConcrete*8000+pr.Steel*90))<1e-6&&pr.Compared.All(x=>Rcdc.Num(x[6].Replace(",",""))>=pr.Cost-1),"priced comparison with the unit costs");}
   var doc=PileCapReport.Build(inp,res).Build();Check(doc.Sheets.Count>=3,"report pages ("+doc.Sheets.Count+")");
   /* the form: STAAD files, node, link from Pile Capacity */
   PileCapacityForm.Publish(new PileInput{CutOff=1.5},new List<PileResult>{new PileResult{D=600,Length=12},new PileResult{D=800,Length=12}});
