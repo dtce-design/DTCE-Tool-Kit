@@ -1069,3 +1069,7 @@ New owner request (2 December 2026, "upload sa store"; chose "Replace v14.1.34")
 rho table in the report, dual 25 % check, rho piers / rotated bays / signed shear / missing forces, torsion check cases, Ax per level, flexible
 diaphragm) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true
 for this release only; User visibility stays Public). Later versions again need a new explicit request.
+Done 2 December 2026: v14.1.37 merged to main (PR #58, Windows CI green; GitHub release v14.1.37-build-500). Store run 46787942015
+(replace_pending_store_submission=true): new User (1152921505702568334; visibility Public) and Admin (1152921505702568333; visibility Private)
+submissions were created and committed; Partner Center reported "accepted for processing". Certification is not guaranteed. v14.1.38 and later
+need a new explicit request.
