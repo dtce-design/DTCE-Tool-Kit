@@ -9,5 +9,5 @@ class AppearanceUiTests {
   using(var launcher=new LauncherForm()){Check(Find(launcher,"Workspace settings"),"Appearance is accessible from Workspaces");}
   Console.WriteLine("PASS: "+checks+" native appearance repaint, edit preservation and system-mode integration checks");
  }finally{if(Directory.Exists(dir))Directory.Delete(dir,true);}}
- static bool Find(Control c,string text){return c.Text==text||c.Controls.Cast<Control>().Any(child=>Find(child,text));}
+ static bool Find(Control c,string text){/* icon buttons carry their name as AccessibleName (v16.0.3) */return c.Text==text||(c.AccessibleName??"").StartsWith(text)||c.Controls.Cast<Control>().Any(child=>Find(child,text));}
 }

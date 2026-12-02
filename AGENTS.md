@@ -1123,3 +1123,36 @@ spiral (ρs >= 0.12 fc'/fyt, top 3 D confinement pitch, 16 db below); the bars p
 v15.0.3 (owner: "by 25mm ang spacing"): bar / spiral spacings of the pile and pile cap designs are multiples of 25 mm.
 v15.0.4 (owner: "pati ba rebar ng pile cap?"; "if pwedeng eccentric"): Pile Cap Design adds top bars, side face bars (d > 900), bottom bar development / hooks,
 pile bar anchorage, and eccentric caps (OffsetX / OffsetZ: column centre from the cap centre; PileCap.PileForces with ex / ez).
+Done 2 December 2026: v15.0.4 merged to main (PR #60, Windows CI green; GitHub release run 46815586751). Store run 46815634765 (first attempt,
+replace_pending_store_submission=true; owner: "store upload replace existing"): new User (1152921505702569399; visibility Public) and Admin
+(1152921505702569221; visibility Private) submissions were created and committed, replacing the v14.1.41 submissions; Partner Center reported "accepted
+for processing". Certification is not guaranteed. v15.0.5 and later need a new explicit request.
+v15.0.5 (owner: "isama yung ibang options if beam or wall ang support niya ... support sa gilid naka cantilever may support sa isang side na wall";
+"proper support ng any kinds of staircase na concrete"): Staircase BottomEnd / TopEnd (Same as the supports / Beam / Wall / Floor slab continuous /
+Ground), the flight continuity follows them (StairInput.End, Staircase.SetEnds, StairMember.ContStart); SideSupports for steps spanning across (side
+beams designed, Staircase.SupportBeam); CantileverFrom side wall / side beam (torsion 422.7) / central spine beam (half width each side). Not uploaded.
+Owner (2 December 2026, "additional huwag muna isubmit sa store"): v15.0.5 and later are not uploaded to the Store until the owner asks again.
+v15.0.6 (owner: "yung support reinf ng stair ayusin"; ground end "thickened slab or wall footing. Idesign yung wall at foundation niya"; "bat napuputol yung
+reinf ng beam"): Staircase.DesignSupports - support beam across (StairSupportBeam), GroundEnd 'G' thickened slab on grade / 'F' RC stem wall on a wall
+footing (StairGround; inputs Qa, FootDepth, FootWallT, FootBar, GammaSoil, SupportSpan); the section draws the floor slab before the beam and the bars of each
+connection. Next requested: Beam design sheet - open the STAAD .std / .ANL, select the beam (inclined beams too, which RCDC cannot read), forces of all
+combinations taken by the app, report like Structural Report > Beams (RCDC).
+v16.0.0 (owner, 2 December 2026, "beam design sa design sheet ... select na lang yung beam sa staad"; "sa rcdc di niya kayang basahin yung beams na naka
+slant"): new design sheet "Beam Design (STAAD)" (sheet type "Beam-Design", Beam Deflection grant; src/BeamDesign.cs, BeamDesignWindow.cs): .std + .ANL,
+pick members, spans split at columns, envelope of the factored combinations in member axes, NSCP 2015 flexure / shear (418.6 SMF capacity design) /
+torsion; output is an RcdcBeam per span in a BeamProject with Source "app", reported by BeamReport.Build (same layout as Structural Report > Beams).
+v16.0.1 (owner, 2 December 2026: "mejo magulo pala yung magoopen from project information.. aalisin na lang yun manual open na lang ng file, kapag inopen
+pwede na lang iedit lapa yung project info"; supersedes the saved list / double-click open of 23 and 28 November and the Link button of 1 December in the
+details window): projects open only from their file (Open saved project / File ▾); Project details edits the open project (rename without a question,
+ProjectPackage.Rekey writes it into the open file) and shows the project file path. A project opened from any folder saves back to that same file.
+v16.0.2 (owner, 2 December 2026: "ayusin mo nga yung pag save magulo"; chose "Use this plan"; "bagong file pag mag save magpapakita yung project info";
+"pwede iedit if may existing"): every workspace and the Workspaces window have the same project commands (src/ProjectFileMenu.cs): Save project Ctrl+S,
+Save project as… Ctrl+Shift+S, Open project… Ctrl+O at the top of File ▾; separate workspace files are Export / Import below them, without shortcuts. The
+first save and Save project as… show the project details with "Save to" in one window (ProjectSave.AskDetailsAndFile, ProjectInformationForm.FileMode);
+Project details only edits the details. The Workspaces window shows the open project, its file and its saved state. Keep new workspaces on ProjectFileMenu.
+v16.0.3 (owner: "icons na lang siguro sa workspace"): the Workspaces window project commands are icon buttons with tooltips (WorkspaceIcons), the project line
+beside them.
+New owner request (2 December 2026, "upload and replace existing"): release v16.0.3 (User and Admin; v15.0.5-v16.0.3: stair supports and their design,
+Beam Design (STAAD) sheet, project open / save / details, Workspaces icons) after its Windows CI passes (PR to main for the GitHub release, then
+publish_microsoft_store=true with replace_pending_store_submission=true for this release only - the v15.0.4 submissions are replaced; User visibility stays
+Public). Later versions again need a new explicit request.

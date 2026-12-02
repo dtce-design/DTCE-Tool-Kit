@@ -1,0 +1,10 @@
+DTCE Tool Kit v16.0.1 (2 December 2026)
+
+Project files and details (owner: "kapag inopen ko yung kunware sa ibang folder tapos sinave ito saan siya magsasave"; "mejo magulo pala yung magoopen
+from project information.. aalisin na lang yun manual open na lang ng file, kapag inopen pwede na lang iedit lapa yung project info"):
+- A project opened from any folder saves back to that same file (the open .dtce is the one it was opened from); unchanged, now shown in the
+  Project details window ("Project file: <path>").
+- Project details no longer has the saved-project list (search, double-click to open, Remove, Link, Open project file): projects open only from their file
+  (Open saved project / File ▾). The window edits the details of the open project: a changed title or location renames the open project without the
+  Yes / No question, and the open project file takes the new details at once (ProjectPackage.Rekey). Saving the details opens no files.
+Tests: ProjectDetailsTests 9, ProjectPackageTests 20, ProjectLibraryTests 20, ProjectFilesTests 9 (Linux).

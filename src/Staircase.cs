@@ -31,6 +31,26 @@ class StairInput {
  public double Width2,Width3;public double W(int flight){return flight==2&&Width2>0?Width2:flight==3&&Width3>0?Width3:Width;}
  public double MinFlightWidth{get{double w=Width;if(Flights>=2)w=Math.Min(w,W(2));if(Flights>=3)w=Math.Min(w,W(3));return w;}}
  public bool OnBeams{get{return (Supports??"").StartsWith("Beams");}}
+ /* the support of each end and of the sides (owner, 2 December 2026: "isama yung ibang options if beam or wall ang support niya tapos yung support
+    sa gilid naka cantilever may support sa isang side na wall"; "proper support ng any kinds of staircase na concrete"): the bottom and the top end
+    of a flight on a beam, a wall, the floor slab it runs on into, or the ground (grade beam / footing); "Same as the supports" keeps the Supports
+    choice and the Support of the flight (sheets saved before open that way). Steps spanning across rest on walls, beams or one of each; cantilever
+    steps from a side wall, a side beam (torsion) or a central spine beam (steps on both sides). */
+ public string BottomEnd=EndChoices[0],TopEnd=EndChoices[0],SideSupports=SideChoices[0],CantileverFrom=CantileverChoices[0];public double SideBeamB=300,SideBeamH=500;
+ public static readonly string[] EndChoices={"Same as the supports","Beam","Wall","Floor slab (continuous over the support)","Ground - thickened slab on grade","Ground - wall on a wall footing"};
+ /* the ground end and the support beams are designed (owner, 2 December 2026: "kapag yung support naman ng lower flight is nasa ground ... i design if
+    thickened slab or wall footing. Idesign yung wall at foundation niya"; "yung support reinf ng stair ayusin"): allowable soil pressure, depth of the
+    footing bottom below the grade, the stem wall thickness, the span of the support beams (0 = the width they carry) */
+ public double Qa=100,FootDepth=800,FootWallT=200,SupportSpan=0,FootBar=12,GammaSoil=18;
+ public static readonly string[] SideChoices={"Walls on both sides","Beams on both sides","Wall on one side, beam on the other"};
+ public static readonly string[] CantileverChoices={"Side wall (RC)","Side beam (takes the torsion)","Central spine beam (steps on both sides)"};
+ public bool EndsChosen{get{return !(BottomEnd??"Same").StartsWith("Same")||!(TopEnd??"Same").StartsWith("Same");}}
+ /* B beam, W wall, S floor slab continuous, G ground */
+ public char End(bool top){string e=(top?TopEnd:BottomEnd)??"Same";return e.StartsWith("Beam")?'B':e.StartsWith("Wall")?'W':e.StartsWith("Floor")?'S':e.StartsWith("Ground")?(e.IndexOf("wall footing",StringComparison.OrdinalIgnoreCase)>=0?'F':'G'):OnBeams?'B':'W';}
+ public static string EndName(char k){return k=='B'?"beam":k=='W'?"wall":k=='S'?"floor slab, continuous over its beam":k=='F'?"ground, on a wall on a wall footing":"ground, on a thickened slab on grade";}
+ public bool SideBeams{get{return Transverse&&!(SideSupports??"Walls").StartsWith("Walls");}}public bool BothSideBeams{get{return (SideSupports??"").StartsWith("Beams");}}
+ public bool Spine{get{return Cantilever&&(CantileverFrom??"").StartsWith("Central");}}public bool SideBeamCantilever{get{return Cantilever&&(CantileverFrom??"").StartsWith("Side beam");}}
+ /* the cantilever length of a step: half the width from a spine beam, else the width */public double CantileverLength{get{return Spine?Width/2:Width;}}
  /* the span part of a landing of the given depth (mm) and its overhang beyond the beam */
  public double LandingSpan(double depth){return LandingBeamAt>0&&LandingBeamAt<depth?LandingBeamAt:depth;}public double LandingOver(double depth){return depth-LandingSpan(depth);}
  public double MaxRiser=190,MinTread=250,MinWidth=1100,Min2RT=550,Max2RT=700,Headroom=2100;
@@ -45,14 +65,17 @@ class StairInput {
 }
 /* one span along the flight: plan segments with their factored and service loads */
 class StairSegment {public string Name;public double Length,Wd,Wl;/* kN/m per metre width (dead, live) */public bool Flight;}
-class StairMember {public string Name;public double Width;/* mm across, for the bar counts */public List<StairSegment> Segs=new List<StairSegment>();public string Support;/* the discontinuous end is integral with its support (beam), for the moment coefficients */public bool Integral;/* overhangs beyond the end beams (m) and their loads (kN/m dead, live) */public double OverStart,OverEnd,OverWd,OverWl;public double Length{get{return Segs.Sum(s=>s.Length);}}
+class StairMember {public string Name;public double Width;/* mm across, for the bar counts */public List<StairSegment> Segs=new List<StairSegment>();public string Support;/* the discontinuous end is integral with its support (beam), for the moment coefficients */public bool Integral;/* the continuous end is the start (bottom) */public bool ContStart;/* overhangs beyond the end beams (m) and their loads (kN/m dead, live) */public double OverStart,OverEnd,OverWd,OverWl;public double Length{get{return Segs.Sum(s=>s.Length);}}
  public double X0(StairSegment s){double x=0;foreach(var q in Segs){if(q==s)return x;x+=q.Length;}return x;}}
+class StairSupportBeam {public string Name="";public double B,H,L,Wu,Mu,Mneg,Vu,Dia,Stirrup,Spacing;public int Bot,Top;}
+class StairGround {public char Kind;public double Rs,Ru,B,H,WallT,WallH,Spacing,Dia,LongDia,WallV,WallHz,Qe,Depth;public int LongN;public bool TwoLayers;}
 class StairCheck {public string Name,Clause,Member,Unit,Detail="";public double Demand,Capacity;public bool Ok{get{return Demand<=Capacity*1.0000001;}}public double Ratio{get{return Capacity<=0?99:Demand/Capacity;}}}
 class StairResult {
  public StairInput In;public List<StairMember> Members=new List<StairMember>();public List<StairCheck> Checks=new List<StairCheck>();public List<string> Notes=new List<string>();
  public List<string[]> Steel=new List<string[]>();/* member, location, bars */
  public double Wd,Wl,WdLanding,WlLanding;/* kPa on plan */
  public Dictionary<StairMember,double[][]> Diagrams=new Dictionary<StairMember,double[][]>();
+ /* the designed supports: the support beam and the ground end (thickened slab or wall on a wall footing), for the drawings */public StairSupportBeam SupBeam;public StairGround Ground;
  /* the step-by-step calculation of each member for the report: member, step, formula with values, result */public List<string[]> Calc=new List<string[]>();/* x, V, M (factored) */
 }
 static class Staircase {
@@ -81,7 +104,8 @@ static class Staircase {
   if(sup.StartsWith("Both")){cPos=1/16.0;cNegStart=cNegEnd=1/11.0;basis="both ends continuous (interior span): Mu- = wL²/11 at each support face, Mu+ >= wL²/16 (406.5.2)";}
   else if(sup.StartsWith("One")){cNegEnd=1/9.0;const string first="Mu- = wL²/9 at the continuous end (exterior face of the first interior support, two spans; wL²/10 only for more than two spans)";if(m.Integral){cPos=1/14.0;cNegStart=1/24.0;basis="one end continuous, discontinuous end integral with its support beam: "+first+", wL²/24 at the discontinuous end, Mu+ >= wL²/14 (406.5.2)";}
    else{cPos=1/11.0;cNegStart=0;basis="one end continuous, discontinuous end unrestrained (wall): "+first+", Mu+ >= wL²/11 (406.5.2)";}}
-  else{cPos=1/8.0;cNegStart=cNegEnd=0;basis="simply supported: statics, Mu+ = wL²/8 for a uniform load";}}
+  else{cPos=1/8.0;cNegStart=cNegEnd=0;basis="simply supported: statics, Mu+ = wL²/8 for a uniform load";}
+  if(m.ContStart&&sup.StartsWith("One")){double t=cNegStart;cNegStart=cNegEnd;cNegEnd=t;basis=basis.Replace("continuous end","continuous (bottom) end");}}
  /* statics of the member with its end moments: the continuity moments times scale, an overhang moment where it is larger; relief = the
     overhang carries its dead load only (0.9D factored, D service), so the overhang does not lower the sagging moment more than it can */
  static double[][] Statics(StairMember m,bool factored,double cStart,double cEnd,double scale,out double vo,bool relief=false){double L=m.Length;int n=Math.Max(60,(int)(L*100));Func<StairSegment,double> w=s=>factored?1.2*s.Wd+1.6*s.Wl:s.Wd+s.Wl;
@@ -103,7 +127,7 @@ static class Staircase {
    double pm=r.Pos.Max();if(pm>0&&pm<target)for(int k=0;k<n;k++)r.Pos[k]*=target/pm;}
   r.PosMax=r.Pos.Max();r.NegStart=Math.Max(0,-d1[2][0]);r.NegEnd=Math.Max(0,-d1[2][n-1]);r.Vmax=vmax;r.VStart=Math.Abs(d1[1][0]);r.VEnd=Math.Abs(d1[1][n-1]);if(m.OverStart>0)r.VStart=Math.Max(r.VStart,vo);if(m.OverEnd>0)r.VEnd=Math.Max(r.VEnd,vo);
   /* shear by 406.5.4: 1.15 wu ln / 2 at the face of the first interior support (the continuous end of an end span), wu ln / 2 at the others */
-  string sup=m.Support??"";if(sup.StartsWith("One")){r.VEnd=Math.Max(r.VEnd,1.15*wavg*L/2);r.VStart=Math.Max(r.VStart,wavg*L/2);r.Basis+="; Vu >= 1.15 wL/2 at the continuous end, wL/2 at the other (406.5.4)";}
+  string sup=m.Support??"";if(sup.StartsWith("One")){if(m.ContStart){r.VStart=Math.Max(r.VStart,1.15*wavg*L/2);r.VEnd=Math.Max(r.VEnd,wavg*L/2);}else{r.VEnd=Math.Max(r.VEnd,1.15*wavg*L/2);r.VStart=Math.Max(r.VStart,wavg*L/2);}r.Basis+="; Vu >= 1.15 wL/2 at the continuous end, wL/2 at the other (406.5.4)";}
   else if(sup.StartsWith("Both")){r.VStart=Math.Max(r.VStart,wavg*L/2);r.VEnd=Math.Max(r.VEnd,wavg*L/2);r.Basis+="; Vu >= wL/2 at each support (406.5.4)";}
   r.Vmax=Math.Max(r.Vmax,Math.Max(r.VStart,r.VEnd));return r;}
  /* the diagram (x, V, M) and the design moments: mpos from the sagging envelope, mneg the larger end moment */
@@ -153,7 +177,97 @@ static class Staircase {
   if(!i.Slabless&&!i.OnBeams)r.Notes.Add("Supports: walls "+F(i.WallT,"0")+" mm thick (CHB / concrete) under the slab"+(i.LandingBeamAt>0?"; each landing wall "+F(i.LandingBeamAt,"0")+" mm from the flight, the landing beyond it an overhang (top bars)":" at the landing ends")+". The slab bears at least 100 mm on each wall; spans are measured to the wall lines.");
   if(!i.Slabless&&i.OnBeams)r.Notes.Add("Supports: beams "+F(i.BeamB,"0")+" x "+F(i.BeamH,"0")+" mm"+(i.LandingBeamAt>0?"; each landing beam "+F(i.LandingBeamAt,"0")+" mm from the flight - the landing beyond it is an overhang that hogs the end over the beam (top bars)":" at the landing ends")+". Spans are measured to the beam lines.");
   if(i.Rail>0)r.Notes.Add("Railing "+F(i.Rail,"0.00")+" kN/m along the slope ("+F(RailPlan(i),"0.00")+" kN/m on plan) is a dead load on each flight, spread over the flight width (1.2D).");
-  foreach(var m in members)DesignStrip(i,r,m);}
+  if(!i.Slabless&&i.EndsChosen){var flights=members.Where(q=>q.Name.StartsWith("Flight")).ToList();if(flights.Count>0){foreach(var q in flights)SetEnds(i,q,q==flights[0],q==flights[flights.Count-1]);EndNotes(i,r);}}
+  foreach(var m in members)DesignStrip(i,r,m);
+  if(!i.Slabless)DesignSupports(i,r,members);} /* the continuity of a flight from the support of each end: a floor slab continuing over its beam is a continuous end; a beam or a grade beam
+    is integral with the slab (wL²/24 at a discontinuous end, 406.5.2); a wall is an unrestrained end. Ends between flights (landings) stay on
+    the Supports choice. */
+ static void SetEnds(StairInput i,StairMember m,bool bottom,bool top){char k0=bottom?i.End(false):i.OnBeams?'B':'W',k1=top?i.End(true):i.OnBeams?'B':'W';bool c0=k0=='S',c1=k1=='S';
+  m.Support=c0&&c1?"Both ends continuous":c0||c1?"One end continuous":"Simply supported";m.ContStart=c0&&!c1;char disc=c0?k1:k0;m.Integral=c0&&c1||disc=='B'||disc=='G';/* a wall on a wall footing ('F') is a wall end */
+  m.Name+=" ("+(bottom?"bottom on the "+StairInput.EndName(k0):"")+(bottom&&top?", ":"")+(top?"top on the "+StairInput.EndName(k1):"")+")";if(!bottom&&!top)m.Name=m.Name.Replace(" ()","");}
+ /* the supports of the flights (owner, 2 December 2026): the support beam carrying the largest flight reaction across its span, and a ground end on a
+    thickened slab on grade or on a wall on a wall footing - each designed and drawn with its bars. Reactions per metre width from the flight strips. */
+ static void DesignSupports(StairInput i,StairResult r,List<StairMember> members){var flights=members.Where(q=>q.Segs.Any(g=>g.Flight)).ToList();if(flights.Count==0)return;
+  var first=flights[0];var last=flights[flights.Count-1];var moF0=Moments(first,true);var moS0=Moments(first,false);var moF1=Moments(last,true);
+  char kb=i.EndsChosen?i.End(false):i.OnBeams?'B':'W',kt=i.EndsChosen?i.End(true):i.OnBeams?'B':'W';
+  /* the support beam: the largest factored reaction among the ends on beams (landings on beams count when Supports = Beams) */
+  double ru=0,width=0;string where="";
+  Action<double,double,string> take=(v,w,at)=>{if(v>ru){ru=v;width=w;where=at;}};
+  if(kb=='B'||kb=='S')take(moF0.VStart,first.Width,"bottom end of "+first.Name.Split('(')[0].Trim().ToLowerInvariant());
+  if(kt=='B'||kt=='S')take(moF1.VEnd,last.Width,"top end of "+last.Name.Split('(')[0].Trim().ToLowerInvariant());
+  if(i.OnBeams)foreach(var m in members){var mo=Moments(m,true);bool f0=m==first,f1=m==last;double w=m.Width>0?m.Width:i.Width;
+    if(!f0)take(mo.VStart,i.Flights>1?i.W(1)+i.W(2)+i.Gap:w,"landing beam ("+m.Name.Split('(')[0].Trim().ToLowerInvariant()+")");if(!f1)take(mo.VEnd,i.Flights>1?i.W(1)+i.W(2)+i.Gap:w,"landing beam ("+m.Name.Split('(')[0].Trim().ToLowerInvariant()+")");}
+  if(ru>0)SupportBeamAcross(i,r,ru,width,where);
+  /* the ground end */
+  if(kb=='G'||kb=='F')GroundEnd(i,r,kb,moS0.VStart,moF0.VStart,first.Width);}
+ /* a support beam across the stair: simply supported span (or the given span), the flight reaction as a uniform load, its own weight; top bars for
+    the restraint at its supports (wL²/24, 406.5.2) and closed stirrups (the slab twists it: compatibility torsion, 422.7.3.2) */
+ static void SupportBeamAcross(StairInput i,StairResult r,double ruKnm,double widthMm,string where){var sb=new StairSupportBeam{Name="Support beam",B=i.BeamB,H=i.BeamH,Dia=i.StringerDia,Stirrup=i.StirrupDia};double rho;
+  sb.L=(i.SupportSpan>0?i.SupportSpan:widthMm+i.BeamB)/1000;double self=1.2*i.Gamma*i.BeamB*i.BeamH/1e6;sb.Wu=ruKnm+self;sb.Mu=sb.Wu*sb.L*sb.L/8;sb.Mneg=sb.Wu*sb.L*sb.L/24;sb.Vu=sb.Wu*sb.L/2;
+  double d=i.BeamH-40-i.StirrupDia-i.StringerDia/2,amin=Math.Max(0.25*Math.Sqrt(i.Fc)/i.Fy,1.4/i.Fy)*i.BeamB*d;
+  double As=AsRequired(sb.Mu,i.BeamB,d,i.Fc,i.Fy,out rho),At=AsRequired(sb.Mneg,i.BeamB,d,i.Fc,i.Fy,out rho);
+  sb.Bot=Math.Max(2,(int)Math.Ceiling(Math.Max(double.IsNaN(As)?1e9:As,amin)/Ab(i.StringerDia)));sb.Top=Math.Max(2,(int)Math.Ceiling(Math.Max(double.IsNaN(At)?1e9:At,amin)/Ab(i.StringerDia)));
+  double Vc=0.17*Math.Sqrt(i.Fc)*i.BeamB*d/1000,Vs=Math.Max(0,sb.Vu/0.75-Vc),Av=2*Ab(i.StirrupDia);double s0=Vs<=0?Math.Min(d/2,600):Math.Min(Av*i.Fyt*d/(Vs*1000),Math.Min(d/2,600));
+  s0=Math.Min(s0,Av*i.Fyt/Math.Max(0.062*Math.Sqrt(i.Fc)*i.BeamB,0.35*i.BeamB));sb.Spacing=Math.Max(75,Math.Floor(s0/25)*25);r.SupBeam=sb;string n=sb.Name;
+  r.Calc.Add(new[]{n,"Load","wu = flight reaction ("+where+") "+F(ruKnm,"0.00")+" + 1.2 γc b h = "+F(ruKnm,"0.00")+" + 1.2 × "+F(i.Gamma,"0.0")+" × "+F(i.BeamB/1000,"0.000")+" × "+F(i.BeamH/1000,"0.000"),F(sb.Wu,"0.00")+" kN/m"});
+  r.Calc.Add(new[]{n,"Span and moments","L = "+(i.SupportSpan>0?"given span":"stair width "+F(widthMm,"0")+" + b")+" = "+F(sb.L,"0.000")+" m; Mu+ = wu L² / 8, Mu- = wu L² / 24 at the supports (integral), Vu = wu L / 2","Mu+ = "+F(sb.Mu,"0.00")+", Mu- = "+F(sb.Mneg,"0.00")+" kN·m, Vu = "+F(sb.Vu,"0.00")+" kN"});
+  double capB=PhiMn(sb.Bot*Ab(i.StringerDia),i.BeamB,d,i.Fc,i.Fy),capT=PhiMn(sb.Top*Ab(i.StringerDia),i.BeamB,d,i.Fc,i.Fy),capV=0.75*(Vc+Av*i.Fyt*d/sb.Spacing/1000);
+  r.Calc.Add(new[]{n,"Bottom bars","As = "+(double.IsNaN(As)?"(section too small)":F(As,"0"))+" mm², As,min = "+F(amin,"0")+" mm² (409.6.1.2), d = "+F(d,"0")+" mm",sb.Bot+" - Ø"+F(i.StringerDia,"0")+", φMn = "+F(capB,"0.00")+" kN·m"});
+  r.Calc.Add(new[]{n,"Top bars","As = "+(double.IsNaN(At)?"(section too small)":F(At,"0"))+" mm², at least As,min",sb.Top+" - Ø"+F(i.StringerDia,"0")+", φMn = "+F(capT,"0.00")+" kN·m"});
+  r.Calc.Add(new[]{n,"Closed stirrups","Vc = 0.17 √f'c b d = "+F(Vc,"0.0")+" kN; Vs = Vu / φ - Vc = "+F(Vs,"0.0")+" kN; s ≤ Av fyt d / Vs, d / 2, Av fyt / (0.062 √f'c b) (409.6.3.3)","Ø"+F(i.StirrupDia,"0")+" @ "+F(sb.Spacing,"0")+" mm, φVn = "+F(capV,"0.0")+" kN"});
+  r.Checks.Add(new StairCheck{Name="Support beam flexure",Clause="409.5 / 422.2",Member=n,Demand=sb.Mu,Capacity=capB,Unit="kN·m",Detail=F(i.BeamB,"0")+" x "+F(i.BeamH,"0")+", L = "+F(sb.L,"0.00")+" m, "+sb.Bot+" - Ø"+F(i.StringerDia,"0")+" bottom"});
+  r.Checks.Add(new StairCheck{Name="Support beam flexure - supports (top bars)",Clause="409.5 / 422.2",Member=n,Demand=sb.Mneg,Capacity=capT,Unit="kN·m",Detail=sb.Top+" - Ø"+F(i.StringerDia,"0")+" top"});
+  r.Checks.Add(new StairCheck{Name="Support beam shear",Clause="422.5",Member=n,Demand=sb.Vu,Capacity=capV,Unit="kN",Detail="Ø"+F(i.StirrupDia,"0")+" closed stirrups @ "+F(sb.Spacing,"0")});
+  r.Steel.Add(new[]{n,"Bottom bars (full length, into the columns / walls)",sb.Bot+" - Ø"+F(i.StringerDia,"0")});r.Steel.Add(new[]{n,"Top bars (full length, hooked at the ends)",sb.Top+" - Ø"+F(i.StringerDia,"0")});
+  r.Steel.Add(new[]{n,"Closed stirrups, 135° hooks (the stair slab is cast with the beam and twists it)","Ø"+F(i.StirrupDia,"0")+" @ "+F(sb.Spacing,"0")+" mm"});
+  r.Notes.Add("Support beam "+F(i.BeamB,"0")+" x "+F(i.BeamH,"0")+" mm designed for the largest flight reaction ("+where+") over L = "+F(sb.L,"0.00")+" m"+(i.SupportSpan>0?"":" (the stair width plus the beam width; enter the span when the beam runs further)")+". The stair bars pass inside its stirrups: bottom bars at least 150 mm past the beam face, top bars hooked down into the beam with ldh = "+F(HookLength(i),"0")+" mm.");}
+ /* the ground end of the lowest flight: a thickened slab on grade (the edge band of the ground slab, cast with the flight) or an RC stem wall on a
+    wall footing (NSCP 2015 Chapter 413 footings, 411 walls). Per metre along the support (across the stair). */
+ static void GroundEnd(StairInput i,StairResult r,char kind,double rs,double ru,double flightWidth){var gr=new StairGround{Kind=kind,Rs=rs,Ru=ru,Dia=i.FootBar,LongDia=i.FootBar,Depth=i.FootDepth};double rho;double qa=i.Qa,gc=i.Gamma,gs=i.GammaSoil;
+  string n=kind=='F'?"Wall footing":"Thickened slab";double db=i.FootBar;
+  r.Calc.Add(new[]{n,"Reaction of the flight","service Rs and factored Ru at the bottom end, per metre of stair width","Rs = "+F(rs,"0.00")+" kN/m, Ru = "+F(ru,"0.00")+" kN/m"});
+  if(qa<=0){r.Notes.Add("Enter the allowable soil pressure (geotechnical report) to design the "+n.ToLowerInvariant()+".");return;}
+  if(kind=='G'){/* thickened band under the flight start: width from the bearing, depth from the shear and flexure of its projection */
+   double h=Math.Max(200,Math.Ceiling((i.Waist+75)/25)*25),B=0;for(int it=0;it<40;it++){double qe=qa-gc*h/1000;B=Math.Max(450,Math.Ceiling(rs/Math.Max(qe,1)*1000/50)*50);double qu=ru/(B/1000),c=B/2000,d=h-75-db/2;
+     double Vu=qu*Math.Max(0,c-d/1000),phiVc=0.75*0.17*Math.Sqrt(i.Fc)*1000*d/1000;if(Vu<=phiVc)break;h+=25;}
+   double dd=h-75-db/2,qu2=ru/(B/1000),cc=B/2000,Mu=qu2*cc*cc/2,As=AsRequired(Mu,1000,dd,i.Fc,i.Fy,out rho),Amin=0.0018*1000*h;double sp=Spacing(Math.Max(double.IsNaN(As)?1e9:As,Amin),db,h);
+   gr.B=B;gr.H=h;gr.Spacing=sp;gr.Qe=qa-gc*h/1000;gr.LongN=Math.Max(3,(int)Math.Ceiling(0.0018*B*h/Ab(db)));
+   r.Calc.Add(new[]{n,"Width (bearing)","B = Rs / (qa - γc h) = "+F(rs,"0.00")+" / ("+F(qa,"0")+" - "+F(gc,"0.0")+" × "+F(h/1000,"0.000")+"), at least 450 mm, 50 mm steps",F(B,"0")+" mm"});
+   r.Calc.Add(new[]{n,"Depth (one-way shear, 422.5.5.1)","qu = Ru / B = "+F(qu2,"0.0")+" kPa; Vu = qu (B/2 - d) ≤ φVc = 0.75 × 0.17 √f'c b d, d = "+F(dd,"0")+" mm","h = "+F(h,"0")+" mm"});
+   r.Calc.Add(new[]{n,"Bottom bars across the band","Mu = qu (B/2)² / 2 = "+F(Mu,"0.00")+" kN·m/m; As = "+(double.IsNaN(As)?"-":F(As,"0"))+" mm²/m, As,min = 0.0018 b h = "+F(Amin,"0")+" mm²/m","Ø"+F(db,"0")+" @ "+F(sp,"0")+" mm"});
+   r.Checks.Add(new StairCheck{Name="Thickened slab - soil bearing",Clause="413.3.1.1",Member=n,Demand=rs/(B/1000)+gc*h/1000,Capacity=qa,Unit="kPa",Detail="B = "+F(B,"0")+" mm, h = "+F(h,"0")+" mm"});
+   r.Checks.Add(new StairCheck{Name="Thickened slab - flexure",Clause="413.2.7 / 422.2",Member=n,Demand=Mu,Capacity=PhiMn(Ab(db)*1000/sp,1000,dd,i.Fc,i.Fy),Unit="kN·m/m",Detail="Ø"+F(db,"0")+" @ "+F(sp,"0")});
+   r.Steel.Add(new[]{n,"Bottom bars across the band (with 90° hooks)","Ø"+F(db,"0")+" @ "+F(sp,"0")+" mm"});r.Steel.Add(new[]{n,"Longitudinal bars along the band","" +gr.LongN+" - Ø"+F(db,"0")});
+   r.Steel.Add(new[]{n,"Flight bars into the band","A (bottom) bent down into the band to its bottom bars; B (top) ld = "+F(DevLength(i),"0")+" mm into the band"});
+   r.Notes.Add("Bottom end on a thickened slab on grade: a band "+F(B,"0")+" mm wide and "+F(h,"0")+" mm deep under the first riser, cast with the flight and the ground slab, on compacted granular fill. Soil allowable pressure qa = "+F(qa,"0")+" kPa (from the geotechnical report).");}
+  else{/* RC stem wall from the footing up to the slab end, on a wall footing at FootDepth below the grade */double t=i.FootWallT,hf=250,B=0,hw=0,qu=0;
+   for(int it=0;it<60;it++){hw=Math.Max(0,i.FootDepth-hf);double Ww=gc*t/1000*hw/1000;double qe=qa-gc*hf/1000-gs*hw/1000;B=Math.Max(600,Math.Ceiling((rs+Ww)/Math.Max(qe,1)*1000/50)*50);B=Math.Max(B,t+200);
+     qu=(ru+1.2*Ww)/(B/1000);double c=(B-t)/2000,d=hf-75-db/2,Vu=qu*Math.Max(0,c-d/1000),phiVc=0.75*0.17*Math.Sqrt(i.Fc)*1000*d/1000;if(Vu<=phiVc&&hf>=250)break;hf+=25;}
+   double dd=hf-75-db/2,cc=(B-t)/2000,Mu=qu*cc*cc/2,As=AsRequired(Mu,1000,dd,i.Fc,i.Fy,out rho),Amin=0.0018*1000*hf;double sp=Spacing(Math.Max(double.IsNaN(As)?1e9:As,Amin),db,hf);
+   double WwS=gc*t/1000*hw/1000,Pu=ru+1.2*WwS,Ag=1000*t,k=0.8,lc=hw;double phiPn=0.65*0.55*i.Fc*Ag*(1-Math.Pow(k*lc/(32*t),2))/1000;
+   bool two=t>250;double Av=0.0012*1000*t,Ah=0.0020*1000*t;double sv=Math.Min(Math.Min(3*t,450),Math.Floor(Ab(db)*1000*(two?2:1)/Av/25)*25),sh=Math.Min(Math.Min(3*t,450),Math.Floor(Ab(10)*1000*(two?2:1)/Ah/25)*25);
+   gr.B=B;gr.H=hf;gr.Spacing=sp;gr.WallT=t;gr.WallH=hw;gr.WallV=sv;gr.WallHz=sh;gr.TwoLayers=two;gr.Qe=qa-gc*hf/1000-gs*hw/1000;gr.LongN=Math.Max(3,(int)Math.Ceiling(0.0018*B*hf/Ab(db)));
+   r.Calc.Add(new[]{n,"Stem wall","RC wall t = "+F(t,"0")+" mm from the footing to the slab end, height hw = depth "+F(i.FootDepth,"0")+" - footing "+F(hf,"0")+"; weight Ww = γc t hw","hw = "+F(hw,"0")+" mm, Ww = "+F(WwS,"0.00")+" kN/m"});
+   r.Calc.Add(new[]{n,"Footing width (bearing)","qe = qa - γc hf - γs hw = "+F(qa,"0")+" - "+F(gc,"0.0")+" × "+F(hf/1000,"0.000")+" - "+F(gs,"0.0")+" × "+F(hw/1000,"0.000")+" = "+F(gr.Qe,"0.0")+" kPa; B = (Rs + Ww) / qe, at least 600 mm",F(B,"0")+" mm"});
+   r.Calc.Add(new[]{n,"Footing depth (one-way shear)","qu = (Ru + 1.2 Ww) / B = "+F(qu,"0.0")+" kPa; Vu = qu ((B - t)/2 - d) ≤ φVc = 0.75 × 0.17 √f'c b d; at least 150 mm above the bottom bars (413.3.1.2)","hf = "+F(hf,"0")+" mm, d = "+F(dd,"0")+" mm"});
+   r.Calc.Add(new[]{n,"Footing bars across","Mu = qu ((B - t)/2)² / 2 = "+F(Mu,"0.00")+" kN·m/m; As = "+(double.IsNaN(As)?"-":F(As,"0"))+" mm²/m, As,min = 0.0018 b h = "+F(Amin,"0")+" mm²/m","Ø"+F(db,"0")+" @ "+F(sp,"0")+" mm"});
+   r.Calc.Add(new[]{n,"Wall axial strength (411.5.3.1)","φPn = 0.65 × 0.55 f'c Ag [1 - (k lc / 32 t)²], k = 0.8, lc = "+F(lc,"0")+" mm; Pu = Ru + 1.2 Ww = "+F(Pu,"0.00")+" kN/m","φPn = "+F(phiPn,"0.0")+" kN/m"});
+   r.Calc.Add(new[]{n,"Wall bars (411.6.1)","vertical ρ ≥ 0.0012, horizontal ρ ≥ 0.0020, s ≤ 3t and 450 mm; "+(two?"two layers (t > 250 mm, 411.7.2.3)":"one layer at the middle"),"vertical Ø"+F(db,"0")+" @ "+F(sv,"0")+", horizontal Ø10 @ "+F(sh,"0")+" mm"});
+   r.Checks.Add(new StairCheck{Name="Wall footing - soil bearing",Clause="413.3.1.1",Member=n,Demand=(rs+WwS)/(B/1000)+gc*hf/1000+gs*hw/1000,Capacity=qa,Unit="kPa",Detail="B = "+F(B,"0")+" mm, hf = "+F(hf,"0")+" mm at "+F(i.FootDepth,"0")+" mm below grade"});
+   r.Checks.Add(new StairCheck{Name="Wall footing - flexure",Clause="413.2.7 / 422.2",Member=n,Demand=Mu,Capacity=PhiMn(Ab(db)*1000/sp,1000,dd,i.Fc,i.Fy),Unit="kN·m/m",Detail="Ø"+F(db,"0")+" @ "+F(sp,"0")});
+   r.Checks.Add(new StairCheck{Name="Wall footing - one-way shear",Clause="422.5.5.1",Member=n,Demand=qu*Math.Max(0,cc-dd/1000),Capacity=0.75*0.17*Math.Sqrt(i.Fc)*dd,Unit="kN/m"});
+   r.Checks.Add(new StairCheck{Name="Stem wall - axial",Clause="411.5.3.1",Member=n,Demand=Pu,Capacity=phiPn,Unit="kN/m",Detail="t = "+F(t,"0")+" mm, hw = "+F(hw,"0")+" mm"});
+   r.Steel.Add(new[]{n,"Footing bars across (bottom, 90° hooks up)","Ø"+F(db,"0")+" @ "+F(sp,"0")+" mm"});r.Steel.Add(new[]{n,"Footing bars along the wall",gr.LongN+" - Ø"+F(db,"0")});
+   r.Steel.Add(new[]{n,"Stem wall vertical bars (dowelled into the footing with 90° hooks on its bottom bars)",(two?"2 layers ":"")+"Ø"+F(db,"0")+" @ "+F(sv,"0")+" mm"});r.Steel.Add(new[]{n,"Stem wall horizontal bars",(two?"2 layers ":"")+"Ø10 @ "+F(sh,"0")+" mm"});
+   r.Steel.Add(new[]{n,"Flight bars into the wall","A (bottom) at least 150 mm onto the wall; B (top) hooked down into the wall, ldh = "+F(HookLength(i),"0")+" mm; wall verticals hooked into the slab end"});
+   r.Notes.Add("Bottom end on an RC stem wall "+F(t,"0")+" mm on a wall footing "+F(B,"0")+" x "+F(hf,"0")+" mm, footing bottom "+F(i.FootDepth,"0")+" mm below the grade; soil allowable pressure qa = "+F(qa,"0")+" kPa (from the geotechnical report).");}
+  r.Ground=gr;}
+ static void EndNotes(StairInput i,StairResult r){foreach(var top in new[]{false,true}){char k=i.End(top);string at=top?"Top end":"Bottom end";
+   r.Notes.Add(at+" on the "+StairInput.EndName(k)+": "+(k=='B'?"the slab is cast with the beam "+F(i.BeamB,"0")+" x "+F(i.BeamH,"0")+" mm (partial fixity); bottom bars at least 150 mm past the beam face, top bars hooked down into the beam (ldh "+F(HookLength(i),"0")+" mm)."
+    :k=='W'?"the slab bears at least 100 mm on the "+F(i.WallT,"0")+" mm wall (no restraint); bottom bars at least 150 mm onto the wall, top bars hooked down at the slab end. A CHB wall takes the bearing only - concrete walls where the reaction is large."
+    :k=='S'?"the flight runs on into the floor slab over its beam (continuous end): top bars over the support run ld = "+F(DevLength(i),"0")+" mm and L/4 into the floor slab, bottom bars lap into the floor slab bottom mat."
+    :k=='F'?"the flight ends on an RC stem wall on a wall footing below the grade (a wall end, no restraint); bottom bars at least 150 mm onto the wall, top bars hooked down into it; the wall and its footing are designed below."
+    :"the flight starts on a thickened band of the ground slab on grade, cast with it (taken as integral with the slab); bottom bars bent down into the band, top bars ld into it; the band is designed below."));}}
  static void DesignStrip(StairInput i,StairResult r,StairMember m){var mo=Moments(m,true);double mp=mo.PosMax,mn=Math.Max(mo.NegStart,mo.NegEnd),v=mo.Vmax;r.Members.Add(m);r.Diagrams[m]=new[]{mo.X,mo.V,mo.M,mo.Pos};/* with the design sagging envelope */double L=m.Length;
   /* each part at its own thickness (flight: waist, landing: landing slab); the main thickness (deflection, nominal steel) is the waist when the
      member has a flight */
@@ -225,36 +339,65 @@ static class Staircase {
   r.Checks.Add(new StairCheck{Name="Flexure of the step (bottom bars)",Clause="422.2",Member=m.Name,Demand=Mu,Capacity=PhiMn(Ap,b,d,i.Fc,i.Fy),Unit="kN·m",Detail="b = tread "+F(T,"0")+", mean depth "+F(heff,"0")+" mm; governing of the uniform load and the 1.33 kN tread load"});
   r.Checks.Add(new StairCheck{Name="Shear of the step",Clause="422.5.5.1",Member=m.Name,Demand=Vu,Capacity=0.75*0.17*Math.Sqrt(i.Fc)*b*d/1000,Unit="kN"});
   r.Steel.Add(new[]{m.Name,"Bottom bars per step, across the width",n+" - Ø"+F(i.MainDia,"0")});r.Steel.Add(new[]{m.Name,"Bars along the flight (distribution)","Ø"+F(i.DistDia,"0")+" @ "+F(Math.Min(5*i.Waist,450),"0")+" mm"});
-  if(!stringer){r.Notes.Add("Steps spanning across bear on the walls / beams on both sides (bearing at least 100 mm); the waist carries no flexure along the flight.");return;}
+  if(!stringer&&!i.SideBeams){r.Notes.Add("Steps spanning across bear on the walls on both sides (bearing at least 100 mm, concrete or grouted CHB under the step ends); the waist carries no flexure along the flight.");return;}
+  if(!stringer)r.Notes.Add("Steps spanning across rest on "+(i.BothSideBeams?"a beam on each side":"a wall on one side and a beam on the other")+" (bearing at least 100 mm on the wall); the waist carries no flexure along the flight. The side beam"+(i.BothSideBeams?"s span":" spans")+" along the flight between the floor / landing supports and carr"+(i.BothSideBeams?"y":"ies")+" half the flight load.");
   /* the stringer beams: half the flight load each, inclined span on plan; the stringer's own weight b h γ is on the slope (/ cos θ per plan metre)
      and the railing it carries is a dead load too (the same section is used on both sides) */
-  double going=(i.N1-1)*T/1000,cosT=Math.Cos(i.Theta),selfW=24*i.StringerB*i.StringerH/1e6/cosT;var sm=new StairMember{Name="Stringer beam (each side)",Support=i.Support,Integral=i.OnBeams,Segs=new List<StairSegment>{new StairSegment{Name="Stringer",Length=going,Wd=r.Wd*i.Width/2000+selfW+RailPlan(i),Wl=r.Wl*i.Width/2000,Flight=true}}};
-  r.Calc.Add(new[]{"Stringer beam (each side)","Load on plan","wD = half the flight "+F(r.Wd,"0.00")+" × "+F(i.Width/2000,"0.000")+" + self weight 24 b h / cos θ = 24 × "+F(i.StringerB/1000,"0.000")+" × "+F(i.StringerH/1000,"0.000")+" / "+F(cosT,"0.000")+" + railing "+F(RailPlan(i),"0.00"),F(sm.Segs[0].Wd,"0.00")+" kN/m dead, "+F(sm.Segs[0].Wl,"0.00")+" kN/m live"});
+  double bB=stringer?i.StringerB:i.SideBeamB,bH=stringer?i.StringerH:i.SideBeamH;
+  SupportBeam(i,r,stringer?"Stringer beam (each side)":i.BothSideBeams?"Side beam (each side)":"Side beam",stringer?"Stringer":"Side beam",bB,bH,r.Wd*i.Width/2000,r.Wl*i.Width/2000,0,0,null);}
+ /* a beam along the flight carrying the steps (stringer, side beam, spine beam): the flight load on plan, its own weight on the slope and the
+    railing; flexure, shear and - for cantilever steps - the torsion of the steps (NSCP 422.7, ACI 318-14 22.7). tuD / tuL: torsion per metre
+    along the beam from the dead / live load (kN·m/m, unfactored). */
+ static void SupportBeam(StairInput i,StairResult r,string name,string word,double bB,double bH,double wD,double wL,double tuD,double tuL,string torsionWhy){double T=i.Tread,rho;
+  double going=(i.N1-1)*T/1000,cosT=Math.Cos(i.Theta),selfW=24*bB*bH/1e6/cosT;var sm=new StairMember{Name=name,Support=i.Support,Integral=i.OnBeams,Segs=new List<StairSegment>{new StairSegment{Name=word,Length=going,Wd=wD+selfW+RailPlan(i),Wl=wL,Flight=true}}};
+  r.Calc.Add(new[]{name,"Load on plan","wD = "+(wD>0?"flight load "+F(wD,"0.00")+" + ":"")+"self weight 24 b h / cos θ = 24 × "+F(bB/1000,"0.000")+" × "+F(bH/1000,"0.000")+" / "+F(cosT,"0.000")+" + railing "+F(RailPlan(i),"0.00"),F(sm.Segs[0].Wd,"0.00")+" kN/m dead, "+F(sm.Segs[0].Wl,"0.00")+" kN/m live"});
   var smo=Moments(sm,true);double smp=smo.PosMax,smn=Math.Max(smo.NegStart,smo.NegEnd),sv=smo.Vmax;r.Diagrams[sm]=new[]{smo.X,smo.V,smo.M,smo.Pos};r.Members.Add(sm);
-  r.Calc.Add(new[]{sm.Name,"Moment coefficients",smo.Basis+"; w = "+F(smo.Wavg,"0.00")+" kN/m, L = "+F(going,"0.000")+" m","Mu+ = "+F(smp,"0.00")+" kN·m, Mu- = "+F(smn,"0.00")+" kN·m, Vu = "+F(sv,"0.00")+" kN"});double sd=i.StringerH-40-i.StirrupDia-i.StringerDia/2;double sAs=AsRequired(smp,i.StringerB,sd,i.Fc,i.Fy,out rho);double sAmin=Math.Max(0.25*Math.Sqrt(i.Fc)/i.Fy,1.4/i.Fy)*i.StringerB*sd;
-  int sn=Math.Max(2,(int)Math.Ceiling(Math.Max(double.IsNaN(sAs)?1e9:sAs,sAmin)/Ab(i.StringerDia)));r.Checks.Add(new StairCheck{Name="Stringer flexure",Clause="409.5 / 422.2",Member=sm.Name,Demand=smp,Capacity=PhiMn(sn*Ab(i.StringerDia),i.StringerB,sd,i.Fc,i.Fy),Unit="kN·m",Detail=F(i.StringerB,"0")+" x "+F(i.StringerH,"0")+", "+sn+" - Ø"+F(i.StringerDia,"0")+" bottom"});
-  double Vc=0.17*Math.Sqrt(i.Fc)*i.StringerB*sd/1000,Vs=Math.Max(0,sv/0.75-Vc);double Av=2*Ab(i.StirrupDia);double ss=Vs<=0?Math.Min(sd/2,600):Math.Min(Av*i.Fyt*sd/(Vs*1000),Math.Min(sd/2,600));ss=Math.Max(75,Math.Floor(ss/25)*25);
-  r.Checks.Add(new StairCheck{Name="Stringer shear",Clause="422.5",Member=sm.Name,Demand=sv,Capacity=0.75*(Vc+Av*i.Fyt*sd/ss/1000),Unit="kN",Detail="Ø"+F(i.StirrupDia,"0")+" stirrups @ "+F(ss,"0")});
+  r.Calc.Add(new[]{sm.Name,"Moment coefficients",smo.Basis+"; w = "+F(smo.Wavg,"0.00")+" kN/m, L = "+F(going,"0.000")+" m","Mu+ = "+F(smp,"0.00")+" kN·m, Mu- = "+F(smn,"0.00")+" kN·m, Vu = "+F(sv,"0.00")+" kN"});double sd=bH-40-i.StirrupDia-i.StringerDia/2;double sAs=AsRequired(smp,bB,sd,i.Fc,i.Fy,out rho);double sAmin=Math.Max(0.25*Math.Sqrt(i.Fc)/i.Fy,1.4/i.Fy)*bB*sd;
+  /* torsion: the steps hang on the beam, so the torsion is needed for equilibrium (422.7.3.1); Tu at the support face = tu × going / 2 */
+  double tu=1.2*tuD+1.6*tuL,Tu=tu*going/2,Al=0,AtS=0;bool tors=tu>0;
+  if(tors){double Acp=bB*bH,pcp=2*(bB+bH),Tth=0.083*Math.Sqrt(i.Fc)*Acp*Acp/pcp/1e6,c=40+i.StirrupDia/2,x1=bB-2*c,y1=bH-2*c,Aoh=x1*y1,ph=2*(x1+y1),Ao=0.85*Aoh;
+   r.Calc.Add(new[]{name,"Torsion from the steps",torsionWhy+"; tu = 1.2 × "+F(tuD,"0.00")+" + 1.6 × "+F(tuL,"0.00")+" = "+F(tu,"0.00")+" kN·m/m; Tu = tu × going / 2 = "+F(tu,"0.00")+" × "+F(going,"0.000")+" / 2","Tu = "+F(Tu,"0.00")+" kN·m"});
+   r.Calc.Add(new[]{name,"Threshold torsion (422.7.4.1)","φTth = 0.75 × 0.083 √f'c Acp² / pcp = 0.75 × 0.083 × √"+F(i.Fc,"0")+" × "+F(Acp,"0")+"² / "+F(pcp,"0"),"φTth = "+F(0.75*Tth,"0.00")+" kN·m "+(Tu<0.75*Tth?"> Tu: torsion may be neglected":"≤ Tu: design for torsion")});
+   if(Tu>=0.75*Tth){AtS=Tu*1e6/(0.75*2*Ao*i.Fyt);Al=Math.Max(AtS*ph,0.42*Math.Sqrt(i.Fc)*Acp/i.Fy-Math.Max(AtS,0.175*bB/i.Fyt)*ph*i.Fyt/i.Fy);
+    double lhs=Math.Sqrt(Math.Pow(sv*1000/(bB*sd),2)+Math.Pow(Tu*1e6*ph/(1.7*Aoh*Aoh),2)),rhs=0.75*(0.17*Math.Sqrt(i.Fc)+0.66*Math.Sqrt(i.Fc));
+    r.Checks.Add(new StairCheck{Name=word+" section for shear + torsion",Clause="422.7.7.1",Member=name,Demand=lhs,Capacity=rhs,Unit="MPa",Detail="√((Vu/bw d)² + (Tu ph / 1.7 Aoh²)²) ≤ φ(Vc/bw d + 0.66 √f'c); Aoh = "+F(Aoh,"0")+" mm², ph = "+F(ph,"0")+" mm"});
+    r.Calc.Add(new[]{name,"Closed stirrups for torsion (422.7.6.1)","At/s = Tu / (φ 2 Ao fyt) = "+F(Tu,"0.00")+"e6 / (0.75 × 2 × "+F(Ao,"0")+" × "+F(i.Fyt,"0")+"), Ao = 0.85 Aoh","At/s = "+F(AtS,"0.000")+" mm²/mm per leg"});
+    r.Calc.Add(new[]{name,"Longitudinal torsion bars (422.7.6.1, 409.6.4.3)","Al = At/s ph fyt/fy, at least 0.42 √f'c Acp / fy - (At/s) ph fyt/fy","Al = "+F(Al,"0")+" mm², spread around the perimeter (at most 300 mm apart, one bar in each corner)"});}
+   else tors=false;}
+  int sn=Math.Max(2,(int)Math.Ceiling(Math.Max(double.IsNaN(sAs)?1e9:sAs,sAmin)/Ab(i.StringerDia)));r.Checks.Add(new StairCheck{Name=word+" flexure",Clause="409.5 / 422.2",Member=sm.Name,Demand=smp,Capacity=PhiMn(sn*Ab(i.StringerDia),bB,sd,i.Fc,i.Fy),Unit="kN·m",Detail=F(bB,"0")+" x "+F(bH,"0")+", "+sn+" - Ø"+F(i.StringerDia,"0")+" bottom"+(tors?" (plus the torsion bars)":"")});
+  double Vc=0.17*Math.Sqrt(i.Fc)*bB*sd/1000,Vs=Math.Max(0,sv/0.75-Vc);double Av=2*Ab(i.StirrupDia);double ss=Vs<=0?Math.Min(sd/2,600):Math.Min(Av*i.Fyt*sd/(Vs*1000),Math.Min(sd/2,600));
+  if(tors){/* one closed stirrup carries both: Av/s + 2 At/s <= 2 Ab / s, s <= ph / 8 and 300 mm (422.7.6.1, 409.7.6.3.3), at least the minimum (409.6.4.2) */double c=40+i.StirrupDia/2,ph=2*(bB-2*c+bH-2*c);double need=Vs*1000/(i.Fyt*sd)+2*AtS;need=Math.Max(need,Math.Max(0.062*Math.Sqrt(i.Fc)*bB/i.Fyt,0.35*bB/i.Fyt));ss=Math.Min(Math.Min(Av/need,ph/8),Math.Min(300,ss));}
+  ss=Math.Max(75,Math.Floor(ss/25)*25);
+  r.Checks.Add(new StairCheck{Name=word+" shear"+(tors?" and torsion":""),Clause=tors?"422.5 / 422.7":"422.5",Member=sm.Name,Demand=sv,Capacity=0.75*(Vc+Math.Max(0,Av-(tors?2*AtS*ss:0))*i.Fyt*sd/ss/1000),Unit="kN",Detail="Ø"+F(i.StirrupDia,"0")+" closed stirrups @ "+F(ss,"0")+(tors?"; the legs carry At = "+F(AtS*ss,"0")+" mm² each for the torsion":"")});
   r.Steel.Add(new[]{sm.Name,"Bottom bars",sn+" - Ø"+F(i.StringerDia,"0")});
+  if(tors){int nl=Math.Max(4,(int)Math.Ceiling(Al/Ab(i.StringerDia)));nl+=nl%2;r.Steel.Add(new[]{sm.Name,"Longitudinal torsion bars, around the perimeter, ≤ 300 mm apart (added to the flexure bars)",nl+" - Ø"+F(i.StringerDia,"0")+" (Al = "+F(Al,"0")+" mm²)"});}
   /* hogging at continuous / integral supports: top bars like the slab strips (the hangers otherwise) */
-  if(smn>1e-9){double tAs=AsRequired(smn,i.StringerB,sd,i.Fc,i.Fy,out rho);int tn=Math.Max(2,(int)Math.Ceiling(Math.Max(double.IsNaN(tAs)?1e9:tAs,sAmin)/Ab(i.StringerDia)));double tCap=PhiMn(tn*Ab(i.StringerDia),i.StringerB,sd,i.Fc,i.Fy);
-   r.Checks.Add(new StairCheck{Name="Stringer flexure - support (top bars)",Clause="409.5 / 422.2",Member=sm.Name,Demand=smn,Capacity=tCap,Unit="kN·m",Detail=F(i.StringerB,"0")+" x "+F(i.StringerH,"0")+", "+tn+" - Ø"+F(i.StringerDia,"0")+" top, extend L/4 past the support face"});
+  if(smn>1e-9){double tAs=AsRequired(smn,bB,sd,i.Fc,i.Fy,out rho);int tn=Math.Max(2,(int)Math.Ceiling(Math.Max(double.IsNaN(tAs)?1e9:tAs,sAmin)/Ab(i.StringerDia)));double tCap=PhiMn(tn*Ab(i.StringerDia),bB,sd,i.Fc,i.Fy);
+   r.Checks.Add(new StairCheck{Name=word+" flexure - support (top bars)",Clause="409.5 / 422.2",Member=sm.Name,Demand=smn,Capacity=tCap,Unit="kN·m",Detail=F(bB,"0")+" x "+F(bH,"0")+", "+tn+" - Ø"+F(i.StringerDia,"0")+" top, extend L/4 past the support face"});
    r.Calc.Add(new[]{sm.Name,"Top bars at the supports","Mu- = "+F(smn,"0.00")+" kN·m; As = "+(double.IsNaN(tAs)?"(section too small)":F(tAs,"0"))+" mm², As,min = "+F(sAmin,"0")+" mm² (409.6.1.2)",tn+" - Ø"+F(i.StringerDia,"0")+", φMn = "+F(tCap,"0.00")+" kN·m "+(tCap>=smn?"OK":"NG")});
    r.Steel.Add(new[]{sm.Name,"Top bars over the supports, L/4 into the span",tn+" - Ø"+F(i.StringerDia,"0")});}
-  else r.Steel.Add(new[]{sm.Name,"Top bars (hangers)","2 - Ø"+F(i.StringerDia,"0")});r.Steel.Add(new[]{sm.Name,"Stirrups","Ø"+F(i.StirrupDia,"0")+" @ "+F(ss,"0")+" mm"});
-  r.Checks.Add(new StairCheck{Name="Stringer minimum depth (deflection)",Clause="Table 409.3.1.1",Member=sm.Name,Demand=going*1000/(i.Support.StartsWith("Both")?21:i.Support.StartsWith("One")?18.5:16)*(0.4+i.Fy/700),Capacity=i.StringerH,Unit="mm"});}
+  else r.Steel.Add(new[]{sm.Name,"Top bars (hangers)","2 - Ø"+F(i.StringerDia,"0")});r.Steel.Add(new[]{sm.Name,tors?"Closed stirrups, 135° hooks (torsion)":"Stirrups","Ø"+F(i.StirrupDia,"0")+" @ "+F(ss,"0")+" mm"});
+  r.Checks.Add(new StairCheck{Name=word+" minimum depth (deflection)",Clause="Table 409.3.1.1",Member=sm.Name,Demand=going*1000/(i.Support.StartsWith("Both")?21:i.Support.StartsWith("One")?18.5:16)*(0.4+i.Fy/700),Capacity=bH,Unit="mm"});}
  /* each step cantilevers from the wall / spine beam: top bars, the uniform load or the 1.33 kN tread load at the tip */
- static void DesignCantilever(StairInput i,StairResult r){double T=i.Tread,L=i.Width/1000,heff=i.Waist+i.Riser/2;double wD=r.Wd*T/1000,wL=r.Wl*T/1000+0;/* per step */
+ static void DesignCantilever(StairInput i,StairResult r){double T=i.Tread,L=i.CantileverLength/1000,heff=i.Waist+i.Riser/2;double wD=r.Wd*T/1000,wL=r.Wl*T/1000+0;/* per step */
   /* the railing at the free end: a dead load (1.2D) of its length per step on the slope */double Pr=Math.Max(0,i.Rail)*Math.Sqrt(i.Riser*i.Riser+T*T)/1000;
   double Mu=Math.Max(1.2*wD*L*L/2+1.6*wL*L*L/2,1.2*wD*L*L/2+1.6*i.Point*L)+1.2*Pr*L,Vu=Math.Max(1.2*wD*L+1.6*wL*L,1.2*wD*L+1.6*i.Point)+1.2*Pr;
-  var m=new StairMember{Name="Cantilever step",Support="Cantilever",Segs=new List<StairSegment>{new StairSegment{Name="Step",Length=L,Wd=wD,Wl=wL}}};r.Members.Add(m);int n0=60;var xs=new double[n0+1];var vs=new double[n0+1];var ms=new double[n0+1];
+  var m=new StairMember{Name=i.Spine?"Cantilever step (each side of the spine beam)":"Cantilever step",Support="Cantilever",Segs=new List<StairSegment>{new StairSegment{Name="Step",Length=L,Wd=wD,Wl=wL}}};r.Members.Add(m);int n0=60;var xs=new double[n0+1];var vs=new double[n0+1];var ms=new double[n0+1];
   for(int k=0;k<=n0;k++){double x=L*k/n0,a=L-x;xs[k]=x;vs[k]=(1.2*wD+1.6*wL)*a+1.2*Pr;ms[k]=-(1.2*wD+1.6*wL)*a*a/2-1.2*Pr*a;}r.Diagrams[m]=new[]{xs,vs,ms};
   double b=T,d=heff-i.Cover-i.MainDia/2,rho;double As=AsRequired(Mu,b,d,i.Fc,i.Fy,out rho),Amin=MinSteel(i,b,heff);int n=Math.Max(2,(int)Math.Ceiling(Math.Max(double.IsNaN(As)?1e9:As,Amin)/Ab(i.MainDia)));
   r.Checks.Add(new StairCheck{Name="Flexure at the support (top bars)",Clause="422.2",Member=m.Name,Demand=Mu,Capacity=PhiMn(n*Ab(i.MainDia),b,d,i.Fc,i.Fy),Unit="kN·m",Detail="per step, b = "+F(T,"0")+", mean depth "+F(heff,"0")+" mm; the larger of the uniform load and the 1.33 kN tread load at the tip, plus the railing 1.2 × "+F(Pr,"0.000")+" kN at the tip"});
   r.Checks.Add(new StairCheck{Name="Shear at the support",Clause="422.5.5.1",Member=m.Name,Demand=Vu,Capacity=0.75*0.17*Math.Sqrt(i.Fc)*b*d/1000,Unit="kN"});
   r.Checks.Add(new StairCheck{Name="Minimum depth of the cantilever",Clause="Table 407.3.1.1",Member=m.Name,Demand=L*1000/10*(0.4+i.Fy/700),Capacity=heff,Unit="mm",Detail="L/10 (one-way cantilever) against the mean depth"});
   r.Steel.Add(new[]{m.Name,"Top bars per step, anchored Ld + 90° hook into the wall / spine beam",n+" - Ø"+F(i.MainDia,"0")});r.Steel.Add(new[]{m.Name,"Bottom bars per step (nominal)","2 - Ø"+F(i.DistDia,"0")});r.Steel.Add(new[]{m.Name,"Links / distribution","Ø"+F(i.DistDia,"0")+" @ 200 mm"});
-  r.Notes.Add("Each step cantilevers "+F(i.Width,"0")+" mm from the wall or spine beam; the support takes the torsion of the steps (design the spine beam for it). Anchor the top bars a full development length into the support.");}
+  /* the support of the steps: an RC side wall, a side beam or a central spine beam, both taking the moment of the steps (owner, 2 December 2026) */
+  double rp=RailPlan(i),mD=r.Wd*L*L/2+rp*L,mL=r.Wl*L*L/2;
+  if(i.Spine){r.Notes.Add("Each step cantilevers "+F(L*1000,"0")+" mm on both sides of the central spine beam (stair width "+F(i.Width,"0")+" mm); the top bars run through the spine beam from one free end to the other. The dead load balances; live load on one side only twists the spine beam (equilibrium torsion, 422.7.3.1).");
+   SupportBeam(i,r,"Spine beam","Spine beam",i.SideBeamB,i.SideBeamH,r.Wd*i.Width/1000+rp,r.Wl*i.Width/1000,0,mL,"live load on one side of the spine only, tu = wL L² / 2 = "+F(r.Wl,"0.00")+" × "+F(L,"0.000")+"² / 2 per metre");}
+  else if(i.SideBeamCantilever){r.Notes.Add("Each step cantilevers "+F(L*1000,"0")+" mm from the side beam; the beam takes the moment of the steps as torsion (equilibrium torsion, 422.7.3.1) and spans along the flight between the floor / landing supports. Anchor the step top bars a full development length into the beam, inside its closed stirrups.");
+   SupportBeam(i,r,"Side beam (torsion from the steps)","Side beam",i.SideBeamB,i.SideBeamH,r.Wd*L,r.Wl*L,mD,mL,"the step moment per metre along the beam, tD = wD L² / 2 + railing × L, tL = wL L² / 2");}
+  else{double mu=1.2*mD+1.6*mL;r.Notes.Add("Each step cantilevers "+F(L*1000,"0")+" mm from an RC side wall (not CHB: masonry cannot fix a cantilever step). Anchor the step top bars a full development length into the wall with a 90° hook beyond its far face bars.");
+   r.Calc.Add(new[]{"Side wall","Moment from the steps","mu = 1.2 (wD L² / 2 + railing × L) + 1.6 wL L² / 2 = 1.2 × "+F(mD,"0.00")+" + 1.6 × "+F(mL,"0.00"),F(mu,"0.00")+" kN·m per metre along the wall"});
+   r.Steel.Add(new[]{"Side wall","Design the RC wall for the step moment (vertical bars at the stair face, plus its own loads)","mu = "+F(mu,"0.00")+" kN·m/m, Vu = "+F(1.2*(r.Wd*L+rp)+1.6*r.Wl*L,"0.00")+" kN/m along the flight"});}}
  /* spiral stair: tapered treads cantilever from the central column */
  static void DesignSpiral(StairInput i,StairResult r){double rc=i.ColumnDia/2000,Ro=i.OuterRadius/1000,ang=2*Math.PI/i.TreadsPerTurn,L=Ro-rc;double q=1.2*(i.Gamma*(i.Waist+i.Riser/2)/1000+i.Finish)+1.6*i.LL;/* kPa */
   /* tread width grows with the radius: w(x) = q × ang × (rc + x) per metre of the cantilever */double Mu=0,Vu=0;int n0=60;var xs=new double[n0+1];var vs=new double[n0+1];var ms=new double[n0+1];

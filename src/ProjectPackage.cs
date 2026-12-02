@@ -3,8 +3,8 @@ namespace BeamScheduleFormatter {
 /* one file per project (owner, 26 November 2026: "1 file na lang ang isave"; "or open project, or from list kapag nawala sa default saved
    list"): a DTCE project file (*.dtce) holds the project information and the saved file of every workspace - Bill of Quantities, POW,
    Design Loads and the other design sheets. While a project is open each workspace works on its own copy in a working folder; every
-   Save writes that copy and then packs all of them back into the one project file. The project opens from "Open saved project" or from
-   the saved list in Project Information; opening the file puts the project back on the list. */
+   Save writes that copy and then packs all of them back into the one project file - the file it was opened from, wherever that is. The
+   project opens only from its file ("Open saved project" / File ▾; owner, 2 December 2026: no opening from the saved list). */
 static class ProjectPackage {
  internal const string Filter="DTCE project (*.dtce)|*.dtce";
  static readonly System.Globalization.CultureInfo Ci=System.Globalization.CultureInfo.InvariantCulture;
@@ -35,9 +35,13 @@ static class ProjectPackage {
    if(CurrentPath!=null&&working!=null&&Directory.Exists(working)&&string.Equals(CurrentPath,full,StringComparison.OrdinalIgnoreCase)){projectKey=key;Pack();return true;}
    var info=ReadInfo(full);if(info==null||ProjectFiles.Key(info)!=key)return false;Open(full);return SameProject();}catch(Exception){return false;}}
  internal static bool IsWorking(string path){try{return working!=null&&path!=null&&string.Equals(Path.GetDirectoryName(Path.GetFullPath(path)),working,StringComparison.OrdinalIgnoreCase);}catch(Exception){return false;}}
- internal static bool Create(IWin32Window owner){var p=ProjectInfoStore.Read();if(p==null||!p.Complete){/* a new project: its details are asked now */if(!ProjectSave.AskDetails(owner))return false;p=ProjectInfoStore.Read();}
-  string name=new string((p.Name.Length>60?p.Name.Substring(0,60):p.Name).Select(c=>Path.GetInvalidFileNameChars().Contains(c)||c=='\n'||c=='\r'?' ':c).ToArray()).Trim();if(name=="")name="Project";
-  using(var d=new SaveFileDialog{Title="Save project (one file for every workspace)",Filter=Filter,FileName=name+".dtce",OverwritePrompt=true}){if(d.ShowDialog(owner)!=DialogResult.OK)return false;New(d.FileName);}return true;}
+ /* the first save: the project details and "Save to" in one window (owner, 2 December 2026: "bagong file pag mag save magpapakita yung project info") */
+ internal static bool Create(IWin32Window owner){string path;if(!ProjectSave.AskDetailsAndFile(owner,out path))return false;New(path);return true;}
+ /* the open project without opening anything (status lines) */internal static bool HasFileQuiet{get{return SameProject();}}
+ /* Save project as…: the open project continues in the new file (its working copies kept), the old file stays as it was */
+ internal static void MoveTo(string path){if(working==null||!Directory.Exists(working)){New(path);return;}CurrentPath=Path.GetFullPath(path);projectKey=ProjectFiles.Key(ProjectInfoStore.Read());ProjectFiles.Remember("project",CurrentPath);Pack();}
+ /* the open project's details were edited (Project details): the open file stays the project's file and takes the new details */
+ internal static void Rekey(){if(CurrentPath==null||working==null||!Directory.Exists(working))return;var p=ProjectInfoStore.Read();if(p==null||!p.Complete)return;projectKey=ProjectFiles.Key(p);ProjectFiles.Remember("project",CurrentPath);Pack();}
  /* a new project file for the current project at the given path */
  internal static void New(string path){Start(path,ProjectInfoStore.Read());Pack();}
  static void Start(string path,ProjectInformation p){CurrentPath=Path.GetFullPath(path);working=NewWorkingFolder();projectKey=ProjectFiles.Key(p);ProjectFiles.Remember("project",CurrentPath);}

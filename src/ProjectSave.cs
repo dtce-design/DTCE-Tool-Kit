@@ -53,9 +53,19 @@ static class ProjectSave {
   return (names.Count>0?"Project saved in "+file+": "+string.Join(", ",names)+".":kept.Count>0?"Project saved in "+file+" (no changes since the last save).":"")+(failed.Count>0?" Not saved - "+string.Join("; ",failed):"");}
  /* "Project details" of the Workspaces window (owner, 30 November 2026: "pagsave ko ng save project information, pipiliin kung saan ko ito
     isasave"): after the details are saved, a project without its file asks where to save the .dtce; the open workspaces are saved in it */
- internal static async Task<string> DetailsAndFile(IWin32Window owner){if(!AskDetails(owner))return "";if(!ProjectPackage.HasFile&&!ProjectPackage.Create(owner))return "Project details saved; the project file was not saved (cancelled).";
-  string file=ProjectPackage.CurrentPath==null?"":ProjectPackage.CurrentPath;var ws=Open().Where(w=>{try{return w.CanSaveToProject;}catch(Exception){return false;}}).ToList();
-  if(ws.Count==0)return "Project saved: "+file;string msg=await SaveAll(owner);return msg==""?"Project saved: "+file:msg;}
+ /* "Project details" edits the details only (owner, 2 December 2026: "pwede iedit if may existing"); the open project file takes them at once, a project
+    without a file gets them when it is saved */
+ internal static Task<string> DetailsAndFile(IWin32Window owner){ProjectInformationForm.LastSaved=false;AskDetails(owner);if(!ProjectInformationForm.LastSaved)return Task.FromResult("");
+  return Task.FromResult(ProjectPackage.HasFileQuiet?"Project details saved in "+Path.GetFileName(ProjectPackage.CurrentPath)+".":"Project details saved. Save project asks where to save the project file.");}
+ /* the project details with "Save to" (the first save and Save project as…): filled in and editable; path = the chosen .dtce */
+ internal static bool AskDetailsAndFile(IWin32Window owner,out string path){path=null;string cur=ProjectPackage.HasFileQuiet?ProjectPackage.CurrentPath:null;ProjectInformation p=null;try{p=ProjectInfoStore.Read();}catch(Exception){}
+  string sug=cur!=null?Path.Combine(Path.GetDirectoryName(cur),Path.GetFileNameWithoutExtension(cur)+" (copy).dtce"):ProjectFileMenu.Suggested(p==null?"":p.Name);
+  try{ProjectInformationForm.AsDetails=true;ProjectInformationForm.FileMode=sug;ProjectInformationForm.ChosenPath=null;using(var f=new ProjectInformationForm()){f.Text=cur!=null?"Save project as":"Save project";f.StartPosition=FormStartPosition.CenterParent;f.ShowDialog(owner);}}
+  catch(Exception ex){AppMessage.Show(owner,ex.Message,"Save project",MessageBoxButtons.OK,MessageBoxIcon.Information);}finally{ProjectInformationForm.AsDetails=false;ProjectInformationForm.FileMode=null;}
+  path=ProjectInformationForm.ChosenPath;ProjectInformationForm.ChosenPath=null;return path!=null&&HasDetails;}
+ /* Save project as…: details and the new file, then every workspace saved into it */
+ internal static async Task<string> SaveAs(IWin32Window owner){if(Saving)return "";string path;if(!AskDetailsAndFile(owner,out path))return "";
+  if(ProjectPackage.HasFileQuiet)ProjectPackage.MoveTo(path);else ProjectPackage.New(path);string msg=await SaveAll(owner);return msg==""||msg.StartsWith("Nothing to save")?"Project saved: "+Path.GetFileName(path):msg;}
  /* asks before the app closes with unsaved workspaces: true = go on closing */
  internal static bool ConfirmClose(IWin32Window owner){var names=DirtyNames();if(names.Count==0)return true;
   var r=AppMessage.Show(owner,"These workspaces have changes that are not saved:\n\n  "+string.Join("\n  ",names)+"\n\nSave them in the project file before closing?","Save project",MessageBoxButtons.YesNoCancel,MessageBoxIcon.Question);
