@@ -1083,3 +1083,5 @@ the column / slab reports have no review / approval text, lines or seal box, and
 imply an engineer's review or approval. Never add an approval, signature or seal to these reports. The PDF temp-folder fix stays. Not uploaded.
 Owner (2 December 2026, "ang mangyayari lang e approved na siya kapag may dry seal na inaffix"): a report is approved only when the engineer
 affixes the dry seal on the printed copy. The app adds no approval text, no "not approved" disclaimer, no signature lines and no seal box.
+v14.1.40 (owner: "mas maayos at mas maganda", column elevation): ColumnReport.DrawElevation draws hatched floors, bars through the joints, hoops
+(tinted lo zones), a right dimension chain with lo / spacing and the clear height as a left dimension; no label cut or overlapping the section.

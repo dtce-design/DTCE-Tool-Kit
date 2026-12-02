@@ -115,13 +115,13 @@ static class ColumnReport {
   add("Reinforcement provided",main+(d.Value("Pt Calculated")!=""?"  (Pt "+d.Value("Pt Calculated")+" %)":""));add("Links provided",d.Value("Provided Links"));Pairs(rep,kv);
   if(!d.HasFinal&&d.Value("Pu")!="")rep.Paragraph(FinalNotFound,true);
   var set=p.CombSetFor(d);bool pm=set!=null&&set.Rows.Count>0;
-  rep.Figure(210,(g,r)=>{/* the 3D diagram large, the column elevation at its usual width (owner: "YUNG 3D DIAGRAM ANG LAKIHAN, PINATABA MO NAMAN YUNG COLUMN") */DrawSection(g,new RectangleF(r.X,r.Y,r.Width*0.24f,r.Height),sd);DrawElevation(g,new RectangleF(r.X+r.Width*0.24f,r.Y,r.Width*0.13f,r.Height),d,links);
+  rep.Figure(210,(g,r)=>{/* the 3D diagram large, the column elevation at its usual width (owner: "YUNG 3D DIAGRAM ANG LAKIHAN, PINATABA MO NAMAN YUNG COLUMN") */DrawSection(g,new RectangleF(r.X,r.Y,r.Width*0.20f,r.Height),sd);DrawElevation(g,new RectangleF(r.X+r.Width*0.205f,r.Y,r.Width*0.195f,r.Height),d,links);
     /* the demand of every combination (RCDC rows) */
     double fc=Rcdc.Num(d.Value("Grade Of Concrete (f'c)")),fy=Rcdc.Num(d.Value("Grade Of Steel (Main)"));if(set!=null){if(!(fc>0))fc=set.Fc;if(!(fy>0))fy=set.Fy;}
     var rows=pm?set.Rows:new List<RcdcCombRow>();var gov=rows.Count>0?rows.OrderByDescending(x=>x.Ratio).First():null;
     if(!pm){double pu0=d.FinalNumber("Pu"),mx0=d.FinalNumber("Mux"),my0=d.FinalNumber("Muy");if(!double.IsNaN(pu0))rows=new List<RcdcCombRow>{new RcdcCombRow{Pu=pu0,Mux=mx0,Muy=my0,Ratio=ratio}};gov=rows.FirstOrDefault();}
     /* one 3D interaction surface in place of the two axis diagrams (owner: "ISANG 3D NA LANG ILAGAY MO, KAPALIT NUNG NAUNA") */
-    ColumnInteraction.DrawSurface(g,new RectangleF(r.X+r.Width*0.37f,r.Y+2,r.Width*0.63f,r.Height-4),sd,fc,fy,rows.Select(x=>new[]{x.Pu,double.IsNaN(x.Mux)?0:x.Mux,double.IsNaN(x.Muy)?0:x.Muy}).ToList(),gov==null?null:new[]{gov.Pu,double.IsNaN(gov.Mux)?0:gov.Mux,double.IsNaN(gov.Muy)?0:gov.Muy},"3D interaction surface: φPn - φMnx - φMny");},
+    ColumnInteraction.DrawSurface(g,new RectangleF(r.X+r.Width*0.405f,r.Y+2,r.Width*0.595f,r.Height-4),sd,fc,fy,rows.Select(x=>new[]{x.Pu,double.IsNaN(x.Mux)?0:x.Mux,double.IsNaN(x.Muy)?0:x.Muy}).ToList(),gov==null?null:new[]{gov.Pu,double.IsNaN(gov.Mux)?0:gov.Mux,double.IsNaN(gov.Muy)?0:gov.Muy},"3D interaction surface: φPn - φMnx - φMny");},
    "Section (hoop with 135° hooks; crossties 135° / 90°, the 90° ends alternating along the height), confinement, 3D interaction surface; dots "+(pm?set.Rows.Count+" combinations":"critical forces")+", red governing");
   /* the checks in one table: demand, capacity, ratio */
   var checks=Checks(d,ratio);if(checks.Count>0)rep.Table(new[]{"Check","Demand","Capacity","Ratio","Result"},checks.Select(c=>{double q=c.Capacity>0?Math.Abs(c.Demand)/c.Capacity:double.NaN;return new[]{CheckName(c.Name),F(c.Demand),F(c.Capacity),F(q,"0.000"),CheckResult(c)};}),new float[]{40,12,12,10,26},x=>x[4]=="NOT OK"?Color.FromArgb(255,230,226):(Color?)null);
@@ -293,19 +293,40 @@ static class ColumnReport {
   T(g,(rotate?"D":"B")+" = "+F(L,"0")+(broken?" (drawn with a break)":""),ox,oy-13,drawnL,12,7,false,Ink);T(g,(rotate?"B":"D")+" = "+F(t,"0"),U(L)+3,oy+(float)t*sc/2-6,60,12,7,false,Ink);
   /* two lines under the section so nothing is cut: bars, then links and cover */
   T(g,s.Main+(hidden>0?" ("+hidden+" in the break)":""),r.X+4,r.Bottom-34,r.Width-8,11,7,false,Color.FromArgb(90,98,110));T(g,(s.Links!=""?"links "+s.Links+", ":"")+"cover "+F(s.Cover,"0"),r.X+4,r.Bottom-23,r.Width-8,22,7,false,Color.FromArgb(90,98,110));}
- /* column elevation: clear height, confinement zones lo at both ends with their spacing, the middle spacing */
+ /* column elevation (owner, 2 December 2026: "mas maayos at mas maganda"): the column between the floors above and below (hatched), the
+    longitudinal bars running through, the hoops at their spacing (confinement zones lo tinted at both ends), a dimension chain on the right with
+    lo and the spacing of each zone, and the clear height as a dimension on the left; nothing is written over the drawing */
  static void DrawElevation(Graphics g,RectangleF r,RcdcDesign d,Links l){double h=d.Number("Clear Floor Height @ lux");if(double.IsNaN(h)||h<=0)h=d.Number("Clear Floor Height @ D");
   /* RCDC values missing: the figure is drawn with a stand-in height / NSCP 418.7.5.1 lo and says so ("assumed"), never as if read */
-  bool hAssumed=double.IsNaN(h)||h<=0;if(hAssumed)h=3000;bool zAssumed=!(l.Zone>0);double big=Math.Max(d.Number(d.Kind=="Wall"?"Wall B":"Column B"),d.Number(d.Kind=="Wall"?"Wall D":"Column D"));double zone=zAssumed?Math.Max(Math.Max(450,h/6),double.IsNaN(big)?0:big):l.Zone;string za=zAssumed?" (assumed)":"";
-  float top=r.Y+16,bot=r.Bottom-22,x=r.X+r.Width*0.28f,w=Math.Min(26,r.Width*0.2f);using(var fill=new SolidBrush(Color.FromArgb(236,238,241)))g.FillRectangle(fill,x,top,w,bot-top);
-  using(var slab=new SolidBrush(Color.FromArgb(200,206,214))){g.FillRectangle(slab,x-22,top-8,w+44,8);g.FillRectangle(slab,x-22,bot,w+44,8);}
-  using(var pen=new Pen(Ink))g.DrawRectangle(pen,x,top,w,bot-top);float zh=(float)Math.Min(0.45,zone/h)*(bot-top);
-  double sd=Rcdc.Num(l.SDuctile),sn=Rcdc.Num(l.SNormal);Action<float,float,double,Color> ties=(y0,y1,s,c)=>{if(double.IsNaN(s)||s<=0)return;float step=(float)(s/h)*(bot-top);if(step<1.6f)step=1.6f;using(var pen=new Pen(c,0.8f))for(float y=y0+step/2;y<y1;y+=step)g.DrawLine(pen,x+2,y,x+w-2,y);};
-  var dark=Color.FromArgb(40,110,160);ties(top,top+zh,sd>0?sd:sn,dark);ties(bot-zh,bot,sd>0?sd:sn,dark);ties(top+zh,bot-zh,sn,Color.FromArgb(120,160,190));
-  using(var pen=new Pen(Color.FromArgb(214,140,24)){DashStyle=DashStyle.Dash}){g.DrawLine(pen,x-6,top+zh,x+w+6,top+zh);g.DrawLine(pen,x-6,bot-zh,x+w+6,bot-zh);}
-  float tx=x+w+5,tw=r.Right-tx;string sd0=l.SDuctile!=""&&l.SDuctile!="---"?l.SDuctile:l.SNormal;
-  T(g,"lo "+F(zone,"0")+za,tx,top+1,tw,10);T(g,"@ "+sd0,tx,top+10,tw,10);T(g,"@ "+l.SNormal,tx,(top+bot)/2-5,tw,10);T(g,"lo "+F(zone,"0")+za,tx,bot-20,tw,10);T(g,"@ "+sd0,tx,bot-11,tw,10);
-  T(g,"Elevation, h "+(hAssumed?"not read (drawn 3000, assumed)":F(h,"0")),r.X-10,r.Bottom-13,r.Width+60,11,7,true);}
+  bool hAssumed=double.IsNaN(h)||h<=0;if(hAssumed)h=3000;bool zAssumed=!(l.Zone>0);double big=Math.Max(d.Number(d.Kind=="Wall"?"Wall B":"Column B"),d.Number(d.Kind=="Wall"?"Wall D":"Column D"));double zone=zAssumed?Math.Max(Math.Max(450,h/6),double.IsNaN(big)?0:big):l.Zone;
+  var state=g.Save();g.SmoothingMode=SmoothingMode.AntiAlias;
+  var muted=Color.FromArgb(90,98,110);var tieInk=Color.FromArgb(40,110,160);var barInk=Color.FromArgb(150,40,40);
+  float top=r.Y+14,bot=r.Bottom-26,cw=Math.Min(20,r.Width*0.22f),x=r.X+34,slabT=8;
+  /* floors above and below, hatched, wider than the column */
+  using(var fill=new SolidBrush(Color.FromArgb(226,230,235)))using(var hatch=new HatchBrush(HatchStyle.BackwardDiagonal,Color.FromArgb(168,176,186),Color.Transparent))using(var pen=new Pen(Color.FromArgb(130,138,148),0.6f))
+   foreach(float y in new[]{top-slabT,bot}){var rc=new RectangleF(x-10,y,cw+20,slabT);g.FillRectangle(fill,rc);g.FillRectangle(hatch,rc);g.DrawLine(pen,rc.X,y==bot?rc.Y:rc.Bottom,rc.Right,y==bot?rc.Y:rc.Bottom);}
+  float zh=(float)Math.Min(0.45,zone/h)*(bot-top);
+  /* confinement zones tinted */
+  using(var tint=new SolidBrush(Color.FromArgb(228,238,248))){g.FillRectangle(tint,x,top,cw,zh);g.FillRectangle(tint,x,bot-zh,cw,zh);}
+  using(var body=new SolidBrush(Color.FromArgb(246,247,249)))g.FillRectangle(body,x,top+zh,cw,bot-top-2*zh);
+  /* longitudinal bars through the joints */
+  using(var pen=new Pen(barInk,1.3f))foreach(float bx in new[]{x+3.2f,x+cw-3.2f})g.DrawLine(pen,bx,top-slabT+1,bx,bot+slabT-1);
+  /* hoops */
+  double sd=Rcdc.Num(l.SDuctile),sn=Rcdc.Num(l.SNormal);Action<float,float,double,float> ties=(y0,y1,sp,wd)=>{if(double.IsNaN(sp)||sp<=0)return;float step=(float)(sp/h)*(bot-top);if(step<1.8f)step=1.8f;using(var pen=new Pen(tieInk,wd))for(float y=y0+step/2;y<y1-0.5f;y+=step)g.DrawLine(pen,x+1.6f,y,x+cw-1.6f,y);};
+  double sz=sd>0?sd:sn;ties(top,top+zh,sz,1.0f);ties(bot-zh,bot,sz,1.0f);ties(top+zh,bot-zh,sn,0.7f);
+  using(var pen=new Pen(Ink,0.9f))g.DrawRectangle(pen,x,top,cw,bot-top);
+  /* dimension chain on the right */
+  float dx=x+cw+7;using(var pen=new Pen(muted,0.6f)){g.DrawLine(pen,dx,top,dx,bot);foreach(float y in new[]{top,top+zh,bot-zh,bot}){g.DrawLine(pen,x+cw+1,y,dx+3,y);g.DrawLine(pen,dx-2.2f,y+2.2f,dx+2.2f,y-2.2f);}}
+  float tx=dx+4,tw=r.Right-tx+2;string sd0=l.SDuctile!=""&&l.SDuctile!="---"?l.SDuctile:l.SNormal;string star=zAssumed?"*":"";
+  Action<float,string,string> zoneText=(y,a,b2)=>{T(g,a,tx,y,tw,10,7,true,Ink);T(g,b2,tx,y+9,tw,10,7,false,tieInk);};
+  /* top zone from its top, bottom zone up to its bottom, middle centred */
+  zoneText(top,"lo "+F(zone,"0")+star,"@ "+sd0);T(g,"@ "+l.SNormal,tx,(top+bot)/2-5,tw,10,7,false,tieInk);zoneText(bot-19,"lo "+F(zone,"0")+star,"@ "+sd0);
+  /* clear height on the left, written along the dimension */
+  float hx=x-12;using(var pen=new Pen(muted,0.6f)){g.DrawLine(pen,hx,top,hx,bot);foreach(float y in new[]{top,bot}){g.DrawLine(pen,hx-2,y,x-1,y);g.DrawLine(pen,hx-2.2f,y+2.2f,hx+2.2f,y-2.2f);}}
+  var mid=new PointF(hx-1,(top+bot)/2);g.TranslateTransform(mid.X,mid.Y);g.RotateTransform(-90);string hs="h = "+F(h,"0")+(hAssumed?"*":"");
+  using(var f=ReportPaperScope.MakeFont(7,FontStyle.Regular,GraphicsUnit.Point))using(var br=new SolidBrush(Ink))using(var c=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Far}){var box=new RectangleF(-60,-12,120,11);using(var bg=new SolidBrush(Color.White))g.FillRectangle(bg,-g.MeasureString(hs,f).Width/2-1,-10,g.MeasureString(hs,f).Width+2,9);g.DrawString(hs,f,br,box,c);}
+  g.Restore(state);
+  T(g,"ELEVATION",x-14,r.Bottom-17,r.Width,10,7,true,Ink);if(hAssumed||zAssumed)T(g,"* assumed (not read)",r.X,r.Bottom-9,r.Width+30,10,7,false,muted);}
  static void DrawChecks(Graphics g,RectangleF r,List<CheckBar> checks){if(checks.Count==0){T(g,"No checks read.",r.X,r.Y,r.Width,12);return;}
   float row=Math.Min(22,r.Height/checks.Count),lw=r.Width*0.42f,bw=r.Width-lw-46;
   for(int i=0;i<checks.Count;i++){var c=checks[i];float y=r.Y+i*row;double ratio=c.Capacity>0?Math.Abs(c.Demand)/c.Capacity:double.NaN;
