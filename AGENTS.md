@@ -1092,6 +1092,9 @@ New owner request (2 December 2026, "push at upload sa store"; chose "Replace v1
 folder fix, no review / seal block, column elevation, 3D surface per-axis scale, design moment notes) after its Windows CI passes (PR to main for the
 GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true for this release only; User visibility stays Public).
 Later versions again need a new explicit request.
+Done 2 December 2026: v14.1.41 merged to main (PR #59, Windows CI green; GitHub release run 46805534254). Store run 46805539965 (replace_pending_store_submission=true):
+new User (1152921505702568474; visibility Public) and Admin (1152921505702569153; visibility Private) submissions were created and committed; Partner Center
+reported "accepted for processing". Certification is not guaranteed. v14.2.0 and later need a new explicit request.
 v14.2.0 (owner, 2 December 2026: beam report with deflection; "multiple design calcs para sa ibat ibang floor"; "automatic na yung allow deflection";
 "isang access na lang itong structural reports"): Structural Report main tab "Beams (RCDC)" (src/BeamReport.cs: RcdcBeams, BeamDeflectionRc, BeamReport).
 Designs keyed by level + group + beams. Deflection per NSCP 2015 424.2 from the STAAD .ANL member end forces (dead / live service cases) with Ie at
