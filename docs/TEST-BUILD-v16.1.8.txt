@@ -1,0 +1,10 @@
+DTCE Tool Kit v16.1.8 (3 December 2026) - PATCH
+
+Owner ("bat kailangan pa naka connect yung ANL sa deflection. di ba niya pwede kunin parameters na nasa report na?"): without the STAAD .ANL, the
+beam report checks each beam against the minimum depth of NSCP 2015 Table 409.3.1.1 from the report data alone (BeamDeflectionRc.MinDepth):
+hmin = L / 18.5 for a span (one end continuous - the RCDC report does not give the end continuity; safe for interior spans), L / 8 for a
+cantilever (beam type), x (0.4 + fy / 700) when fy is not 420 MPa. h >= hmin: deflections need not be computed (beams not supporting or attached
+to partitions or other construction likely to be damaged by large deflections); otherwise the report asks for the .ANL. Section 3 has the table of
+all beams; each beam has the calculation lines; the summary deflection ratio is hmin / h. With the .ANL the computed check of 424.2 is used as before.
+The RCDC report has only factored moments, so the service deflection itself still needs the .ANL.
+Tests: BeamMinDepthTests (new, 4), BeamDesignTests, StructuralReportTests. Not uploaded.

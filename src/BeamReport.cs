@@ -100,6 +100,13 @@ sealed class BeamDeflectionRow {
 static class BeamDeflectionRc {
  static readonly CultureInfo Ci=CultureInfo.InvariantCulture;
  internal const double Es=200000;
+ /* minimum depth without the STAAD service forces (owner, 3 December 2026: "bat kailangan pa naka connect yung ANL sa deflection, di ba niya pwede
+    kunin parameters na nasa report na?"): NSCP 2015 Table 409.3.1.1 from the RCDC data alone - span L, depth h, fy, cantilever from the beam type.
+    The end continuity is not in the RCDC report, so a span takes "one end continuous" (L / 18.5), safe for interior spans; a cantilever L / 8.
+    fy other than 420 MPa: x (0.4 + fy / 700) (Table 409.3.1.1 note). h >= hmin: deflections need not be computed (beams not supporting or
+    attached to partitions or other construction likely to be damaged by large deflections); otherwise the computed check needs the .ANL */
+ internal static bool MinDepth(RcdcBeam x,out double hmin,out string divisor,out double fyFactor){hmin=double.NaN;fyFactor=1;bool cant=(x.Type??"").IndexOf("cantilever",StringComparison.OrdinalIgnoreCase)>=0;
+  divisor=cant?"8":"18.5";if(!(x.Length>0)||!(x.D>0))return false;double fy=x.Fy>0?x.Fy:420;if(Math.Abs(fy-420)>0.5)fyFactor=0.4+fy/700;hmin=x.Length/(cant?8:18.5)*fyFactor;return true;}
  internal static double Ec(double fc){return 4700*Math.Sqrt(fc);}
  internal static double Fr(double fc){return 0.62*Math.Sqrt(fc);}
  /* cracked transformed section (mm⁴) with tension steel As at depth d and compression steel As' at d': neutral axis c from the first moment */
@@ -204,9 +211,9 @@ static class BeamReport {
   if(p.CodeRefs.Count>0)rep.Table(new[]{"Item","NSCP 2015 clause / table"},p.CodeRefs,new float[]{45,55});
   /* 2 summary */
   rep.SideTab("SUMMARY");rep.Heading(++sec+"  SUMMARY OF RESULTS");
-  var sum=Ordered(p).Select(x=>{var dl=defl[x].Where(r=>r.Checked).ToList();double dq=dl.Count==0?double.NaN:dl.Max(r=>Math.Max(r.RatioLive,Z(r.RatioAfter)));
+  var sum=Ordered(p).Select(x=>{var dl=defl[x].Where(r=>r.Checked).ToList();double dq=dl.Count==0?double.NaN:dl.Max(r=>Math.Max(r.RatioLive,Z(r.RatioAfter)));double hm,ff;string dv0;if(dl.Count==0&&BeamDeflectionRc.MinDepth(x,out hm,out dv0,out ff))dq=hm/x.D;
    return new[]{x.Group,x.Beams,x.Level,F(x.B,"0")+"×"+F(x.D,"0"),F(x.Length/1000,"0.00"),x.Bars(1)+" / "+x.Bars(3),x.Stirrups(0),F(x.FlexRatio,"0.000"),F(x.ShearRatio,"0.000"),F(dq,"0.000"),Status(x,defl[x])};}).ToList();
-  rep.Paragraph("Ratios: flexure As,req / As,prv and shear Av,req / Av,prv (largest of the sections"+(p.App?"":", RCDC values")+"); deflection δ / δallow (largest check of section 3).",true);
+  rep.Paragraph("Ratios: flexure As,req / As,prv and shear Av,req / Av,prv (largest of the sections"+(p.App?"":", RCDC values")+"); deflection δ / δallow (largest check of section 3); hmin / h of Table 409.3.1.1 where no computed check is possible).",true);
   rep.Table(new[]{"Group","Beams","Level","b×h (mm)","L (m)","Bottom mid / top left","Stirrups at supports","Flexure","Shear","Deflection","Status"},sum,new float[]{7,11,7,9,6,18,13,8,7,9,7},x=>x[10]!="OK"?Bad:(Color?)null);
   /* 3 deflection */
   rep.SideTab("DEFLECTION");rep.Heading(++sec+"  DEFLECTION CHECK (NSCP 2015 424.2)");
@@ -219,7 +226,11 @@ static class BeamReport {
    new[]{"4","Roof or floor construction supporting or attached to nonstructural elements not likely to be damaged by large deflections","(as row 3)","L / 240","roof beams"}};
   rep.Table(new[]{"No.","Member","Deflection to be considered","Limit","Used for"},lim,new float[]{6,36,36,9,13});
   rep.Paragraph("Dead load cases: "+(Sx.DeadCases==""?"-":Sx.DeadCases)+Titles(p,Sx.DeadCases)+".   Live load cases: "+(Sx.LiveCases==""?"-":Sx.LiveCases)+Titles(p,Sx.LiveCases)+".",true);
-  if(!hasDefl)rep.Paragraph(p.Forces==null?"Not checked: open the STAAD analysis output (.ANL with MEMBER END FORCES of the dead and live load cases, and the .std) "+(p.App?"":" on the RCDC files tab")+".":"Not checked: name the dead and live service load cases on the Deflection tab.",false,true);
+  bool anyChecked=defl.Values.Any(l=>l.Any(r=>r.Checked));
+  if(!anyChecked){rep.Paragraph("Without the service forces (the STAAD analysis output with the member forces of the dead and live load cases) the service moments are not known, so each beam is checked against the minimum depth of NSCP 2015 Table 409.3.1.1 from the report data: hmin = L / 18.5 for a span (one end continuous - the end continuity is not in the RCDC report, safe for interior spans) or L / 8 for a cantilever, × (0.4 + fy / 700) when fy ≠ 420 MPa. When h ≥ hmin, deflections need not be computed for beams not supporting or attached to partitions or other construction likely to be damaged by large deflections; otherwise, or for that case, open the .ANL for the computed check.",true);
+   var mrows=new List<string[]>();foreach(var x in Ordered(p)){double hmin,fyf;string dv;bool ok=BeamDeflectionRc.MinDepth(x,out hmin,out dv,out fyf);mrows.Add(new[]{x.Group,x.Level,x.Beams,F(x.Length,"0"),"L / "+dv+(fyf!=1?" × "+F(fyf,"0.000"):""),ok?F(hmin,"0"):"-",F(x.D,"0"),ok?F(hmin/x.D,"0.000"):"-",!ok?"not read":x.D>=hmin?"OK":"compute (.ANL)"});}
+   rep.Table(new[]{"Group","Level","Beams","L (mm)","hmin","hmin (mm)","h (mm)","Ratio","Result"},mrows,new float[]{9,8,17,9,14,10,9,9,15},r=>r[8]!="OK"?Bad:(Color?)null);}
+  else if(!hasDefl)rep.Paragraph(p.Forces==null?"Not checked: open the STAAD analysis output (.ANL with MEMBER END FORCES of the dead and live load cases, and the .std) "+(p.App?"":" on the RCDC files tab")+".":"Not checked: name the dead and live service load cases on the Deflection tab.",false,true);
   else{var drows=new List<string[]>();foreach(var x in Ordered(p))foreach(var r in defl[x])drows.Add(r.Checked?new[]{x.Group,x.Level,r.Beam,r.Members,F(r.L,"0.00")+(r.Cantilever?" (cant.)":""),F(r.Mmd,"0.0")+" / "+F(r.Mml,"0.0"),F(r.Mcr,"0.0"),F(r.DeltaL,"0.00")+" ≤ "+F(r.LimLive,"0.0"),r.RowAfter==0?"-":F(r.LongTerm,"0.00")+" ≤ "+F(r.LimAfter,"0.0"),F(Math.Max(r.RatioLive,Z(r.RatioAfter)),"0.000"),r.Ok?"OK":"NOT OK"}:new[]{x.Group,x.Level,r.Beam,r.Members,"-","-","-","-","-","-","not checked: "+r.Note});
    rep.Table(new[]{"Group","Level","Beam","Members","L (m)","Mm D / L (kNm)","Mcr (kNm)","ΔL (mm)","λΔ ΔD + ΔL (mm)","Ratio","Result"},drows,new float[]{8,7,7,10,6,11,7,11,13,7,13},x=>x[10]!="OK"?Bad:(Color?)null);}
   /* 4 design */
@@ -242,7 +253,16 @@ static class BeamReport {
   if(steps)Calculation(rep,x,p.App);}
  /* the deflection of each beam as a calculation sheet */
  static void Deflection(RichReport rep,BeamProject p,RcdcBeam x,List<BeamDeflectionRow> defl){rep.Paragraph("Deflection (NSCP 2015 424.2)",false,true);
-  if(defl.Count==0){rep.Paragraph(p.Forces==null?"Not checked - the STAAD analysis output (.ANL) is not open.":"Not checked - no dead / live load cases named.",true);return;}
+  if(defl.Count==0||defl.All(r=>!r.Checked)){
+   /* no computed check (no .ANL, no dead / live cases in it, or none read for this beam): the minimum depth of Table 409.3.1.1 from the data */
+   string why=p.Forces==null?"the STAAD analysis output (.ANL) is not open":defl.Count==0?"no dead / live load cases in the analysis output":defl[0].Note;
+   double hmin,fyf;string dv;if(!BeamDeflectionRc.MinDepth(x,out hmin,out dv,out fyf)){rep.Paragraph("Not checked - "+why+"; span or depth not read.",true);return;}
+   bool cant=dv=="8";rep.Paragraph("Minimum depth, NSCP 2015 Table 409.3.1.1 (the computed deflection of 424.2 is not available: "+why+"):",true);
+   rep.Calc("","Support condition",cant?"cantilever":"one end continuous (end continuity not in the RCDC report; safe for interior spans)","L / "+dv);
+   if(fyf!=1)rep.Calc("","fy factor","0.4 + fy / 700 = 0.4 + "+F(x.Fy,"0")+" / 700",F(fyf,"0.000"));
+   rep.Calc("","Minimum depth","hmin = L / "+dv+(fyf!=1?" × "+F(fyf,"0.000"):"")+" = "+F(x.Length,"0")+" / "+dv+(fyf!=1?" × "+F(fyf,"0.000"):""),F(hmin,"0")+" mm");
+   rep.Calc("","Depth provided","h = "+F(x.D,"0")+" mm "+(x.D>=hmin?"≥":"<")+" hmin = "+F(hmin,"0")+" mm",x.D>=hmin?"OK":"compute");
+   rep.Paragraph(x.D>=hmin?"Deflections need not be computed (409.3.1.1), as the beam does not support or attach to partitions or other construction likely to be damaged by large deflections; otherwise the computed check of 424.2 needs the member forces of the dead and live load cases (.ANL).":"h is less than the minimum depth: the computed deflection check of 424.2 needs the member forces of the dead and live load cases in the STAAD analysis output (.ANL).",true);return;}
   var s=p.Settings;foreach(var r in defl){if(defl.Count>1||true)rep.Paragraph("Beam "+r.Beam+"  (STAAD member"+(r.Members.Contains(",")?"s ":" ")+r.Members+")",true);
    if(!r.Checked){rep.Paragraph("Not checked: "+r.Note+".",true);continue;}
    double fc=x.Fc;rep.Calc("","Modulus of elasticity","Ec = 4700 √f'c = 4700 √"+F(fc,"0.#"),F(r.Ec,"0")+" MPa").Calc("","Modulus of rupture","fr = 0.62 √f'c = 0.62 √"+F(fc,"0.#"),F(BeamDeflectionRc.Fr(fc),"0.00")+" MPa")
@@ -292,13 +312,23 @@ static class BeamReport {
   using(var tp=new Pen(Tie,0.6f))for(int z=0;z<3;z++){double s=sp[z];if(double.IsNaN(s)||s<=0)continue;float step=(float)(s/L)*ew;if(step<1.6f)step=1.6f;for(float xx=zones[z][0]+step/2;xx<zones[z][1];xx+=step)g.DrawLine(tp,xx,ey+2,xx,ey+eh-2);}
   using(var dp=new Pen(Muted,0.5f){DashStyle=DashStyle.Dash}){g.DrawLine(dp,ex+zl,ey-4,ex+zl,ey+eh+4);g.DrawLine(dp,ex+ew-zl,ey-4,ex+ew-zl,ey+eh+4);}
   /* bars: top and bottom continuous through the supports */
-  using(var bp=new Pen(Steel,1.4f)){g.DrawLine(bp,ex-8,ey+cov,ex+ew+8,ey+cov);g.DrawLine(bp,ex-8,ey+eh-cov,ex+ew+8,ey+eh-cov);}
-  float lw=ew/3;T(g,"Top: "+x.Bars(3),ex,ey-12,lw,10,7,false,Steel);T(g,x.Bars(4),ex+lw,ey-12,lw,10,7,false,Steel);T(g,x.Bars(5),ex+2*lw,ey-12,lw,10,7,false,Steel);
-  T(g,"Bot.: "+x.Bars(0),ex,ey+eh+2,lw,10,7,false,Steel);T(g,x.Bars(1),ex+lw,ey+eh+2,lw,10,7,false,Steel);T(g,x.Bars(2),ex+2*lw,ey+eh+2,lw,10,7,false,Steel);
-  /* stirrups of each zone under the bottom bar text, one third of the width each (left, mid, right) */for(int z=0;z<3;z++)T(g,lab[z],ex+z*lw,ey+eh+12,lw,10,7,false,Tie);
-  /* span dimension */
-  using(var dp=new Pen(Muted,0.6f)){float dy=e.Bottom+6;g.DrawLine(dp,ex,dy,ex+ew,dy);foreach(float xx in new[]{ex,ex+ew}){g.DrawLine(dp,xx,dy-3,xx,dy+3);g.DrawLine(dp,xx-2.2f,dy+2.2f,xx+2.2f,dy-2.2f);}}
-  T(g,"L = "+F(L,"0")+"   (2h zones = "+F(2*h,"0")+")",ex+ew/2-60,e.Bottom+8,180,10,7,false,Ink);T(g,"ELEVATION",e.X,r.Y+2,120,10,7,true,Ink);
+  using(var bp=new Pen(Steel,1.4f)){g.DrawLine(bp,ex-8,ey+cov,ex+ew+8,ey+cov);g.DrawLine(bp,ex-8,ey+eh-cov,ex+ew+8,ey+eh-cov);
+   /* the added bars of each zone (the groups after the first: "3-Ø20 2-Ø20" = 3 continuous + 2 added) in a second layer over their own
+      length - at the supports from the column face to about 0.3 L, at midspan the bottom bars to about 0.15 L from each support, the top bars
+      over the middle half - with a tick at each cut end (owner, 3 December 2026: elevation drew only the continuous bars) */
+   float lay=Math.Max(4f,eh*(float)(25+20)/(float)h);
+   float[][] reach={new[]{ex-8,ex+ew*0.3f},null,new[]{ex+ew*0.7f,ex+ew+8}};
+   for(int z=0;z<3;z++)foreach(bool top in new[]{true,false}){var groups=BarsOf(x.Bars(top?3+z:z));if(groups.Count<2)continue;
+    var span=reach[z]??(top?new[]{ex+ew*0.25f,ex+ew*0.75f}:new[]{ex+ew*0.15f,ex+ew*0.85f});
+    for(int k=1;k<groups.Count;k++){float y=top?ey+cov+k*lay:ey+eh-cov-k*lay;g.DrawLine(bp,span[0],y,span[1],y);
+     using(var tick=new Pen(Steel,0.9f))foreach(float xx in span)if(xx>ex&&xx<ex+ew)g.DrawLine(tick,xx,y-2.5f,xx,y+2.5f);}}}
+  /* bar and stirrup texts start clear of the hatched supports */
+  float lw=ew/3,tx=ex+4,tw=lw-6;T(g,"Top: "+x.Bars(3),tx,ey-12,tw,10,7,false,Steel);T(g,x.Bars(4),tx+lw,ey-12,tw,10,7,false,Steel);T(g,x.Bars(5),tx+2*lw,ey-12,tw,10,7,false,Steel);
+  T(g,"Bot.: "+x.Bars(0),tx,ey+eh+2,tw,10,7,false,Steel);T(g,x.Bars(1),tx+lw,ey+eh+2,tw,10,7,false,Steel);T(g,x.Bars(2),tx+2*lw,ey+eh+2,tw,10,7,false,Steel);
+  /* stirrups of each zone under the bottom bar text, one third of the width each (left, mid, right) */for(int z=0;z<3;z++)T(g,lab[z],tx+z*lw,ey+eh+12,tw,10,7,false,Tie);
+  /* span dimension right under the texts (it stood far below with an empty band) */
+  using(var dp=new Pen(Muted,0.6f)){float dy=Math.Min(e.Bottom+6,ey+eh+30);g.DrawLine(dp,ex,dy,ex+ew,dy);foreach(float xx in new[]{ex,ex+ew}){g.DrawLine(dp,xx,dy-3,xx,dy+3);g.DrawLine(dp,xx-2.2f,dy+2.2f,xx+2.2f,dy-2.2f);}}
+  T(g,"L = "+F(L,"0")+"   (2h zones = "+F(2*h,"0")+")",ex+ew/2-60,Math.Min(e.Bottom+6,ey+eh+30)+2,180,10,7,false,Ink);T(g,"ELEVATION",e.X,r.Y+2,120,10,7,true,Ink);
   /* sections at left / mid / right */
   float sx0=r.X+r.Width*0.60f,sw=(r.Right-sx0)/3;string[] zn={"LEFT","MID","RIGHT"};/* titles: LEFT / MID / RIGHT (a narrow box cut "SECTION L…") */
   for(int z=0;z<3;z++){var box=new RectangleF(sx0+z*sw,r.Y+16,sw-6,r.Height-30);Section(g,box,x,z);T(g,zn[z],box.X,r.Y+2,box.Width,10,7,true,Ink);}
@@ -306,7 +336,7 @@ static class BeamReport {
  static void Section(Graphics g,RectangleF box,RcdcBeam x,int z){double b=x.B,h=x.D,cover=double.IsNaN(x.Cover)?40:x.Cover;float sc=(float)Math.Min((box.Width-14)/b,(box.Height-34)/h);float w=(float)b*sc,hh=(float)h*sc;float ox=box.X+(box.Width-w)/2,oy=box.Y+4;
   using(var fill=new SolidBrush(Concrete))g.FillRectangle(fill,ox,oy,w,hh);using(var pen=new Pen(Ink,0.9f))g.DrawRectangle(pen,ox,oy,w,hh);
   float c=(float)(cover*sc),td=(float)(10*sc);using(var tp=new Pen(Tie,1.0f))g.DrawRectangle(tp,ox+c,oy+c,w-2*c,hh-2*c);
-  Action<string,bool> row=(text,top)=>{var bars=BarsOf(text);if(bars.Count==0)return;int layer=0;foreach(var bb in bars){int n=(int)bb[0];float dia=(float)Math.Max(1.6,bb[1]*sc);float y=top?oy+c+td+dia/2+layer*(dia+3):oy+hh-c-td-dia/2-layer*(dia+3);
+  Action<string,bool> row=(text,top)=>{var bars=BarsOf(text);if(bars.Count==0)return;int layer=0;foreach(var bb in bars){int n=(int)bb[0];float dia=(float)Math.Max(1.6,bb[1]*sc);float y=top?oy+c+td+dia/2+layer*(dia+Math.Max(2.5f,25*sc)):oy+hh-c-td-dia/2-layer*(dia+Math.Max(2.5f,25*sc));
      float x0=ox+c+td+dia/2,x1=ox+w-c-td-dia/2;using(var br=new SolidBrush(Steel))for(int i=0;i<n;i++){float xx=n==1?(x0+x1)/2:x0+(x1-x0)*i/(n-1);g.FillEllipse(br,xx-dia/2,y-dia/2,dia,dia);}layer++;}};
   row(x.Bars(3+z),true);row(x.Bars(z),false);
   T(g,F(b,"0")+" × "+F(h,"0"),box.X,oy+hh+3,box.Width,10,7,false,Ink);T(g,"T "+x.Bars(3+z),box.X,oy+hh+12,box.Width,10,7,false,Steel);T(g,"B "+x.Bars(z),box.X,oy+hh+21,box.Width,10,7,false,Steel);}

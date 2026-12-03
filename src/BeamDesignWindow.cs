@@ -34,7 +34,7 @@ sealed class BeamDesignForm:DesignSheetForm {
  /* the .std is kept as the sheet's input; the .ANL gives the forces (and its input echo stands in for a missing .std) */
  internal void ReadStaad(string text,bool std){if(std){stdText.Text=text;LoadModel();}
   else{if(stdText.Text.Trim()==""){var echo=string.Join("\r\n",text.Replace("\r","").Split('\n').Where(l=>System.Text.RegularExpressions.Regex.IsMatch(l,@"^\s*\d+\.\s")));stdText.Text=echo;LoadModel();}
-   string disp,f;StaadAnl.Split(text,out disp,out f);if(f.Trim()=="")throw new Exception("No MEMBER END FORCES in this output. Add PRINT MEMBER FORCES (for the load combinations) and run STAAD again.");forces=RedundancyFactor.ReadForces(f,model);Keep();}
+   string disp,f;StaadAnl.Split(text,out disp,out f);if(f.Trim()=="")throw new Exception("No MEMBER END FORCES in this output. Add PRINT MEMBER FORCES (for the load combinations, and the dead and live load cases for the deflection check) and run STAAD again.");forces=RedundancyFactor.ReadForces(f,model);Keep();}
   FillLevels();FillMembers();UpdateNote();}
  void LoadModel(){model=stdText.Text.Trim()==""?null:RedundancyFactor.ReadModel(stdText.Text);sections=new Dictionary<int,double[]>();if(model!=null)try{BeamOffsets.ReadSections(stdText.Text,model,sections,new Dictionary<int,double>());}catch(Exception){}FillLevels();}
  void UpdateNote(){staadNote.Text=(model==null?"No .std yet. ":model.Members.Count+" members, ")+(forces==null?"no .ANL forces yet":forces.Count+" member end forces")+". Select the beam members and click Design.";}

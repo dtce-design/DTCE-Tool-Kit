@@ -1,0 +1,7 @@
+DTCE Tool Kit v16.1.7 (3 December 2026) - PATCH
+
+Owner (beam report elevation screenshot, "FIX"): the beam elevation (Structural Report > Beams and Beam Design) draws the added bars of each zone -
+the groups after the first ("3-Ø20 2-Ø20" = 3 continuous + 2 added) - as a second layer over their own length (supports: column face to about
+0.3 L; midspan bottom: to about 0.15 L from each support; midspan top: the middle half) with a tick at each cut end. Bar and stirrup texts start
+clear of the hatched supports; the span dimension sits right under the texts. Section layers 25 mm clear apart.
+Tests: BeamDesignTests, StructuralReportTests; rendered sample checked. Not uploaded.

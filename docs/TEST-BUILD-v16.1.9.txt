@@ -1,0 +1,11 @@
+DTCE Tool Kit v16.1.9 (3 December 2026) - PATCH
+
+Owner ("kung ganiyan alisin mo na din yung design sheet for deflection tapos sa design ng beam staad isama mo na yan deflection check"):
+- The Beam Deflection Check design sheet is removed from Design Sheets. Beam Design (STAAD) carries the deflection check: the computed NSCP 2015
+  424.2 check from the dead and live load cases of its .ANL (cases recognised from the STAAD load titles), and, where that is not possible (no dead /
+  live member forces in the .ANL), the minimum depth of Table 409.3.1.1 from the beam data (v16.1.8). The .ANL message asks for PRINT MEMBER FORCES
+  of the dead and live cases too.
+- The Structural Report > Beams report uses the same fallback whenever no computed check is possible.
+- Access choice renamed "Beam Design (with deflection), STAAD and Structural Report" (same program bit 256; codes unchanged; iPhone / web unchanged).
+- Older saved Beam Deflection Check files are not opened from Design Sheets any more (the code stays for the tests).
+Tests: BeamMinDepthTests, BeamDesignTests, StructuralReportTests, AccessRequestAppsTests, BeamDeflectionTests. Not uploaded.

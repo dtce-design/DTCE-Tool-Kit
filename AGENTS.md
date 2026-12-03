@@ -1194,3 +1194,20 @@ run 47010773551 was cancelled while still pending (no job started; nothing uploa
 uploads are v16.1.6 (v16.1.1 plus the column section notes, the 3D surface check against RCDC and the report Ø), the same way: PR to main, then one run with
 publish_microsoft_store=true, replace_pending_store_submission=true (the v16.0.3 submissions are replaced; this release only) and publish_ios=true (DTCE
 Access Admin 1.1.3 to TestFlight only, not App Store review); User visibility stays Public. Later versions again need a new explicit request.
+v16.1.7 (owner: beam elevation screenshot "FIX"): the beam elevation draws the added bars of each zone as a second layer over their length (supports
+to ~0.3 L, midspan bottom ~0.15 L from the supports), texts clear of the supports, dimension under the texts. Not uploaded (the v16.1.6 upload is
+running).
+v16.1.8 (owner: "bat kailangan pa naka connect yung ANL sa deflection"): without the .ANL the beam report uses the Table 409.3.1.1 minimum depth from
+the report data (L / 18.5 span, one end continuous; L / 8 cantilever; fy factor) - h >= hmin needs no computed deflection; the computed 424.2 check
+still needs the .ANL (RCDC gives only factored moments). Not uploaded.
+v16.1.9 (owner: "alisin mo na din yung design sheet for deflection tapos sa design ng beam staad isama mo na yan deflection check"): no Beam Deflection
+Check entry in Design Sheets; Beam Design (STAAD) has the deflection check (424.2 from the .ANL dead / live cases, else Table 409.3.1.1 minimum depth).
+Access choice "Beam Design (with deflection), STAAD and Structural Report" (bit 256 unchanged). Not uploaded.
+Done 3 December 2026: v16.1.6 merged to main (PR #63, Windows CI green; GitHub release v16.1.6). Store / TestFlight run 47016202442 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702579557; visibility Public) and Admin (1152921505702579318; visibility Private) submissions
+were created and committed; Partner Center reported "accepted for processing". Certification is not guaranteed. TestFlight: DTCE Access Admin 1.1.3
+build 520.1 uploaded, Apple processing VALID; not submitted for App Store review. v16.1.7 and later need a new explicit request.
+New owner request (3 December 2026, "upload mo na din yung v16.1.9 sa store"; chose "Replace v16.1.6"): release v16.1.9 (User and Admin; v16.1.7 beam
+elevation added bars, v16.1.8 deflection without the .ANL, v16.1.9 Beam Deflection Check sheet merged into Beam Design) after its Windows CI passes (PR to
+main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true for this release only - the pending v16.1.6
+submissions are replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
