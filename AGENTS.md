@@ -1213,6 +1213,8 @@ Result 3 December 2026: v16.1.9 merged to main (PR #64, Windows CI green). Owner
 was cancelled while still pending (no job started; nothing uploaded, nothing changed in Partner Center). The release and Store upload are v16.1.11
 (v16.1.9 plus the canopy wind loads and their calculation), the same way (PR to main, then publish_microsoft_store=true with
 replace_pending_store_submission=true for this release only - the pending v16.1.6 submissions are replaced; User visibility stays Public; no TestFlight).
+v16.1.12 (owner: "connect wind load sa purlin design"): new Purlin sheets take the Wind Load sheet C&C, governing of roof zones 1-3 (WindSource
+index 4, default; saved sheets keep theirs); the purlin report shows the wind derivation (PurlinDesignInput.WindBasis). Not uploaded.
 Done 3 December 2026: v16.1.6 merged to main (PR #63, Windows CI green; GitHub release v16.1.6). Store / TestFlight run 47016202442 (first attempt,
 replace_pending_store_submission=true): new User (1152921505702579557; visibility Public) and Admin (1152921505702579318; visibility Private) submissions
 were created and committed; Partner Center reported "accepted for processing". Certification is not guaranteed. TestFlight: DTCE Access Admin 1.1.3
