@@ -1,0 +1,7 @@
+DTCE Tool Kit v16.1.1 (3 December 2026)
+
+Access requests with the apps asked for, in the iPhone app and the web generator too (owner: "oo update mo din iphone at web"):
+- iPhone app DTCE Access Admin 1.1.3 (ios/): a pasted request DTCE-<40 hex>-A<hex> switches on the apps the user asked for (AccessModel.request); the code
+  is signed for the plain request (AccessCrypto.splitRequest). Plain requests still work.
+- Web generator (mobile/): the same (crypto.mjs splitRequest; app.mjs checks the apps asked for on input).
+Tests: tests/mobile-crypto.test.mjs (split + signed for the plain request), AccessRequestAppsTests 6; the iPhone build and tests run on the macOS CI.

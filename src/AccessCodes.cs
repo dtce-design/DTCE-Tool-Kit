@@ -46,6 +46,11 @@ static class AccessCodes {
  public static int AppFor(System.Windows.Forms.Form form){return (form is EstimatorForm||form is SlabEstimatorForm||form is ProgramOfWorksForm)?2:form is RebarLengthForm?4:form is PurlinDesignForm?16:form is TrussConnectionForm?32:form is CuttingListForm?ProgramAccess.BarBendingSchedule:form is DesignSheetForm?ProgramAccess.ForSheet(((DesignSheetForm)form).Kind):form is WindDesignForm?128:form is SlabFormatterForm?64:form is ProjectInformationForm?8:1;} public static string NewRequest(){byte[] bytes=new byte[20];using(var r=RandomNumberGenerator.Create())r.GetBytes(bytes);/* request prefix DTCE- (owner, 20 November 2026: "pwede bang palitan yung prefix ng DTCE?"); BEAM- requests from older versions stay valid */return "DTCE-"+BitConverter.ToString(bytes).Replace("-","");}
  public static string Normalize(string value){return new string((value??"").Where(c=>!char.IsWhiteSpace(c)).ToArray()).ToUpperInvariant();}
  static string CleanCode(string value){return new string((value??"").Where(c=>!char.IsWhiteSpace(c)).ToArray());}
+ /* the request may carry the apps the user asks for (owner, 3 December 2026: "icheck nila yung app na hihingi sila ng access ... makikita ko yung chineck
+    nila tapos unselect ko lang"): DTCE-<40 hex>-A<hex program bits>. The signed request is always the part before "-A", so codes stay the same. */
+ public static string WithApps(string request,int apps){request=Normalize(request);apps&=AllApps;return apps>0?request+"-A"+apps.ToString("X",CultureInfo.InvariantCulture):request;}
+ public static string SplitRequest(string value,out int apps){apps=0;var v=Normalize(value);var m=System.Text.RegularExpressions.Regex.Match(v,"^((?:DTCE|BEAM)-[A-F0-9]{40})(?:-A([0-9A-F]{1,8}))?$");if(!m.Success)return v;
+  if(m.Groups[2].Success){long a;if(long.TryParse(m.Groups[2].Value,NumberStyles.HexNumber,CultureInfo.InvariantCulture,out a))apps=(int)(a&AllApps);}return m.Groups[1].Value;}
  public static bool ValidRequest(string value){return System.Text.RegularExpressions.Regex.IsMatch(Normalize(value),"^(DTCE|BEAM)-[A-F0-9]{40}$");}
  public static string PublicKey(){using(var s=typeof(AccessCodes).Assembly.GetManifestResourceStream("AccessPublicKey.xml")){if(s==null)throw new Exception("Missing embedded access verification key.");using(var r=new StreamReader(s))return r.ReadToEnd();}}
  public static string KeyId(string publicKey){using(var hash=SHA256.Create())return BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(publicKey))).Replace("-","").Substring(0,16);}
@@ -53,7 +58,7 @@ static class AccessCodes {
  public static string Generate(string request,string privateKey,int apps){return GenerateAt(request,privateKey,DateTime.UtcNow,apps);}
  public static string GenerateAt(string request,string privateKey,DateTime issuedUtc){return GenerateAt(request,privateKey,issuedUtc,AllApps);}
  public static string GenerateAt(string request,string privateKey,DateTime issuedUtc,int apps){if(apps<1||(apps&~AllApps)!=0)throw new Exception("Select at least one app.");
-  request=Normalize(request);if(!ValidRequest(request))throw new Exception("Paste the complete request code from the user's formatter.");
+  int asked;request=SplitRequest(request,out asked);if(!ValidRequest(request))throw new Exception("Paste the complete request code from the user's formatter.");
   long issued=(long)(issuedUtc.ToUniversalTime()-Epoch).TotalSeconds,expiry=checked(issued+28800);
   string times=issued.ToString(CultureInfo.InvariantCulture)+"."+expiry.ToString(CultureInfo.InvariantCulture);
   byte[] message=Encoding.UTF8.GetBytes("BEAM-ACCESS-V4|"+request+"|"+times+"|"+apps);

@@ -40,8 +40,10 @@ sealed class PileCapacityForm:DesignSheetForm {
  void BuildDiameters(FlowLayoutPanel pile){Inputs.Add("Diameters",diaText);pile.Controls.Add(diaText);
   var box=new Panel{Width=420,Height=300,BackColor=Color.White,Margin=new Padding(0,4,0,6)};box.Controls.Add(new Label{Text="Pile diameters (mm) - checked ones are calculated",Left=0,Top=0,Width=410,Height=18,ForeColor=PowTheme.Ink});
   diaList.Left=0;diaList.Top=20;box.Controls.Add(diaList);
-  var other=new TextBox{Left=270,Top=22,Width=70};var add=new Button{Text="Add",Left=344,Top=20,Width=60,Height=26};var all=new Button{Text="Check all",Left=270,Top=56,Width=134,Height=26};var none=new Button{Text="Clear all",Left=270,Top=86,Width=134,Height=26};
-  box.Controls.Add(new Label{Text="Other (mm):",Left=270,Top=4,Width=130,Height=16,ForeColor=PowTheme.Ink});foreach(Control c in new Control[]{other,add,all,none})box.Controls.Add(c);pile.Controls.Add(box);
+  /* the other diameter and the buttons stacked in their own column, sized by the theme (owner's screenshot, 3 December 2026: overlapping buttons) */
+  var side=new FlowLayoutPanel{Left=262,Top=20,Width=158,Height=270,FlowDirection=FlowDirection.TopDown,WrapContents=false,BackColor=Color.White,Padding=Padding.Empty,Margin=Padding.Empty};
+  var other=new TextBox{Width=140,Margin=new Padding(0,0,0,6)};var add=new Button{Text="Add",Width=140,Margin=new Padding(0,0,0,12)};var all=new Button{Text="Check all",Width=140,Margin=new Padding(0,0,0,6)};var none=new Button{Text="Clear all",Width=140,Margin=new Padding(0,0,0,6)};
+  side.Controls.Add(new Label{Text="Other diameter (mm):",AutoSize=true,ForeColor=PowTheme.Ink,Margin=new Padding(0,0,0,4)});foreach(Control c in new Control[]{other,add,all,none})side.Controls.Add(c);box.Controls.Add(side);pile.Controls.Add(box);
   add.Click+=(s,e)=>{double d;if(!double.TryParse(other.Text,NumberStyles.Float,Ci,out d)||d<=0)return;if(!Items().Contains(d))InsertDiameter(d);diaList.SetItemChecked(diaList.Items.IndexOf(Label(d)),true);other.Clear();};
   all.Click+=(s,e)=>{for(int i=0;i<diaList.Items.Count;i++)diaList.SetItemChecked(i,true);};none.Click+=(s,e)=>{for(int i=0;i<diaList.Items.Count;i++)diaList.SetItemChecked(i,false);};
   foreach(var d in StandardDiameters)diaList.Items.Add(Label(d),true);

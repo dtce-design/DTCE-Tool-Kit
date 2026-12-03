@@ -1156,3 +1156,23 @@ New owner request (2 December 2026, "upload and replace existing"): release v16.
 Beam Design (STAAD) sheet, project open / save / details, Workspaces icons) after its Windows CI passes (PR to main for the GitHub release, then
 publish_microsoft_store=true with replace_pending_store_submission=true for this release only - the v15.0.4 submissions are replaced; User visibility stays
 Public). Later versions again need a new explicit request.
+Done 2 December 2026: v16.0.3 merged to main (PR #61, Windows CI green; GitHub release run 46842643305). Store run 46842680557 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702571300; visibility Public) and Admin (1152921505702571217; visibility Private) submissions were
+created and committed, replacing the v15.0.4 submissions; Partner Center reported "accepted for processing". Certification is not guaranteed. v16.0.4 and later
+need a new explicit request.
+v16.0.4 (3 December 2026): icon-only buttons (Tag "icon") skip the caption image / size of PremiumControls.StyleButton (owner's screenshot: blank Workspaces
+icons); Pile Capacity diameter buttons in their own column; Staircase supports placed once (StairPlanView.Supports: end supports by kind, landings at
+LandingBeamAt, own-beam half landing on its long edges, open-well far edges) and drawn in the plan and the 3D (owner: "ayusin yung supports pati location
+niya"; "yung correct location ng supports"). Not uploaded.
+v16.0.5 (owner: "sa labas ba yung beam ng landing slab o sa loob"): landing beams / walls stand inside, under the landing slab, flush with its edge (plan, 3D
+and section alike); flight ends without a landing keep their support beyond the flight, under the floor. Not uploaded.
+v16.1.0 (owner, 3 December 2026: "pwede sa user icheck nila yung app na hihingi sila ng access ... unselect ko lang yung apps na diko sila bibigyan"): the User
+access window has a checklist of the programs asked for; the request carries them as DTCE-<40 hex>-A<hex> (AccessCodes.WithApps / SplitRequest); the desktop
+generator checks them on paste; codes are signed for the plain request. The iPhone app and web generator were not changed (they refuse the "-A" form) - ask
+the owner before changing ios/ or mobile/ for it. Not uploaded.
+v16.1.1 (owner, 3 December 2026: "oo update mo din iphone at web, tapos upload sa store"): the iPhone app (1.1.3) and the web generator read the "-A" apps
+too and switch them on (AccessCrypto.splitRequest / crypto.mjs splitRequest); signed for the plain request.
+New owner request (3 December 2026, same message; chose "Replace v16.0.3" and "Upload to TestFlight"): release v16.1.1 (User and Admin) after its Windows CI
+passes (PR to main for the GitHub release, then one workflow run on main with publish_microsoft_store=true, replace_pending_store_submission=true and
+publish_ios=true - the v16.0.3 Store submissions are replaced; User visibility stays Public; DTCE Access Admin 1.1.3 to TestFlight only, not App Store
+review). Later versions again need a new explicit request.

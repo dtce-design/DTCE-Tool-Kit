@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';import path from 'node:path';import {webcrypto} from 'node:crypto';
-import {validateEnvelope,unlockEnvelope,generateCode,generateCertificationCode} from '../mobile/crypto.mjs';
+import {validateEnvelope,unlockEnvelope,generateCode,generateCertificationCode,splitRequest} from '../mobile/crypto.mjs';
 if(!globalThis.crypto)globalThis.crypto=webcrypto;
 const folder=process.argv[2];
 const envelope=JSON.parse(fs.readFileSync(path.join(folder,'mobile-fixture.json'),'utf8'));
@@ -35,3 +35,9 @@ for(const invalidTime of [NaN,Infinity,-1])await assert.rejects(()=>generateCert
 fs.writeFileSync(path.join(folder,'mobile-cert.txt'),cert.code);
 console.log('PASS: 30-day version-bound certification signature matches desktop; invalid versions and dates rejected.');
 
+
+// the apps the user asks for travel with the request (owner, 3 December 2026); the signed request stays the plain DTCE-<40 hex>
+{const core='DTCE-'+'B'.repeat(40);const s=splitRequest(' '+core.toLowerCase()+'-a1001\n');assert.equal(s.request,core);assert.equal(s.apps,0x1001);
+ const p=splitRequest(core);assert.equal(p.request,core);assert.equal(p.apps,null);
+ const r=await generateCode(key,core+'-A1001',1);assert.equal(r.request,core);
+ console.log('PASS: requests with the apps asked for are signed for the plain request.');}

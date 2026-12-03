@@ -1,0 +1,13 @@
+DTCE Tool Kit v16.0.4 (3 December 2026)
+
+- Workspaces window (owner's screenshot: the icon buttons showed blank): the app's button styling replaced each button's image from its text; icon-only
+  buttons (Tag "icon") keep their own image and size and are drawn centred (PremiumControls.StyleButton).
+- Pile Capacity diameters (owner's screenshot: overlapping Add / Check all / Clear all): the other diameter box and the three buttons stand in their own
+  column, sized by the theme, beside the check list.
+- Staircase supports where they stand (owner: "ayusin yung supports pati location niya"; "yung correct location ng supports"): one placement
+  (StairPlanView.Supports) used by the plan and the 3D model - the bottom of the first flight and the top of the last on the chosen end supports (beam,
+  wall, floor slab, thickened slab, stem wall on a footing), the landings on the Supports choice at LandingBeamAt from the flight, a half landing "on its
+  own beams / walls" on its two long edges with a support under the flight ends, open-well landings on their far edge. The plan draws and names every
+  support (walls hatched, beams / bands / footings dashed under the slab); the 3D draws each kind (beam, beam + floor slab, wall, thickened band with the
+  slab on grade, stem wall on its footing). Before, the 3D used the Supports choice for every end and the plan showed no supports.
+Tests: StaircaseTests 93, PileCapacityTests 48, AppearanceUiTests 28 (Linux).
