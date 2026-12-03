@@ -32,9 +32,21 @@ static class WindCanopyTests {
   string dn=Roof(m,"+Z",false,out n);Check(dn.Contains("\n"+raf[1]+" UNI Y 0.6"),"branch 2: "+dn.Replace("\n"," / "));
   /* the wind case figure counts the canopy lines */
   Check(System.Text.RegularExpressions.Regex.Matches(ww,@"\bUNI G?Y\b").Count>=3,"member load lines countable");
+  /* the calculation for the report: the same numbers, per Case 1 load case */
+  {var link=new Dictionary<string,string>{{"-Z",T("-Z").Pack()},{"+Z",T("+Z").Pack()}};var calcs=WindEdgeLoads.OverhangCalcs(link,m);
+   var cases=calcs.Where(c=>c.Kind=="case").Select(c=>c.Label).ToList();Check(cases.Count==4&&cases.Any(c=>c.Contains("toward -Z (+GCpi")),"four Case 1 headings: "+string.Join(" | ",cases));
+   var mid=calcs.FirstOrDefault(c=>c.Kind=="canopy"&&c.Text=="w = -(p_top - 0.8 qh G) x s = -(-1.5 - 0.9) x 6 m");Check(mid!=null&&mid.Result=="14.4 kN/m up"&&mid.Label.Contains("+Z side")&&mid.Label.Contains("rafter "+raf[1]),"windward canopy calculation line: "+string.Join(" | ",calcs.Select(c=>c.Label+" :: "+c.Text+" = "+c.Result)));
+   /* the report pages draw them (calculation-sheet lines under each Case 1 heading) */
+   var bf=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;var form=System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(WindDesignForm));
+   typeof(WindDesignForm).GetField("caseEdges",bf).SetValue(form,calcs);var doc=new CalculationDocument("t");typeof(WindDesignForm).GetMethod("AddOverhangPages",bf).Invoke(form,new object[]{doc});
+   Check(doc.Sheets.Count==1,"one report page for the canopy calculation ("+doc.Sheets.Count+")");
+   for(int k=0;k<doc.Sheets.Count;k++)using(var pb=new System.Drawing.Bitmap(1190,1684)){using(var g=System.Drawing.Graphics.FromImage(pb)){g.Clear(System.Drawing.Color.White);g.ScaleTransform(2,2);doc.Sheets[k](g);}if(Environment.GetEnvironmentVariable("WC_SHOT")!=null)pb.Save(Environment.GetEnvironmentVariable("WC_SHOT")+"/overhang"+k+".png");}
+   var edge=calcs.FirstOrDefault(c=>c.Kind=="canopy"&&c.Text.EndsWith("x 3 m")&&c.Text.Contains("0.8 qh G"));Check(edge!=null&&edge.Label.Contains("rafters "+raf[0]+", "+raf[2]),"edge rafters merged in one line: "+(edge==null?"none":edge.Label));}
   /* a flat canopy (same level as the floor, closed panels) stays a slab overhang - not loaded twice */
   {J.Clear();M.Clear();ids.Clear();jn=mn=0;Frame();var r2=new List<int>();foreach(var x in new[]{0.0,6,12})r2.Add(Mem(P(x,4,6),P(x,4,8)));Mem(P(0,4,8),P(6,4,8));Mem(P(6,4,8),P(12,4,8));
    var m2=RedundancyFactor.ReadModel("STAAD SPACE\nUNIT METER KN\nJOINT COORDINATES\n"+J+"MEMBER INCIDENCES\n"+M+"SUPPORTS\n");string n2;string r=Roof(m2,"-Z",true,out n2);
-   Check(r.Contains("YRANGE 3.95 4.05 FLOAD")&&!r.Contains("* canopies"),"closed flat canopy: FLOOR LOAD overhang only: "+r.Replace("\n"," / "));}
+   Check(r.Contains("YRANGE 3.95 4.05 FLOAD")&&!r.Contains("* canopies"),"closed flat canopy: FLOOR LOAD overhang only: "+r.Replace("\n"," / "));
+   var calcs=WindEdgeLoads.OverhangCalcs(new Dictionary<string,string>{{"-Z",T("-Z").Pack()}},m2);var sl=calcs.FirstOrDefault(c=>c.Kind=="slab"&&c.Label.Contains("level 4 m, +Z edge"));
+   Check(sl!=null&&sl.Text.Contains("-1.5 - 0.9")&&sl.Result=="2.4 kPa up"&&sl.Label.Contains("X 0-12, Z 6-8 m"),"slab overhang calculation, cells merged: "+string.Join(" | ",calcs.Select(c=>c.Label+" :: "+c.Text+" = "+c.Result)));}
   Console.WriteLine("WindCanopyTests passed: "+checks+" checks");}
 }

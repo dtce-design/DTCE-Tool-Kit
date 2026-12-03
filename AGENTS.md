@@ -1206,6 +1206,9 @@ Access choice "Beam Design (with deflection), STAAD and Structural Report" (bit 
 v16.1.10 (owner, 3 December 2026: "yung sa wind load bakit wala sa mga canopies?"): Case 1 roof loads include canopies outside the building outline
 (WindEdgeLoads.CanopyText): roof overhang 207B.4.4 (top external + windward underside 0.8 qh G), rafters w = p x spacing; outside stairs excluded;
 closed flat canopies stay FLOOR LOAD overhangs. Not uploaded.
+v16.1.11 (owner: "isama ang canopies at overhangs, pati sa calculation dapat meron yun"): canopies / overhangs stay in the wind load cases
+(never in DEFINE WIND LOAD); the Wind report has "ROOF OVERHANGS AND CANOPIES (207B.4.4)" calculation lines per Case 1 load case
+(WindEdgeLoads.OverhangCalcs, WindDesignForm.AddOverhangPages). Not uploaded.
 Done 3 December 2026: v16.1.6 merged to main (PR #63, Windows CI green; GitHub release v16.1.6). Store / TestFlight run 47016202442 (first attempt,
 replace_pending_store_submission=true): new User (1152921505702579557; visibility Public) and Admin (1152921505702579318; visibility Private) submissions
 were created and committed; Partner Center reported "accepted for processing". Certification is not guaranteed. TestFlight: DTCE Access Admin 1.1.3

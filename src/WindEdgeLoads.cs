@@ -300,7 +300,8 @@ static class WindEdgeLoads {
      /* the outline face this side belongs to: supported when a column stands anywhere along it (a cantilever edge has none) */
      var face=p.Faces.FirstOrDefault(fc=>fc.Normal==normal&&Math.Abs(fc.At-at)<1e-6&&fc.A1<=s1+1e-6&&fc.A2>=s2-1e-6);double f1=face!=null?face.A1:s1,f2=face!=null?face.A2:s2;
      if(colTops.Any(key=>{var v=key.Split(',');double cx0=double.Parse(v[0],Ci),cy0=double.Parse(v[1],Ci),cz0=double.Parse(v[2],Ci);if(Math.Abs(cy0-p.Y)>0.011)return false;double line=normal[1]=='X'?cx0:cz0,along=normal[1]=='X'?cz0:cx0;return Math.Abs(line-at)<0.011&&along>=f1-0.011&&along<=f2+0.011;}))continue;bool windwardEdge=normal[1]==ax&&(normal[0]=='+'?1:-1)==-sign;
-     net=Pressure(t,d1,d2,depth,upliftCase,true)-(windwardEdge?t.OhUnder:0);ohCells++;break;}
+     double top0=Pressure(t,d1,d2,depth,upliftCase,true);net=top0-(windwardEdge?t.OhUnder:0);ohCells++;
+     if(collect!=null)Record("Slab overhang, level "+F(p.Y)+" m, "+normal+" edge",p.Xs[i],p.Xs[i+1],p.Zs[j],p.Zs[j+1],top0,windwardEdge?t.OhUnder:0,net);break;}
     val[i,j]=net;cells++;}
    /* one value per slab panel (the panel between its beams; a panel over two zones takes the worse cell), ranges of whole closed panels */
    var panels=Panels(p);var pv=new double?[panels.Count];
@@ -322,6 +323,24 @@ static class WindEdgeLoads {
     treated as a roof overhang (207B.4.4): the top-surface external pressure of the roof at its distance from the windward edge, and on the
     windward face the underside 0.8 qh G upward (no internal pressure). The rafters - members running out from the building - carry it as
     w = p x rafter spacing (half the gaps; a single rafter takes the canopy width); flat members by GY, sloped ones normal to the roof (local Y). */
+ /* the calculation of the overhangs and canopies for the report (owner, 3 December 2026: "isama ang canopies at overhangs, pati sa calculation
+    dapat meron yun"): the same numbers RoofText writes, as calculation lines per Case 1 load case */
+ internal sealed class EdgeCalc {public string Kind,Label,Text,Result;public double[] Tag;}
+ [ThreadStatic] static List<EdgeCalc> collect;
+ static string Dir(double w){return F(Math.Abs(w))+" kN/m "+(w>=0?"up":"down");}
+ static void Record(string what,double x1,double x2,double z1,double z2,double top,double under,double net){
+  var same=collect.LastOrDefault(c=>c.Kind=="slab"&&c.Label.StartsWith(what+", ")&&c.Result==F(Math.Abs(net))+" kPa "+(net<0?"up":"down"));
+  Func<double[],string> rng=v=>"X "+F(v[0])+"-"+F(v[1])+", Z "+F(v[2])+"-"+F(v[3])+" m";
+  if(same!=null&&same.Tag!=null){var v=same.Tag;v[0]=Math.Min(v[0],x1);v[1]=Math.Max(v[1],x2);v[2]=Math.Min(v[2],z1);v[3]=Math.Max(v[3],z2);same.Label=what+", "+rng(v);return;}
+  var b=new[]{x1,x2,z1,z2};collect.Add(new EdgeCalc{Kind="slab",Tag=b,Label=what+", "+rng(b),Text="p = p_top"+(under>0?" - 0.8 qh G":"")+" = "+F(top)+(under>0?" - "+F(under):"")+" (FLOOR LOAD, no internal pressure)",Result=F(Math.Abs(net))+" kPa "+(net<0?"up":"down")});}
+ internal static List<EdgeCalc> OverhangCalcs(Dictionary<string,string> link,StaadModel model){var res=new List<EdgeCalc>();if(link==null||model==null)return res;
+  List<WindPlanLevel> plans=null;
+  foreach(var travel in new[]{"+X","-X","+Z","-Z"}){string packed;if(!link.TryGetValue(travel,out packed))continue;var t=WindFaceTypes.Unpack(travel,packed);if(t==null||!t.HasRoof)continue;
+   if(!model.ZUp){var lv=Levels(model,0);if(lv.Count>0)t.Top=Math.Max(t.Top,lv.Keys.Max());}
+   if(plans==null){string n;plans=Plans(model,0,t.Top,out n);}
+   foreach(var up in new[]{true,false}){var list=new List<EdgeCalc>();collect=list;try{string rn;RoofText(model,plans,t,up,0,out rn);}finally{collect=null;}
+    if(list.Count==0)continue;res.Add(new EdgeCalc{Kind="case",Label="Case 1, wind toward "+travel+(up?" (+GCpi, roof uplift: Cp branch 1)":" (-GCpi: Cp branch 2)")+(t.OhUnder>0?" - 0.8 qh G = "+F(t.OhUnder)+" kPa":"")});res.AddRange(list);}}
+  return res;}
  internal static string CanopyText(StaadModel m,List<WindPlanLevel> plans,WindFaceTypes t,bool uplift,double ground,string loaded,out string note){note="";if(m==null||t==null||plans==null||plans.Count==0)return "";
   double k=m.ToMetre;char ax=t.Travel[1];int sign=t.Travel[0]=='+'?1:-1;const double steep=30;
   var done=new HashSet<int>();foreach(System.Text.RegularExpressions.Match mt in System.Text.RegularExpressions.Regex.Matches(loaded??"",@"(?m)^(\d+) UNI"))done.Add(int.Parse(mt.Groups[1].Value));
@@ -363,7 +382,10 @@ static class WindEdgeLoads {
    foreach(var r in rafters.OrderBy(r=>r[0])){double u1=ax=='X'?Math.Min(r[1],r[4]):Math.Min(r[3],r[6]),u2=ax=='X'?Math.Max(r[1],r[4]):Math.Max(r[3],r[6]);
     double d1=Math.Max(0,Math.Min((u1-e0)*sign,(u2-e0)*sign)),d2=Math.Max(0,Math.Max((u1-e0)*sign,(u2-e0)*sign));if(d2-d1<1e-3)d2=d1+1e-3;
     double p=Pressure(t,d1,d2,depth,uplift,true)-(windward?t.OhUnder:0);double w=-p*trib(Math.Round(cross(r),2));if(Math.Abs(w)<1e-6)continue;
-    lines.Add(F(r[0])+(Math.Abs(r[2]-r[5])<1e-3?" UNI GY ":" UNI Y ")+F(w));}}
+    lines.Add(F(r[0])+(Math.Abs(r[2]-r[5])<1e-3?" UNI GY ":" UNI Y ")+F(w));
+    if(collect!=null){double top0=Pressure(t,d1,d2,depth,uplift,true),s0=trib(Math.Round(cross(r),2));string lbl="Canopy "+(face!=""?face+" side":"(free-standing)")+", Y "+F(ylo)+(yhi-ylo>0.01?"-"+F(yhi):"")+" m, "+(d2<0.01?"at the windward edge":"d = "+F(d1)+"-"+F(d2)+" m from the windward edge");
+     string txt="w = -(p_top"+(windward?" - 0.8 qh G":"")+") x s = -("+F(top0)+(windward?" - "+F(t.OhUnder):"")+") x "+F(s0)+" m";var same=collect.LastOrDefault(c=>c.Kind=="canopy"&&c.Label.StartsWith(lbl+":")&&c.Text==txt);
+     if(same!=null)same.Label=same.Label.Replace(": rafter ",": rafters ")+", "+F(r[0]);else collect.Add(new EdgeCalc{Kind="canopy",Label=lbl+": rafter "+F(r[0]),Text=txt,Result=Dir(w)});}}}
   if(skipped>0)where.Add(skipped+" canopy group"+(skipped>1?"s":"")+" without rafters along X or Z not loaded");
   if(lines.Count==0){note=where.Count>0?string.Join("; ",where):"";return "";}
   note=groups+" canopy"+(groups>1?" groups":"")+" ("+string.Join("; ",where)+")";
@@ -448,7 +470,7 @@ static class WindEdgeLoads {
     foreach(var side in new[]{-1,1}){double edge=side<0?w0:w1;if(Math.Abs(edge)>1e8)continue;double lo=Math.Min(a,bb),hi=Math.Max(a,bb);double s1=side<0?lo:Math.Max(lo,edge),s2=side<0?Math.Min(hi,edge):hi;if(s2-s1<1e-3)continue;
      bool windwardEnd=alongSpan&&((sign>0&&side<0)||(sign<0&&side>0));double ext=Pressure(t,0,0.001,1,uplift,true);if(t.RoofNormal&&alongSpan)ext=windwardEnd?(uplift?t.OhWwA:t.OhWwB):(uplift?t.OhLwA:t.OhLwB);
      double extra=(ext-(windwardEnd?t.OhUnder:0))-p;/* replaces the net pressure on that part */
-     double f1=Math.Abs(s1-a)/Math.Abs(bb-a)*L,f2=Math.Abs(s2-a)/Math.Abs(bb-a)*L;lines.Add(F(r[0])+" UNI Y "+F(-extra*Math.Abs(trib))+" "+F(Math.Min(f1,f2))+" "+F(Math.Max(f1,f2)));oh++;}}}
+     double f1=Math.Abs(s1-a)/Math.Abs(bb-a)*L,f2=Math.Abs(s2-a)/Math.Abs(bb-a)*L;if(collect!=null)collect.Add(new EdgeCalc{Kind="truss",Label="Truss overhang, chord "+F(r[0])+" ("+F(Math.Min(f1,f2))+"-"+F(Math.Max(f1,f2))+" m from its start), truss spacing s = "+F(Math.Abs(trib))+" m",Text="p_oh = p_top"+(windwardEnd?" - 0.8 qh G":"")+" = "+F(ext)+(windwardEnd?" - "+F(t.OhUnder):"")+" = "+F(ext-(windwardEnd?t.OhUnder:0))+" kPa; the chord already carries p = "+F(p)+" kPa, added w = -(p_oh - p) x s = -("+F(ext-(windwardEnd?t.OhUnder:0))+" - "+F(p)+") x "+F(Math.Abs(trib)),Result=Dir(-extra*Math.Abs(trib))});lines.Add(F(r[0])+" UNI Y "+F(-extra*Math.Abs(trib))+" "+F(Math.Min(f1,f2))+" "+F(Math.Max(f1,f2)));oh++;}}}
   if(lines.Count==0)return "";note=chords+" truss top chords"+(oh>0?", "+oh+" overhang parts":"");
   return "* trusses: top chords, w = p x truss spacing, normal to the roof (local Y)\nUNIT METER KN\nMEMBER LOAD\n"+string.Join("\n",lines);}
  static string RecessText(List<WindRecessLine> lines,string travel,double f){if(lines.Count==0)return "";

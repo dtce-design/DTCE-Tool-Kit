@@ -1,0 +1,15 @@
+DTCE Tool Kit v16.1.11 (3 December 2026) - PATCH
+
+Owner ("isama ang canopies at overhangs, pati sa calculation dapat meron yun"):
+- The canopies and roof overhangs stay in the wind LOAD cases (Case 1, +GCpi and -GCpi), not in DEFINE WIND LOAD (as v16.1.10).
+- New report section in the Wind Load sheet report and in the Design Loads report: "WIND LOAD CASES - ROOF OVERHANGS AND CANOPIES
+  (207B.4.4)". It explains the rule (top-surface external pressure, no internal pressure; windward underside 0.8 qh G upward) and gives
+  each Case 1 load case its calculation lines - the same numbers as the STAAD lines:
+  - canopies: w = -(p_top - 0.8 qh G) x s per rafter (rafters with the same load on one line);
+  - slab overhangs: p = p_top - 0.8 qh G per level and edge, cells of one value merged to one X / Z range (FLOOR LOAD);
+  - truss overhang parts: p_oh, the chord pressure p and the added w = -(p_oh - p) x s.
+  (WindEdgeLoads.OverhangCalcs / EdgeCalc, WindDesignForm.AddOverhangPages.)
+- The Wind load cases tab note counts the canopy / overhang calculations.
+Tests: WindCanopyTests 14 checks (calculation lines, merged rafters, slab overhang range, report page drawn); WindEdgeShapesTests 33,
+WindEdgeLoadsTests 45, WindCasesTabTests 50 pass (Linux / Mono). DesignLoadsReportTests needs qpdf (Windows CI only).
+Not uploaded to the Store.
