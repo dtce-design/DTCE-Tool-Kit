@@ -1170,3 +1170,9 @@ v16.1.0 (owner, 3 December 2026: "pwede sa user icheck nila yung app na hihingi 
 access window has a checklist of the programs asked for; the request carries them as DTCE-<40 hex>-A<hex> (AccessCodes.WithApps / SplitRequest); the desktop
 generator checks them on paste; codes are signed for the plain request. The iPhone app and web generator were not changed (they refuse the "-A" form) - ask
 the owner before changing ios/ or mobile/ for it. Not uploaded.
+v16.1.1 (owner, 3 December 2026: "oo update mo din iphone at web, tapos upload sa store"): the iPhone app (1.1.3) and the web generator read the "-A" apps
+too and switch them on (AccessCrypto.splitRequest / crypto.mjs splitRequest); signed for the plain request.
+New owner request (3 December 2026, same message; chose "Replace v16.0.3" and "Upload to TestFlight"): release v16.1.1 (User and Admin) after its Windows CI
+passes (PR to main for the GitHub release, then one workflow run on main with publish_microsoft_store=true, replace_pending_store_submission=true and
+publish_ios=true - the v16.0.3 Store submissions are replaced; User visibility stays Public; DTCE Access Admin 1.1.3 to TestFlight only, not App Store
+review). Later versions again need a new explicit request.

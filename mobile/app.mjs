@@ -1,4 +1,4 @@
-import {validateEnvelope, unlockEnvelope, generateCode, generateCertificationCode} from './crypto.mjs';
+import {validateEnvelope, unlockEnvelope, generateCode, generateCertificationCode, splitRequest} from './crypto.mjs';
 const $ = id => document.getElementById(id);
 const storageName = 'dtce-mobile-encrypted-key-v1';
 let envelope = null, signingKey = null, deadline = 0, generation = 0, busy = false;
@@ -28,7 +28,7 @@ function setMode() {
 $('mode').addEventListener('change',setMode);
 $('version').addEventListener('input',clearOutput);
 setMode();
-$('request').addEventListener('input',clearOutput);
+$('request').addEventListener('input',()=>{clearOutput();const asked=splitRequest($('request').value).apps;if(asked)document.querySelectorAll('.app').forEach(box=>{box.checked=(asked&Number(box.value))!==0;});});
 document.querySelectorAll('.app').forEach(box=>box.addEventListener('change',clearOutput));
 $('generate').addEventListener('click',async()=>{if(busy)return;clearOutput();if(!signingKey||Date.now()>=deadline){lock();status('Unlock your key to continue.',true);return;}touch();const attempt=generation;const apps=[...document.querySelectorAll('.app:checked')].reduce((n,x)=>n|Number(x.value),0);busy=true;$('generate').disabled=true;try{const result=certification()?await generateCertificationCode(signingKey,$('version').value.trim()):await generateCode(signingKey,$('request').value,apps);if(attempt!==generation||!signingKey)return;$('output').value=result.code;$('expiry').textContent='Expires '+new Date(result.expiry*1000).toLocaleString()+'. Project Information included.';$('copy').disabled=$('share').disabled=false;status(certification()?'Certification code ready for User v'+result.version+'. Put it in Notes for certification.':'Code generated. Send it to the user for this request.');}catch(error){status(error.message,true);}finally{busy=false;$('generate').disabled=!signingKey;}});
 $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('output').value);status('Access code copied.');}catch{$('output').focus();$('output').select();status('Press and hold the selected code, then choose Copy.');}});

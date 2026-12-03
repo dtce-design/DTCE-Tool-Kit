@@ -4,6 +4,8 @@ export const ITERATIONS = 600000;
 export const encode64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes)));
 const decode64 = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
 export const normalizeRequest = value => String(value).replace(/\s/g, '').toUpperCase();
+// The User app may add the apps it asks for: DTCE-<40 hex>-A<hex>; the signed request is the part before "-A".
+export function splitRequest(value) { const v = normalizeRequest(value); const m = /^((?:DTCE|BEAM)-[A-F0-9]{40})-A([0-9A-F]{1,8})$/.exec(v); return m ? {request: m[1], apps: parseInt(m[2], 16) & 32759} : {request: v, apps: null}; }
 export function validateEnvelope(value) {
   if (!value || value.format !== FORMAT || value.iterations !== ITERATIONS) throw new Error('Use a DTCE mobile key exported by the updated Windows Admin app.');
   for (const field of ['salt', 'iv', 'ciphertext', 'mac']) {
@@ -31,7 +33,7 @@ export async function unlockEnvelope(envelope, password, expected) {
   } finally { derived.fill(0); if (plain) plain.fill(0); }
 }
 export async function generateCode(key, input, apps, now = Date.now()) {
-  const request = normalizeRequest(input);
+  const request = splitRequest(input).request;
   if (!/^(DTCE|BEAM)-[A-F0-9]{40}$/.test(request)) throw new Error('Paste the complete request code (DTCE-... or BEAM-...) from the User app.');
   if (!Number.isInteger(apps) || apps < 1 || apps > 32759 || (apps & ~32759) !== 0) throw new Error('Select at least one app.');
   if (!Number.isFinite(now) || now < 0) throw new Error('Check the date and time on your phone.');

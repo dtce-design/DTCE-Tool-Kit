@@ -103,8 +103,14 @@ enum AccessCrypto {
         guard let key = SecKeyCreateWithData(der as CFData, [kSecAttrKeyType:kSecAttrKeyTypeRSA, kSecAttrKeyClass:kSecAttrKeyClassPrivate] as CFDictionary, &error) else { if let error = error?.takeRetainedValue() { throw error }; throw AccessError.invalid("Invalid RSA signing key.") }
         return key
     }
+    /// The User app may add the apps it asks for: DTCE-<40 hex>-A<hex>. The signed request is the part before "-A".
+    static func splitRequest(_ input: String) -> (request: String, apps: Int?) {
+        let value = input.components(separatedBy: .whitespacesAndNewlines).joined().uppercased()
+        guard value.range(of: "^(DTCE|BEAM)-[A-F0-9]{40}-A[0-9A-F]{1,8}$", options: .regularExpression) != nil else { return (value, nil) }
+        return (String(value.prefix(45)), Int(String(value.dropFirst(47)), radix: 16).map { $0 & 32759 })
+    }
     static func generate(key: SecKey, request input: String, apps: Int, now: Date = Date()) throws -> GeneratedAccess {
-        let request = input.components(separatedBy: .whitespacesAndNewlines).joined().uppercased()
+        let request = splitRequest(input).request
         guard request.range(of: "^(DTCE|BEAM)-[A-F0-9]{40}$", options: .regularExpression) != nil else { throw AccessError.invalid("Paste the complete request code (DTCE-... or BEAM-...) from the User app.") }
         guard apps > 0 && (apps & ~32759) == 0 else { throw AccessError.invalid("Select at least one app.") }
         guard now.timeIntervalSince1970.isFinite, (0...253402300799).contains(now.timeIntervalSince1970) else { throw AccessError.invalid("Check your iPhone date and time.") }

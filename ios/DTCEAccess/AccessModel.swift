@@ -6,7 +6,8 @@ import LocalAuthentication
 @MainActor final class AccessModel: ObservableObject {
     @Published var certification = false { didSet { clearOutput() } }
     @Published var userVersion = "1.4.35" { didSet { clearOutput() } }
-    @Published var request = "" { didSet { clearOutput() } }
+    /// The apps the user asked for (DTCE-...-A<hex>) are switched on when the request is pasted; switch off the ones not allowed.
+    @Published var request = "" { didSet { clearOutput(); if let asked = AccessCrypto.splitRequest(request).apps, asked > 0 { allowedApps = Set((0..<15).map { 1 << $0 }.filter { asked & $0 != 0 }) } } }
     @Published var allowedApps: Set<Int> = [] { didSet { clearOutput() } }
     @Published var password = ""
     @Published var fileName = "No file selected"
