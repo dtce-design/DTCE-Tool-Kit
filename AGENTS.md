@@ -1236,3 +1236,7 @@ were created and committed; Partner Center reported "accepted for processing". C
 New owner request (3 December 2026, "isama mo na yung v16.1.13 sa upload", after the v16.1.12 upload had already run): release v16.1.13 (User and Admin;
 Wind building pressures always on) the same way (PR to main, then publish_microsoft_store=true with replace_pending_store_submission=true for this release
 only - the pending v16.1.12 submissions are replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+Done 3 December 2026: v16.1.13 merged to main (PR #67; the first Windows CI failed in ModernUiTests - the report of an empty building - fixed, CI green;
+GitHub release v16.1.13-build-533). Store run 47051945679 (first attempt, replace_pending_store_submission=true): new User (1152921505702581538; visibility
+Public) and Admin (1152921505702581738; visibility Private) submissions were created and committed, replacing the v16.1.12 submissions; Partner Center
+reported "accepted for processing". Certification is not guaranteed. v16.1.14 and later need a new explicit request.
