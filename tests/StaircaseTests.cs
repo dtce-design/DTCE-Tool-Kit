@@ -110,13 +110,13 @@ class StaircaseTests {
   {var dl=new StairInput{Type="Dog-legged (two flights, half landing)",Supports="Walls / simple supports",BottomEnd="Wall",TopEnd="Beam"};var sp=StairPlanView.Supports(dl,Staircase.Design(dl));
    Check(sp.Count==3,"dog-legged: bottom, half landing and top supports ("+sp.Count+")");
    Check(sp.Any(q=>q.Kind=='W'&&q.X1<=0.5&&q.Y1<=1200.5),"bottom of flight 1 on a wall just before the first riser");
-   Check(sp.Any(q=>q.Kind=='W'&&Math.Abs(q.X0-(2200+1300))<0.5&&q.Y1>=2500-0.5),"half landing on a wall along its far edge");
+   Check(sp.Any(q=>q.Kind=='W'&&Math.Abs(q.X1-(2200+1300))<0.5&&Math.Abs(q.X0-(3500-150))<0.5&&q.Y1>=2500-0.5),"half landing on a wall under its far edge (inside the landing, flush with the edge)");
    Check(sp.Any(q=>q.Kind=='B'&&q.X1<=0.5&&q.Y0>=1300-0.5&&Math.Abs(q.Z-18*175)<0.5),"top of flight 2 on a beam at the upper floor");
    var ownL=new StairInput{Type="Dog-legged (two flights, half landing)",Landing="Landing on its own beams / walls"};var so=StairPlanView.Supports(ownL,Staircase.Design(ownL));
-   Check(so.Count(q=>q.Y1<=0.5||q.Y0>=2500-0.5)==2&&so.Any(q=>Math.Abs(q.X0-2200)<0.5&&q.X1-q.X0<300),"half landing on its own beams: one on each long edge, one under the flight ends");
+   Check(so.Count(q=>Math.Abs(q.Y0)<0.5&&q.Y1<300||Math.Abs(q.Y1-2500)<0.5&&q.Y0>2200)==2&&so.Any(q=>Math.Abs(q.X0-2200)<0.5&&q.X1-q.X0<300),"half landing on its own beams: one on each long edge, one under the flight ends");
    var lb=new StairInput{Type="Straight flight (waist slab)",N1=9,TopLanding=1200,LandingBeamAt=900};var sl=StairPlanView.Supports(lb,Staircase.Design(lb));
    Check(sl.Any(q=>Math.Abs((q.X0+q.X1)/2-(2200+900))<0.5),"landing support 900 mm from the flight");
    var ow=new StairInput{Type="Open-well (three flights, two landings)"};var sw=StairPlanView.Supports(ow,Staircase.Design(ow));var boxes=StairPlanView.Plan(ow);var l2=boxes.First(q=>q.Name=="LANDING 2");
-   Check(sw.Any(q=>q.X0>=l2.X1-0.5&&q.Y0>=l2.Y0-0.5),"open-well: landing 2 supported on its far edge, not over flight 3");}
+   Check(sw.Any(q=>Math.Abs(q.X1-l2.X1)<0.5&&q.X0>l2.X0&&q.Y0>=l2.Y0-0.5),"open-well: landing 2 supported under its far edge, not over flight 3");}
   Console.WriteLine("PASS: "+checks+" staircase design checks");}
 }

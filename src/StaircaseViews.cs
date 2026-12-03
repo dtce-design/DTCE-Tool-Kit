@@ -260,7 +260,7 @@ class StairPlanView:StairZoomView {
   Action<double,int,double,double,double,char,int> acrossY=(y,beyond,x0,x1,z,k,oy)=>{double w=SupW(i,r,k);bool centre=k=='G'||k=='F'||beyond==0;double a=centre?y-w/2:beyond>0?y:y-w;list.Add(new Sup{X0=x0,X1=x1,Y0=a,Y1=a+w,Z=z,Kind=k,Oy=oy});};
   foreach(var b in boxes.Where(q=>q.Landing)){
    bool bottomLanding=b.X1<=first.X0+1&&b.Z<1&&first.Dx>0&&Math.Abs(b.X1-first.X0)<1,topLanding=b==boxes[boxes.Count-1]&&b.Landing&&b!=boxes.FirstOrDefault(q=>q.Name.StartsWith("HALF"))&&b.Name=="LANDING"&&!bottomLanding;
-   if(!spans&&b.Name=="HALF LANDING"){/* spans across between its beams / walls on the long edges */double w=SupW(i,r,def);list.Add(new Sup{X0=b.X0,X1=b.X1,Y0=b.Y0-w,Y1=b.Y0,Z=b.Z,Kind=def});list.Add(new Sup{X0=b.X0,X1=b.X1,Y0=b.Y1,Y1=b.Y1+w,Z=b.Z,Kind=def});
+   if(!spans&&b.Name=="HALF LANDING"){/* spans across between its beams / walls on the long edges *//* inside the landing, under its slab, flush with its edges (owner, 3 December 2026: "sa labas ba yung beam ng landing slab o sa loob") */double w=SupW(i,r,def);list.Add(new Sup{X0=b.X0,X1=b.X1,Y0=b.Y0,Y1=b.Y0+w,Z=b.Z,Kind=def,Oy=-1});list.Add(new Sup{X0=b.X0,X1=b.X1,Y0=b.Y1-w,Y1=b.Y1,Z=b.Z,Kind=def,Oy=1});
     /* each flight ends on a beam / wall along the landing edge */acrossX(b.X0,1,b.Y0,b.Y1,b.Z,def,0);continue;}
    char k=bottomLanding?kb:topLanding?kt:def;
    /* the flight meets the landing on one x side (or a y side in an open-well); the support stands on the far side, or LandingBeamAt from the flight */
@@ -268,9 +268,10 @@ class StairPlanView:StairZoomView {
    var meetX0=flights.Any(o=>o.Dx!=0&&o.Y0<b.Y1-1&&o.Y1>b.Y0+1&&Math.Abs(o.X1-b.X0)<1);
    var meetX1=flights.Any(o=>o.Dx!=0&&o.Y0<b.Y1-1&&o.Y1>b.Y0+1&&Math.Abs(o.X0-b.X1)<1);
    double depth=b.X1-b.X0,span=i.LandingSpan(depth);bool inner=span<depth-1;
-   if(meetX0&&!meetX1){if(inner)acrossX(b.X0+span,0,b.Y0,b.Y1,b.Z,k,1);else acrossX(b.X1,k=='G'||k=='F'?0:1,b.Y0,b.Y1,b.Z,k,1);}
-   else if(meetX1&&!meetX0){if(inner)acrossX(b.X1-span,0,b.Y0,b.Y1,b.Z,k,-1);else acrossX(b.X0,k=='G'||k=='F'?0:-1,b.Y0,b.Y1,b.Z,k,-1);}
-   else{/* open-well landings and the half landing that spans with both flights: the far x edge */double ex=meetX0?b.X1:b.X0;acrossX(ex,meetX0?1:-1,b.Y0,b.Y1,b.Z,k,meetX0?1:-1);}}
+   /* the landing support stands under the landing slab, flush with its far edge (inside, as in the section) */
+   if(meetX0&&!meetX1){if(inner)acrossX(b.X0+span,0,b.Y0,b.Y1,b.Z,k,1);else acrossX(b.X1,k=='G'||k=='F'?0:-1,b.Y0,b.Y1,b.Z,k,1);}
+   else if(meetX1&&!meetX0){if(inner)acrossX(b.X1-span,0,b.Y0,b.Y1,b.Z,k,-1);else acrossX(b.X0,k=='G'||k=='F'?0:1,b.Y0,b.Y1,b.Z,k,-1);}
+   else{/* open-well landings and the half landing that spans with both flights: the far x edge */double ex=meetX0?b.X1:b.X0;acrossX(ex,meetX0?-1:1,b.Y0,b.Y1,b.Z,k,meetX0?1:-1);}}
   foreach(var b in flights){double zTop=b.Z+(b.Treads+1)*i.Riser;
    if(b.Dx!=0){double xs=b.Dx>0?b.X0:b.X1,xe=b.Dx>0?b.X1:b.X0;
     bool startOk=boxes.Any(o=>o.Landing&&o.Y0<b.Y1&&o.Y1>b.Y0&&(Math.Abs(o.X0-xs)<1||Math.Abs(o.X1-xs)<1)&&Math.Abs(o.Z-b.Z)<1),endOk=boxes.Any(o=>o.Landing&&o.Y0<b.Y1&&o.Y1>b.Y0&&(Math.Abs(o.X0-xe)<1||Math.Abs(o.X1-xe)<1)&&Math.Abs(o.Z-zTop)<1);

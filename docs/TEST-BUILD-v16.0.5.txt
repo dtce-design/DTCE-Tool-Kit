@@ -1,0 +1,6 @@
+DTCE Tool Kit v16.0.5 (3 December 2026)
+
+Staircase (owner: "sa labas ba yung beam ng landing slab o sa loob"): a landing's beam / wall stands inside, under the landing slab, flush with the landing's
+far edge - as the section already drew it; the v16.0.4 plan / 3D had put it just outside. A half landing on its own beams has them under its two long
+edges. Flight ends without a landing keep their floor beam / wall beyond the flight, under the floor slab.
+Tests: StaircaseTests 93 (Linux).

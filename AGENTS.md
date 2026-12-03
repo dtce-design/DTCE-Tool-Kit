@@ -1164,3 +1164,5 @@ v16.0.4 (3 December 2026): icon-only buttons (Tag "icon") skip the caption image
 icons); Pile Capacity diameter buttons in their own column; Staircase supports placed once (StairPlanView.Supports: end supports by kind, landings at
 LandingBeamAt, own-beam half landing on its long edges, open-well far edges) and drawn in the plan and the 3D (owner: "ayusin yung supports pati location
 niya"; "yung correct location ng supports"). Not uploaded.
+v16.0.5 (owner: "sa labas ba yung beam ng landing slab o sa loob"): landing beams / walls stand inside, under the landing slab, flush with its edge (plan, 3D
+and section alike); flight ends without a landing keep their support beyond the flight, under the floor. Not uploaded.
