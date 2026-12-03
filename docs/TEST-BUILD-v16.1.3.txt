@@ -1,0 +1,9 @@
+DTCE Tool Kit v16.1.3 (3 December 2026) - PATCH
+
+Owner ("yung diameter palitan mo"; chose the technical diameter sign ⌀): report paper draws every Ø as the diameter sign ⌀ - a circle of
+about the digit height with a slash beyond it, in the text colour, drawn by the app in the place of the character (ReportPaperScope.Draw:
+the Ø is laid out as three no-break spaces and the sign is drawn over that slot, found with MeasureCharacterRanges), so it never depends on
+the report font having the glyph. Supersedes the lowercase ø of v16.1.2. Strings, parsers and saved data keep Ø; app windows unchanged.
+
+Tests: ColumnSurfaceCheckTests, StructuralReportTests, BeamDesignTests, PileCapacityTests, StaircaseTests pass on Linux; rendered sample checked.
+Not uploaded to the Store.

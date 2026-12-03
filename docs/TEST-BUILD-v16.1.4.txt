@@ -1,0 +1,7 @@
+DTCE Tool Kit v16.1.4 (3 December 2026) - PATCH
+
+Owner ("di maganda palitan mo" about the drawn ⌀ of v16.1.3; chose "Font with clear Ø"; "yung malapit sa font pero same pa din"): report
+paper draws each Ø in Segoe UI (Arial where missing) - round, clearly not a zero - at the same size and weight, narrowed to the semi-condensed
+width and set on the Bahnschrift text's baseline, in a three no-break-space slot (ReportPaperScope.Draw). Right-aligned and centred text keeps
+the sign too. Supersedes the ø of v16.1.2 and the drawn ⌀ of v16.1.3. Strings, parsers and saved data keep Ø.
+Tests: ColumnSurfaceCheckTests, StructuralReportTests, BeamDesignTests. Windows look to be confirmed in the CI report samples. Not uploaded.

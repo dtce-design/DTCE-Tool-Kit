@@ -8,6 +8,40 @@ sealed class ReportPaperScope:IDisposable {
     the app's windows keep Segoe UI */
  static string family;
  internal static string ReportFamily{get{if(family==null){family="Segoe UI";foreach(var name in new[]{"Bahnschrift SemiCondensed","Bahnschrift"}){try{using(var f=new System.Drawing.FontFamily(name)){if(f.Name==name){family=name;break;}}}catch(Exception){}}}return family;}}
+ /* the diameter sign on report paper (owner, 3 December 2026: "4-Ø32" read as a zero in Bahnschrift; "yung diameter palitan mo"; chose "Font with clear Ø",
+    "yung malapit sa font pero same pa din"): report text keeps Ø in its strings (parsers, saved data, measuring); when it is drawn, each Ø is laid
+    out as four no-break spaces and a Segoe UI Ø is drawn in that place on the same baseline */
+ static string signFamily;
+ static string SignFamily{get{if(signFamily==null){signFamily=System.Drawing.FontFamily.GenericSansSerif.Name;foreach(var n in new[]{"Segoe UI","Arial"}){try{using(var ff=new System.Drawing.FontFamily(n)){signFamily=ff.Name;break;}}catch(Exception){}}}return signFamily;}}
+ const string Slot="\u00A0\u00A0\u00A0\u00A0";
+ /* the text as it is laid out on paper, for measuring (the Ø slot is wider than the font's Ø) */
+ internal static string Shown(string s){return Active&&s!=null&&s.IndexOf('\u00D8')>=0?s.Replace("\u00D8",Slot):s;}
+ internal static void Draw(System.Drawing.Graphics g,string s,System.Drawing.Font f,System.Drawing.Brush b,System.Drawing.RectangleF r){Draw(g,s,f,b,r,null);}
+ internal static void Draw(System.Drawing.Graphics g,string s,System.Drawing.Font f,System.Drawing.Brush b,float x,float y){Draw(g,s,f,b,x,y,null);}
+ internal static void Draw(System.Drawing.Graphics g,string s,System.Drawing.Font f,System.Drawing.Brush b,float x,float y,System.Drawing.StringFormat fmt){
+  if(!Active||s==null||s.IndexOf('\u00D8')<0){if(fmt==null)g.DrawString(s,f,b,x,y);else g.DrawString(s,f,b,x,y,fmt);return;}
+  /* a point layout is the same as a very large rectangle ending (Far) or centred (Center) at the point */
+  var al=fmt==null?System.Drawing.StringAlignment.Near:fmt.Alignment;float x0=al==System.Drawing.StringAlignment.Far?x-100000:al==System.Drawing.StringAlignment.Center?x-50000:x;
+  Draw(g,s,f,b,new System.Drawing.RectangleF(x0,y,100000,100000),fmt??System.Drawing.StringFormat.GenericDefault);}
+ internal static void Draw(System.Drawing.Graphics g,string s,System.Drawing.Font f,System.Drawing.Brush b,System.Drawing.RectangleF r,System.Drawing.StringFormat fmt){
+  if(!Active||s==null||s.IndexOf('\u00D8')<0){if(fmt==null)g.DrawString(s,f,b,r);else g.DrawString(s,f,b,r,fmt);return;}
+  string t=s.Replace("\u00D8",Slot);if(fmt==null)g.DrawString(t,f,b,r);else g.DrawString(t,f,b,r,fmt);
+  /* where each Ø went in the drawn text */var at=new System.Collections.Generic.List<int>();for(int i=0,k=0;i<s.Length;i++){if(s[i]=='\u00D8')at.Add(k);k+=s[i]=='\u00D8'?Slot.Length:1;}
+  var color=b is System.Drawing.SolidBrush?((System.Drawing.SolidBrush)b).Color:System.Drawing.Color.Black;
+  var ff=f.FontFamily;var st=f.Style;float em=f.GetHeight(g)*ff.GetEmHeight(st)/ff.GetLineSpacing(st),asc=em*ff.GetCellAscent(st)/ff.GetEmHeight(st);
+  for(int a=0;a<at.Count;a+=32){var ranges=new System.Drawing.CharacterRange[Math.Min(32,at.Count-a)];for(int k=0;k<ranges.Length;k++)ranges[k]=new System.Drawing.CharacterRange(at[a+k],Slot.Length);
+   using(var mf=fmt!=null?(System.Drawing.StringFormat)fmt.Clone():new System.Drawing.StringFormat()){mf.SetMeasurableCharacterRanges(ranges);var regions=g.MeasureCharacterRanges(t,f,r,mf);
+    /* the Ø itself in Segoe UI (owner, 3 December 2026: chose "Font with clear Ø"; "yung malapit sa font pero same pa din"; "di naman sila magka
+       align ng text"): drawn as an outline fitted to the digits of the report font - the round part of the Ø (the outline of "O" in Segoe UI)
+       keeps its own round shape and size and sits on the baseline of the digit "0" (its bottom on the digit's bottom) */
+    using(var brush=new System.Drawing.SolidBrush(color))using(var tf=(System.Drawing.StringFormat)System.Drawing.StringFormat.GenericTypographic.Clone())
+    using(var zero=new System.Drawing.Drawing2D.GraphicsPath())using(var ring=new System.Drawing.Drawing2D.GraphicsPath())using(var sign=new System.Drawing.Drawing2D.GraphicsPath())using(var sfam=new System.Drawing.FontFamily(SignFamily)){
+     var sst=sfam.IsStyleAvailable(st)?st:System.Drawing.FontStyle.Regular;
+     zero.AddString("0",ff,(int)st,em,System.Drawing.PointF.Empty,tf);ring.AddString("O",sfam,(int)sst,em,System.Drawing.PointF.Empty,tf);sign.AddString("\u00D8",sfam,(int)sst,em,System.Drawing.PointF.Empty,tf);
+     var z=zero.GetBounds();var o=ring.GetBounds();if(z.Height>0&&o.Height>0&&o.Width>0){/* its own round shape and size (owner: "same sa luma mas rounded yung diameter pero ialign ang baseline"), only set on the digits' baseline */const float sx=1f,sy=1f;
+      foreach(var rg in regions){var bb=rg.GetBounds(g);rg.Dispose();if(bb.Width<=0||bb.Height<=0)continue;
+       using(var m=new System.Drawing.Drawing2D.Matrix()){m.Translate(bb.X+bb.Width/2,bb.Y+z.Bottom);m.Scale(sx,sy);m.Translate(-(o.Left+o.Width/2),-o.Bottom);
+        using(var one=(System.Drawing.Drawing2D.GraphicsPath)sign.Clone()){one.Transform(m);var mode=g.SmoothingMode;g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;g.FillPath(brush,one);g.SmoothingMode=mode;}}}}}}}}
  internal static string Font{get{return Active?ReportFamily:"Segoe UI";}}
  /* the 7.5 pt body size of the older reports is 7 pt on paper */
  internal static float Body{get{return Active?7f:7.5f;}}

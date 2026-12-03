@@ -1,0 +1,7 @@
+DTCE Tool Kit v16.1.5 (3 December 2026) - PATCH
+
+Owner ("pero di naman na sila magka align ng text"): the report Ø (Segoe UI, v16.1.4) is drawn as an outline fitted to the report font's digits -
+the round part (outline of "O" in Segoe UI) scaled to the ink of the digit "0": same top, same baseline, up to 1.4 x its width so it stays
+round and is not read as a zero (ReportPaperScope.Draw). Strings and data keep Ø.
+Tests: ColumnSurfaceCheckTests, StructuralReportTests, BeamDesignTests, PileCapacityTests. Rendered sample checked on Linux; Windows look in the
+CI report samples. Not uploaded.

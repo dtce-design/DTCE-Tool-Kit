@@ -1176,3 +1176,21 @@ New owner request (3 December 2026, same message; chose "Replace v16.0.3" and "U
 passes (PR to main for the GitHub release, then one workflow run on main with publish_microsoft_store=true, replace_pending_store_submission=true and
 publish_ios=true - the v16.0.3 Store submissions are replaced; User visibility stays Public; DTCE Access Admin 1.1.3 to TestFlight only, not App Store
 review). Later versions again need a new explicit request.
+v16.1.2 (owner, 3 December 2026: column section screenshot "overlapping and diameter symbol"; "sure ka bang tama yung 3D diagram"): section notes
+in their own band under the drawing; report paper in Bahnschrift draws Ø as ø (ReportPaperScope.Glyphs, drawn text only); the column 3D surface is
+checked against RCDC's φMcap of every combination (ColumnInteraction.Agreement): axes swapped when only that fits, a red note when the surface is
+more than 15 % off (dots then not checked against it; RCDC's ratios govern). Not uploaded.
+v16.1.3 (owner: "yung diameter palitan mo", chose ⌀; supersedes the ø of v16.1.2): report text draws each Ø as the technical diameter sign ⌀, drawn
+by ReportPaperScope.Draw in a three no-break-space slot (no font glyph needed); strings and data keep Ø. Report text drawing goes through
+ReportPaperScope.Draw. Not uploaded.
+v16.1.4 (owner: "di maganda palitan mo"; chose "Font with clear Ø", "yung malapit sa font pero same pa din"; supersedes v16.1.2 / v16.1.3): report
+paper draws each Ø as a Segoe UI Ø (narrowed, same baseline) in place of Bahnschrift's (ReportPaperScope.Draw). Not uploaded.
+v16.1.5 (owner: "di naman na sila magka align ng text"): the report Ø is a Segoe UI outline fitted to the digit "0" of the report font (same top and
+baseline, rounder width). Not uploaded.
+v16.1.6 (owner: "same sa luma mas rounded yung diameter pero ialign ang baseline"): the report Ø is the Segoe UI Ø at its own size, on the digits'
+baseline; report measuring uses the same slot (ReportPaperScope.Shown). Not uploaded.
+Result 3 December 2026: v16.1.1 merged to main (PR #62; GitHub release v16.1.1-build-516). Owner then: "isama mo na yung v16.1.6 sa upload" - Store / TestFlight
+run 47010773551 was cancelled while still pending (no job started; nothing uploaded, nothing changed in Partner Center or App Store Connect). The release and
+uploads are v16.1.6 (v16.1.1 plus the column section notes, the 3D surface check against RCDC and the report Ø), the same way: PR to main, then one run with
+publish_microsoft_store=true, replace_pending_store_submission=true (the v16.0.3 submissions are replaced; this release only) and publish_ios=true (DTCE
+Access Admin 1.1.3 to TestFlight only, not App Store review); User visibility stays Public. Later versions again need a new explicit request.

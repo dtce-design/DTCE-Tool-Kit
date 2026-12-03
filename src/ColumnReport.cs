@@ -119,9 +119,9 @@ static class ColumnReport {
     /* the demand of every combination (RCDC rows) */
     double fc=Rcdc.Num(d.Value("Grade Of Concrete (f'c)")),fy=Rcdc.Num(d.Value("Grade Of Steel (Main)"));if(set!=null){if(!(fc>0))fc=set.Fc;if(!(fy>0))fy=set.Fy;}
     var rows=pm?set.Rows:new List<RcdcCombRow>();var gov=rows.Count>0?rows.OrderByDescending(x=>x.Ratio).First():null;
-    if(!pm){double pu0=d.FinalNumber("Pu"),mx0=d.FinalNumber("Mux"),my0=d.FinalNumber("Muy");if(!double.IsNaN(pu0))rows=new List<RcdcCombRow>{new RcdcCombRow{Pu=pu0,Mux=mx0,Muy=my0,Ratio=ratio}};gov=rows.FirstOrDefault();}
+    if(!pm){double pu0=d.FinalNumber("Pu"),mx0=d.FinalNumber("Mux"),my0=d.FinalNumber("Muy");if(!double.IsNaN(pu0))rows=new List<RcdcCombRow>{new RcdcCombRow{Pu=pu0,Mux=mx0,Muy=my0,Ratio=ratio,Mcap=mcap}};gov=rows.FirstOrDefault();}
     /* one 3D interaction surface in place of the two axis diagrams (owner: "ISANG 3D NA LANG ILAGAY MO, KAPALIT NUNG NAUNA") */
-    ColumnInteraction.DrawSurface(g,new RectangleF(r.X+r.Width*0.405f,r.Y+2,r.Width*0.595f,r.Height-4),sd,fc,fy,rows.Select(x=>new[]{x.Pu,double.IsNaN(x.Mux)?0:x.Mux,double.IsNaN(x.Muy)?0:x.Muy}).ToList(),gov==null?null:new[]{gov.Pu,double.IsNaN(gov.Mux)?0:gov.Mux,double.IsNaN(gov.Muy)?0:gov.Muy},"3D interaction surface: φPn - φMnx - φMny");},
+    ColumnInteraction.DrawSurface(g,new RectangleF(r.X+r.Width*0.405f,r.Y+2,r.Width*0.595f,r.Height-4),sd,fc,fy,rows.Select(x=>new[]{x.Pu,double.IsNaN(x.Mux)?0:x.Mux,double.IsNaN(x.Muy)?0:x.Muy,double.IsNaN(x.Mcap)?0:x.Mcap}).ToList(),gov==null?null:new[]{gov.Pu,double.IsNaN(gov.Mux)?0:gov.Mux,double.IsNaN(gov.Muy)?0:gov.Muy},"3D interaction surface: φPn - φMnx - φMny");},
    "Section (hoop with 135° hooks; crossties 135° / 90°, the 90° ends alternating along the height), confinement, 3D interaction surface; dots "+(pm?set.Rows.Count+" combinations":"critical forces")+", red governing");
   /* the checks in one table: demand, capacity, ratio */
   var checks=Checks(d,ratio);if(checks.Count>0)rep.Table(new[]{"Check","Demand","Capacity","Ratio","Result"},checks.Select(c=>{double q=c.Capacity>0?Math.Abs(c.Demand)/c.Capacity:double.NaN;return new[]{CheckName(c.Name),c.Sway?F(c.Demand,"0.000"):F(c.Demand),c.Sway?F(c.Capacity,"0.00"):F(c.Capacity),F(q,"0.000"),CheckResult(c)};}),new float[]{40,12,12,10,26},x=>x[4]=="NOT OK"?Color.FromArgb(255,230,226):(Color?)null);
@@ -234,9 +234,14 @@ static class ColumnReport {
  internal static double BarDia(SectionData s,int i,bool wall){var big=s.Bars.OrderByDescending(x=>x).ToList();if(wall)return s.Bars[Math.Min(s.Bars.Count-1,i)];if(i<4)return big[Math.Min(i,big.Count-1)];var rest=big.Skip(4).ToList();return rest.Count>0?rest[Math.Min(rest.Count-1,i-4)]:big[0];}
  internal static void DrawSection(Graphics g,RectangleF r,SectionData s){if(double.IsNaN(s.B)||double.IsNaN(s.D)||s.B<=0||s.D<=0){T(g,"Section not read",r.X+8,r.Y+8,r.Width-16,14);return;}
   /* the long side is drawn across; a wall too long for the figure is drawn with its two ends and a break in the middle (bars at their real places) */
-  bool rotate=s.D>s.B*1.6;double L=rotate?s.D:s.B,t=rotate?s.B:s.D;float avW=r.Width-60,avH=r.Height-72;float sc=(float)Math.Min(avW/L,avH/t);
+  bool rotate=s.D>s.B*1.6;double L=rotate?s.D:s.B,t=rotate?s.B:s.D;
+  /* the bars / links / cover text sits under the drawing in a band of its own measured height, so it never runs over the section (owner, 3 December
+     2026: "overlapping") */
+  string note=s.Main+(L/t>5?" (00 in the break)":"")+"\n"+(s.Links!=""?"links "+s.Links+", ":"")+"cover "+F(s.Cover,"0");float noteH;
+  using(var nf=ReportPaperScope.MakeFont(7,FontStyle.Regular,GraphicsUnit.Point))noteH=(float)Math.Ceiling(g.MeasureString(note,nf,(int)Math.Max(10,r.Width-8)).Height)+2;
+  float avW=r.Width-60,avH=Math.Max(20,r.Height-30-noteH);float sc=(float)Math.Min(avW/L,avH/t);
   bool broken=false;double end=L;const float gap=16;if(t*sc<26&&L/t>5){sc=(float)Math.Min(avH/t,Math.Max(26/t,avW/L));if(L*sc>avW){broken=true;end=(avW-gap)/2/sc;}}
-  float drawnL=broken?avW:(float)(L*sc);float ox=r.X+(r.Width-drawnL)/2+4,oy=r.Y+18+(avH+14-(float)t*sc)/2;
+  float drawnL=broken?avW:(float)(L*sc);float ox=r.X+(r.Width-drawnL)/2+4,oy=r.Y+18+(avH-(float)t*sc)/2;
   Func<double,float> U=u=>!broken?ox+(float)u*sc:u<=end?ox+(float)u*sc:ox+(float)end*sc+gap+(float)(u-(L-end))*sc;
   Func<double,bool> shown=u=>!broken||u<=end||u>=L-end;
   /* section coordinates (x along B, y along D) to the page */
@@ -293,7 +298,7 @@ static class ColumnReport {
    double u=rotate?pts[i].Y:pts[i].X;if(!shown(u)){hidden++;continue;}var q=P(pts[i].X,pts[i].Y);float rr=Math.Max(1.4f,(float)dia*sc/2);using(var b=new SolidBrush(Color.FromArgb(150,40,40)))g.FillEllipse(b,q.X-rr,q.Y-rr,2*rr,2*rr);}
   T(g,(rotate?"D":"B")+" = "+F(L,"0"),ox,oy-13,Math.Max(drawnL,70),12,7,false,Ink);T(g,(rotate?"B":"D")+" = "+F(t,"0"),U(L)+3,oy+(float)t*sc/2-6,60,12,7,false,Ink);
   /* two lines under the section so nothing is cut: bars, then links and cover */
-  /* bars, then links and cover right under them (one text, so a wrapped bar line never leaves a gap) */T(g,s.Main+(hidden>0?" ("+hidden+" in the break)":"")+"\n"+(s.Links!=""?"links "+s.Links+", ":"")+"cover "+F(s.Cover,"0"),r.X+4,r.Bottom-58,r.Width-8,56,7,false,Color.FromArgb(90,98,110));}
+  /* bars, then links and cover right under them (one text, so a wrapped bar line never leaves a gap) */T(g,s.Main+(hidden>0?" ("+hidden+" in the break)":"")+"\n"+(s.Links!=""?"links "+s.Links+", ":"")+"cover "+F(s.Cover,"0"),r.X+4,r.Bottom-noteH,r.Width-8,noteH,7,false,Color.FromArgb(90,98,110));}
  /* column elevation (owner, 2 December 2026: "mas maayos at mas maganda"): the column between the floors above and below (hatched), the
     longitudinal bars running through, the hoops at their spacing (confinement zones lo tinted at both ends), a dimension chain on the right with
     lo and the spacing of each zone, and the clear height as a dimension on the left; nothing is written over the drawing */
