@@ -35,13 +35,14 @@ sealed class WbStyles{
   foreach(var k in new[]{"lt1","dk1","lt2","dk2","accent1","accent2","accent3","accent4","accent5","accent6","hlink","folHlink"}){Color c;list.Add(map.TryGetValue(k,out c)?c:Color.Black);}return list;}
 }
 sealed class WbMerge{public int R1,C1,R2,C2;}
+sealed class WbHfPicture{public byte[] Data;public double WidthPt,HeightPt;}
 sealed class WbPicture{public int Row,Col;public double RowOff,ColOff;public int Row2,Col2;public double Row2Off,Col2Off;public byte[] Data;public double WidthPt,HeightPt;}
 sealed class WbSheetLayout{
  public double DefaultColWidth=8.43,DefaultRowHeight=15;public readonly Dictionary<int,double> ColWidth=new Dictionary<int,double>();public readonly HashSet<int> HiddenCols=new HashSet<int>();
  public readonly Dictionary<int,double> RowHeight=new Dictionary<int,double>();public readonly HashSet<int> HiddenRows=new HashSet<int>();public readonly Dictionary<int,int> RowStyle=new Dictionary<int,int>();public readonly Dictionary<int,int> ColStyle=new Dictionary<int,int>();
  public readonly Dictionary<long,int> CellStyle=new Dictionary<long,int>();public readonly List<WbMerge> Merges=new List<WbMerge>();public readonly Dictionary<long,WbMerge> MergeAt=new Dictionary<long,WbMerge>();
  public int PrintR1=1,PrintC1=1,PrintR2,PrintC2;public bool Landscape,FitToPage,CenterH;public int FitWidth=1,FitHeight=1,Scale=100,Paper=9;public double MarginL=0.7,MarginR=0.7,MarginT=0.75,MarginB=0.75,MarginHeader=0.3,MarginFooter=0.3;
- public readonly List<int> RowBreaks=new List<int>();public readonly List<WbPicture> Pictures=new List<WbPicture>();public string Header="",Footer="";public byte[] FooterPicture,HeaderPicture;public int MaxRow,MaxCol;
+ public readonly List<int> RowBreaks=new List<int>(),ColBreaks=new List<int>();/* repeated print titles (0 = none), vertical centring, page order, header / footer scaled with the sheet and aligned with the margins */public int TitleR1,TitleR2,TitleC1,TitleC2;public bool CenterV,OverThenDown,HfScale=true,HfAlign=true;public readonly Dictionary<string,WbHfPicture> HfPictures=new Dictionary<string,WbHfPicture>();public readonly List<WbPicture> Pictures=new List<WbPicture>();public string Header="",Footer="";public byte[] FooterPicture,HeaderPicture;public int MaxRow,MaxCol;
  public double Width(int c){if(HiddenCols.Contains(c))return 0;double w;return ColWidth.TryGetValue(c,out w)?w:DefaultColWidth;}
  public double Height(int r){if(HiddenRows.Contains(r))return 0;double h;return RowHeight.TryGetValue(r,out h)?h:DefaultRowHeight;}
  public int StyleAt(int r,int c){int s;if(CellStyle.TryGetValue(WbSheet.Key(r,c),out s))return s;if(RowStyle.TryGetValue(r,out s))return s;if(ColStyle.TryGetValue(c,out s))return s;return 0;}
@@ -56,7 +57,7 @@ sealed partial class WbBook {
    var rels=ReadRels(zip.GetEntry("xl/_rels/workbook.xml.rels"));var wbDoc=new XmlDocument();using(var s=zip.GetEntry("xl/workbook.xml").Open())wbDoc.Load(s);string path=null;
    foreach(XmlElement s in wbDoc.GetElementsByTagName("sheet"))if(s.GetAttribute("name")==sheet.Name){string t;if(rels.TryGetValue(s.GetAttribute("id","http://schemas.openxmlformats.org/officeDocument/2006/relationships"),out t))path=Resolve("xl/",t);}
    if(path==null)return l;var entry=zip.GetEntry(path);if(entry==null)return l;string drawingRel=null,hfRel=null;int lastRow=0;
-   using(var r=XmlReader.Create(entry.Open())){while(r.Read()){if(r.NodeType!=XmlNodeType.Element)continue;switch(r.LocalName){
+   using(var r=XmlReader.Create(entry.Open())){/* ReadElementContentAsString leaves the reader on the next node (the oddFooter right after the oddHeader was skipped before) */bool onNext=false;while(onNext||r.Read()){onNext=false;if(r.NodeType!=XmlNodeType.Element)continue;switch(r.LocalName){
      case "sheetFormatPr":{double d;if(double.TryParse(r.GetAttribute("defaultColWidth"),NumberStyles.Float,CultureInfo.InvariantCulture,out d))l.DefaultColWidth=d;else if(double.TryParse(r.GetAttribute("baseColWidth"),NumberStyles.Float,CultureInfo.InvariantCulture,out d))l.DefaultColWidth=d+0.71;if(double.TryParse(r.GetAttribute("defaultRowHeight"),NumberStyles.Float,CultureInfo.InvariantCulture,out d))l.DefaultRowHeight=d;break;}
      case "col":{int a,b;if(!int.TryParse(r.GetAttribute("min"),out a)||!int.TryParse(r.GetAttribute("max"),out b))break;double w;bool hasW=double.TryParse(r.GetAttribute("width"),NumberStyles.Float,CultureInfo.InvariantCulture,out w);bool hidden=r.GetAttribute("hidden")=="1";int st;bool hasS=int.TryParse(r.GetAttribute("style"),out st);
       for(int c=a;c<=Math.Min(b,16384);c++){if(hasW)l.ColWidth[c]=w;if(hidden)l.HiddenCols.Add(c);if(hasS&&st!=0)l.ColStyle[c]=st;}break;}
@@ -64,16 +65,19 @@ sealed partial class WbBook {
      case "c":{int row,col;int st;if(ParseA1(r.GetAttribute("r")??"",out row,out col)&&int.TryParse(r.GetAttribute("s"),out st)){l.CellStyle[WbSheet.Key(row,col)]=st;if(col>l.MaxCol)l.MaxCol=col;}break;}
      case "mergeCell":{var p=(r.GetAttribute("ref")??"").Split(':');int r1,c1,r2,c2;if(p.Length==2&&ParseA1(p[0],out r1,out c1)&&ParseA1(p[1],out r2,out c2)){var m=new WbMerge{R1=r1,C1=c1,R2=r2,C2=c2};l.Merges.Add(m);for(int i=r1;i<=r2;i++)for(int j=c1;j<=c2;j++)l.MergeAt[WbSheet.Key(i,j)]=m;}break;}
      case "pageSetUpPr":l.FitToPage=r.GetAttribute("fitToPage")=="1";break;
-     case "printOptions":l.CenterH=r.GetAttribute("horizontalCentered")=="1";break;
+     case "printOptions":l.CenterH=r.GetAttribute("horizontalCentered")=="1"||r.GetAttribute("horizontalCentered")=="true";l.CenterV=r.GetAttribute("verticalCentered")=="1"||r.GetAttribute("verticalCentered")=="true";break;
      case "pageMargins":{Func<string,double,double> g=(n,d)=>{double v;return double.TryParse(r.GetAttribute(n),NumberStyles.Float,CultureInfo.InvariantCulture,out v)?v:d;};l.MarginL=g("left",l.MarginL);l.MarginR=g("right",l.MarginR);l.MarginT=g("top",l.MarginT);l.MarginB=g("bottom",l.MarginB);l.MarginHeader=g("header",l.MarginHeader);l.MarginFooter=g("footer",l.MarginFooter);break;}
-     case "pageSetup":{l.Landscape=r.GetAttribute("orientation")=="landscape";int v;if(int.TryParse(r.GetAttribute("scale"),out v))l.Scale=v;if(int.TryParse(r.GetAttribute("fitToWidth"),out v))l.FitWidth=v;if(int.TryParse(r.GetAttribute("fitToHeight"),out v))l.FitHeight=v;if(int.TryParse(r.GetAttribute("paperSize"),out v))l.Paper=v;break;}
+     case "pageSetup":{l.Landscape=r.GetAttribute("orientation")=="landscape";int v;if(int.TryParse(r.GetAttribute("scale"),out v))l.Scale=v;if(int.TryParse(r.GetAttribute("fitToWidth"),out v))l.FitWidth=v;if(int.TryParse(r.GetAttribute("fitToHeight"),out v))l.FitHeight=v;if(int.TryParse(r.GetAttribute("paperSize"),out v))l.Paper=v;l.OverThenDown=r.GetAttribute("pageOrder")=="overThenDown";break;}
+     case "headerFooter":l.HfScale=r.GetAttribute("scaleWithDoc")!="0"&&r.GetAttribute("scaleWithDoc")!="false";l.HfAlign=r.GetAttribute("alignWithMargins")!="0"&&r.GetAttribute("alignWithMargins")!="false";break;
+     case "colBreaks":{if(!r.IsEmptyElement){int d=r.Depth;while(r.Read()&&!(r.NodeType==XmlNodeType.EndElement&&r.Depth==d))if(r.NodeType==XmlNodeType.Element&&r.LocalName=="brk"){int v;if(int.TryParse(r.GetAttribute("id"),out v))l.ColBreaks.Add(v);}}break;}
      case "rowBreaks":{if(!r.IsEmptyElement){int d=r.Depth;while(r.Read()&&!(r.NodeType==XmlNodeType.EndElement&&r.Depth==d))if(r.NodeType==XmlNodeType.Element&&r.LocalName=="brk"){int v;if(int.TryParse(r.GetAttribute("id"),out v))l.RowBreaks.Add(v);}}break;}
-     case "oddHeader":l.Header=r.ReadElementContentAsString();break;
-     case "oddFooter":l.Footer=r.ReadElementContentAsString();break;
+     case "oddHeader":l.Header=r.ReadElementContentAsString();onNext=true;break;
+     case "oddFooter":l.Footer=r.ReadElementContentAsString();onNext=true;break;
      case "drawing":drawingRel=r.GetAttribute("id","http://schemas.openxmlformats.org/officeDocument/2006/relationships");break;
      case "legacyDrawingHF":hfRel=r.GetAttribute("id","http://schemas.openxmlformats.org/officeDocument/2006/relationships");break;}}}
    string printArea;if(Names.TryGetValue(sheet.Index+"!_xlnm.Print_Area",out printArea)){var p=printArea.Split(',')[0];int bang=p.LastIndexOf('!');if(bang>=0)p=p.Substring(bang+1);var parts=p.Replace("$","").Split(':');int r1,c1,r2,c2;if(parts.Length==2&&ParseA1(parts[0],out r1,out c1)&&ParseA1(parts[1],out r2,out c2)){l.PrintR1=r1;l.PrintC1=c1;l.PrintR2=r2;l.PrintC2=c2;}}
    if(l.PrintR2==0){l.PrintR2=Math.Max(1,sheet.MaxRow);l.PrintC2=Math.Max(1,sheet.MaxCol);}
+   string titles;if(Names.TryGetValue(sheet.Index+"!_xlnm.Print_Titles",out titles))ReadPrintTitles(titles,l);
    string dir=Path.GetDirectoryName(path).Replace('\\','/')+"/";var srels=ReadRels(zip.GetEntry(dir+"_rels/"+Path.GetFileName(path)+".rels"));string target;
    if(drawingRel!=null&&srels.TryGetValue(drawingRel,out target))ReadDrawing(zip,Resolve(dir,target),l);
    if(hfRel!=null&&srels.TryGetValue(hfRel,out target))ReadHeaderFooterPictures(zip,Resolve(dir,target),l);}
@@ -87,7 +91,15 @@ sealed partial class WbBook {
    else{var ext=el("ext");if(ext!=null){double cx,cy;double.TryParse(ext.GetAttribute("cx"),NumberStyles.Float,CultureInfo.InvariantCulture,out cx);double.TryParse(ext.GetAttribute("cy"),NumberStyles.Float,CultureInfo.InvariantCulture,out cy);pic.WidthPt=cx/12700;pic.HeightPt=cy/12700;}}
    l.Pictures.Add(pic);}}
  static void ReadHeaderFooterPictures(ZipArchive zip,string path,WbSheetLayout l){var e=zip.GetEntry(path);if(e==null)return;string vml;using(var s=new StreamReader(e.Open()))vml=s.ReadToEnd();var rels=ReadRels(zip.GetEntry(Path.GetDirectoryName(path).Replace('\\','/')+"/_rels/"+Path.GetFileName(path)+".rels"));string dir=Path.GetDirectoryName(path).Replace('\\','/')+"/";
-  foreach(System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(vml,"<v:shape [^>]*id=\"([A-Z]{2})\"[\\s\\S]*?o:relid=\"([^\"]+)\"")){string target;if(!rels.TryGetValue(m.Groups[2].Value,out target))continue;var img=zip.GetEntry(Resolve(dir,target));if(img==null)continue;byte[] data;using(var ms=new MemoryStream()){using(var s=img.Open())s.CopyTo(ms);data=ms.ToArray();}
-   if(m.Groups[1].Value.StartsWith("L")||m.Groups[1].Value.StartsWith("C")||m.Groups[1].Value.StartsWith("R")){if(m.Groups[1].Value.EndsWith("F"))l.FooterPicture=data;else l.HeaderPicture=data;}}}
+  foreach(System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(vml,"<v:shape [^>]*id=\"([A-Z]{2})\"[^>]*?style=['\"]([^'\"]*)['\"][\\s\\S]*?o:relid=\"([^\"]+)\"")){string target;if(!rels.TryGetValue(m.Groups[3].Value,out target))continue;var img=zip.GetEntry(Resolve(dir,target));if(img==null)continue;byte[] data;using(var ms=new MemoryStream()){using(var s=img.Open())s.CopyTo(ms);data=ms.ToArray();}
+   string id=m.Groups[1].Value;if("LCR".IndexOf(id[0])<0||"HF".IndexOf(id[1])<0)continue;if(id[1]=='F')l.FooterPicture=data;else l.HeaderPicture=data;
+   /* the picture size Excel prints (VML style width / height, owner's footer signatories 170.25 x 71.25 pt) */
+   Func<string,double> dim=n=>{var d=System.Text.RegularExpressions.Regex.Match(m.Groups[2].Value,"(?:^|;)\\s*"+n+"\\s*:\\s*([0-9.]+)\\s*(pt|in|px|mm|cm)?");if(!d.Success)return 0;double v=double.Parse(d.Groups[1].Value,CultureInfo.InvariantCulture);switch(d.Groups[2].Value){case "in":return v*72;case "px":return v*0.75;case "mm":return v*72/25.4;case "cm":return v*72/2.54;default:return v;}};
+   l.HfPictures[id]=new WbHfPicture{Data=data,WidthPt=dim("width"),HeightPt=dim("height")};}}
+ /* repeated rows / columns: "'Sheet'!$1:$16" or "Sheet!$A:$B,Sheet!$1:$3" */
+ internal static void ReadPrintTitles(string text,WbSheetLayout l){foreach(var part in text.Split(',')){var p=part;int bang=p.LastIndexOf('!');if(bang>=0)p=p.Substring(bang+1);p=p.Replace("$","").Trim();var ab=p.Split(':');if(ab.Length!=2)continue;int a,b;
+   if(int.TryParse(ab[0],out a)&&int.TryParse(ab[1],out b)){l.TitleR1=Math.Min(a,b);l.TitleR2=Math.Max(a,b);continue;}
+   int ca=TitleColumn(ab[0]),cb=TitleColumn(ab[1]);if(ca>0&&cb>0){l.TitleC1=Math.Min(ca,cb);l.TitleC2=Math.Max(ca,cb);}}}
+ static int TitleColumn(string s){if(s==""||s.Length>3)return 0;int n=0;foreach(char ch in s.ToUpperInvariant()){if(ch<'A'||ch>'Z')return 0;n=n*26+(ch-'A'+1);}return n;}
 }
 }

@@ -1243,3 +1243,14 @@ reported "accepted for processing". Certification is not guaranteed. v16.1.14 an
 v16.1.14 (owner: "instead of building measurement why not yung mismong std file na lang?"): Wind Building inputs take width / length / eave / apex from the
 STAAD model of Design Loads > Primary loads (WindEdgeLoads.BuildingFromModel; WindDesignForm.ApplyModelGeometry) and lock them; STAAD +X follows the truss
 ridge; typed only without a model. Not uploaded to the Store.
+v16.1.15 (owner, 3 December 2026, POW): the workbook sheets are the POW interface again (header buttons kept); printing follows each sheet's
+Excel page setup (WbPrintJob: paper, margins, % / fit, print titles, breaks, header / footer codes); the footer signatories are the FRONT PAGE
+rows 58-65 drawn at their own ratio (never stretched); BACKUP hidden but still linked to the Bill of Quantities. Goal Seek (More / Goal Seek…,
+src/PowGoalSeek.cs). DUPA unit costs / amounts are never typed in a DUPA (PowRateLinks.Locked): typed prices link to the sheet other DUPAs use
+for the item (Hauling sheets), else Labor Table124 / PERR S / CMPD PRICE; CMPD rows without a price take the DUPA's typed price; prices CMPD
+lacks (and lump-sum amounts) are added to CMPD per DUPA, missing equipment to PERR (src/PowRateLinks.cs). Table124 rates come from the
+labor rate computation (Table1). CMPD column O PRICE TYPED (VAT inclusive / exclusive per row) and a group list / search (src/PowCmpdView.cs).
+PERR Z = DTCE.UNITS(name): largest units over every DUPA in DETAILED (row found by B = '<sheet>'!E15, A not X) - no PERR column per DUPA.
+POW settings (src/PowRateSettings.cs): Export / Import *.powsettings (changed rate / DUPA values + the POW workbook in use with its DUPA
+sheets), kept in Documents\DTCE Tool Kit\POW and laid over the template at every open, so rates reach other users without a Store update.
+Long DUPAs print to their K.2 total with rows 1-20 repeated (PowRateLinks.FitDupaPrint). Not uploaded to the Store.
