@@ -1197,3 +1197,6 @@ Access Admin 1.1.3 to TestFlight only, not App Store review); User visibility st
 v16.1.7 (owner: beam elevation screenshot "FIX"): the beam elevation draws the added bars of each zone as a second layer over their length (supports
 to ~0.3 L, midspan bottom ~0.15 L from the supports), texts clear of the supports, dimension under the texts. Not uploaded (the v16.1.6 upload is
 running).
+v16.1.8 (owner: "bat kailangan pa naka connect yung ANL sa deflection"): without the .ANL the beam report uses the Table 409.3.1.1 minimum depth from
+the report data (L / 18.5 span, one end continuous; L / 8 cantilever; fy factor) - h >= hmin needs no computed deflection; the computed 424.2 check
+still needs the .ANL (RCDC gives only factored moments). Not uploaded.

@@ -100,6 +100,13 @@ sealed class BeamDeflectionRow {
 static class BeamDeflectionRc {
  static readonly CultureInfo Ci=CultureInfo.InvariantCulture;
  internal const double Es=200000;
+ /* minimum depth without the STAAD service forces (owner, 3 December 2026: "bat kailangan pa naka connect yung ANL sa deflection, di ba niya pwede
+    kunin parameters na nasa report na?"): NSCP 2015 Table 409.3.1.1 from the RCDC data alone - span L, depth h, fy, cantilever from the beam type.
+    The end continuity is not in the RCDC report, so a span takes "one end continuous" (L / 18.5), safe for interior spans; a cantilever L / 8.
+    fy other than 420 MPa: x (0.4 + fy / 700) (Table 409.3.1.1 note). h >= hmin: deflections need not be computed (beams not supporting or
+    attached to partitions or other construction likely to be damaged by large deflections); otherwise the computed check needs the .ANL */
+ internal static bool MinDepth(RcdcBeam x,out double hmin,out string divisor,out double fyFactor){hmin=double.NaN;fyFactor=1;bool cant=(x.Type??"").IndexOf("cantilever",StringComparison.OrdinalIgnoreCase)>=0;
+  divisor=cant?"8":"18.5";if(!(x.Length>0)||!(x.D>0))return false;double fy=x.Fy>0?x.Fy:420;if(Math.Abs(fy-420)>0.5)fyFactor=0.4+fy/700;hmin=x.Length/(cant?8:18.5)*fyFactor;return true;}
  internal static double Ec(double fc){return 4700*Math.Sqrt(fc);}
  internal static double Fr(double fc){return 0.62*Math.Sqrt(fc);}
  /* cracked transformed section (mm⁴) with tension steel As at depth d and compression steel As' at d': neutral axis c from the first moment */
@@ -204,9 +211,9 @@ static class BeamReport {
   if(p.CodeRefs.Count>0)rep.Table(new[]{"Item","NSCP 2015 clause / table"},p.CodeRefs,new float[]{45,55});
   /* 2 summary */
   rep.SideTab("SUMMARY");rep.Heading(++sec+"  SUMMARY OF RESULTS");
-  var sum=Ordered(p).Select(x=>{var dl=defl[x].Where(r=>r.Checked).ToList();double dq=dl.Count==0?double.NaN:dl.Max(r=>Math.Max(r.RatioLive,Z(r.RatioAfter)));
+  var sum=Ordered(p).Select(x=>{var dl=defl[x].Where(r=>r.Checked).ToList();double dq=dl.Count==0?double.NaN:dl.Max(r=>Math.Max(r.RatioLive,Z(r.RatioAfter)));double hm,ff;string dv0;if(dl.Count==0&&p.Forces==null&&BeamDeflectionRc.MinDepth(x,out hm,out dv0,out ff))dq=hm/x.D;
    return new[]{x.Group,x.Beams,x.Level,F(x.B,"0")+"×"+F(x.D,"0"),F(x.Length/1000,"0.00"),x.Bars(1)+" / "+x.Bars(3),x.Stirrups(0),F(x.FlexRatio,"0.000"),F(x.ShearRatio,"0.000"),F(dq,"0.000"),Status(x,defl[x])};}).ToList();
-  rep.Paragraph("Ratios: flexure As,req / As,prv and shear Av,req / Av,prv (largest of the sections"+(p.App?"":", RCDC values")+"); deflection δ / δallow (largest check of section 3).",true);
+  rep.Paragraph("Ratios: flexure As,req / As,prv and shear Av,req / Av,prv (largest of the sections"+(p.App?"":", RCDC values")+"); deflection δ / δallow (largest check of section 3)"+(p.Forces==null?", or hmin / h of Table 409.3.1.1 without the .ANL":"")+".",true);
   rep.Table(new[]{"Group","Beams","Level","b×h (mm)","L (m)","Bottom mid / top left","Stirrups at supports","Flexure","Shear","Deflection","Status"},sum,new float[]{7,11,7,9,6,18,13,8,7,9,7},x=>x[10]!="OK"?Bad:(Color?)null);
   /* 3 deflection */
   rep.SideTab("DEFLECTION");rep.Heading(++sec+"  DEFLECTION CHECK (NSCP 2015 424.2)");
@@ -219,7 +226,10 @@ static class BeamReport {
    new[]{"4","Roof or floor construction supporting or attached to nonstructural elements not likely to be damaged by large deflections","(as row 3)","L / 240","roof beams"}};
   rep.Table(new[]{"No.","Member","Deflection to be considered","Limit","Used for"},lim,new float[]{6,36,36,9,13});
   rep.Paragraph("Dead load cases: "+(Sx.DeadCases==""?"-":Sx.DeadCases)+Titles(p,Sx.DeadCases)+".   Live load cases: "+(Sx.LiveCases==""?"-":Sx.LiveCases)+Titles(p,Sx.LiveCases)+".",true);
-  if(!hasDefl)rep.Paragraph(p.Forces==null?"Not checked: open the STAAD analysis output (.ANL with MEMBER END FORCES of the dead and live load cases, and the .std) "+(p.App?"":" on the RCDC files tab")+".":"Not checked: name the dead and live service load cases on the Deflection tab.",false,true);
+  if(!hasDefl&&p.Forces==null){rep.Paragraph("Without the STAAD analysis output (.ANL) the service moments are not known, so each beam is checked against the minimum depth of NSCP 2015 Table 409.3.1.1 from the report data: hmin = L / 18.5 for a span (one end continuous - the end continuity is not in the RCDC report, safe for interior spans) or L / 8 for a cantilever, × (0.4 + fy / 700) when fy ≠ 420 MPa. When h ≥ hmin, deflections need not be computed for beams not supporting or attached to partitions or other construction likely to be damaged by large deflections; otherwise, or for that case, open the .ANL for the computed check.",true);
+   var mrows=new List<string[]>();foreach(var x in Ordered(p)){double hmin,fyf;string dv;bool ok=BeamDeflectionRc.MinDepth(x,out hmin,out dv,out fyf);mrows.Add(new[]{x.Group,x.Level,x.Beams,F(x.Length,"0"),"L / "+dv+(fyf!=1?" × "+F(fyf,"0.000"):""),ok?F(hmin,"0"):"-",F(x.D,"0"),ok?F(hmin/x.D,"0.000"):"-",!ok?"not read":x.D>=hmin?"OK":"compute (.ANL)"});}
+   rep.Table(new[]{"Group","Level","Beams","L (mm)","hmin","hmin (mm)","h (mm)","Ratio","Result"},mrows,new float[]{9,8,17,9,14,10,9,9,15},r=>r[8]!="OK"?Bad:(Color?)null);}
+  else if(!hasDefl)rep.Paragraph(p.Forces==null?"Not checked: open the STAAD analysis output (.ANL with MEMBER END FORCES of the dead and live load cases, and the .std) "+(p.App?"":" on the RCDC files tab")+".":"Not checked: name the dead and live service load cases on the Deflection tab.",false,true);
   else{var drows=new List<string[]>();foreach(var x in Ordered(p))foreach(var r in defl[x])drows.Add(r.Checked?new[]{x.Group,x.Level,r.Beam,r.Members,F(r.L,"0.00")+(r.Cantilever?" (cant.)":""),F(r.Mmd,"0.0")+" / "+F(r.Mml,"0.0"),F(r.Mcr,"0.0"),F(r.DeltaL,"0.00")+" ≤ "+F(r.LimLive,"0.0"),r.RowAfter==0?"-":F(r.LongTerm,"0.00")+" ≤ "+F(r.LimAfter,"0.0"),F(Math.Max(r.RatioLive,Z(r.RatioAfter)),"0.000"),r.Ok?"OK":"NOT OK"}:new[]{x.Group,x.Level,r.Beam,r.Members,"-","-","-","-","-","-","not checked: "+r.Note});
    rep.Table(new[]{"Group","Level","Beam","Members","L (m)","Mm D / L (kNm)","Mcr (kNm)","ΔL (mm)","λΔ ΔD + ΔL (mm)","Ratio","Result"},drows,new float[]{8,7,7,10,6,11,7,11,13,7,13},x=>x[10]!="OK"?Bad:(Color?)null);}
   /* 4 design */
@@ -242,7 +252,14 @@ static class BeamReport {
   if(steps)Calculation(rep,x,p.App);}
  /* the deflection of each beam as a calculation sheet */
  static void Deflection(RichReport rep,BeamProject p,RcdcBeam x,List<BeamDeflectionRow> defl){rep.Paragraph("Deflection (NSCP 2015 424.2)",false,true);
-  if(defl.Count==0){rep.Paragraph(p.Forces==null?"Not checked - the STAAD analysis output (.ANL) is not open.":"Not checked - no dead / live load cases named.",true);return;}
+  if(defl.Count==0){if(p.Forces!=null){rep.Paragraph("Not checked - no dead / live load cases named.",true);return;}
+   double hmin,fyf;string dv;if(!BeamDeflectionRc.MinDepth(x,out hmin,out dv,out fyf)){rep.Paragraph("Not checked - span or depth not read.",true);return;}
+   bool cant=dv=="8";rep.Paragraph("Minimum depth, NSCP 2015 Table 409.3.1.1 (from the report data; the computed deflection of 424.2 needs the STAAD service forces, .ANL):",true);
+   rep.Calc("","Support condition",cant?"cantilever":"one end continuous (end continuity not in the RCDC report; safe for interior spans)","L / "+dv);
+   if(fyf!=1)rep.Calc("","fy factor","0.4 + fy / 700 = 0.4 + "+F(x.Fy,"0")+" / 700",F(fyf,"0.000"));
+   rep.Calc("","Minimum depth","hmin = L / "+dv+(fyf!=1?" × "+F(fyf,"0.000"):"")+" = "+F(x.Length,"0")+" / "+dv+(fyf!=1?" × "+F(fyf,"0.000"):""),F(hmin,"0")+" mm");
+   rep.Calc("","Depth provided","h = "+F(x.D,"0")+" mm "+(x.D>=hmin?"≥":"<")+" hmin = "+F(hmin,"0")+" mm",x.D>=hmin?"OK":"compute");
+   rep.Paragraph(x.D>=hmin?"Deflections need not be computed (409.3.1.1), as the beam does not support or attach to partitions or other construction likely to be damaged by large deflections; otherwise open the .ANL for the computed check of 424.2.":"h is less than the minimum depth: open the STAAD analysis output (.ANL with the dead and live load cases) for the computed deflection check of 424.2.",true);return;}
   var s=p.Settings;foreach(var r in defl){if(defl.Count>1||true)rep.Paragraph("Beam "+r.Beam+"  (STAAD member"+(r.Members.Contains(",")?"s ":" ")+r.Members+")",true);
    if(!r.Checked){rep.Paragraph("Not checked: "+r.Note+".",true);continue;}
    double fc=x.Fc;rep.Calc("","Modulus of elasticity","Ec = 4700 √f'c = 4700 √"+F(fc,"0.#"),F(r.Ec,"0")+" MPa").Calc("","Modulus of rupture","fr = 0.62 √f'c = 0.62 √"+F(fc,"0.#"),F(BeamDeflectionRc.Fr(fc),"0.00")+" MPa")
