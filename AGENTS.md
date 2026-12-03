@@ -1194,3 +1194,6 @@ run 47010773551 was cancelled while still pending (no job started; nothing uploa
 uploads are v16.1.6 (v16.1.1 plus the column section notes, the 3D surface check against RCDC and the report Ø), the same way: PR to main, then one run with
 publish_microsoft_store=true, replace_pending_store_submission=true (the v16.0.3 submissions are replaced; this release only) and publish_ios=true (DTCE
 Access Admin 1.1.3 to TestFlight only, not App Store review); User visibility stays Public. Later versions again need a new explicit request.
+v16.1.7 (owner: beam elevation screenshot "FIX"): the beam elevation draws the added bars of each zone as a second layer over their length (supports
+to ~0.3 L, midspan bottom ~0.15 L from the supports), texts clear of the supports, dimension under the texts. Not uploaded (the v16.1.6 upload is
+running).
