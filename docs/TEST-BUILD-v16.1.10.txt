@@ -1,0 +1,17 @@
+DTCE Tool Kit v16.1.10 (3 December 2026) - PATCH
+
+Owner ("yung sa wind load bakit wala sa mga canopies?"):
+- Before: the wall WIND LOAD lines stop at the building outline (so STAAD gives no "wind forces ignored" warnings) and the roof wind
+  load was written only on closed slab panels of the floor plans and on truss top chords above the top floor. A framed canopy outside
+  the outline (sloped or cantilever rafters, a canopy between floors, a canopy on hanger rods or knee braces, a free-standing canopy)
+  therefore took no wind at all.
+- Now Case 1 (both the +GCpi and the -GCpi twin) loads every canopy as a roof overhang (NSCP 2015 207B.4.4): the top-surface external
+  roof pressure at its distance from the windward edge, plus the underside 0.8 qh G upward when it is on the windward face; no internal
+  pressure. The rafters (members running out from the building) carry w = p x rafter spacing (half the gaps; flat members UNI GY,
+  sloped members normal to the roof, local Y). Edge beams, purlins, knee braces and hanger rods are not loaded.
+- Canopies are members outside the outline of every level at or above them, sloped 30 degrees or less, more than 1 m above the ground,
+  grouped by shared joints. Outside stairs / ramps are not canopies (a flight going down more than 1 m to a point off the building, or a
+  group rising more than 1.5 m). Flat canopies with closed beam panels at a floor level stay slab overhangs (FLOOR LOAD), not loaded twice.
+- The wind case notes name each canopy (side, level, rafters); the case figure legend counts the canopy MEMBER LOAD lines.
+Tests: tests/WindCanopyTests.cs (9 checks); WindEdgeShapesTests 33, WindEdgeLoadsTests 45, WindCasesTabTests 50 pass (Linux / Mono).
+Not uploaded to the Store.

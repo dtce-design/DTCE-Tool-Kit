@@ -307,10 +307,67 @@ static class WindEdgeLoads {
    for(int q=0;q<panels.Count;q++){double roofA=0;double? worst=null;foreach(var c in panels[q].Cells){var v=val[c[0],c[1]];if(v==null)continue;roofA+=(p.Xs[c[0]+1]-p.Xs[c[0]])*(p.Zs[c[1]+1]-p.Zs[c[1]]);if(worst==null||Math.Abs(v.Value)>Math.Abs(worst.Value))worst=v;}
     if(roofA>0.5*panels[q].Area&&!panels[q].Opening)pv[q]=worst;}
    int open,clash;var boxes=PanelBoxes(p,panels,pv,out open,out clash);floor.Append(FloorLines(p.Y,boxes));skipped.Append(SkipNote(p.Y,open,clash));}
-  if(floor.Length==0&&truss=="")return "";
+  /* canopies outside the building outline (owner, 3 December 2026: "yung sa wind load bakit wala sa mga canopies?") */
+  string cn;string canopy=CanopyText(m,ordered,t,upliftCase,ground,truss,out cn);if(cn!="")note=(note!=""?note+"; ":"")+cn;
+  if(floor.Length==0&&truss==""&&canopy=="")return "";
   b.Append("* roof (Figure 207B.4-1, net of internal pressure ").Append(upliftCase?"+GCpi, uplift":"-GCpi, downward").Append("); overhangs 207B.4.4");
-  b.Append(skipped);if(floor.Length>0)b.Append("\nUNIT METER KN\nFLOOR LOAD").Append(floor);if(truss!="")b.Append("\n").Append(truss);
+  b.Append(skipped);if(floor.Length>0)b.Append("\nUNIT METER KN\nFLOOR LOAD").Append(floor);if(truss!="")b.Append("\n").Append(truss);if(canopy!="")b.Append("\n").Append(canopy);
   note=cells+" roof cells"+(ohCells>0?", "+ohCells+" overhang cells":"")+(note!=""?"; "+note:"");return b.ToString();}
+ /* ---- canopies (owner, 3 December 2026: "yung sa wind load bakit wala sa mga canopies?") ----
+    The wall lines stop at the building outline (CutFaceLines) and FLOOR LOAD needs closed slab panels, so a framed canopy outside the
+    outline (cantilever / sloped rafters, hanger-rod canopies, a canopy between floors, a free-standing canopy) took no wind before. Here:
+    members outside the outline of every level at or above them, not columns, sloped 30 degrees or less, above the ground; grouped by shared
+    joints. A group is dropped when it is a stair or a ramp (a steeper member goes down more than 1 m from it to a point off the building - a knee
+    brace or strut ending on the building wall line is kept - or it rises more than 1.5 m). The canopy is
+    treated as a roof overhang (207B.4.4): the top-surface external pressure of the roof at its distance from the windward edge, and on the
+    windward face the underside 0.8 qh G upward (no internal pressure). The rafters - members running out from the building - carry it as
+    w = p x rafter spacing (half the gaps; a single rafter takes the canopy width); flat members by GY, sloped ones normal to the roof (local Y). */
+ internal static string CanopyText(StaadModel m,List<WindPlanLevel> plans,WindFaceTypes t,bool uplift,double ground,string loaded,out string note){note="";if(m==null||t==null||plans==null||plans.Count==0)return "";
+  double k=m.ToMetre;char ax=t.Travel[1];int sign=t.Travel[0]=='+'?1:-1;const double steep=30;
+  var done=new HashSet<int>();foreach(System.Text.RegularExpressions.Match mt in System.Text.RegularExpressions.Regex.Matches(loaded??"",@"(?m)^(\d+) UNI"))done.Add(int.Parse(mt.Groups[1].Value));
+  /* building extents (all levels) for the distance from the windward edge */
+  double xmin=double.MaxValue,xmax=double.MinValue,zmin=double.MaxValue,zmax=double.MinValue;foreach(var p in plans)for(int i=0;i+1<p.Xs.Count;i++)for(int j=0;j+1<p.Zs.Count;j++)if(p.Inside[i,j]){xmin=Math.Min(xmin,p.Xs[i]);xmax=Math.Max(xmax,p.Xs[i+1]);zmin=Math.Min(zmin,p.Zs[j]);zmax=Math.Max(zmax,p.Zs[j+1]);}
+  if(xmin>xmax)return "";double e0=ax=='X'?(sign>0?xmin:xmax):(sign>0?zmin:zmax),depth=ax=='X'?xmax-xmin:zmax-zmin;
+  /* member rows: no, x1, y1, z1, x2, y2, z2, A, B, slope (degrees) */
+  var rows=new Dictionary<int,double[]>();foreach(var mm in m.Members.Values){StaadJoint a,c;if(!m.Joints.TryGetValue(mm.A,out a)||!m.Joints.TryGetValue(mm.B,out c))continue;
+   double x1=m.P1(a)*k,y1=m.H(a)*k,z1=m.P2(a)*k,x2=m.P1(c)*k,y2=m.H(c)*k,z2=m.P2(c)*k;double hz=Math.Sqrt((x2-x1)*(x2-x1)+(z2-z1)*(z2-z1));if(hz<1e-3)continue;
+   rows[mm.No]=new[]{mm.No,x1,y1,z1,x2,y2,z2,mm.A,mm.B,Math.Atan2(Math.Abs(y2-y1),hz)*180/Math.PI};}
+  Func<double[],bool> outside=r=>{double cx=(r[1]+r[4])/2,cz=(r[3]+r[6])/2,y=Math.Min(r[2],r[5]);return !plans.Any(p=>p.Y>=y-0.05&&OnPlan(p,cx,cz));};
+  var cand=rows.Values.Where(r=>!done.Contains((int)r[0])&&r[9]<=steep+1e-6&&Math.Min(r[2],r[5])>ground+1.0&&outside(r)).ToList();if(cand.Count==0)return "";
+  var parent=new Dictionary<double,double>();Func<double,double> find=null;find=x=>{double v;if(!parent.TryGetValue(x,out v)){parent[x]=x;return x;}if(v==x)return x;var r0=find(v);parent[x]=r0;return r0;};
+  foreach(var r in cand){var a=find(r[7]);var c=find(r[8]);if(a!=c)parent[a]=c;}
+  var candNos=new HashSet<double>(cand.Select(r=>r[0]));
+  /* joints of the other members (columns, building beams, stringers, rods) */
+  var others=new Dictionary<double,List<double[]>>();foreach(var mm in m.Members.Values){if(candNos.Contains(mm.No))continue;double[] r;rows.TryGetValue(mm.No,out r);
+   foreach(var j in new double[]{mm.A,mm.B}){List<double[]> l;if(!others.TryGetValue(j,out l))others[j]=l=new List<double[]>();l.Add(r);}}
+  var pos=new Dictionary<double,double[]>();foreach(var r in cand){pos[r[7]]=new[]{r[1],r[2],r[3]};pos[r[8]]=new[]{r[4],r[5],r[6]};}
+  var lines=new List<string>();int groups=0,skipped=0;var where=new List<string>();
+  foreach(var g in cand.GroupBy(r=>find(r[7])).Select(x=>x.ToList())){
+   var joints=g.SelectMany(r=>new[]{r[7],r[8]}).Distinct().ToList();double ylo=g.Min(r=>Math.Min(r[2],r[5])),yhi=g.Max(r=>Math.Max(r[2],r[5]));
+   /* a stair or a ramp, not a canopy */
+   bool stair=yhi-ylo>1.5||joints.Any(j=>{List<double[]> l;if(!others.TryGetValue(j,out l))return false;var at=pos[j];return l.Any(o=>{if(o==null||o[9]<=steep||o[9]>=89.9)return false;bool aLow=o[2]<o[5];double lx=aLow?o[1]:o[4],ly=Math.Min(o[2],o[5]),lz=aLow?o[3]:o[6];
+     /* a flight going down to the ground or a landing outside the building; a knee brace / strut ends on the building (its wall line) */
+     return ly<at[1]-1.0&&!plans.Any(p=>OnPlan(p,lx,lz));});});
+   if(stair)continue;
+   /* outward direction: from the joints it shares with the building to the canopy */
+   var attach=joints.Where(j=>others.ContainsKey(j)).Select(j=>pos[j]).ToList();double gx=g.Average(r=>(r[1]+r[4])/2),gz=g.Average(r=>(r[3]+r[6])/2);
+   char along;string face="";if(attach.Count>0){double dx=gx-attach.Average(v=>v[0]),dz=gz-attach.Average(v=>v[2]);if(Math.Abs(dx)<1e-3&&Math.Abs(dz)<1e-3){along=' ';}else{along=Math.Abs(dx)>=Math.Abs(dz)?'X':'Z';face=(along=='X'?(dx>0?"+":"-"):(dz>0?"+":"-"))+along;}}else along=' ';
+   Func<double[],char> dir=r=>{double dx=Math.Abs(r[4]-r[1]),dz=Math.Abs(r[6]-r[3]);return dx>=dz*5.67?'X':dz>=dx*5.67?'Z':' ';};/* within 10 degrees of an axis */
+   if(along==' '){int nx=g.Count(r=>dir(r)=='X'),nz=g.Count(r=>dir(r)=='Z');along=nx>=nz?'X':'Z';}
+   var rafters=g.Where(r=>dir(r)==along).ToList();if(rafters.Count==0){skipped++;continue;}
+   Func<double[],double> cross=r=>along=='X'?(r[3]+r[6])/2:(r[1]+r[4])/2;
+   var spots=rafters.Select(r=>Math.Round(cross(r),2)).Distinct().OrderBy(v=>v).ToList();
+   double width=along=='X'?g.Max(r=>Math.Max(r[3],r[6]))-g.Min(r=>Math.Min(r[3],r[6])):g.Max(r=>Math.Max(r[1],r[4]))-g.Min(r=>Math.Min(r[1],r[4]));
+   Func<double,double> trib=c=>{if(spots.Count==1)return width>1e-3?width:1;int i=spots.IndexOf(c);double lo=i>0?(c-spots[i-1])/2:0,hi=i+1<spots.Count?(spots[i+1]-c)/2:0;return lo+hi;};
+   bool windward=face!=""&&face[1]==ax&&(face[0]=='+'?1:-1)==-sign;groups++;where.Add((face!=""?face+" side":"free-standing")+", Y "+F(ylo)+(yhi-ylo>0.01?"-"+F(yhi):"")+" m, "+rafters.Count+" rafter"+(rafters.Count>1?"s":""));
+   foreach(var r in rafters.OrderBy(r=>r[0])){double u1=ax=='X'?Math.Min(r[1],r[4]):Math.Min(r[3],r[6]),u2=ax=='X'?Math.Max(r[1],r[4]):Math.Max(r[3],r[6]);
+    double d1=Math.Max(0,Math.Min((u1-e0)*sign,(u2-e0)*sign)),d2=Math.Max(0,Math.Max((u1-e0)*sign,(u2-e0)*sign));if(d2-d1<1e-3)d2=d1+1e-3;
+    double p=Pressure(t,d1,d2,depth,uplift,true)-(windward?t.OhUnder:0);double w=-p*trib(Math.Round(cross(r),2));if(Math.Abs(w)<1e-6)continue;
+    lines.Add(F(r[0])+(Math.Abs(r[2]-r[5])<1e-3?" UNI GY ":" UNI Y ")+F(w));}}
+  if(skipped>0)where.Add(skipped+" canopy group"+(skipped>1?"s":"")+" without rafters along X or Z not loaded");
+  if(lines.Count==0){note=where.Count>0?string.Join("; ",where):"";return "";}
+  note=groups+" canopy"+(groups>1?" groups":"")+" ("+string.Join("; ",where)+")";
+  return "* canopies outside the building outline (207B.4.4 as roof overhangs: top surface external,\n* windward underside 0.8 qh G): rafters, w = p x rafter spacing\nUNIT METER KN\nMEMBER LOAD\n"+string.Join("\n",lines);}
  static string Key(double x,double y,double z){return Math.Round(x,2).ToString("0.00",Ci)+","+Math.Round(y,2).ToString("0.00",Ci)+","+Math.Round(z,2).ToString("0.00",Ci);}
  /* the ground: the lowest level of beams when it is within 2.5 m of the lowest joint (tie / grade beams over footings or pedestals,
     slab on grade) - never a roof (owner, 27 November 2026: "bat may rooflive load sa baba"); otherwise the lowest joint (supports) */
