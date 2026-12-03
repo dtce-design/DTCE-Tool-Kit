@@ -1189,3 +1189,8 @@ v16.1.5 (owner: "di naman na sila magka align ng text"): the report Ø is a Sego
 baseline, rounder width). Not uploaded.
 v16.1.6 (owner: "same sa luma mas rounded yung diameter pero ialign ang baseline"): the report Ø is the Segoe UI Ø at its own size, on the digits'
 baseline; report measuring uses the same slot (ReportPaperScope.Shown). Not uploaded.
+Result 3 December 2026: v16.1.1 merged to main (PR #62; GitHub release v16.1.1-build-516). Owner then: "isama mo na yung v16.1.6 sa upload" - Store / TestFlight
+run 47010773551 was cancelled while still pending (no job started; nothing uploaded, nothing changed in Partner Center or App Store Connect). The release and
+uploads are v16.1.6 (v16.1.1 plus the column section notes, the 3D surface check against RCDC and the report Ø), the same way: PR to main, then one run with
+publish_microsoft_store=true, replace_pending_store_submission=true (the v16.0.3 submissions are replaced; this release only) and publish_ios=true (DTCE
+Access Admin 1.1.3 to TestFlight only, not App Store review); User visibility stays Public. Later versions again need a new explicit request.
