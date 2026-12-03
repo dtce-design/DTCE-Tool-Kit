@@ -1203,3 +1203,7 @@ still needs the .ANL (RCDC gives only factored moments). Not uploaded.
 v16.1.9 (owner: "alisin mo na din yung design sheet for deflection tapos sa design ng beam staad isama mo na yan deflection check"): no Beam Deflection
 Check entry in Design Sheets; Beam Design (STAAD) has the deflection check (424.2 from the .ANL dead / live cases, else Table 409.3.1.1 minimum depth).
 Access choice "Beam Design (with deflection), STAAD and Structural Report" (bit 256 unchanged). Not uploaded.
+Done 3 December 2026: v16.1.6 merged to main (PR #63, Windows CI green; GitHub release v16.1.6). Store / TestFlight run 47016202442 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702579557; visibility Public) and Admin (1152921505702579318; visibility Private) submissions
+were created and committed; Partner Center reported "accepted for processing". Certification is not guaranteed. TestFlight: DTCE Access Admin 1.1.3
+build 520.1 uploaded, Apple processing VALID; not submitted for App Store review. v16.1.7 and later need a new explicit request.
