@@ -1,4 +1,4 @@
-using System;using System.Collections.Generic;using System.Globalization;using System.IO;using System.Linq;using System.Windows.Forms;
+﻿using System;using System.Collections.Generic;using System.Globalization;using System.IO;using System.Linq;using System.Windows.Forms;
 namespace BeamScheduleFormatter {
 /* Rate settings (owner, 3 December 2026: "export lahat ng settings dupa na nabago para import ng mga ibang users at magsasave na lang agad
    sa app nila. Para di na everytime sa microsoft store pa iupdate"): the values changed in Labor, PERR, CMPD, Indirect Cost, the Hauling
@@ -16,7 +16,7 @@ sealed partial class PowWorkbookForm {
  /* the imported settings: read on the loading thread, laid over the template before the project's own values */
  internal static int ApplyRateSettings(WbBook b,Dictionary<string,object> values){if(b==null||values==null)return 0;int n=0;
   foreach(var kv in values){WbSheet s;int r,c;if(!RateKey(b,kv.Key,out s,out r,out c))continue;var cell=s.GetOrAdd(r,c);if(cell.Formula!=null||cell.ArrayMaster!=null||cell.IsArrayMaster)continue;
-   object v=kv.Value;if(PowRateLinks.IsVatCell(b,s,c)&&r>2)v=VatValue(v);cell.Cached=v;n++;}return n;}
+   object v=kv.Value;if(PowRateLinks.IsVatCell(b,s,c)&&r>2)v=VatValue(v);cell.Cached=v;n++;/* a picked rate (name) links the unit cost to that name */if(c==PowRateLinks.NameCol&&PowRateLinks.IsDupa(s))PowRateLinks.Relink(b,s,r);}return n;}
  internal static Dictionary<string,object> ReadRateSettings(){var p=RateSettingsPath;if(!File.Exists(p))return null;try{return ReadProject(p);}catch(Exception){return null;}}
  /* imported settings + the rate values changed in this POW */
  Dictionary<string,object> CurrentRateSettings(){var all=new Dictionary<string,object>(StringComparer.OrdinalIgnoreCase);var d=ReadRateSettings();if(d!=null)foreach(var kv in d){WbSheet s;int r,c;if(RateKey(book,kv.Key,out s,out r,out c))all[kv.Key]=kv.Value;}

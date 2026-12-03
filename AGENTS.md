@@ -1257,3 +1257,10 @@ Long DUPAs print to their K.2 total with rows 1-20 repeated (PowRateLinks.FitDup
 one % of the pipe cost per system, typed in the DUPA QUANTITY (unit %) - PPR 10, uPVC potable 20, PVC sanitary S1000 30 / S600 35, HDPE 10;
 1002(24) - PPR gets a 10 % line (PowRateLinks.Fittings / ListFittings); material subtotals that skipped the first line and list rows with
 the wrong ROW(N) are fixed at load (FixMaterialBlocks). Never claim an official DPWH fittings %: none exists; these come from CMPD prices.
+v16.1.16 (owner, 4 December 2026: "POW Studio pa noon"; "mas okay yung layout ng before kahapon"; "mas compact"; "kapag magprint na or preview
+yung itsura ng excel ... Isama din yung margin signature block"; supersedes the v16.1.15 sheets-as-interface window): the POW window is the
+POW Studio workflow again (sidebar steps 1-4, src/PowWorkbookStudio.cs), compact; printing / preview stay the Excel page setup with the
+signatory block; the v16.1.15 calculations and tools are kept (Goal Seek and POW settings in More). DUPA rows are added with + Material /
++ Labor / + Equipment (or a double-click on an empty block row): a pop-up lists CMPD / Labor / PERR (src/PowPickRate.cs), the name goes
+into the first empty row and its unit cost is linked by name (PowRateLinks.Relink / BlockOf / FirstFreeRow); existing rows stay as linked;
+no "Pick rate" under each row.

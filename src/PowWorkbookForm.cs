@@ -1,4 +1,4 @@
-using System;using System.Collections.Generic;using System.Drawing;using System.Drawing.Drawing2D;using System.Drawing.Printing;using System.Globalization;using System.IO;using System.Linq;using System.Threading;using System.Windows.Forms;using System.Xml;
+﻿using System;using System.Collections.Generic;using System.Drawing;using System.Drawing.Drawing2D;using System.Drawing.Printing;using System.Globalization;using System.IO;using System.Linq;using System.Threading;using System.Windows.Forms;using System.Xml;
 namespace BeamScheduleFormatter {
 /* Program of Works (POW) workspace (owner, 20 November 2026: "gawin yung POW as separate worksheet, walang password or code access";
    "buong worksheet sa app, kamukha niyan mismo, para iprint na lang thru the app"; "independent na siya sa .xlsm"; "saka lang
@@ -49,13 +49,16 @@ sealed partial class PowWorkbookForm : Form {
   formula.Controls.Add(cellBox);formula.Controls.Add(cellKind);formula.Controls.Add(cellName);cellBox.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Enter){e.SuppressKeyPress=true;CommitCellBox();}else if(e.KeyCode==Keys.Escape){e.SuppressKeyPress=true;ShowCell();}};cellBox.Enabled=false;
   /* DUPA list with search */
   dupaSearch.AccessibleName="Search pay items";dupaSearch.TextChanged+=(s,e)=>FillDupas();dupaPanel.Controls.Add(dupaList);dupaPanel.Controls.Add(new Panel{Dock=DockStyle.Top,Height=6});dupaPanel.Controls.Add(dupaSearch);dupaPanel.Controls.Add(new Label{Dock=DockStyle.Top,Height=24,Text="Search pay item no. or description",ForeColor=PowTheme.Muted,TextAlign=ContentAlignment.MiddleLeft});
+  /* Add material / labor / equipment (PowPickRate.cs) */var adds=new TableLayoutPanel{Dock=DockStyle.Bottom,Height=34,ColumnCount=3,Padding=new Padding(0,4,0,0)};for(int i=0;i<3;i++)adds.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,33.3f));
+  foreach(var kv in new[]{new KeyValuePair<string,int>("+ Material",3),new KeyValuePair<string,int>("+ Labor",1),new KeyValuePair<string,int>("+ Equipment",2)}){int part=kv.Value;var ab=new Button{Text=kv.Key,Dock=DockStyle.Fill,Margin=new Padding(0,0,4,0),AccessibleName="Add "+kv.Key.Substring(2).ToLowerInvariant()};ab.Click+=(s,e)=>{try{AddTo(part);}catch(Exception ex){AppMessage.Show(this,ex.Message,"Program of Works (POW)");}};adds.Controls.Add(ab);}
+  dupaPanel.Controls.Add(adds);dupaPanel.Width=300;
   dupaPanel.Padding=new Padding(10,8,8,8);dupaList.DrawMode=DrawMode.OwnerDrawFixed;dupaList.ItemHeight=24;dupaList.Font=ReportPaperScope.MakeFont(9f);
   dupaList.DrawItem+=(s,e)=>{if(e.Index<0)return;var d=(DupaItem)dupaList.Items[e.Index];bool sel=(e.State&DrawItemState.Selected)!=0;using(var bg=new SolidBrush(sel?ModernUi.Selection:dupaList.BackColor))e.Graphics.FillRectangle(bg,e.Bounds);
    int sp=d.Label.IndexOf("   ");string code=sp<0?d.Label:d.Label.Substring(0,sp),desc=sp<0?"":d.Label.Substring(sp).Trim();using(var bold=new Font(dupaList.Font,FontStyle.Bold)){var w=TextRenderer.MeasureText(code,bold).Width;TextRenderer.DrawText(e.Graphics,code,bold,new Rectangle(e.Bounds.X+6,e.Bounds.Y,w,e.Bounds.Height),PowTheme.Ink,TextFormatFlags.VerticalCenter|TextFormatFlags.Left);
     TextRenderer.DrawText(e.Graphics,desc,dupaList.Font,new Rectangle(e.Bounds.X+10+Math.Max(w,78),e.Bounds.Y,e.Bounds.Width-16-Math.Max(w,78),e.Bounds.Height),PowTheme.Muted,TextFormatFlags.VerticalCenter|TextFormatFlags.Left|TextFormatFlags.EndEllipsis);}};
   dupaList.Resize+=(s,e)=>dupaList.Invalidate();dupaList.SelectedIndexChanged+=(s,e)=>{if(!fillingDupas&&book!=null&&dupaList.SelectedItem!=null)ShowSheet(book.Sheet(((DupaItem)dupaList.SelectedItem).Sheet));};
-  groups.SelectedIndexChanged+=(s,e)=>ShowTab();InitCmpd();
-  view.CellActivated+=(sheet,r,c)=>{if(ToggleVat(sheet,r,c))return;Select(sheet,r,c);if(cellBox.Enabled){cellBox.Focus();cellBox.SelectAll();}else EditCell(sheet,r,c);};view.CellSelected+=(sheet,r,c)=>Select(sheet,r,c);
+  groups.SelectedIndexChanged+=(s,e)=>{if(currentStep==3)ShowTab();};InitCmpd();
+  view.CellActivated+=(sheet,r,c)=>{if(ToggleVat(sheet,r,c))return;if(PickRate(sheet,r,c))return;Select(sheet,r,c);if(cellBox.Enabled){cellBox.Focus();cellBox.SelectAll();}else EditCell(sheet,r,c);};view.CellSelected+=(sheet,r,c)=>Select(sheet,r,c);
   BuildStudio(formula);
   KeyDown+=(s,e)=>{if(e.Control&&e.KeyCode==Keys.S){if(e.Shift)ProjectFileMenu.SaveAs(this);else SaveProjectAll();e.SuppressKeyPress=true;}else if(e.Control&&e.KeyCode==Keys.O){ProjectFileMenu.OpenProject(this);e.SuppressKeyPress=true;}else if(e.Control&&e.KeyCode==Keys.P){PrintSheets(false);e.SuppressKeyPress=true;}};
   FormClosing+=(s,e)=>{if(!ConfirmDiscard())e.Cancel=true;};
@@ -80,8 +83,8 @@ sealed partial class PowWorkbookForm : Form {
   t.Start();var timer=new System.Windows.Forms.Timer{Interval=200};timer.Tick+=(s,e)=>{if(t.IsAlive)return;timer.Stop();timer.Dispose();/* the window was closed while the workbook was loading (owner, 23 November 2026: "Cannot access a disposed object. NavigationTabs" from BuildTabs) */if(IsDisposed||Disposing||groups.IsDisposed)return;Enabled=true;Cursor=Cursors.Default;
    if(error!=null){status.Text="Could not open the POW workbook: "+error.Message;AppMessage.Show(this,error.Message,Text);return;}
    book=loaded;calc=c;defaultsApplied=rsApplied;defaultsFrom=rsApplied>0?RateSettingsSource():null;templateName=custom!=null?Path.GetFileName(custom):"built-in DPWH POW V6.02";render=new WbRender(book,calc);render.RowHidden=RowHidden;view.Render=render;edits.Clear();originals.Clear();
-   string note="";if(projectEdits!=null){int applied=Apply(projectEdits);projectPath=project;note=", "+applied+" saved value(s) from "+Path.GetFileName(project);WbCalc.RunWithLargeStack(()=>{calc.Reset();calc.CalculateAll();});}else projectPath=null;
-   dirty=false;boqSignature=null;BuildTabs();UpdateTitle();ShowTab();status.Text=templateName+": "+book.Sheets.Count+" sheets, "+calc.Evaluated.ToString("N0")+" formulas computed"+note+RatesNote(rates)+RateSettingsNote()+". Double-click an input cell to change it.";SyncBoq(false);if(pendingOpen!=null){string p=pendingOpen;pendingOpen=null;if(!string.Equals(p,projectPath,StringComparison.OrdinalIgnoreCase))OpenProjectFile(p);}};timer.Start();}
+   string note="";if(projectEdits!=null){int applied=Apply(projectEdits);RelinkPicked(projectEdits.Keys);projectPath=project;note=", "+applied+" saved value(s) from "+Path.GetFileName(project);WbCalc.RunWithLargeStack(()=>{calc.Reset();calc.CalculateAll();});}else projectPath=null;
+   dirty=false;boqSignature=null;BuildTabs();FillRates();UpdateTitle();ShowStep(currentStep);status.Text=templateName+": "+book.Sheets.Count+" sheets, "+calc.Evaluated.ToString("N0")+" formulas computed"+note+RatesNote(rates)+RateSettingsNote()+". Double-click an input cell to change it.";SyncBoq(false);if(pendingOpen!=null){string p=pendingOpen;pendingOpen=null;if(!string.Equals(p,projectPath,StringComparison.OrdinalIgnoreCase))OpenProjectFile(p);}};timer.Start();}
  bool RowHidden(WbSheet s,int r){if(CmpdHidden(s,r))return true;if(!hideX.Checked)return false;var c=s.Get(r,1);if(c==null)return false;var v=c.Formula!=null||c.ArrayMaster!=null?calc.CellValue(s,c):c.Cached;return v is string&&((string)v).Trim().Equals("X",StringComparison.OrdinalIgnoreCase);}
  /* sheets grouped in main tabs; each group shows its sheets as sub tabs (full captions at the top) */
  static readonly string[][] Groups={new[]{"Summary","FRONT PAGE","SUM","ABC","BOQ","SOQ"},new[]{"Detailed","DETAILED","ITEMIZED","OSH","EQUIPMENT"},new[]{"DUPA"},
@@ -93,7 +96,7 @@ sealed partial class PowWorkbookForm : Form {
   /* BACKUP is not shown (owner, 3 December 2026: "remove backup pero yung quantities naka link na sa boq workspace"): it stays in the workbook and still takes the Bill of Quantities quantities */used.Add("BACKUP");var rest=book.Sheets.Where(s=>!used.Contains(s.Name)&&!s.Hidden).ToList();if(rest.Count>0)AddGroup("Take-off Sheets",rest);
   FillDupas();if(groups.TabPages.Count>0){groups.SelectedIndex=0;ShowTab();}}
  void AddGroup(string name,List<WbSheet> sheets){var page=new TabPage(name){Tag=name};groups.TabPages.Add(page);var sub=new NavigationTabs{Dock=DockStyle.Fill};if(sheets.Count==1)sub.StripHidden=true;
-  foreach(var s in sheets)sub.TabPages.Add(new TabPage(s.Name){Tag=s});sub.SelectedIndexChanged+=(o,e)=>ShowTab();page.Controls.Add(sub);subTabs[name]=sub;}
+  foreach(var s in sheets)sub.TabPages.Add(new TabPage(s.Name){Tag=s});sub.SelectedIndexChanged+=(o,e)=>{if(currentStep==3)ShowTab();};page.Controls.Add(sub);subTabs[name]=sub;}
  void FillDupas(){fillingDupas=true;try{var keep=dupaList.SelectedItem as DupaItem;string q=dupaSearch.Text.Trim();dupaList.BeginUpdate();dupaList.Items.Clear();
    foreach(var d in allDupas)if(q==""||d.Label.IndexOf(q,StringComparison.OrdinalIgnoreCase)>=0)dupaList.Items.Add(d);dupaList.EndUpdate();
    if(keep!=null&&dupaList.Items.Contains(keep))dupaList.SelectedItem=keep;else if(dupaList.Items.Count>0)dupaList.SelectedIndex=0;}finally{fillingDupas=false;}
@@ -132,7 +135,7 @@ sealed partial class PowWorkbookForm : Form {
  string Prompt(string title,string value){using(var f=new Form{Text=title,Width=460,Height=150,FormBorderStyle=FormBorderStyle.FixedDialog,StartPosition=FormStartPosition.CenterParent,MinimizeBox=false,MaximizeBox=false,Font=Font}){
    var box=new TextBox{Text=value,Left=12,Top=14,Width=420};var ok=new Button{Text="OK",DialogResult=DialogResult.OK,Left=262,Top=50,Width=80};var cancel=new Button{Text="Cancel",DialogResult=DialogResult.Cancel,Left=352,Top=50,Width=80};
    f.Controls.AddRange(new Control[]{box,ok,cancel});f.AcceptButton=ok;f.CancelButton=cancel;return f.ShowDialog(this)==DialogResult.OK?box.Text:null;}}
- void Recalculate(string changed){if(calc==null)return;Cursor=Cursors.WaitCursor;try{WbCalc.RunWithLargeStack(()=>{calc.Reset();calc.CalculateAll();});}finally{Cursor=Cursors.Default;}view.Invalidate();UpdateHeader();
+ void Recalculate(string changed){if(calc==null)return;Cursor=Cursors.WaitCursor;try{WbCalc.RunWithLargeStack(()=>{calc.Reset();calc.CalculateAll();});}finally{Cursor=Cursors.Default;}view.Invalidate();if(currentStep==0)RefreshFields();else if(currentStep==2)FillItems();UpdateHeader();
   status.Text=(changed!=null?changed+" changed. ":"")+"All "+calc.Evaluated.ToString("N0")+" formulas recomputed."+(dirty?" Not saved yet (Save POW / Ctrl+S).":"");}
  /* POW project file (.pow.xml): the values typed in the app over the template */
  internal static string ProjectXml(Dictionary<string,object> values,string template){var doc=new XmlDocument();var root=doc.CreateElement("PowWorkbook");root.SetAttribute("version","1");root.SetAttribute("template",template??"");root.SetAttribute("app",Engine.Version);doc.AppendChild(root);

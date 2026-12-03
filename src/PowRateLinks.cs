@@ -1,4 +1,4 @@
-using System;using System.Collections.Generic;using System.Linq;
+﻿using System;using System.Collections.Generic;using System.Linq;
 namespace BeamScheduleFormatter {
 /* DUPA prices follow the rate sheets only (owner, 3 December 2026: "yung sa dupa yung prices hindi napapalitan doon. Dapat sa cmpd lang
    napapalitan pati equipment and labor rates. Tapos isama yung buong computation ng labor rates"):
@@ -190,9 +190,25 @@ static class PowRateLinks {
   for(int r=t.R1+1;r<=t.R2;r++)if(IsHeading(s,r,mc,uc,oc,vc)){cur.R2=r-1;if(cur.R2>=cur.R1)list.Add(cur);cur=new Group{Name=Text(s,r,mc),R1=r};}
   cur.R2=t.R2;list.Add(cur);return list;}
  internal static bool IsVatCell(WbBook b,WbSheet s,int c){WbTable t;return c==VatCol&&b!=null&&b.Tables.TryGetValue("Table1237823",out t)&&string.Equals(t.Sheet,s.Name,StringComparison.OrdinalIgnoreCase);}
+ /* Pick rate (owner, 4 December 2026: "magopen na lang ng another pop up sana if click"): the part of a DUPA row (1 labor, 2 equipment,
+    3 material, 0 none) and, after a name is picked, its unit cost linked to that name in Labor / PERR / CMPD */
+ internal static int PartOf(WbSheet s,int r){if(s==null||!IsDupa(s))return 0;foreach(var row in Rows(s))if(row.Key==r)return (int)row.Value;return 0;}
+ /* the block (labor / equipment / material) a row stands in, empty rows included; 0 for headings, column titles and totals */
+ internal static int BlockOf(WbSheet s,int r){if(s==null||!IsDupa(s)||r<20)return 0;var part=Part.None;for(int k=20;k<=r;k++){string b=Text(s,k,2).ToUpperInvariant();bool head=false;
+   if(b=="LABOR"){part=Part.Labor;head=true;}else if(b=="EQUIPMENT"){part=Part.Equipment;head=true;}else if(b=="MATERIAL"||b=="MATERIALS"){part=Part.Material;head=true;}
+   else if(b.StartsWith("SUB TOTAL")||b.StartsWith("TOTAL")||b.StartsWith("OUTPUT")||b.StartsWith("DIRECT")){part=Part.None;head=true;}else if(b.StartsWith("DESIGNATION")||b.StartsWith("NAME"))head=true;
+   if(k==r)return head?0:(int)part;}return 0;}
+ /* an empty row of a block, where a new labor / equipment / material can be added (the name cell typed, not a list formula) */
+ internal static bool IsFreeRow(WbSheet s,int r){if(BlockOf(s,r)==0)return false;var c=s.Get(r,NameCol);return (c==null||(!IsFormula(c)&&Convert.ToString(c.Cached??"").Trim()==""));}
+ internal static int FirstFreeRow(WbSheet s,int part){if(s==null||!IsDupa(s))return 0;for(int r=20;r<=s.MaxRow+1;r++){if(BlockOf(s,r)==part&&IsFreeRow(s,r))return r;}return 0;}
+ internal static bool Relink(WbBook b,WbSheet s,int r){int part=BlockOf(s,r);if(part==0)return false;string name=Text(s,r,NameCol);if(name=="")return false;string n="C"+r;string f=null;
+  if(part==(int)Part.Labor&&Column(b,"Table124","Classification").Contains(name))f="INDEX(Table124[Hourly Rate],MATCH("+n+",Table124[Classification],0))";
+  else if(part==(int)Part.Equipment&&SheetColumn(b,"PERR",6).Contains(name))f="INDEX(PERR!S:S,MATCH("+n+",PERR!F:F,0))";
+  else if(part==(int)Part.Material&&CmpdItems(b).Contains(name))f="INDEX(Table1237823[PRICE],MATCH("+n+",Table1237823[MATERIAL],0))";
+  if(f==null)return false;SetFormula(s.GetOrAdd(r,RateCol),f);var i=s.GetOrAdd(r,AmountCol);if(!IsFormula(i)){bool perUnit=part==(int)Part.Material;SetFormula(i,perUnit?"IF(H"+r+"=\"\",\"\",ROUND(G"+r+"*H"+r+",2))":"IF(H"+r+"=\"\",\"\",ROUND(F"+r+"*G"+r+"*H"+r+",2))");}return true;}
  /* a DUPA rate / unit cost / amount cell: changed only through CMPD, PERR or Labor */
  internal static bool Locked(WbSheet s,int r,int c){if(s==null||(c!=RateCol&&c!=AmountCol)||!IsDupa(s))return false;foreach(var row in Rows(s))if(row.Key==r)return true;return false;}
- internal const string LockedMessage="DUPA prices are not typed here: change material prices in CMPD, equipment rates in PERR and labor rates in Labor.";
+ internal const string LockedMessage="DUPA prices are not typed here: change material prices in CMPD, equipment rates in PERR and labor rates in Labor (a new row takes its rate with Add).";
 }
 }
 

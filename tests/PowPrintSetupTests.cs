@@ -1,4 +1,4 @@
-using System;using System.Collections.Generic;using System.Drawing;using System.Drawing.Imaging;using System.IO;using System.Linq;using System.Windows.Forms;using BeamScheduleFormatter;
+﻿using System;using System.Collections.Generic;using System.Drawing;using System.Drawing.Imaging;using System.IO;using System.Linq;using System.Windows.Forms;using BeamScheduleFormatter;
 /* v16.1.15: the POW prints as Excel does - each sheet's page setup from the built-in DPWH POW V6.02 template (owner, 3 December 2026:
    "nasusunod yung printed file ng excel ganon mismong ang itsura kapag nagpriprint"). */
 static class PowPrintSetupTests {
@@ -40,7 +40,7 @@ static class PowPrintSetupTests {
   /* the window: sheets with their tabs, the header buttons kept */
   using(var f=new PowWorkbookForm()){Func<Control,IEnumerable<Control>> all=null;all=c=>c.Controls.Cast<Control>().SelectMany(k=>new[]{k}.Concat(all(k)));var ctl=all(f).ToList();
    var texts=ctl.OfType<Button>().Select(x=>x.Text).ToList();foreach(var t in new[]{"New project","File  ▾","Print  ▾","More  ▾","Save project"})Check(texts.Contains(t),"header button "+t);
-   Check(ctl.OfType<NavigationTabs>().Any(),"the sheets are shown in tabs");Check(!ctl.OfType<Label>().Any(x=>x.Text=="YOUR WORKFLOW"||x.Text=="ESTIMATE WORKSPACE"),"no workflow sidebar / step pages");
-   Check(!ctl.OfType<DataGridView>().Any(),"no pay items table step");Check(texts.Contains("Update quantities from Bill of Quantities"),"quantities from the Bill of Quantities button");}
+   Check(ctl.OfType<NavigationTabs>().Any(),"the sheets are shown in tabs");Check(ctl.OfType<Label>().Any(x=>x.Text=="YOUR WORKFLOW"),"POW Studio workflow sidebar (owner, 4 December 2026: layout of before)");
+   Check(ctl.OfType<StudioStep>().Count()==4,"four workflow steps");Check(ctl.OfType<DataGridView>().Any(),"pay items table step");Check(texts.Contains("Update from Bill of Quantities"),"quantities from the Bill of Quantities button");Check(texts.Contains("Goal Seek…"),"Goal Seek button");}
   Console.WriteLine("PowPrintSetupTests: "+checks+" checks passed");return 0;}
 }

@@ -1,4 +1,4 @@
-using System;using System.Collections.Generic;using System.Diagnostics;using System.IO;using System.Linq;using BeamScheduleFormatter;
+﻿using System;using System.Collections.Generic;using System.Diagnostics;using System.IO;using System.Linq;using BeamScheduleFormatter;
 /* v16.1.15: DUPA prices follow CMPD / PERR / Labor only, the labor classification rates follow the labor rate computation, and Goal Seek
    (owner, 3 December 2026). */
 static class PowRateLinksTests {
@@ -71,6 +71,14 @@ static class PowRateLinksTests {
     Check(Math.Abs(N(V(pow,pc,"1002(2)a3",52,9))-Math.Round(N(V(pow,pc,"1002(2)a3",51,9))*0.15,2))<=0.011&&Convert.ToString(V(pow,pc,"1002(2)a3",52,3)).StartsWith("Fittings (15% "),"fittings % is an input");
     ga.Cached=10.0;WbCalc.RunWithLargeStack(()=>{pc.Reset();pc.CalculateAll();});
     var again=PowRateLinks.Apply(pow);Check(again.Fittings==0&&again.Fixed==0,"a second load changes nothing"); }
+  /* Pick rate (owner, 4 December 2026): a name picked for a DUPA row links its unit cost to that name */
+  { Check(PowRateLinks.PartOf(d,53)==3&&PowRateLinks.PartOf(d,23)==1&&PowRateLinks.PartOf(d,18)==0,"row parts: material / labor / none");
+    var c53=d.Get(53,3);object old=c53.Cached;c53.Cached="Fuel Diesel";Check(PowRateLinks.Relink(pow,d,53),"picked material relinked");WbCalc.RunWithLargeStack(()=>{pc.Reset();pc.CalculateAll();});
+    int pcl=cm.ColumnIndex("PRICE");Check(N(V(pow,pc,"900(1)c",53,8))==N(pc.CellValue(cs,dr,pcl))&&Math.Abs(N(V(pow,pc,"900(1)c",53,9))-N(V(pow,pc,"900(1)c",53,7))*N(V(pow,pc,"900(1)c",53,8)))<=0.011,"unit cost follows the picked CMPD material ("+V(pow,pc,"900(1)c",53,8)+" / CMPD row "+dr+" "+pc.CellValue(cs,dr,pcl)+", H53 "+d.Get(53,8).Formula+")");
+    int fr=PowRateLinks.FirstFreeRow(d,3);Check(fr>53&&PowRateLinks.BlockOf(d,fr)==3&&PowRateLinks.IsFreeRow(d,fr)&&!PowRateLinks.IsFreeRow(d,53),"first empty material row of 900(1)c ("+fr+")");
+    var h0=d.GetOrAdd(fr,8);var i0=d.GetOrAdd(fr,9);string hf=h0.Formula,iF=i0.Formula;object hc=h0.Cached,ic=i0.Cached;d.GetOrAdd(fr,3).Cached="Fuel Diesel";d.GetOrAdd(fr,7).Cached=2.0;Check(PowRateLinks.Relink(pow,d,fr),"added material linked");WbCalc.RunWithLargeStack(()=>{pc.Reset();pc.CalculateAll();});Check(Math.Abs(N(V(pow,pc,"900(1)c",fr,9))-2*N(pc.CellValue(cs,dr,pcl)))<=0.011,"added material amount = qty x CMPD price");
+    d.GetOrAdd(fr,3).Cached=null;d.GetOrAdd(fr,7).Cached=null;h0.Formula=hf;h0.Ast=null;h0.State=0;h0.Value=null;h0.Cached=hc;i0.Formula=iF;i0.Ast=null;i0.State=0;i0.Value=null;i0.Cached=ic;
+    c53.Cached="No such material";Check(!PowRateLinks.Relink(pow,d,53),"a name not in CMPD is not linked");c53.Cached=old;PowRateLinks.Relink(pow,d,53);WbCalc.RunWithLargeStack(()=>{pc.Reset();pc.CalculateAll();}); }
   /* Goal Seek */
   var g=GoalSeek.Seek(x=>3*x+2,1,20);Check(g.Found&&Math.Abs(g.X-6)<1e-3,"linear goal seek");
   g=GoalSeek.Seek(x=>x*x,1,2);Check(g.Found&&Math.Abs(g.Value-2)<=0.001,"quadratic goal seek ("+g.X+")");
