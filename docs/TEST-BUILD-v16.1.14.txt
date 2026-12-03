@@ -1,0 +1,15 @@
+DTCE Tool Kit v16.1.14 (3 December 2026) - PATCH
+
+Owner ("instead of building measurement why not yung mismong std file na lang?"):
+- Wind Load > Building inputs take the building from the STAAD model opened on Design Loads > Primary loads (the open Load Combinations
+  sheet, else its saved wind-model link): width / length = plan extents along STAAD X and Z of the largest floor outline, eave = highest main
+  floor above the ground level, apex = highest truss top chord (flat roof: apex = eave = highest level with beams, penthouse / roof deck included)
+  (WindEdgeLoads.BuildingFromModel). The four fields are filled and locked; a note shows the values and their source.
+- The STAAD +X choice follows the trussed roof (trusses spanning along Z = ridge along X = "+X along the ridge"); a flat roof keeps the chosen
+  +X ("along the ridge" when none was chosen). Width = extent across the ridge, length = along it.
+- Without a model the dimensions are typed as before.
+- Taken again when the sheet opens, is shown or activated, when the Wind load cases tab is shown and at Calculate.
+- A blank occupancy category no longer raises an error while the building inputs change; the status line asks for it.
+Tests: WindModelBuildingTests 9 checks (flat 3-storey, trussed roof, ground beams, sheet fills / locks / unlocks); WindCasesTabTests 53,
+WindAuditTests 79, WindBuildingLoadsTests 42, WindCanopyTests 14, WindRecoveryTests 40, PurlinWindLinkTests 7 pass (Linux / Mono).
+Not uploaded to the Store.

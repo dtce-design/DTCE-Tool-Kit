@@ -1240,3 +1240,6 @@ Done 3 December 2026: v16.1.13 merged to main (PR #67; the first Windows CI fail
 GitHub release v16.1.13-build-533). Store run 47051945679 (first attempt, replace_pending_store_submission=true): new User (1152921505702581538; visibility
 Public) and Admin (1152921505702581738; visibility Private) submissions were created and committed, replacing the v16.1.12 submissions; Partner Center
 reported "accepted for processing". Certification is not guaranteed. v16.1.14 and later need a new explicit request.
+v16.1.14 (owner: "instead of building measurement why not yung mismong std file na lang?"): Wind Building inputs take width / length / eave / apex from the
+STAAD model of Design Loads > Primary loads (WindEdgeLoads.BuildingFromModel; WindDesignForm.ApplyModelGeometry) and lock them; STAAD +X follows the truss
+ridge; typed only without a model. Not uploaded to the Store.
