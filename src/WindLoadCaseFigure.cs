@@ -46,8 +46,8 @@ sealed class WindLoadCaseFigure {
    var j=Regex.Match(line,@"^(\d+)(?: FX (-?[0-9.]+))?(?: FZ (-?[0-9.]+))?$");if(cur!=null&&j.Success&&(j.Groups[2].Success||j.Groups[3].Success)){cur.Joints.Add(Tuple.Create(int.Parse(j.Groups[1].Value),j.Groups[2].Success?double.Parse(j.Groups[2].Value,Ci):0,j.Groups[3].Success?double.Parse(j.Groups[3].Value,Ci):0));continue;}
    cur=null;}
   return list.Where(c=>c.Joints.Count>=2).ToList();}
- string RoofSummary(){int floor=Regex.Matches(Text,@"\bFLOAD\b").Count,member=Regex.Matches(Text,@"\bUNI Y\b").Count;if(floor+member==0)return "";
-  bool up=Text.Contains("+GCpi, uplift");return (floor>0?floor+" FLOOR LOAD lines":"")+(floor>0&&member>0?" and ":"")+(member>0?member+" MEMBER LOAD lines (truss top chords)":"")+" - roof "+(up?"uplift, +GCpi / Cp branch 1":"-GCpi / Cp branch 2")+"; overhangs included";}
+ string RoofSummary(){int floor=Regex.Matches(Text,@"\bFLOAD\b").Count,member=Regex.Matches(Text,@"\bUNI G?Y\b").Count;if(floor+member==0)return "";
+  bool up=Text.Contains("+GCpi, uplift");return (floor>0?floor+" FLOOR LOAD lines":"")+(floor>0&&member>0?" and ":"")+(member>0?member+" MEMBER LOAD lines ("+(Text.Contains("* trusses:")&&Text.Contains("* canopies")?"truss top chords, canopies":Text.Contains("* canopies")?"canopies":"truss top chords")+")":"")+" - roof "+(up?"uplift, +GCpi / Cp branch 1":"-GCpi / Cp branch 2")+"; overhangs included";}
  /* ---- layout ---- */
  sealed class Row {public Color Color;public string Label,Body;public float H;}
  sealed class Layout {public float Pad,TitleH,TopH,BottomH,Margin,PlanH,PlanW,Scale,Total,RowH,LabelW;public List<string> TitleLines=new List<string>();public List<Row> Top=new List<Row>(),Bottom=new List<Row>();}
