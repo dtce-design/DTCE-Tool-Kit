@@ -1200,3 +1200,6 @@ running).
 v16.1.8 (owner: "bat kailangan pa naka connect yung ANL sa deflection"): without the .ANL the beam report uses the Table 409.3.1.1 minimum depth from
 the report data (L / 18.5 span, one end continuous; L / 8 cantilever; fy factor) - h >= hmin needs no computed deflection; the computed 424.2 check
 still needs the .ANL (RCDC gives only factored moments). Not uploaded.
+v16.1.9 (owner: "alisin mo na din yung design sheet for deflection tapos sa design ng beam staad isama mo na yan deflection check"): no Beam Deflection
+Check entry in Design Sheets; Beam Design (STAAD) has the deflection check (424.2 from the .ANL dead / live cases, else Table 409.3.1.1 minimum depth).
+Access choice "Beam Design (with deflection), STAAD and Structural Report" (bit 256 unchanged). Not uploaded.
