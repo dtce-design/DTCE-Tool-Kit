@@ -1183,3 +1183,5 @@ more than 15 % off (dots then not checked against it; RCDC's ratios govern). Not
 v16.1.3 (owner: "yung diameter palitan mo", chose ⌀; supersedes the ø of v16.1.2): report text draws each Ø as the technical diameter sign ⌀, drawn
 by ReportPaperScope.Draw in a three no-break-space slot (no font glyph needed); strings and data keep Ø. Report text drawing goes through
 ReportPaperScope.Draw. Not uploaded.
+v16.1.4 (owner: "di maganda palitan mo"; chose "Font with clear Ø", "yung malapit sa font pero same pa din"; supersedes v16.1.2 / v16.1.3): report
+paper draws each Ø as a Segoe UI Ø (narrowed, same baseline) in place of Bahnschrift's (ReportPaperScope.Draw). Not uploaded.
