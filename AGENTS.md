@@ -1209,6 +1209,10 @@ closed flat canopies stay FLOOR LOAD overhangs. Not uploaded.
 v16.1.11 (owner: "isama ang canopies at overhangs, pati sa calculation dapat meron yun"): canopies / overhangs stay in the wind load cases
 (never in DEFINE WIND LOAD); the Wind report has "ROOF OVERHANGS AND CANOPIES (207B.4.4)" calculation lines per Case 1 load case
 (WindEdgeLoads.OverhangCalcs, WindDesignForm.AddOverhangPages). Not uploaded.
+Result 3 December 2026: v16.1.9 merged to main (PR #64, Windows CI green). Owner then: "isama mo na yung v16.1.11 sa upload" - Store run 47025966118
+was cancelled while still pending (no job started; nothing uploaded, nothing changed in Partner Center). The release and Store upload are v16.1.11
+(v16.1.9 plus the canopy wind loads and their calculation), the same way (PR to main, then publish_microsoft_store=true with
+replace_pending_store_submission=true for this release only - the pending v16.1.6 submissions are replaced; User visibility stays Public; no TestFlight).
 Done 3 December 2026: v16.1.6 merged to main (PR #63, Windows CI green; GitHub release v16.1.6). Store / TestFlight run 47016202442 (first attempt,
 replace_pending_store_submission=true): new User (1152921505702579557; visibility Public) and Admin (1152921505702579318; visibility Private) submissions
 were created and committed; Partner Center reported "accepted for processing". Certification is not guaranteed. TestFlight: DTCE Access Admin 1.1.3
