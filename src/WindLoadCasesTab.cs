@@ -13,7 +13,7 @@ partial class WindDesignForm {
   page.VisibleChanged+=(s,e)=>{if(page.Visible)RefreshWindCases();};Activated+=(s,e)=>{if(page.Visible)RefreshWindCases();};}
  List<WindFaceTypes> lastCaseTypes;
  void RefreshWindCases(){try{if(lastCaseTypes==null){/* a sheet opened from a file has its face types in the wind-staad link already (owner, 29 November 2026: "bat wala pa din laman yung wind load cases ko?") - no Calculate needed */
-   var wl=DesignLoadsLink.Get("wind-staad");if(wl!=null&&BuildingEnabled){var ft=wl.Where(k=>k.Key.Length==2).Select(k=>WindFaceTypes.Unpack(k.Key,k.Value)).Where(t=>t!=null).ToList();if(ft.Count>0){UpdateWindCases(ft);return;}}}
+   var wl=DesignLoadsLink.Get("wind-staad");if(wl!=null&&On("BuildingEnabled")){var ft=wl.Where(k=>k.Key.Length==2).Select(k=>WindFaceTypes.Unpack(k.Key,k.Value)).Where(t=>t!=null).ToList();if(ft.Count>0){UpdateWindCases(ft);return;}}}
   if(lastCaseTypes!=null)UpdateWindCases(lastCaseTypes);else{Dictionary<string,string> t;bool a,x;var m=LinkedModel(out t,out a,out x);windCaseNote.Text=m==null?"Open the .std file (or paste the Nodes and Beams tables) on the Primary loads tab, then Calculate this Wind Load sheet with building pressures on.":"STAAD model found ("+m.Joints.Count+" joints, "+m.Members.Count+" members). Calculate this Wind Load sheet with building pressures on (Building pressures tab) to draw the wind load cases.";}}catch(Exception){}}
  /* the model, the LOAD titles and the case settings from Load Combinations */
  /* why the model was not found, shown on the tab (owner, 29 November 2026: "wala padin lumalabas sa load cases ng wind") */
