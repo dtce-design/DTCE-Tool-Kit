@@ -1187,3 +1187,5 @@ v16.1.4 (owner: "di maganda palitan mo"; chose "Font with clear Ø", "yung malap
 paper draws each Ø as a Segoe UI Ø (narrowed, same baseline) in place of Bahnschrift's (ReportPaperScope.Draw). Not uploaded.
 v16.1.5 (owner: "di naman na sila magka align ng text"): the report Ø is a Segoe UI outline fitted to the digit "0" of the report font (same top and
 baseline, rounder width). Not uploaded.
+v16.1.6 (owner: "same sa luma mas rounded yung diameter pero ialign ang baseline"): the report Ø is the Segoe UI Ø at its own size, on the digits'
+baseline; report measuring uses the same slot (ReportPaperScope.Shown). Not uploaded.

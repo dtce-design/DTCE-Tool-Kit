@@ -1,0 +1,7 @@
+DTCE Tool Kit v16.1.6 (3 December 2026) - PATCH
+
+Owner ("same sa luma mas rounded yung diameter pero ialign ang baseline"; supersedes the digit-fitted Ø of v16.1.5): the report Ø is the Segoe UI
+Ø at its own round shape and size (as in v16.1.4), set with its round part on the baseline of the report font's digits. Its slot is four
+no-break spaces, and report text is measured with the same slot (ReportPaperScope.Shown), so wrapped lines and table cells keep fitting.
+Tests: ColumnSurfaceCheckTests, StructuralReportTests, BeamDesignTests, PileCapacityTests, StaircaseTests. Rendered sample checked on Linux.
+Not uploaded.
