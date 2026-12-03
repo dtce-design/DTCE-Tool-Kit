@@ -8,7 +8,7 @@ namespace BeamScheduleFormatter {
      amounts computed - typed copies in the template become those formulas;
    - the DUPA rate / unit cost / amount cells cannot be typed in the app: prices are changed in CMPD, PERR and Labor. */
 static class PowRateLinks {
- internal sealed class Report{public int Labor,Rates,Hauling,Filled,LumpSums,Amounts,Added,Groups,PerrColumns,PerrRanges,PerrRows;public readonly List<string> PerrNotes=new List<string>();public readonly List<string> NotFound=new List<string>();}
+ internal sealed class Report{public int Labor,Rates,Hauling,Filled,LumpSums,Amounts,Added,Groups,PerrColumns,PerrRanges,PerrRows,Fittings,Fixed;public readonly List<string> PerrNotes=new List<string>();public readonly List<string> NotFound=new List<string>();}
  enum Part{None,Labor,Equipment,Material}
  internal const int RateCol=8,AmountCol=9,NameCol=3;
  internal static bool IsDupa(WbSheet s){var v=s.Get(4,1);return v!=null&&"DETAILED UNIT PRICE ANALYSIS".Equals(Convert.ToString(v.Cached),StringComparison.OrdinalIgnoreCase);}
@@ -29,6 +29,7 @@ static class PowRateLinks {
    if(s!=null&&hc>0&&dc>0&&nc>0)for(int r=cls.R1+Math.Max(1,cls.HeaderRows);r<=cls.R2;r++){string name=Text(s,r,nc);if(name==""||!cats.Contains(name))continue;string a=WbBook.ColumnName(nc)+r;
     var h=s.GetOrAdd(r,hc);if(!IsFormula(h)){SetFormula(h,"INDEX(Table1[Rate per Hour],MATCH("+a+",Table1[Category],0))");rep.Labor++;}
     var d=s.GetOrAdd(r,dc);if(!IsFormula(d)){SetFormula(d,"INDEX(Table1[Rate per Day],MATCH("+a+",Table1[Category],0))");rep.Labor++;}}}
+  FixMaterialBlocks(b,rep);Fittings(b,rep);
   Perr(b,rep);var pending=new List<Pending>();var labor=Column(b,"Table124","Classification");var equipment=SheetColumn(b,"PERR",6);var materials=CmpdItems(b);
   /* where other DUPAs take a price from a sheet of its own (RSB, aggregates ... from the Hauling sheets; owner: "meron yung nakalink yung
      price ng rsb sa hauling sheet"), a DUPA that typed the same item takes it from there too, before Labor / PERR / CMPD */
@@ -52,6 +53,51 @@ static class PowRateLinks {
      pending.Add(new Pending{Sheet=s,Row=r,Part=row.Value,Name=name==""?"Lump sum":name,Price=Math.Round(price,6),Unit=gv>0||fv>0?null:"lot"});SetFormula(ii,formula);rep.LumpSums++;continue;}}
    var i=s.Get(r,AmountCol);if(i!=null&&!IsFormula(i)&&i.Cached!=null&&Convert.ToString(i.Cached).Trim()!=""){var fc=s.Get(r,6);bool perUnit=row.Value==Part.Material||!(fc!=null&&(fc.Cached is double||IsFormula(fc)));SetFormula(i,perUnit?"IF(H"+r+"=\"\",\"\",ROUND(G"+r+"*H"+r+",2))":"IF(H"+r+"=\"\",\"\",ROUND(F"+r+"*G"+r+"*H"+r+",2))");rep.Amounts++;}}
   Fill(b,fills,rep);Cmpd(b,pending,rep);return rep;}
+ /* Plumbing fittings (owner, 3 December 2026: "Paki review yung percentage ng fittings ng pipes sa plumbing iwasto mo"; "1 value na lang";
+    "kapag pinagsama mo tignan hindi sa 1 tubo lang"): the fittings line of a pipe DUPA is a percentage of the pipe cost, typed in its
+    QUANTITY cell (unit %), so it can be changed and exported with the POW settings. Defaults from whole systems priced in CMPD (fittings per
+    10 m for residential / institutional / commercial runs, typical size mix): PPR 10 %, uPVC potable 20 %, PVC sanitary Series 1000 30 % and
+    Series 600 35 %, HDPE 10 % (no HDPE fittings in CMPD to price). The template had 35 / 25 / 45 / 10 %. */
+ internal static double? FittingsPercent(string pipe){if(string.IsNullOrEmpty(pipe))return null;string p=pipe.ToUpperInvariant();
+  if(p.Contains("HDPE"))return 10;if(p.Contains("PPR"))return 10;if(p.Contains("SANITARY"))return p.Contains("SERIES 600")?35:30;if(p.Contains("PVC PIPE"))return 20;return null;}
+ internal const string FittingsBasis="Fittings ({0}% of Pipes Material Cost Only)";
+ static readonly System.Text.RegularExpressions.Regex PctOfI=new System.Text.RegularExpressions.Regex(@"ROUND\(\s*(?:I\$?(\d+)\s*\*\s*[\d.]+%|[\d.]+%\s*\*\s*I\$?(\d+))\s*,\s*2\s*\)",System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+ static void Fittings(WbBook b,Report rep){foreach(var s in b.Sheets.Where(IsDupa)){
+  foreach(var row in Rows(s).ToList()){if(row.Value!=Part.Material)continue;int r=row.Key;if(!Text(s,r,NameCol).StartsWith("Fittings",StringComparison.OrdinalIgnoreCase))continue;
+   var i=s.Get(r,AmountCol);var h=s.Get(r,RateCol);string f=i!=null&&i.Formula!=null&&PctOfI.IsMatch(i.Formula)?i.Formula:(h!=null&&h.Formula!=null&&PctOfI.IsMatch(h.Formula)?h.Formula:null);if(f==null)continue;
+   var m=PctOfI.Match(f);int pr=int.Parse(m.Groups[1].Success?m.Groups[1].Value:m.Groups[2].Value);var pct=FittingsPercent(Text(s,pr,NameCol));if(pct==null)continue;
+   for(int c=6;c<=8;c++){var src=s.Get(pr,c);var dst=s.GetOrAdd(r,c);if(src!=null&&src.Style!=0)dst.Style=src.Style;}
+   var fc=s.GetOrAdd(r,6);fc.Formula=null;fc.Ast=null;fc.Cached="%";var gc=s.GetOrAdd(r,7);gc.Formula=null;gc.Ast=null;gc.Cached=pct.Value;
+   SetFormula(s.GetOrAdd(r,RateCol),"I"+pr+"/100");SetFormula(s.GetOrAdd(r,AmountCol),"IF(H"+r+"=\"\",\"\",ROUND(G"+r+"*H"+r+",2))");
+   var cc=s.GetOrAdd(r,NameCol);SetFormula(cc,"\"Fittings (\"&G"+r+"&\"% of Pipes Material Cost Only)\"");cc.Cached=string.Format(FittingsBasis,pct.Value);rep.Fittings++;}
+  ListFittings(s,rep);}}
+ /* a DUPA filled from its own list (P description, Q quantity, R unit, S unit cost, T amount; 1002(24) - PPR) whose pipes have no fittings
+    line and no fittings counted: a fittings line is added to the list as a percentage of the pipes */
+ static void ListFittings(WbSheet s,Report rep){int cons=0,firstPipe=0,lastPipe=0;bool fittings=false;string pipe=null;
+  for(int r=2;r<=Math.Min(s.MaxRow,2000);r++){string p=Text(s,r,16);if(p=="")continue;
+   if(p.StartsWith("Consumables",StringComparison.OrdinalIgnoreCase)){cons=r;break;}
+   if(p.StartsWith("Fittings",StringComparison.OrdinalIgnoreCase)){fittings=true;break;}
+   if(p.IndexOf(" Pipe",StringComparison.OrdinalIgnoreCase)>=0){if(firstPipe==0)firstPipe=r;lastPipe=r;if(pipe==null)pipe=p;}
+   else if(Num(s,r,17)!=0){fittings=true;break;}}
+  if(fittings||cons<=2||firstPipe==0)return;var pct=FittingsPercent(pipe);if(pct==null)return;
+  int at=cons-1;if(Text(s,at,16)!=""||Num(s,at,17)!=0||s.Get(at,20)==null||at<=lastPipe)return;
+  var pc=s.GetOrAdd(at,16);SetFormula(pc,"\"Fittings (\"&Q"+at+"&\"% of Pipes Material Cost Only)\"");pc.Cached=string.Format(FittingsBasis,pct.Value);
+  var q=s.GetOrAdd(at,17);q.Formula=null;q.Ast=null;q.Cached=pct.Value;var u=s.GetOrAdd(at,18);u.Formula=null;u.Ast=null;u.Cached="%";
+  SetFormula(s.GetOrAdd(at,19),"SUM(T"+firstPipe+":T"+lastPipe+")/100");rep.Fittings++;}
+ /* template slips in the material block: a subtotal that starts below the first material line (1002(24) - PPR, 1100(10), 1101(33) left the
+    first item out) and list rows that ask for the wrong list item (ROW(N19) twice ...) */
+ static readonly System.Text.RegularExpressions.Regex SubRange=new System.Text.RegularExpressions.Regex(@"SUM\(I\$?(\d+):I\$?(\d+)\)",System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+ static readonly System.Text.RegularExpressions.Regex RowN=new System.Text.RegularExpressions.Regex(@"ROW\(N(\d+)\)");
+ static readonly System.Text.RegularExpressions.Regex PrevLabel=new System.Text.RegularExpressions.Regex(@"CODE\(B(\d+)\)");
+ static void FixMaterialBlocks(WbBook b,Report rep){foreach(var s in b.Sheets.Where(IsDupa)){int first=0,sub=0;bool mat=false;
+  for(int r=20;r<=s.MaxRow;r++){string t=Text(s,r,2).ToUpperInvariant();if(t=="MATERIAL"||t=="MATERIALS"){mat=true;continue;}
+   if(!mat)continue;if(t.StartsWith("NAME")){first=r+1;continue;}if(t.StartsWith("SUB TOTAL")){sub=r;break;}}
+  if(first==0||sub<=first)continue;
+  var sc=s.Get(sub,AmountCol);if(sc!=null&&sc.Formula!=null){var m=SubRange.Match(sc.Formula);int a;
+   if(m.Success&&int.TryParse(m.Groups[1].Value,out a)&&a>first&&a<=first+1){var fi=s.Get(first,AmountCol);if(fi!=null&&(fi.Formula!=null||fi.Cached is double)){SetFormula(sc,sc.Formula.Substring(0,m.Index)+"SUM(I"+first+":I"+m.Groups[2].Value+")"+sc.Formula.Substring(m.Index+m.Length));rep.Fixed++;}}}
+  for(int r=first;r<sub;r++){var c=s.Get(r,NameCol);if(c==null||c.Formula==null)continue;var m=RowN.Match(c.Formula);int k;if(!m.Success||!int.TryParse(m.Groups[1].Value,out k)||k==r-first+1)continue;
+   string want="ROW(N"+(r-first+1)+")";bool changed=false;for(int col=NameCol;col<=AmountCol;col++){var x=s.Get(r,col);if(x==null||x.Formula==null||!RowN.IsMatch(x.Formula))continue;SetFormula(x,RowN.Replace(x.Formula,want));changed=true;}
+   var lb=s.Get(r,2);if(lb!=null&&lb.Formula!=null&&r>first)SetFormula(lb,PrevLabel.Replace(lb.Formula,"CODE(B"+(r-1)+")"));if(changed)rep.Fixed++;}}}
  /* CMPD material names with a unit (group headings such as DOORS AND WINDOWS have none and are never a price) */
  static HashSet<string> CmpdItems(WbBook b){var set=new HashSet<string>(StringComparer.OrdinalIgnoreCase);WbTable t;if(!b.Tables.TryGetValue("Table1237823",out t))return set;var s=b.Sheet(t.Sheet);int mc=t.ColumnIndex("MATERIAL"),uc=t.ColumnIndex("UOM");if(s==null||mc<0||uc<0)return set;
   for(int r=t.R1+1;r<=t.R2;r++){string n=Text(s,r,mc);if(n!=""&&Text(s,r,uc)!="")set.Add(n);}return set;}

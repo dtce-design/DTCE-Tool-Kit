@@ -61,7 +61,16 @@ ng excel ganon mismong ang itsura kapag nagpriprint"):
 - Long DUPAs (owner: "kapag lumagpas ng A4 yung sheet nakita mo naman sa existing na dupa if anong nangyayari"): as in A.1.1(1) / 1208(1),
   the print area runs to the K.2 Total Unit Cost row and pages after the first repeat rows 1-20; 1049(1)b-d stopped at row 89 above their
   total and are extended.
-Tests: PowRateLinksTests (rate links, CMPD VAT and groups, PERR units from every DUPA, Goal Seek, POW settings file, DUPA print
+- Plumbing fittings (owner: "paki review yung percentage ng fittings ng pipes sa plumbing iwasto mo"; "1 value na lang"; "kapag pinagsama
+  mo tignan hindi sa 1 tubo lang"): the fittings line of each pipe DUPA is a % of the pipe cost typed in its QUANTITY cell (unit %), so it
+  can be changed and exported with the POW settings; the label follows it. Values from a whole system priced in CMPD (fittings per 10 m for
+  residential / institutional / commercial runs, typical size mix): PPR 1002(2) 35 % -> 10 %, uPVC potable 1002(3) 25 % -> 20 %, PVC
+  sanitary 1001(1) 45 % -> 30 % (Series 1000) / 35 % (Series 600), HDPE 1602(4) 10 % kept (no HDPE fittings in CMPD). The lump-sum
+  PPR cold waterline 1002(24) - PPR had no fittings: a 10 % fittings line is added. 1002(24) - PVC keeps its itemized fittings.
+- Template formula slips fixed at load: the material subtotal of 1002(24) - PPR, 1100(10) and 1101(33) left out the first material line
+  (20 mm PPR pipe 13,668.48; 20 mm conduit 9,411.00; 3.5 mm2 wire 25,200.00); list rows asking for the wrong list item (ROW(N19) twice in
+  1001(9), 1004(2), 1100(10), 1101(33), 1103(1); 1002(24) - PPR rows 61-75) now ask for the next item in order.
+Tests: PowRateLinksTests (plumbing fittings %, material subtotals, rate links, CMPD VAT and groups, PERR units from every DUPA, Goal Seek, POW settings file, DUPA print
 area); PowPrintSetupTests (page setup of SUM / DETAILED / BOQ, whole-percent fit, every page within the printable area, title rows repeated,
 manual breaks, header / footer codes, FRONT PAGE signatories, window buttons and sheet tabs); PowWorkbookEngineTests (Linux / Mono).
 Not uploaded to the Store.

@@ -1253,4 +1253,7 @@ labor rate computation (Table1). CMPD column O PRICE TYPED (VAT inclusive / excl
 PERR Z = DTCE.UNITS(name): largest units over every DUPA in DETAILED (row found by B = '<sheet>'!E15, A not X) - no PERR column per DUPA.
 POW settings (src/PowRateSettings.cs): Export / Import *.powsettings (changed rate / DUPA values + the POW workbook in use with its DUPA
 sheets), kept in Documents\DTCE Tool Kit\POW and laid over the template at every open, so rates reach other users without a Store update.
-Long DUPAs print to their K.2 total with rows 1-20 repeated (PowRateLinks.FitDupaPrint). Not uploaded to the Store.
+Long DUPAs print to their K.2 total with rows 1-20 repeated (PowRateLinks.FitDupaPrint). Not uploaded to the Store. Plumbing fittings (owner: "iwasto mo"; "1 value na lang"; "kapag pinagsama mo tignan"):
+one % of the pipe cost per system, typed in the DUPA QUANTITY (unit %) - PPR 10, uPVC potable 20, PVC sanitary S1000 30 / S600 35, HDPE 10;
+1002(24) - PPR gets a 10 % line (PowRateLinks.Fittings / ListFittings); material subtotals that skipped the first line and list rows with
+the wrong ROW(N) are fixed at load (FixMaterialBlocks). Never claim an official DPWH fittings %: none exists; these come from CMPD prices.

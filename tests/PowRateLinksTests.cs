@@ -56,6 +56,21 @@ static class PowRateLinksTests {
     byte[] wbb;string ext;var back=PowWorkbookForm.ReadPack(pack,out wbb,out ext);Check(back.Count==2&&(double)back["Labor!J1"]==600&&wbb!=null&&wbb.Length==new FileInfo(wbf).Length&&ext==".xlsx","POW settings file keeps the rate settings and the workbook");
     var fresh=WbBook.Load(new MemoryStream(PowWorkbookForm.BuiltInTemplate()));PowRateLinks.Apply(fresh);int ap=PowWorkbookForm.ApplyRateSettings(fresh,back);var fc=new WbCalc(fresh);WbCalc.RunWithLargeStack(()=>fc.CalculateAll());
     Check(ap==2&&N(V(fresh,fc,"Labor",1,10))==600,"imported rate settings laid over the template ("+ap+")");try{Directory.Delete(dir,true);}catch(IOException){} }
+  /* plumbing fittings: one % per system, typed in the DUPA quantity; template slips fixed */
+  { WbCalc.RunWithLargeStack(()=>{pc.Reset();pc.CalculateAll();});Console.WriteLine("fittings lines: "+rep.Fittings+"; template formula fixes: "+rep.Fixed);
+    foreach(var kv in new[]{Tuple.Create("1002(2)a3",10.0),Tuple.Create("1002(2)h3",10.0),Tuple.Create("1002(3)a",20.0),Tuple.Create("1001(1)b3",30.0),Tuple.Create("1001(1)a1",35.0),Tuple.Create("1602(4)",10.0)}){
+     double i51=N(V(pow,pc,kv.Item1,51,9)),i52=N(V(pow,pc,kv.Item1,52,9));string lbl=Convert.ToString(V(pow,pc,kv.Item1,52,3));
+     Console.WriteLine("  "+kv.Item1+": "+lbl+" = "+i52+" of pipes "+i51);
+     Check(N(V(pow,pc,kv.Item1,52,7))==kv.Item2&&"%".Equals(V(pow,pc,kv.Item1,52,6))&&Math.Abs(i52-Math.Round(i51*kv.Item2/100,2))<=0.011,kv.Item1+" fittings "+kv.Item2+" %");
+     if(kv.Item1!="1602(4)")Check(lbl.StartsWith("Fittings ("+kv.Item2+"% "),kv.Item1+" label follows the %");}
+    var ppr=pow.Sheet("1002(24) - PPR");double sum=0;string fl=null;for(int r=51;r<=75;r++){var x=V(pow,pc,"1002(24) - PPR",r,9);if(x is double)sum+=(double)x;var c=Convert.ToString(V(pow,pc,"1002(24) - PPR",r,3));if(c.StartsWith("Fittings"))fl=c+" = "+x;}
+    Console.WriteLine("  1002(24) - PPR: "+fl+"; material "+V(pow,pc,"1002(24) - PPR",76,9));
+    Check(fl!=null&&fl.StartsWith("Fittings (10% "),"1002(24) - PPR has a fittings line");Check(Math.Abs(N(V(pow,pc,"1002(24) - PPR",76,9))-Math.Round(sum,2))<0.011,"1002(24) - PPR material subtotal includes its first line");
+    foreach(var n in new[]{"1100(10)","1101(33)"})Check(N(V(pow,pc,n,76,9))>=N(V(pow,pc,n,51,9)),n+" material subtotal includes its first line ("+V(pow,pc,n,51,9)+" / "+V(pow,pc,n,76,9)+")");
+    var ga=pow.Sheet("1002(2)a3").Get(52,7);ga.Cached=15.0;WbCalc.RunWithLargeStack(()=>{pc.Reset();pc.CalculateAll();});
+    Check(Math.Abs(N(V(pow,pc,"1002(2)a3",52,9))-Math.Round(N(V(pow,pc,"1002(2)a3",51,9))*0.15,2))<=0.011&&Convert.ToString(V(pow,pc,"1002(2)a3",52,3)).StartsWith("Fittings (15% "),"fittings % is an input");
+    ga.Cached=10.0;WbCalc.RunWithLargeStack(()=>{pc.Reset();pc.CalculateAll();});
+    var again=PowRateLinks.Apply(pow);Check(again.Fittings==0&&again.Fixed==0,"a second load changes nothing"); }
   /* Goal Seek */
   var g=GoalSeek.Seek(x=>3*x+2,1,20);Check(g.Found&&Math.Abs(g.X-6)<1e-3,"linear goal seek");
   g=GoalSeek.Seek(x=>x*x,1,2);Check(g.Found&&Math.Abs(g.Value-2)<=0.001,"quadratic goal seek ("+g.X+")");
