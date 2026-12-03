@@ -10,7 +10,7 @@ class PurlinProperties {
  public void Validate(){SteelWeight.Positive(Area,Ix,Iy,Sx,Sy);if(double.IsNaN(Ixy)||double.IsInfinity(Ixy)||Ix*Iy-Ixy*Ixy<=0)throw new Exception("Section inertia matrix must be positive definite.");}
 }
 class PurlinDesignInput {
- public SteelProfile Profile;public PurlinProperties Properties;public string Name="Purlin",Support="Simply supported",Ceiling="Not supporting ceiling";public int SagRods;public double Span=5,Spacing=.4,Angle=13,Fy=248,E=200000,Dead=.35,Live=1,WindPressure=0,WindSuction=0;public bool AlternateIncrease=true;
+ public SteelProfile Profile;public PurlinProperties Properties;public string Name="Purlin",Support="Simply supported",Ceiling="Not supporting ceiling";public int SagRods;public double Span=5,Spacing=.4,Angle=13,Fy=248,E=200000,Dead=.35,Live=1,WindPressure=0,WindSuction=0;/* how the linked wind values were found (label|calculation per line), empty when typed */public string WindBasis="";public bool AlternateIncrease=true;
  /* roof sheeting through-fastened to the top flange (R-factor method for uplift, AISI S100 D6.1.1); false = uplift flexure not checked */
  public bool ThroughFastened=true;
  public void Validate(){if(Profile==null||Profile.Kind!="Purlin"||Properties==null)throw new Exception("Choose a profile and section properties.");Properties.Validate();SteelWeight.Positive(Span,Spacing,Fy,E);if(Span>100||Spacing>20||Fy>1000||E<10000||E>500000||double.IsNaN(Angle)||double.IsInfinity(Angle)||Angle<0||Angle>=90||SagRods<0||SagRods>2)throw new Exception("Check span, spacing, material, roof angle and sag rods (0-2).");foreach(double v in new[]{Dead,Live,WindPressure,WindSuction})if(double.IsNaN(v)||double.IsInfinity(v)||Math.Abs(v)>1000)throw new Exception("Check finite loads in kPa.");if(Dead<0||Live<0)throw new Exception("Dead and live area loads must be nonnegative.");if(!new[]{"Simply supported","Cantilever"}.Contains(Support)||!new[]{"Not supporting ceiling","Supporting nonplaster ceiling","Supporting plaster ceiling"}.Contains(Ceiling))throw new Exception("Choose support and ceiling type.");}
@@ -125,6 +125,7 @@ static class PurlinDesigner {
   Line(b,"Adopted properties","A="+N6(p.Area)+" mm2; xbar="+N6(p.Xbar)+" mm; ybar="+N6(p.Ybar)+" mm.");Line(b,"Inertia","Ix="+N6(p.Ix)+"; Iy="+N6(p.Iy)+"; Ixy="+N6(p.Ixy)+" mm4.");Line(b,"Section moduli","Sx="+N6(p.Sx)+"; Sy="+N6(p.Sy)+" mm3.");
   Heading(b,"02  SELF-WEIGHT AND RESOLVED LINE LOADS");Line(b,"Self-weight = mass * g / 1000",N6(i.Profile.KgM)+" * 9.81 / 1000 = "+N6(self)+" kN/m.");Line(b,"D = superimposed D * spacing + self-weight",N6(i.Dead)+" * "+N6(i.Spacing)+" + "+N6(self)+" = "+N6(dead)+" kN/m.");
   Line(b,"Dx = D*cos(theta); Dy = D*sin(theta)","Dx="+N6(r.Dx)+"; Dy="+N6(r.Dy)+" kN/m.");Line(b,"Lx = live*spacing*cos(theta); Ly = live*spacing*sin(theta)","Lx="+N6(r.Lx)+"; Ly="+N6(r.Ly)+" kN/m.");
+  if(!string.IsNullOrEmpty(i.WindBasis))foreach(var ln in i.WindBasis.Split('\n')){int k=ln.IndexOf('|');if(k>0)Line(b,ln.Substring(0,k),ln.Substring(k+1));}
   Line(b,"Wind acts normal to the roof; retain its entered sign","Wp="+N6(i.WindPressure*i.Spacing)+"; Ws="+N6(i.WindSuction*i.Spacing)+" kN/m.");
   Heading(b,"03  ALLOWABLE MOMENTS (AISI S100 ASD) AND MOMENT COEFFICIENTS");
   b.AppendLine("NSCP 2015 Chapter 5 / AISI S100 C3.1.1: Ma = Se Fy / Omega_b, Omega_b = 1.67.");

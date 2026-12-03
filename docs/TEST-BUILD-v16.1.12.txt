@@ -1,0 +1,12 @@
+DTCE Tool Kit v16.1.12 (3 December 2026) - PATCH
+
+Owner ("connect wind load sa purlin design"):
+- Purlin Design already read the Wind Load sheet's components and cladding (v7.2.29), but a new sheet started on "Typed values" (0 kPa),
+  so the wind was not used unless chosen, and the report did not say where the wind values came from.
+- New choice "Wind Load sheet: Components and Cladding - governing of roof zones 1 to 3", the default for new purlin sheets: the largest
+  pressure and the largest suction of zones 1 to 3 at the purlin's effective area A = L x max(s, L / 3) (a purlin runs through the edge and
+  corner zones). Saved sheets keep their choice. The linked fields are locked; with no Wind Load sheet result yet they stay open and the
+  note says what to do.
+- The calculation report shows the wind derivation: qh, exposure, direction, GCpi, A, the GCp and the governing zone, p = max(qh (GCp+ +
+  GCpi), 0.77) and s = min(qh (GCp- - GCpi), -0.77); the summary marks the loads "from the Wind Load sheet C&C".
+Tests: PurlinWindLinkTests 7 checks; PurlinTests 79, WindComponentsCladdingTests 26 pass (Linux / Mono). Not uploaded to the Store.

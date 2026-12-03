@@ -1213,6 +1213,8 @@ Result 3 December 2026: v16.1.9 merged to main (PR #64, Windows CI green). Owner
 was cancelled while still pending (no job started; nothing uploaded, nothing changed in Partner Center). The release and Store upload are v16.1.11
 (v16.1.9 plus the canopy wind loads and their calculation), the same way (PR to main, then publish_microsoft_store=true with
 replace_pending_store_submission=true for this release only - the pending v16.1.6 submissions are replaced; User visibility stays Public; no TestFlight).
+v16.1.12 (owner: "connect wind load sa purlin design"): new Purlin sheets take the Wind Load sheet C&C, governing of roof zones 1-3 (WindSource
+index 4, default; saved sheets keep theirs); the purlin report shows the wind derivation (PurlinDesignInput.WindBasis). Not uploaded.
 Done 3 December 2026: v16.1.6 merged to main (PR #63, Windows CI green; GitHub release v16.1.6). Store / TestFlight run 47016202442 (first attempt,
 replace_pending_store_submission=true): new User (1152921505702579557; visibility Public) and Admin (1152921505702579318; visibility Private) submissions
 were created and committed; Partner Center reported "accepted for processing". Certification is not guaranteed. TestFlight: DTCE Access Admin 1.1.3
@@ -1221,3 +1223,7 @@ New owner request (3 December 2026, "upload mo na din yung v16.1.9 sa store"; ch
 elevation added bars, v16.1.8 deflection without the .ANL, v16.1.9 Beam Deflection Check sheet merged into Beam Design) after its Windows CI passes (PR to
 main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true for this release only - the pending v16.1.6
 submissions are replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+Result 3 December 2026: owner then: "isama mo na yung v16.1.12 sa upload" - the v16.1.11 Store run 47030757084 was cancelled while still pending (no job
+started; nothing uploaded, nothing changed in Partner Center). The release and Store upload are v16.1.12 (v16.1.11 plus the purlin wind link), the same way
+(PR to main, then publish_microsoft_store=true with replace_pending_store_submission=true for this release only - the pending v16.1.6 submissions are
+replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
