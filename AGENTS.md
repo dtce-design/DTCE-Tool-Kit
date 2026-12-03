@@ -1227,3 +1227,6 @@ Result 3 December 2026: owner then: "isama mo na yung v16.1.12 sa upload" - the 
 started; nothing uploaded, nothing changed in Partner Center). The release and Store upload are v16.1.12 (v16.1.11 plus the purlin wind link), the same way
 (PR to main, then publish_microsoft_store=true with replace_pending_store_submission=true for this release only - the pending v16.1.6 submissions are
 replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+v16.1.13 (owner: "automatic na sana i-on yung building pressure, alisin mo na yung check box"): Wind building pressures are always on - the BuildingEnabled
+input stays hidden and checked (AfterRestore turns older "off" sheets on); new sheets start at ridge azimuth 0; messages ask for the building geometry.
+Not uploaded to the Store.
