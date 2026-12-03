@@ -1,0 +1,16 @@
+DTCE Tool Kit v16.1.2 (3 December 2026) - PATCH
+
+Owner (screenshot of the column schedule section, "overlapping and diameter symbol"):
+- Column / wall sections in the Structural Report: the bars / links / cover text sits in its own measured band under the drawing; the
+  section is drawn above it and never under the text.
+- Report paper in Bahnschrift draws the diameter sign as the lowercase ø (the capital Ø read as a zero in "4-Ø32"). Only the drawn text
+  changes (ReportPaperScope.Glyphs); strings, parsers and saved data keep Ø.
+
+Owner ("sure ka bang tama yung 3D diagram", wall 250 x 3000 with the combination dots far outside the surface):
+- The 3D interaction surface is now checked against RCDC's own capacity of every combination (φMcap of the all-combinations file):
+  ColumnInteraction.CapacityAt / Agreement. When Mux / Muy fit RCDC only the other way round, they are plotted swapped (noted on the
+  figure). When the surface is more than 15 % from RCDC's capacities, the figure says so in red - the dots are not checked against it and
+  RCDC's ratios govern (e.g. forces of a combined wall drawn on one element).
+
+Tests: ColumnSurfaceCheckTests (new, 4), StructuralReportTests (62). Windows rendering of Bahnschrift to be seen in the CI report samples.
+Not uploaded to the Store.

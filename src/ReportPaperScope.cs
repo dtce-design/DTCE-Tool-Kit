@@ -8,6 +8,10 @@ sealed class ReportPaperScope:IDisposable {
     the app's windows keep Segoe UI */
  static string family;
  internal static string ReportFamily{get{if(family==null){family="Segoe UI";foreach(var name in new[]{"Bahnschrift SemiCondensed","Bahnschrift"}){try{using(var f=new System.Drawing.FontFamily(name)){if(f.Name==name){family=name;break;}}}catch(Exception){}}}return family;}}
+ /* the diameter sign on report paper (owner, 3 December 2026, screenshot of "4-Ø32": read as a zero): Bahnschrift draws the capital Ø as a
+    narrow slashed zero, so report text draws the lowercase ø, clearly smaller than the digits. Only drawn text changes (ø is narrower than Ø, so
+    measured lines still fit); the strings, parsers and saved data keep Ø */
+ internal static string Glyphs(string s){return s!=null&&Active&&s.IndexOf('\u00D8')>=0&&ReportFamily.StartsWith("Bahnschrift",StringComparison.Ordinal)?s.Replace('\u00D8','\u00F8'):s;}
  internal static string Font{get{return Active?ReportFamily:"Segoe UI";}}
  /* the 7.5 pt body size of the older reports is 7 pt on paper */
  internal static float Body{get{return Active?7f:7.5f;}}

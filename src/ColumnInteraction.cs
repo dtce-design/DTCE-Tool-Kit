@@ -107,11 +107,28 @@ static class ColumnInteraction {
   return o;}
  static void TextC(Graphics g,string text,float cx,float y,float w,float h,float size,bool bold,Color color){using(var font=ReportPaperScope.MakeFont(Math.Max(7,size),bold?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Point))using(var brush=new SolidBrush(color))using(var f=new StringFormat{Alignment=StringAlignment.Center})g.DrawString(text,font,brush,new RectangleF(cx-w/2,y,w,h),f);}
  static void TextR(Graphics g,string text,float right,float y,float w,float h,float size,Color color){using(var font=ReportPaperScope.MakeFont(Math.Max(7,size),FontStyle.Regular,GraphicsUnit.Point))using(var brush=new SolidBrush(color))using(var f=new StringFormat{Alignment=StringAlignment.Far})g.DrawString(text,font,brush,new RectangleF(right-w,y,w,h),f);}
+ /* phi Mn of the surface along the moment direction (mx, my) at the axial force pu (the larger moment where the curve crosses pu twice); 0 above
+    phi Pn,max, NaN when the direction or force is outside the curves */
+ internal static double CapacityAt(List<List<Point3>> mer,double cap,double pu,double mx,double my){if(mer.Count==0)return double.NaN;if(pu>=cap)return 0;
+  var side=Capped(Side(mer,Math.Atan2(my,mx)),cap);double best=double.NaN;
+  for(int i=0;i+1<side.Count;i++){var a=side[i];var b=side[i+1];if((pu-a[2])*(pu-b[2])<=0&&a[2]!=b[2]){double t=(pu-a[2])/(b[2]-a[2]);double m=Math.Sqrt(Math.Pow(a[0]+t*(b[0]-a[0]),2)+Math.Pow(a[1]+t*(b[1]-a[1]),2));if(double.IsNaN(best)||m>best)best=m;}}
+  return best;}
+ /* how far the surface is from RCDC's own capacities: the median of (this surface / RCDC Mcap) over the combinations with a moment, for the axes as
+    read and swapped (owner, 3 December 2026: "sure ka bang tama yung 3D diagram" - dots far outside a surface that RCDC passes) */
+ internal static double Agreement(List<List<Point3>> mer,double cap,List<double[]> demand,bool swap){var r=new List<double>();double mmax=demand.Count>0?demand.Max(q=>Math.Sqrt(q[1]*q[1]+q[2]*q[2])):0;
+  foreach(var q in demand){if(q.Length<4||!(q[3]>0))continue;double mx=swap?q[2]:q[1],my=swap?q[1]:q[2];if(Math.Sqrt(mx*mx+my*my)<0.02*mmax)continue;double c=CapacityAt(mer,cap,q[0],mx,my);if(c>0)r.Add(c/q[3]);}
+  if(r.Count==0)return double.NaN;r.Sort();return r[r.Count/2];}
  /* the 3D design surface (phi, capped at phi Pn,max) as a wire frame in isometric view: meridians every 15 degrees, rings at equal phi Pn steps,
     the demand (Pu, Mux, Muy) of every combination, the governing one in red */
  internal static void DrawSurface(Graphics g,RectangleF r,ColumnReport.SectionData s,double fc,double fy,List<double[]> demand,double[] governing,string title){
   double cap;var mer=Surface(s,fc,fy,out cap);var ink=Color.FromArgb(34,40,49);CalculationDocument.Text(g,title,r.X,r.Y,r.Width,10,7,true,ink);
   if(mer.Count==0){CalculationDocument.Text(g,"Section, bars or f'c / fy not read.",r.X,r.Y+14,r.Width,10);return;}
+  /* checked against RCDC: each combination row carries RCDC's capacity Mcap. When Mux / Muy read the other way round fit RCDC clearly better, the
+     demand is plotted swapped; when neither fits within 15 %, the figure says so - the dots are then not checked against this surface (e.g. forces of a
+     combined wall drawn on one of its elements) and RCDC's ratios govern */
+  string warn=null;{double a0=Agreement(mer,cap,demand,false),a1=Agreement(mer,cap,demand,true);Func<double,double> off=x=>double.IsNaN(x)?double.MaxValue:Math.Abs(Math.Log(x));
+   if(off(a1)<off(a0)&&off(a1)<Math.Log(1.15)&&off(a0)>Math.Log(1.15)){demand=demand.Select(q=>{var c=(double[])q.Clone();c[1]=q[2];c[2]=q[1];return c;}).ToList();if(governing!=null){governing=(double[])governing.Clone();var t=governing[1];governing[1]=governing[2];governing[2]=t;}warn="Mux / Muy of RCDC taken about the other section axes (they match RCDC's capacities that way).";}
+   else if(!double.IsNaN(a0)&&off(a0)>Math.Log(1.15))warn="This surface (section and bars as read) gives "+F(a0*100)+" % of RCDC's capacity at the same Pu: the dots are not checked against it - RCDC's ratios govern"+(a0<1?" (forces of a combined wall drawn on one element?).":".");}
   /* the surface as curves at constant moment angle (5 degrees apart), design values capped at phi Pn,max */
   /* the curves are spaced evenly in the drawn (per-axis scaled) view, so a wall's curves do not crowd at one axis */
   double axm=mer.SelectMany(m=>m).Max(q=>Math.Abs(q.Phi*q.Mx)),aym=mer.SelectMany(m=>m).Max(q=>Math.Abs(q.Phi*q.My));if(!(axm>0))axm=1;if(!(aym>0))aym=1;
@@ -145,6 +162,7 @@ static class ColumnInteraction {
   using(var mp=new Pen(green,0.8f))for(int k=0;k<72;k+=3)if(front(k))g.DrawLines(mp,sides[k].Select(q=>P(q[0],q[1],q[2])).ToArray());
   using(var dem=new SolidBrush(Color.FromArgb(190,40,110,160)))foreach(var q in demand){var pt=P(q[1],q[2],q[0]);g.FillEllipse(dem,pt.X-1.2f,pt.Y-1.2f,2.4f,2.4f);}
   if(governing!=null){var pt=P(governing[1],governing[2],governing[0]);using(var gp=new Pen(Color.FromArgb(192,48,40),0.6f){DashStyle=DashStyle.Dot}){var b=P(governing[1],governing[2],0);g.DrawLine(gp,b,pt);g.DrawLine(gp,P(0,0,0),b);}
-   using(var b=new SolidBrush(Color.FromArgb(192,48,40)))g.FillEllipse(b,pt.X-3,pt.Y-3,6,6);}}
+   using(var b=new SolidBrush(Color.FromArgb(192,48,40)))g.FillEllipse(b,pt.X-3,pt.Y-3,6,6);}
+  if(warn!=null)CalculationDocument.Text(g,warn,r.X,r.Y+11,r.Width,20,6,false,Color.FromArgb(192,48,40));}
 }
 }

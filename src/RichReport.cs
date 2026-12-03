@@ -45,15 +45,15 @@ sealed class RichReport {
  static void Wrapped(Graphics g,string text,Font f,Brush b,RectangleF r,bool justify=false){if(string.IsNullOrEmpty(text))return;
   /* lines broken at the same width Measure counts them with (4 % narrower than the box), so a block is exactly as tall as it was laid out: a
      result placed beside the last line never lands on an empty line below it (owner, 1 December 2026: "lahat ayusin yung presentation ng calculation") */
-  if(text.IndexOf('\n')<0&&g.MeasureString(text,f).Width<=r.Width*0.96f){g.DrawString(text,f,b,r);return;}float lh=LineH(g,f);
+  if(text.IndexOf('\n')<0&&g.MeasureString(text,f).Width<=r.Width*0.96f){g.DrawString(ReportPaperScope.Glyphs(text),f,b,r);return;}float lh=LineH(g,f);
   /* justified (owner, 1 December 2026: "napupunta sa susunod na line yung dapat 1 word lang pero justify"): every wrapped line but the last of
      its paragraph spreads its words to the full width; a line with very wide gaps stays left-aligned */
   List<bool> ends;var lines=Lines(g,text,f,r.Width*0.96f,out ends);float y=r.Y;
-  for(int i=0;i<lines.Count;i++){if(y+lh>r.Bottom+lh*0.4f)break;string line=lines[i];if(!justify||ends[i]||!Justify(g,line,f,b,r.X,y,r.Width,lh))g.DrawString(line,f,b,new RectangleF(r.X,y,r.Width,lh+2));y+=lh*Leading;}}
+  for(int i=0;i<lines.Count;i++){if(y+lh>r.Bottom+lh*0.4f)break;string line=lines[i];if(!justify||ends[i]||!Justify(g,line,f,b,r.X,y,r.Width,lh))g.DrawString(ReportPaperScope.Glyphs(line),f,b,new RectangleF(r.X,y,r.Width,lh+2));y+=lh*Leading;}}
  static bool Justify(Graphics g,string line,Font f,Brush b,float x,float y,float width,float lh){var words=line.Split(new[]{' '},StringSplitOptions.RemoveEmptyEntries);if(words.Length<2)return false;
   var fmt=StringFormat.GenericTypographic;float pad=g.MeasureString("Ag",f).Width-g.MeasureString("Ag",f,PointF.Empty,fmt).Width;float[] w=new float[words.Length];float sum=0;for(int i=0;i<words.Length;i++){w[i]=g.MeasureString(words[i],f,PointF.Empty,fmt).Width;sum+=w[i];}
   float space=g.MeasureString("a a",f,PointF.Empty,fmt).Width-g.MeasureString("aa",f,PointF.Empty,fmt).Width;float avail=width-pad;float gap=(avail-sum)/(words.Length-1);if(gap<space*0.8f||gap>space*4f)return false;
-  float left=x+pad/2;for(int i=0;i<words.Length;i++){g.DrawString(words[i],f,b,left,y+pad*0.0f,fmt);left+=w[i]+gap;}return true;}
+  float left=x+pad/2;for(int i=0;i<words.Length;i++){g.DrawString(ReportPaperScope.Glyphs(words[i]),f,b,left,y+pad*0.0f,fmt);left+=w[i]+gap;}return true;}
  /* ---- blocks ---- */
  /* sets the side tab of the pages from here on (owner, 30 November 2026: "LAGYAN MO NG TAB IF ANONG COLUMN PA DIN YUNG PAGE NA YUN SA R SIDE") */
  sealed class TabBlock:Block {internal string Text,Round="";internal override float Height(Graphics g){return 0;}internal override void Draw(Graphics g,float y){}}
@@ -128,17 +128,17 @@ sealed class RichReport {
    if(Total)using(var pen=new Pen(PowTheme.Ink,.8f))g.DrawLine(pen,Left+NoW,y+1.5f,Left+W,y+1.5f);
    using(var b=Bold){float lh=LabelH(g);if(lh>0)Wrapped(g,Label,b,ink,new RectangleF(Left+NoW,y0,W-NoW-ResW-6,lh+2));
     float ty=y0+lh;float th=TextH(g);if(th>0)using(var f=Total?Bold:Body)Wrapped(g,Text,f,Total?(Brush)ink:ink,new RectangleF(Left+NoW+(string.IsNullOrEmpty(Label)?0:Indent),ty,W-NoW-Indent-ResW-6,th+2));
-    if(!string.IsNullOrEmpty(Result)){var fmt=new StringFormat{Alignment=StringAlignment.Far};float ry=th>0?ty+th-Measure(g,Result,b,ResW):y0;g.DrawString(Result,b,ink,new RectangleF(Left+W-ResW,Math.Max(y0,ry),ResW,40),fmt);}}}}}
+    if(!string.IsNullOrEmpty(Result)){var fmt=new StringFormat{Alignment=StringAlignment.Far};float ry=th>0?ty+th-Measure(g,Result,b,ResW):y0;g.DrawString(ReportPaperScope.Glyphs(Result),b,ink,new RectangleF(Left+W-ResW,Math.Max(y0,ry),ResW,40),fmt);}}}}}
  sealed class CheckBlock:Block {internal string Name,Clause,Governing;internal List<string> Lines;internal double Demand,Capacity,Ratio;internal string Unit;internal bool Ok;
   string Result{get{return "Demand "+Fmt(Demand)+" "+Unit+"   ≤   capacity "+Fmt(Capacity)+" "+Unit+"   →   ratio "+(double.IsInfinity(Ratio)?"∞":Ratio.ToString("0.00"));}}
   static string Fmt(double v){return double.IsInfinity(v)||double.IsNaN(v)?"-":Math.Abs(v)>=100?v.ToString("0.0"):v.ToString("0.00");}
   internal override float Height(Graphics g){float h=20;using(var m=Mono)foreach(var l in Lines)h+=Measure(g,l,m,Width-24)+1;using(var b=Body)h+=Measure(g,Governing,b,Width-24)+Measure(g,Result,b,Width-100)+14;return h+8;}
   internal override void Draw(Graphics g,float y){float h=Height(g)-8;using(var border=new Pen(Ok?Color.FromArgb(150,190,170):Color.FromArgb(220,120,120)))g.DrawRectangle(border,Left,y,Width,h);using(var bar=new SolidBrush(Ok?Color.FromArgb(232,244,238):Color.FromArgb(252,232,232)))g.FillRectangle(bar,Left,y,Width,18);
-   using(var b=Bold)using(var ink=new SolidBrush(PowTheme.Ink)){g.DrawString(Name,b,ink,Left+6,y+3);var sz=g.MeasureString(Clause,b);g.DrawString(Clause,b,ink,Left+Width-sz.Width-6,y+3);}
+   using(var b=Bold)using(var ink=new SolidBrush(PowTheme.Ink)){g.DrawString(ReportPaperScope.Glyphs(Name),b,ink,Left+6,y+3);var sz=g.MeasureString(Clause,b);g.DrawString(ReportPaperScope.Glyphs(Clause),b,ink,Left+Width-sz.Width-6,y+3);}
    float yy=y+22;using(var m=Mono)using(var ink=new SolidBrush(PowTheme.Ink))foreach(var l in Lines){Wrapped(g,l,m,ink,new RectangleF(Left+12,yy,Width-24,400));yy+=Measure(g,l,m,Width-24)+1;}
    using(var f=Body)using(var muted=new SolidBrush(PowTheme.Muted)){Wrapped(g,Governing,f,muted,new RectangleF(Left+12,yy+2,Width-24,200));yy+=Measure(g,Governing,f,Width-24)+4;}
    using(var f=Bold)using(var ink=new SolidBrush(PowTheme.Ink))Wrapped(g,Result,f,ink,new RectangleF(Left+12,yy,Width-110,60));
-   var badge=new RectangleF(Left+Width-78,yy-2,66,16);using(var b=new SolidBrush(Ok?Color.FromArgb(40,140,90):Color.FromArgb(200,50,50)))g.FillRectangle(b,badge);using(var f=Bold){var t=Ok?"OK":"NOT OK";var sz=g.MeasureString(t,f);g.DrawString(t,f,Brushes.White,badge.X+(badge.Width-sz.Width)/2,badge.Y+1);}}}
+   var badge=new RectangleF(Left+Width-78,yy-2,66,16);using(var b=new SolidBrush(Ok?Color.FromArgb(40,140,90):Color.FromArgb(200,50,50)))g.FillRectangle(b,badge);using(var f=Bold){var t=Ok?"OK":"NOT OK";var sz=g.MeasureString(t,f);g.DrawString(ReportPaperScope.Glyphs(t),f,Brushes.White,badge.X+(badge.Width-sz.Width)/2,badge.Y+1);}}}
  sealed class SignatureBlock:Block {internal string[] Roles;internal override float Height(Graphics g){return 70;}internal override void Draw(Graphics g,float y){float w=Width/Roles.Length;using(var f=Body)using(var muted=new SolidBrush(PowTheme.Muted))using(var pen=new Pen(PowTheme.Ink))for(int k=0;k<Roles.Length;k++){float x=Left+k*w+6;g.DrawLine(pen,x,y+38,x+w-18,y+38);g.DrawString(Roles[k]+"\r\nName, PRC no., date",f,muted,x,y+42);}}}
  /* blank space before a new group (owner, 30 November 2026: "bago magstart ng new group lagyan mo ng enough space"); dropped at the top of a page */
  sealed class SpaceBlock:Block {internal float H;internal override float Height(Graphics g){return H;}internal override void Draw(Graphics g,float y){}}

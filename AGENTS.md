@@ -1176,3 +1176,7 @@ New owner request (3 December 2026, same message; chose "Replace v16.0.3" and "U
 passes (PR to main for the GitHub release, then one workflow run on main with publish_microsoft_store=true, replace_pending_store_submission=true and
 publish_ios=true - the v16.0.3 Store submissions are replaced; User visibility stays Public; DTCE Access Admin 1.1.3 to TestFlight only, not App Store
 review). Later versions again need a new explicit request.
+v16.1.2 (owner, 3 December 2026: column section screenshot "overlapping and diameter symbol"; "sure ka bang tama yung 3D diagram"): section notes
+in their own band under the drawing; report paper in Bahnschrift draws Ø as ø (ReportPaperScope.Glyphs, drawn text only); the column 3D surface is
+checked against RCDC's φMcap of every combination (ColumnInteraction.Agreement): axes swapped when only that fits, a red note when the surface is
+more than 15 % off (dots then not checked against it; RCDC's ratios govern). Not uploaded.
