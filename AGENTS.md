@@ -1166,3 +1166,7 @@ LandingBeamAt, own-beam half landing on its long edges, open-well far edges) and
 niya"; "yung correct location ng supports"). Not uploaded.
 v16.0.5 (owner: "sa labas ba yung beam ng landing slab o sa loob"): landing beams / walls stand inside, under the landing slab, flush with its edge (plan, 3D
 and section alike); flight ends without a landing keep their support beyond the flight, under the floor. Not uploaded.
+v16.1.0 (owner, 3 December 2026: "pwede sa user icheck nila yung app na hihingi sila ng access ... unselect ko lang yung apps na diko sila bibigyan"): the User
+access window has a checklist of the programs asked for; the request carries them as DTCE-<40 hex>-A<hex> (AccessCodes.WithApps / SplitRequest); the desktop
+generator checks them on paste; codes are signed for the plain request. The iPhone app and web generator were not changed (they refuse the "-A" form) - ask
+the owner before changing ios/ or mobile/ for it. Not uploaded.

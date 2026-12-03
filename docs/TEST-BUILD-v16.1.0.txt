@@ -1,0 +1,11 @@
+DTCE Tool Kit v16.1.0 (3 December 2026)
+
+Access requests with the apps asked for (owner: "pwede sa user icheck nila yung app na hihingi sila ng access tapos kapag pinaste ko sakin yung code nila
+makikita ko yung chineck nila tapos unselect ko lang yung apps na diko sila bibigyan ng access"):
+- User edition access window: "1. Check the apps you need access to" (the program list), then "2. Send this request": the request text and Copy request carry
+  the checked apps as DTCE-<40 hex>-A<hex program bits>.
+- Desktop Access Code Generator: pasting such a request checks the apps asked for and says how many; uncheck the ones not allowed, then Generate. The code is
+  signed for the plain request (the part before "-A"), so it unlocks the user's app as before; plain requests still work.
+- Not changed: the iPhone app and the web generator still accept only the plain request (DTCE-<40 hex>); a request with "-A..." pasted there is refused until
+  they are updated.
+Tests: AccessRequestAppsTests 6 (Linux, ephemeral keys).
