@@ -5,16 +5,18 @@ partial class WindDesignForm {
  readonly DataGridView pressureGrid=new DataGridView{Dock=DockStyle.Fill,ReadOnly=true,AllowUserToAddRows=false,AllowUserToDeleteRows=false,RowHeadersVisible=false,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.AllCells};
  readonly Label pressureStatus=new Label{Dock=DockStyle.Top,Height=54,Padding=new Padding(12)};
  void AddBuildingInputs(){
-  var panel=Section("Building inputs","Directional MWFRS pressures for enclosed / partially enclosed gable, hip or flat-roof rectangular buildings. Enter the building once, its ridge azimuth, and how the STAAD +X runs; with building pressures on, Load terrain assesses the exposure and Kzt along the building's faces and diagonals.");
+  var panel=Section("Building inputs","Directional MWFRS pressures for enclosed / partially enclosed gable, hip or flat-roof rectangular buildings. Enter the building once, its ridge azimuth, and how the STAAD +X runs; Load terrain assesses the exposure and Kzt along the building's faces and diagonals.");
   /* one value per item (owner, 25 November 2026: "mas maayos na building inputs"; "doble doble ang dimension, doble doble ang input sa staad,
      yung bearing magulo"): the dimensions are entered once, the orientation is one ridge azimuth, and the STAAD +X is one choice relative to
      the ridge. Older sheets (compass alignment, compass / bearing +X, STAAD X / Z dimensions) are converted when they open. */buildingPanel=panel;
-  Toggle(panel,"BuildingEnabled","Include building wind pressures",false);
+  /* building pressures always on (owner, 3 December 2026: "automatic na sana i-on yung building pressure, alisin mo na yung check box"):
+     the input stays, hidden and checked, so older sheets that saved it off open with the building pressures on */
+  Toggle(panel,"BuildingEnabled","Include building wind pressures",true);Inputs["BuildingEnabled"].Visible=false;
   Head(panel,"1  Building");
   NumberField(panel,"BuildingWidth","Width across the ridge (m)","");NumberField(panel,"BuildingLength","Length along the ridge (m)","");NumberField(panel,"Eave","Eave height (m)","");NumberField(panel,"Apex","Apex height (m) - equal to the eave for a flat roof","");
   Choice(panel,"BuildingSystem","Structural system",new[]{"MRF Steel","MRF Concrete","Other system"});Choice(panel,"Enclosure","Enclosure classification",new[]{"Enclosed","Partially enclosed"});
   Head(panel,"2  Orientation on site");
-  NumberField(panel,"RidgeAzimuth","Ridge azimuth (°) - turn the building on the site map with its round handle, or type it (0 = N–S, 90 = E–W)","");
+  NumberField(panel,"RidgeAzimuth","Ridge azimuth (°) - turn the building on the site map with its round handle, or type it (0 = N–S, 90 = E–W)","0");
   /* the map sets the azimuth (owner, 28 November 2026: "azimuth based sa map") */siteMap.RidgeChanged+=a=>{var t=a.ToString("0.#",System.Globalization.CultureInfo.InvariantCulture);if(Value("RidgeAzimuth")!=t)Inputs["RidgeAzimuth"].Text=t;};
   /* owner (24 November 2026, "yung ridge alignment dapat mag suggest") */panel.Controls.Add(ridgeHint);ridgeUse.LinkClicked+=(s,e)=>{if(suggestedRidge>=0)SetRidge(suggestedRidge);};panel.Controls.Add(ridgeUse);
   Head(panel,"3  STAAD model");
@@ -41,7 +43,7 @@ partial class WindDesignForm {
   AddBuildingModel(panel);ShowBuildingInputs();
   var page=new TabPage("Main Wind Force Resisting System (MWFRS)");foreach(string column in new[]{"Wind from / axis","Surface","Load case","Exposure","z (m)","Kz","Kzt","q (kPa)","qh (kPa)","qi (kPa)","G","Cp","GCpi","p (kPa)"})pressureGrid.Columns.Add(column,column);
   pressureGrid.Columns[0].MinimumWidth=150;pressureGrid.Columns[1].MinimumWidth=150;pressureGrid.Columns[2].MinimumWidth=260;
-  page.Controls.Add(pressureGrid);page.Controls.Add(pressureStatus);AddResultPage(page);pressureStatus.Text="Enter building geometry and enable building wind pressures. p = q G Cp − qi (GCpi).";
+  page.Controls.Add(pressureGrid);page.Controls.Add(pressureStatus);AddResultPage(page);pressureStatus.Text="Enter the building geometry in Building inputs. p = q G Cp − qi (GCpi).";
  }
  readonly Label ccAreas=new Label{Width=480,Height=64,ForeColor=PowTheme.Teal,Tag="FullWidth"};
  const string OldCcDefault="Roof sheet / fastener @ 0.93, Purlin @ 9.3, Wall sheet / fastener @ 0.93, Girt @ 9.3";
@@ -87,7 +89,7 @@ partial class WindDesignForm {
  async void RealignTerrain(){if(realigning||closed)return;realigning=true;try{await Task.Delay(400);for(int i=0;i<50&&Restoring&&!closed;i++)await Task.Delay(100);
    if(!closed&&!Restoring&&terrain!=null&&Math.Abs(terrain.Offset-TerrainOffset())>1e-6){status.Text="Exposure and Kzt are being assessed again for the building faces (from "+WindBuildingLoads.BearingName(TerrainOffset())+" in 45° steps)…";await LoadTerrain();}}
   catch(Exception){}finally{realigning=false;}}
- internal double TerrainOffset(){if(!BuildingEnabled)return 0;double a=RidgeAzimuthInput();if(double.IsNaN(a))return 0;double o=(a%45+45)%45;return o<1e-6||o>45-1e-6?0:o;}
+ internal double TerrainOffset(){if(!On("BuildingEnabled"))return 0;double a=RidgeAzimuthInput();if(double.IsNaN(a))return 0;double o=(a%45+45)%45;return o<1e-6||o>45-1e-6?0:o;}
  internal string RidgeLabel(){double a=RidgeAzimuthInput();return double.IsNaN(a)?"(no azimuth)":WindBuildingLoads.RidgeName(a);}
  void ApplyStaadOrientation(){double xb=StaadBearing();if(xb<0){staadAxisHint.Text=Value("StaadPlusX")=="Not used"?"Choose how the model's +X runs to name the STAAD wind types by the model axes (WW+X, LW-Z ...). +X is the way the X coordinates grow (the X arrow of STAAD's axis triad); Y is up, +Z is 90° clockwise from +X on plan.":"Enter the ridge azimuth first.";return;}
   bool ridgeX=Value("StaadPlusX").StartsWith("Along");staadAxisHint.Text="+X → "+WindBuildingLoads.BearingName(xb)+", +Z → "+WindBuildingLoads.BearingName(xb+90)+" (Y up). The ridge runs along STAAD "+(ridgeX?"X":"Z")+"; the building length is along "+(ridgeX?"X":"Z")+" and the width along "+(ridgeX?"Z":"X")+".";}
@@ -96,7 +98,7 @@ partial class WindDesignForm {
  /* the alignment whose governing |p| is the largest (the critical orientation when the real one is not fixed) */
  /* every azimuth 0-175° in 5° steps is tried; the largest governing |p| is suggested, with the four compass alignments listed */
  void SuggestRidge(){suggestedRidge=double.NaN;ridgeUse.Enabled=false;string[] names={"N–S","NE–SW","E–W","NW–SE"};
-  try{if(!BuildingEnabled||terrain==null){ridgeHint.Text="Suggested ridge alignment: load the site terrain and enable building wind pressures to get a suggestion.";return;}
+  try{if(!BuildingEnabled||terrain==null){ridgeHint.Text="Suggested ridge alignment: load the site terrain to get a suggestion.";return;}
    var b=Building();PressureRows(b);double v=WindTin.At(Number("Latitude"),Number("Longitude"),Category()).V;var dirs=WindAssessment.Calculate(terrain,b.Height,v,b.Kd);
    var az=Enumerable.Range(0,36).Select(k=>k*5.0).ToArray();var all=WindBuildingLoads.AzimuthPeaks(b,v,dirs,az);int best=WindBuildingLoads.SuggestedRidge(all);suggestedRidge=az[best];
    double now=RidgeAzimuthInput();ridgeUse.Enabled=double.IsNaN(now)||Math.Abs(now-suggestedRidge)>1e-6;
@@ -105,18 +107,18 @@ partial class WindDesignForm {
  WindBuildingInput Building(){var b=new WindBuildingInput{Width=Number("BuildingWidth"),Length=Number("BuildingLength"),Eave=Number("Eave"),Apex=Number("Apex"),Kd=Number("Kd"),System=Value("BuildingSystem"),Enclosure=Value("Enclosure"),RidgeDirection=0,Azimuth=RequireAzimuth(),AutoG=((CheckBox)Inputs["AutoG"]).Checked,UserG=Number("UserG"),Damping=Number("Damping"),FrequencyNormal=Number("FrequencyN"),FrequencyParallel=Number("FrequencyP"),OpeningHeight=Number("OpeningHeight")};b.Validate();return b;}
  double RidgeAzimuthOrThrow(){double a=RidgeAzimuthInput();if(double.IsNaN(a))throw new Exception("Enter the ridge azimuth in degrees (0–180), or choose a compass alignment.");return a;}
  double RequireAzimuth(){return RidgeAzimuthOrThrow();}
- bool BuildingEnabled{get{return Inputs.ContainsKey("BuildingEnabled")&&((CheckBox)Inputs["BuildingEnabled"]).Checked;}}
+ /* always on since v16.1.13: the building pressures run once the building geometry is entered */bool BuildingEnabled{get{WindBuildingInput g;return Inputs.ContainsKey("BuildingEnabled")&&((CheckBox)Inputs["BuildingEnabled"]).Checked&&TryBuildingGeometry(out g);}}
  List<WindPressureRow> PressureRows(WindBuildingInput b){if(terrain==null)throw new Exception("Load site terrain before calculating building pressures.");if(Math.Abs(terrain.Lat-Number("Latitude"))>1e-8||Math.Abs(terrain.Lon-Number("Longitude"))>1e-8)throw new Exception("Terrain snapshot does not match the project coordinates.");double v=WindTin.At(Number("Latitude"),Number("Longitude"),Category()).V;return WindBuildingLoads.Calculate(b,v,WindAssessment.Calculate(terrain,b.Height,v,b.Kd));}
  /* the building outline on the site map follows the width, length and ridge alignment */
  void ShowBuildingOnMap(){double w=0,l=0;bool ok=BuildingEnabled&&double.TryParse(Value("BuildingWidth"),System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out w)&&double.TryParse(Value("BuildingLength"),System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out l)&&w>0&&l>0;
   if(!ok){siteMap.SetBuilding(0,0,double.NaN);siteMap.SetStaadX(double.NaN);return;}siteMap.SetBuilding(w,l,RidgeAzimuthInput());double xb=StaadBearing();siteMap.SetStaadX(xb>=0?xb:double.NaN);}
  DataGridView ccGrid;Label ccStatus;
  void AddCcPage(){var page=new TabPage("Components and Cladding (C&C)");ccGrid=ReadOnlyGrid("Element","A (m²)","Zone","GCp +","GCp −","p + (kPa)","p − (kPa)");ccStatus=new Label{Dock=DockStyle.Top,Height=64,Padding=new Padding(8),ForeColor=PowTheme.Muted};page.Controls.Add(ccGrid);page.Controls.Add(ccStatus);AddResultPage(page);}
- void UpdateCc(List<WindPressureRow> rows,WindBuildingInput b){if(ccGrid==null)return;ccGrid.Rows.Clear();if(rows==null){ccStatus.Text="Enable building wind pressures and load the site terrain to get the C&C pressures.";return;}
+ void UpdateCc(List<WindPressureRow> rows,WindBuildingInput b){if(ccGrid==null)return;ccGrid.Rows.Clear();if(rows==null){ccStatus.Text="Enter the building geometry and load the site terrain to get the C&C pressures.";return;}
   try{double v=WindTin.At(Number("Latitude"),Number("Longitude"),Category()).V;var s=WindComponentsCladding.Calculate(b,rows,CcElementsText(),WindAssessment.Calculate(terrain,b.Height,v,b.Kd),v);foreach(var r in s.Rows)ccGrid.Rows.Add(r.Element,F(r.Area),r.Zone,F(r.GCpPos),F(r.GCpNeg),"+"+F(r.PPos),F(r.PNeg));WindLink.Save(s,Value("Latitude")+" N, "+Value("Longitude")+" E");/* the Purlin Design sheet reads this (owner: "automatic link ng loads sa purlin design") */
    ccStatus.ForeColor=PowTheme.Teal;ccStatus.Text="NSCP 2015 Section 207E Part 1: p = qh [(GCp) − (GCpi)], qh = "+F(s.Qh)+" kPa (wind from "+s.Direction+", exposure "+s.Exposure+"), a = "+F(s.A)+" m, roof "+s.RoofRange+", GCpi ±"+F(s.GCpi)+". Zones: roof 1 interior / 2 edges / 3 corners, walls 4 interior / 5 corners. Minimum ±0.77 kPa. "+s.Note;}
   catch(Exception ex){ccStatus.ForeColor=Color.Firebrick;ccStatus.Text="C&C: "+ex.Message;}}
- void UpdatePressureResults(){RefreshStaadWind();ShowBuildingOnMap();SuggestRidge();ShowBuildingInputs();pressureGrid.Rows.Clear();if(buildingModel!=null){buildingModel.Pressures=null;buildingModel.Invalidate();}if(!BuildingEnabled){pressureStatus.Text="Building wind pressures are off. Enter dimensions and enable them in Building inputs.";UpdateCc(null,null);return;}try{var b=Building();var rows=PressureRows(b);UpdateCc(rows,b);if(buildingModel!=null){buildingModel.Pressures=rows;buildingModel.Invalidate();}foreach(var r in rows){int n=pressureGrid.Rows.Add(r.Direction,r.Surface,r.Case,r.Exposure,F(r.Z),F(r.Kz),F(r.Kzt),F(r.Q),F(r.Qh),F(r.Qi),F(r.G),F(r.Cp),F(r.GCpi),F(r.P));pressureGrid.Rows[n].Cells[3].Style.ForeColor=WindColors.Roughness(r.Exposure);}
+ void UpdatePressureResults(){RefreshStaadWind();ShowBuildingOnMap();SuggestRidge();ShowBuildingInputs();pressureGrid.Rows.Clear();if(buildingModel!=null){buildingModel.Pressures=null;buildingModel.Invalidate();}if(!BuildingEnabled){pressureStatus.Text="Enter the building dimensions in Building inputs.";UpdateCc(null,null);return;}try{var b=Building();var rows=PressureRows(b);UpdateCc(rows,b);if(buildingModel!=null){buildingModel.Pressures=rows;buildingModel.Invalidate();}foreach(var r in rows){int n=pressureGrid.Rows.Add(r.Direction,r.Surface,r.Case,r.Exposure,F(r.Z),F(r.Kz),F(r.Kzt),F(r.Q),F(r.Qh),F(r.Qi),F(r.G),F(r.Cp),F(r.GCpi),F(r.P));pressureGrid.Rows[n].Cells[3].Style.ForeColor=WindColors.Roughness(r.Exposure);}
    int axes=rows.Select(r=>r.Direction).Distinct().Count();pressureStatus.Text="p = q G Cp − qi (GCpi) | "+axes+" of 4 principal axes resolved | h="+F(b.Height)+"m; roof slope="+F(b.Angle)+"° | Positive toward surface; negative away. Gross pressures; apply MWFRS minimums / load patterns separately.";
    /* the terrain was assessed for another orientation: say so (exposure and Kzt of each face need the terrain loaded for the faces) */
    /* the terrain follows the building by itself (owner, 27 November 2026: "yung totoo naka align na ba ito sa building? bakit naka N, NE?";

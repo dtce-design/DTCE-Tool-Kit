@@ -1,0 +1,14 @@
+DTCE Tool Kit v16.1.13 (3 December 2026) - PATCH
+
+Owner ("automatic na sana i-on yung building pressure, alisin mo na yung check box"):
+- Wind Load: building wind pressures are always on; the "Include building wind pressures" check box is gone (the input stays hidden and
+  checked, so older sheets saved with it off open with the building pressures on).
+- A new sheet starts with ridge azimuth 0 (N-S), as turning the check box on did before.
+- Messages no longer ask to enable building pressures; they ask for the building geometry instead (Building pressures, C&C, STAAD wind
+  input, Wind load cases, Purlin Design wind link).
+- The building pressures, reports and exports run once the building geometry is entered (an empty building no longer stops the
+  report: the first Windows CI of PR #67 failed in ModernUiTests on that); the terrain still follows the ridge azimuth.
+- The building preview refresh no longer raises an error while the occupancy category is still blank (the message goes to the status line).
+Tests: WindCasesTabTests 53 checks (new: on and hidden in a new sheet, older "off" sheets open on); WindBuildingLoadsTests 42,
+WindComponentsCladdingTests 26, WindCanopyTests 14, WindRecoveryTests 40, WindAuditTests 79, PurlinWindLinkTests 7 pass (Linux / Mono).
+Not uploaded to the Store.

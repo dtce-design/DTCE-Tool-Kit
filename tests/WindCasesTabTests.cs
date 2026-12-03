@@ -47,6 +47,10 @@ static class WindCasesTabTests {
   /* v10.0.42 (owner: "pero yung kzt di pa din naka align sa faces ng building"): terrain saved for N, NE, E ... in a sheet whose ridge
      azimuth is 30° is assessed again for the faces once the sheet has opened (before, the check ran while Restoring and was skipped) */
   {form.Hide();/* the stand-in terrain has no rays to draw */var bf=BindingFlags.Instance|BindingFlags.NonPublic;var inputs=(Dictionary<string,Control>)typeof(DesignSheetForm).GetField("Inputs",bf).GetValue(form);
+   /* v16.1.13 (owner: "automatic na sana i-on yung building pressure, alisin mo na yung check box"): on and hidden; an older sheet saved off opens on */
+   {var fresh=new WindDesignForm();var fi=(Dictionary<string,Control>)typeof(DesignSheetForm).GetField("Inputs",bf).GetValue(fresh);var fb=(CheckBox)fi["BuildingEnabled"];
+    Check(fb.Checked&&!fb.Visible,"building pressures on, check box hidden in a new sheet");Check(fi["RidgeAzimuth"].Text=="0","ridge azimuth 0 in a new sheet");
+    fb.Checked=false;try{typeof(WindDesignForm).GetMethod("AfterRestore",bf).Invoke(fresh,null);}catch(TargetInvocationException){/* no occupancy chosen: Restore shows that in the status line */}Check(fb.Checked&&!fb.Visible,"an older sheet saved with building pressures off opens with them on");fresh.Dispose();}
    ((CheckBox)inputs["BuildingEnabled"]).Checked=true;inputs["RidgeAzimuth"].Text="30";var restoring=typeof(DesignSheetForm).GetField("Restoring",bf);
    typeof(WindDesignForm).GetField("terrain",bf).SetValue(form,new WindTerrain{Offset=0});var realigning=typeof(WindDesignForm).GetField("realigning",bf);
    Check(Math.Abs((double)typeof(WindDesignForm).GetMethod("TerrainOffset",bf).Invoke(form,null)-30)<1e-9,"terrain offset for a 30° ridge");
