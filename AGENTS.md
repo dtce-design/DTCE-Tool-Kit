@@ -1207,3 +1207,7 @@ Done 3 December 2026: v16.1.6 merged to main (PR #63, Windows CI green; GitHub r
 replace_pending_store_submission=true): new User (1152921505702579557; visibility Public) and Admin (1152921505702579318; visibility Private) submissions
 were created and committed; Partner Center reported "accepted for processing". Certification is not guaranteed. TestFlight: DTCE Access Admin 1.1.3
 build 520.1 uploaded, Apple processing VALID; not submitted for App Store review. v16.1.7 and later need a new explicit request.
+New owner request (3 December 2026, "upload mo na din yung v16.1.9 sa store"; chose "Replace v16.1.6"): release v16.1.9 (User and Admin; v16.1.7 beam
+elevation added bars, v16.1.8 deflection without the .ANL, v16.1.9 Beam Deflection Check sheet merged into Beam Design) after its Windows CI passes (PR to
+main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true for this release only - the pending v16.1.6
+submissions are replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
