@@ -8,10 +8,28 @@ sealed class ReportPaperScope:IDisposable {
     the app's windows keep Segoe UI */
  static string family;
  internal static string ReportFamily{get{if(family==null){family="Segoe UI";foreach(var name in new[]{"Bahnschrift SemiCondensed","Bahnschrift"}){try{using(var f=new System.Drawing.FontFamily(name)){if(f.Name==name){family=name;break;}}}catch(Exception){}}}return family;}}
- /* the diameter sign on report paper (owner, 3 December 2026, screenshot of "4-Ø32": read as a zero): Bahnschrift draws the capital Ø as a
-    narrow slashed zero, so report text draws the lowercase ø, clearly smaller than the digits. Only drawn text changes (ø is narrower than Ø, so
-    measured lines still fit); the strings, parsers and saved data keep Ø */
- internal static string Glyphs(string s){return s!=null&&Active&&s.IndexOf('\u00D8')>=0&&ReportFamily.StartsWith("Bahnschrift",StringComparison.Ordinal)?s.Replace('\u00D8','\u00F8'):s;}
+ /* the diameter sign on report paper (owner, 3 December 2026: "4-Ø32" read as a zero in Bahnschrift; "yung diameter palitan mo", chose the technical
+    diameter sign ⌀): report text keeps Ø in its strings (parsers, saved data, measuring); when it is drawn, each Ø is laid out as three no-break
+    spaces and the sign is drawn in that place - a circle of about the cap height with a slash beyond it, in the text colour - so it never
+    depends on the font having the glyph */
+ const string Slot="\u00A0\u00A0\u00A0";
+ internal static void Draw(System.Drawing.Graphics g,string s,System.Drawing.Font f,System.Drawing.Brush b,System.Drawing.RectangleF r){Draw(g,s,f,b,r,null);}
+ internal static void Draw(System.Drawing.Graphics g,string s,System.Drawing.Font f,System.Drawing.Brush b,float x,float y){Draw(g,s,f,b,x,y,null);}
+ internal static void Draw(System.Drawing.Graphics g,string s,System.Drawing.Font f,System.Drawing.Brush b,float x,float y,System.Drawing.StringFormat fmt){
+  if(!Active||s==null||s.IndexOf('\u00D8')<0){if(fmt==null)g.DrawString(s,f,b,x,y);else g.DrawString(s,f,b,x,y,fmt);return;}
+  bool far=fmt!=null&&fmt.Alignment!=System.Drawing.StringAlignment.Near;if(far){g.DrawString(s.Replace("\u00D8",Slot),f,b,x,y,fmt);return;}
+  Draw(g,s,f,b,new System.Drawing.RectangleF(x,y,100000,100000),fmt??System.Drawing.StringFormat.GenericDefault);}
+ internal static void Draw(System.Drawing.Graphics g,string s,System.Drawing.Font f,System.Drawing.Brush b,System.Drawing.RectangleF r,System.Drawing.StringFormat fmt){
+  if(!Active||s==null||s.IndexOf('\u00D8')<0){if(fmt==null)g.DrawString(s,f,b,r);else g.DrawString(s,f,b,r,fmt);return;}
+  string t=s.Replace("\u00D8",Slot);if(fmt==null)g.DrawString(t,f,b,r);else g.DrawString(t,f,b,r,fmt);
+  /* where each Ø went in the drawn text */var at=new System.Collections.Generic.List<int>();for(int i=0,k=0;i<s.Length;i++){if(s[i]=='\u00D8')at.Add(k);k+=s[i]=='\u00D8'?Slot.Length:1;}
+  var color=b is System.Drawing.SolidBrush?((System.Drawing.SolidBrush)b).Color:System.Drawing.Color.Black;
+  var ff=f.FontFamily;var st=f.Style;float em=f.GetHeight(g)*ff.GetEmHeight(st)/ff.GetLineSpacing(st),asc=em*ff.GetCellAscent(st)/ff.GetEmHeight(st);
+  for(int a=0;a<at.Count;a+=32){var ranges=new System.Drawing.CharacterRange[Math.Min(32,at.Count-a)];for(int k=0;k<ranges.Length;k++)ranges[k]=new System.Drawing.CharacterRange(at[a+k],Slot.Length);
+   using(var mf=fmt!=null?(System.Drawing.StringFormat)fmt.Clone():new System.Drawing.StringFormat()){mf.SetMeasurableCharacterRanges(ranges);var regions=g.MeasureCharacterRanges(t,f,r,mf);
+    using(var pen=new System.Drawing.Pen(color,em*((st&System.Drawing.FontStyle.Bold)!=0?0.105f:0.075f))){foreach(var rg in regions){var bb=rg.GetBounds(g);rg.Dispose();if(bb.Width<=0||bb.Height<=0)continue;
+      float d=Math.Min(em*0.58f,bb.Width*0.8f),cx=bb.X+bb.Width/2,cy=bb.Y+asc-em*0.37f,ext=d*0.16f;g.DrawEllipse(pen,cx-d/2,cy-d/2,d,d);
+      float k2=0.7071f*(d/2+ext);g.DrawLine(pen,cx-k2,cy+k2,cx+k2,cy-k2);}}}}}
  internal static string Font{get{return Active?ReportFamily:"Segoe UI";}}
  /* the 7.5 pt body size of the older reports is 7 pt on paper */
  internal static float Body{get{return Active?7f:7.5f;}}

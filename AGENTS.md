@@ -1180,3 +1180,6 @@ v16.1.2 (owner, 3 December 2026: column section screenshot "overlapping and diam
 in their own band under the drawing; report paper in Bahnschrift draws Ø as ø (ReportPaperScope.Glyphs, drawn text only); the column 3D surface is
 checked against RCDC's φMcap of every combination (ColumnInteraction.Agreement): axes swapped when only that fits, a red note when the surface is
 more than 15 % off (dots then not checked against it; RCDC's ratios govern). Not uploaded.
+v16.1.3 (owner: "yung diameter palitan mo", chose ⌀; supersedes the ø of v16.1.2): report text draws each Ø as the technical diameter sign ⌀, drawn
+by ReportPaperScope.Draw in a three no-break-space slot (no font glyph needed); strings and data keep Ø. Report text drawing goes through
+ReportPaperScope.Draw. Not uploaded.
