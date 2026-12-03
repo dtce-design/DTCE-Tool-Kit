@@ -1230,3 +1230,9 @@ replaced; User visibility stays Public; no TestFlight). Later versions again nee
 v16.1.13 (owner: "automatic na sana i-on yung building pressure, alisin mo na yung check box"): Wind building pressures are always on - the BuildingEnabled
 input stays hidden and checked (AfterRestore turns older "off" sheets on); new sheets start at ridge azimuth 0; messages ask for the building geometry.
 Not uploaded to the Store.
+Done 3 December 2026: v16.1.12 merged to main (PR #66, Windows CI green; GitHub release v16.1.12-build-529). Store run 47042698617 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702580795; visibility Public) and Admin (1152921505702580608; visibility Private) submissions
+were created and committed; Partner Center reported "accepted for processing". Certification is not guaranteed.
+New owner request (3 December 2026, "isama mo na yung v16.1.13 sa upload", after the v16.1.12 upload had already run): release v16.1.13 (User and Admin;
+Wind building pressures always on) the same way (PR to main, then publish_microsoft_store=true with replace_pending_store_submission=true for this release
+only - the pending v16.1.12 submissions are replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
