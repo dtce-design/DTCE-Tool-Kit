@@ -1264,3 +1264,7 @@ signatory block; the v16.1.15 calculations and tools are kept (Goal Seek and POW
 + Labor / + Equipment (or a double-click on an empty block row): a pop-up lists CMPD / Labor / PERR (src/PowPickRate.cs), the name goes
 into the first empty row and its unit cost is linked by name (PowRateLinks.Relink / BlockOf / FirstFreeRow); existing rows stay as linked;
 no "Pick rate" under each row.
+v16.1.17 (owner, 4 December 2026: "Printable din yung PERR LALABAS LAHAT NG CALCULATION NG EQUIPMENT RATE"; "lahat ng pinadagdag kong
+features at yung pinacheck kong computations yun padin masunod"): POW Print menu "Print PERR equipment rate computation…" (src/PowPerrReport.cs,
+PowWorkbookForm.PerrDocument): basis (CMPD fuel / lubricant, ACEL diesel x 1.12 > 90), formulas, all equipment table, step by step for the equipment
+used and the lowbed trailers, FRONT PAGE signatories; values from the PERR formulas. Keep every feature and checked computation the owner asked for.
