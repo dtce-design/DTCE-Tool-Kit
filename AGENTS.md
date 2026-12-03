@@ -1160,3 +1160,7 @@ Done 2 December 2026: v16.0.3 merged to main (PR #61, Windows CI green; GitHub r
 replace_pending_store_submission=true): new User (1152921505702571300; visibility Public) and Admin (1152921505702571217; visibility Private) submissions were
 created and committed, replacing the v15.0.4 submissions; Partner Center reported "accepted for processing". Certification is not guaranteed. v16.0.4 and later
 need a new explicit request.
+v16.0.4 (3 December 2026): icon-only buttons (Tag "icon") skip the caption image / size of PremiumControls.StyleButton (owner's screenshot: blank Workspaces
+icons); Pile Capacity diameter buttons in their own column; Staircase supports placed once (StairPlanView.Supports: end supports by kind, landings at
+LandingBeamAt, own-beam half landing on its long edges, open-well far edges) and drawn in the plan and the 3D (owner: "ayusin yung supports pati location
+niya"; "yung correct location ng supports"). Not uploaded.
