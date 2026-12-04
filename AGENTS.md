@@ -1282,3 +1282,7 @@ Admin (1152921505702592306; visibility Private) submissions were created and com
 Certification is not guaranteed. v16.1.19 and later need a new explicit request.
 Checked 4 December 2026 (read-only store_status, run 47286059268): v16.1.18 is Published for User (1152921505702592143) and Admin
 (1152921505702592306); nothing pending; the public catalog lists DTCE.DTCEToolKit_16.1.18.0 / DTCE.DTCEToolKit-Admin_16.1.18.0.
+v16.1.19 (owner, 4 December 2026: "bakit parang excel pa ito tignan"; POW-Studio.html "ganitong UI ... yung printed file na ang magiging kamukha ng
+excel"; "gawin compact lang"; "UI ng POW STUDIO"; "yung goal seek pwedeng pumunta sa ibang tabs"; "1 line sa project name"): POW Studio step 2 is forms and
+tables (src/PowStudioRates.cs, src/PowSheetForm.cs reads each hauling sheet from its labels), not sheet renders; only print / preview look like Excel.
+Step 4 starts with a Review summary (src/PowStudioReview.cs); Goal Seek is modeless; step 1 has one Project name box (split over L8-L11). Not uploaded.

@@ -12,7 +12,7 @@ sealed partial class PowWorkbookForm {
  readonly Label metaLabel=new Label{Dock=DockStyle.Top,Height=20,ForeColor=StudioMuted,AutoEllipsis=true,UseMnemonic=false};readonly StudioProgress progress=new StudioProgress{Dock=DockStyle.Top,Height=26};
  readonly Label projectCard=new Label{Dock=DockStyle.Top,Height=46,ForeColor=Color.White,Padding=new Padding(14,8,10,8),Font=ReportPaperScope.MakeFont(9f,FontStyle.Bold)};readonly Label savedNote=new Label{Dock=DockStyle.Bottom,Height=48,ForeColor=Color.FromArgb(170,196,182),Font=ReportPaperScope.MakeFont(8.5f),Padding=new Padding(16,0,8,8)};
  readonly List<StudioField> fields=new List<StudioField>();readonly DataGridView items=new DataGridView{Dock=DockStyle.Fill};readonly TextBox itemSearch=new TextBox{Width=240};readonly CheckBox itemsAll=new CheckBox{Text="Show all pay items",AutoSize=true};
- readonly Label statTotal=new Label(),statDirect=new Label(),statItems=new Label();readonly NavigationTabs rates=new NavigationTabs{Dock=DockStyle.Fill};Panel formulaBar;bool loadingItems;
+ readonly Label statTotal=new Label(),statDirect=new Label(),statItems=new Label();Panel formulaBar;bool loadingItems;
  static readonly string[] StepNames={"Project details","Hauling & prices","Pay items & quantities","Review & print"};
  void BuildStudio(Control formula){SuspendLayout();Controls.Clear();BackColor=StudioBack;formulaBar=(Panel)formula;
   /* sidebar */
@@ -39,7 +39,7 @@ sealed partial class PowWorkbookForm {
   Controls.Add(body);Controls.Add(header);Controls.Add(side);Controls.Add(status);
   BuildDetailsStep(steps[0]);BuildRatesStep(steps[1]);BuildItemsStep(steps[2]);BuildReviewStep(steps[3]);ShowStep(0);ResumeLayout(true);}
  void ShowStep(int i){currentStep=i;for(int k=0;k<4;k++){steps[k].Visible=k==i;stepButtons[k].Active=k==i;}progress.Step=i;progress.Caption="STEP "+(i+1)+" OF 4";progress.Invalidate();
-  if(i==1){var page=rates.SelectedTab;if(page!=null)PlaceSheet(page);}else if(i==3)ShowTab();else if(i==2)FillItems();else if(i==0)RefreshFields();}
+  if(i==1)RefreshRates();else if(i==3){RefreshSummary();ShowTab();}else if(i==2)FillItems();else if(i==0)RefreshFields();}
  /* puts the shared sheet view (and formula bar) on a page */
  void PlaceSheet(TabPage page){var inner=page.Controls.OfType<NavigationTabs>().FirstOrDefault();if(inner!=null){if(inner.SelectedTab!=null)PlaceSheet(inner.SelectedTab);return;}var s=page.Tag as WbSheet;if(s==null)return;
   if(view.Parent!=page){page.Controls.Add(view);page.Controls.Add(formulaBar);}PlaceCmpd(page,s);ShowSheet(s);}
@@ -88,13 +88,7 @@ sealed partial class PowWorkbookForm {
   titleLabel.Text=name==""?"Untitled program of works":name;string loc=WbCalc.Text(Val(front,12,12));var cd=Val(front,6,111);var total=Val(book.Sheet("SUM")??front,45,106);
   metaLabel.Text="⌖  "+(loc==""?"Project location not set":loc)+"        ◷  "+(cd is double?((double)cd).ToString("0")+" calendar days":"-")+"        ₱  "+Money(total)+" total cost";
   projectCard.Text=(projectPath==null?"New POW (not saved)":System.IO.Path.GetFileName(projectPath))+"\n"+templateName;savedNote.Text=dirty?"● Changes not saved\nSave project keeps your values (.pow.xml).":"● Saved\nKeep a backup with Save project.";}
- /* step 2: rates as sheets */
- void BuildRatesStep(Panel step){var head=new Label{Dock=DockStyle.Top,Height=26,Text="Rates and prices used by every DUPA. Select a cell and type in the bar above the sheet (Enter applies).",ForeColor=StudioMuted,TextAlign=ContentAlignment.MiddleLeft};
-  rates.SelectedIndexChanged+=(s,e)=>{if(currentStep==1&&rates.SelectedTab!=null)PlaceSheet(rates.SelectedTab);};step.Controls.Add(rates);step.Controls.Add(head);}
- void FillRates(){rates.TabPages.Clear();if(book==null)return;Func<string,TabPage> sheetPage=n=>{var s=book.Sheet(n);return s==null?null:new TabPage(n=="Labor"?"Labor rates":n){Tag=s};};
-  var haul=new TabPage("Hauling"){Tag="haul"};var inner=new NavigationTabs{Dock=DockStyle.Fill};foreach(var s in book.Sheets.Where(x=>x.Name.StartsWith("Hauling - ")))inner.TabPages.Add(new TabPage(s.Name.Substring(10)){Tag=s});
-  if(inner.TabPages.Count>0){haul.Controls.Add(inner);inner.SelectedIndexChanged+=(s,e)=>{if(currentStep==1&&inner.SelectedTab!=null)PlaceSheet(inner.SelectedTab);};rates.TabPages.Add(haul);}
-  foreach(var n in new[]{"CMPD","Labor","PERR","Indirect Cost"}){var p=sheetPage(n);if(p!=null)rates.TabPages.Add(p);}}
+ /* step 2: src/PowStudioRates.cs */
  /* step 3: pay items with quantities, unit cost and amount (DETAILED); quantity edits go to BACKUP */
  void BuildItemsStep(Panel step){var stats=new TableLayoutPanel{Dock=DockStyle.Top,Height=64,ColumnCount=3,BackColor=StudioBack,Padding=new Padding(0,0,0,6)};for(int i=0;i<3;i++)stats.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,33.3f));
   Func<string,Label,Control> stat=(t,v)=>{var card=new StudioCard{Title=t,Dock=DockStyle.Fill,Margin=new Padding(0,0,10,0),Compact=true};v.Dock=DockStyle.Fill;v.Font=ReportPaperScope.MakeFont(12f,FontStyle.Bold);v.ForeColor=StudioInk;v.TextAlign=ContentAlignment.MiddleLeft;card.Body.Controls.Add(v);return card;};

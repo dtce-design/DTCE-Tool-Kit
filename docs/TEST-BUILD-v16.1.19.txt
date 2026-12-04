@@ -1,0 +1,23 @@
+DTCE Tool Kit v16.1.19 (4 December 2026) - PATCH (development branch, not uploaded to the Store)
+
+POW Studio (owner: "1 line sa project name"; "yung buttons"; "bakit parang excel pa ito tignan"; "ano yung blank area sa papa ng
+tabs"; "yung goal seek pwedeng pumunta sa ibang tabs"; POW-Studio.html "ganitong UI"; "gawin compact lang"; "UI ng POW STUDIO"):
+- Step 1: one Project name box; the app splits it over FRONT PAGE L8-L11 between words (90 characters a line).
+- Header: the command buttons fit the header and the path label never covers them.
+- Step 2 is forms and tables in the POW Studio style, no sheet render and no nested tab strip (the blank band is gone):
+  page heading, pill tabs Hauling / CMPD / Labor rates / PERR / Indirect Cost.
+  - Hauling: one pill per hauling sheet; each sheet read from its own labels (src/PowSheetForm.cs): sections as white cards,
+    tables (terrain speeds and distances, routes, lowbed rates, material costs), typed values three to a row, computed values
+    with unit and basis. The hauling equipment is picked from the PERR list.
+  - CMPD: section list (the CMPD headings) + search + table; double-click "Typed price is" switches VAT inclusive / exclusive.
+  - Labor rates: minimum wage, month, year; Table124; the labor rate computation with search.
+  - PERR: equipment table with search; fuel / oil prices from the CMPD.
+  - Indirect Cost: OCM / profit brackets, VAT, EAO, other rates.
+  Every edit writes the same workbook cell (locked DUPA rate cells stay locked), recalculates, and printing is unchanged.
+- Step 4 opens on "Review summary": cost cards and the FRONT PAGE breakdown of expenditures A-I, allotted amount, balance;
+  the other tabs are the sheets as they print.
+- Goal Seek is modeless: it stays open while steps, tabs and sheets change; "Selected cell" takes the last cell picked in a sheet
+  or a step 2 table.
+
+Tests (Linux / Mono): PowStudioRatesTests 40, PowStudioNameTests 14, PowPrintSetupTests 171, PowRateLinksTests 58,
+PowPerrReportTests 366. Screens checked as images on Linux (fonts differ from Windows).
