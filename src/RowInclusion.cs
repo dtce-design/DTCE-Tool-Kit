@@ -21,7 +21,16 @@ partial class ProgramOfWorksForm {
    RowDeleteAffordance.EnableInclude(g,row=>!IsExcludedRow(row),row=>SetRowIncluded(row,IsExcludedRow(row)));
    g.CellBeginEdit+=(s,e)=>{if(e.RowIndex>=0&&e.RowIndex<g.Rows.Count&&IsExcludedRow(g.Rows[e.RowIndex]))e.Cancel=true;};
    g.CellFormatting+=(s,e)=>{if(e.RowIndex<0||e.ColumnIndex<0||e.RowIndex>=g.Rows.Count)return;var x=g.Rows[e.RowIndex].HeaderCell.Tag as RowExclusion;if(x==null)return;e.CellStyle.ForeColor=Color.FromArgb(150,150,150);if(g.Columns[e.ColumnIndex].HeaderText=="Status"){e.Value="Excluded from totals";e.FormattingApplied=true;return;}
-    if(e.ColumnIndex<x.Values.Length&&x.Values[e.ColumnIndex]!=null&&!(g.Rows[e.RowIndex].Cells[e.ColumnIndex] is DataGridViewCheckBoxCell)){e.Value=Convert.ToString(x.Values[e.ColumnIndex],System.Globalization.CultureInfo.InvariantCulture);e.FormattingApplied=true;}};}}
+    if(e.ColumnIndex<x.Values.Length&&x.Values[e.ColumnIndex]!=null&&!(g.Rows[e.RowIndex].Cells[e.ColumnIndex] is DataGridViewCheckBoxCell)){e.Value=ExcludedShown(g.Columns[e.ColumnIndex],x.Values[e.ColumnIndex]);e.FormattingApplied=true;}};}}
+ /* Owner (4 December 2026, "bat kapag naguncheck or excluded di nagzezero qty"): an excluded row shows its typed inputs (grey) but its
+    computed quantities (read-only columns) as 0 - it is left out of every total, so it must not show its old quantity. Text such as
+    the automatic ID still shows. */
+ /* computed quantities (read-only) and a typed pay-item Quantity; not properties such as kg/m or a size in mm */
+ internal static bool IsExcludedQuantity(DataGridViewColumn column){if(column==null)return false;string h=(column.HeaderText??"").Trim();if(h=="Quantity")return true;if(!column.ReadOnly)return false;
+  return h.IndexOf("kg/m",StringComparison.OrdinalIgnoreCase)<0&&!h.EndsWith(" mm",StringComparison.OrdinalIgnoreCase)&&!h.EndsWith("mm*",StringComparison.OrdinalIgnoreCase);}
+ internal static string ExcludedShown(DataGridViewColumn column,object held){string text=Convert.ToString(held,System.Globalization.CultureInfo.InvariantCulture);if(!IsExcludedQuantity(column))return text;
+  string t=text.Trim().Replace(",","");double v;if(t==""||!double.TryParse(t,System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out v))return text;
+  int dot=t.IndexOf('.');int decimals=dot<0||t.IndexOfAny(new[]{'e','E'})>=0?0:t.Length-dot-1;return 0.0.ToString(decimals==0?"0":"0."+new string('0',decimals),System.Globalization.CultureInfo.InvariantCulture);}
  void SetRowIncluded(DataGridViewRow row,bool include){if(row==null||row.IsNewRow||row.DataGridView==null)return;if(include==!IsExcludedRow(row))return;
   bool before=filling;filling=true;GridEditHistory.Quiet++;try{if(include)IncludeRow(row);else ExcludeRow(row);}finally{GridEditHistory.Quiet--;filling=before;}
   if(!filling){Recalculate();dashboardDirty=reportPreviewDirty=true;}}

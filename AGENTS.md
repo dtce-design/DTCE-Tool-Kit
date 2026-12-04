@@ -1292,4 +1292,7 @@ deflection 0.42 x C&C against the S or W limit; deflection with the effective Ie
 Lr s cos^2, tangential Lr s cos sin), Lr from Table 205-3 by default (LiveSource; older sheets keep typed); flexure = governing case, weak-axis
 deflection between the sag rods. POW Indirect Cost (owner: "yung indirect cost percentages paki check din"): OCM / profit read the B4:D7 bracket
 table (PowRateLinks.IndirectBrackets); EAO = allotted amount x Program rate (C16 unused, not an input); BEFF rate blank - asked the owner. Not uploaded.
-
+v16.1.21 (owner, 4 December 2026: "bat kapag naguncheck or excluded di nagzezero qty"): an excluded BOQ row shows its computed quantity cells
+(read-only columns) and a typed pay-item Quantity as 0 (ProgramOfWorksForm.ExcludedShown / IsExcludedQuantity); inputs, ID and status stay shown.
+(owner: "Iredraw din yung section niya with the loads sa purlin") Purlin Design draws the section to scale at the roof angle with w, wx, wy, wp, ws
+(src/PurlinSectionLoads.cs): report Figure 2 and the sheet's "Section and loads" card (PurlinLoadsCanvas). Not uploaded.
