@@ -1300,3 +1300,7 @@ v16.1.22 (owner: "lagyan mo ng kPa sa figure"): the purlin section-and-loads fig
 Lr x s x cos(theta), wind) and the wind arrows carry their kPa. Not uploaded.
 v16.1.23 (owner: "yung w, wx, wy sa centroid mo ilagay"): the purlin section figure draws w, wx and wy to the centroid of the plates, where
 the x-x / y-y axes (through the plate centroid) cross; wp / ws stay on the sheeting. Not uploaded.
+New owner request (4 December 2026, "upload sa store"): release v16.1.23 (User and Admin; v16.1.19-v16.1.23: POW Studio forms / review / Goal Seek,
+purlin review fixes and Lr on the horizontal projection, POW indirect cost brackets, excluded BOQ rows shown as 0, purlin section-and-loads figure)
+after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the
+standing rule; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
