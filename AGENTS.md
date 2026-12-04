@@ -1304,3 +1304,7 @@ New owner request (4 December 2026, "upload sa store"): release v16.1.23 (User a
 purlin review fixes and Lr on the horizontal projection, POW indirect cost brackets, excluded BOQ rows shown as 0, purlin section-and-loads figure)
 after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the
 standing rule; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+Done 4 December 2026: v16.1.23 merged to main (PR #69; the first Windows CI failed in SteelFeatureTests on the renamed purlin heading "GOVERNING LOAD
+CASES" - test fixed, CI green; GitHub release v16.1.23-build-546). Store run 47326378531 (first attempt, replace_pending_store_submission=true): new User
+(1152921505702595636; visibility Public) and Admin (1152921505702595462; visibility Private) submissions were created and committed; Partner Center reported
+"accepted for processing" (PreProcessing). Certification is not guaranteed. v16.1.24 and later need a new explicit request.
