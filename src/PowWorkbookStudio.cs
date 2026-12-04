@@ -1,4 +1,4 @@
-﻿using System;using System.Collections.Generic;using System.Drawing;using System.Drawing.Drawing2D;using System.Globalization;using System.Linq;using System.Windows.Forms;
+using System;using System.Collections.Generic;using System.Drawing;using System.Drawing.Drawing2D;using System.Globalization;using System.Linq;using System.Windows.Forms;
 namespace BeamScheduleFormatter {
 /* POW Studio layout (owner, 3 December 2026: "POW Studio pa noon", "yung ayos at flow ... same pa din siguro last nov 30"; supersedes the
    v16.1.15 sheets-as-interface window; the new tools stay: Goal Seek and POW settings in More, CMPD groups, Excel page setup printing).
@@ -12,7 +12,7 @@ sealed partial class PowWorkbookForm {
  readonly Label metaLabel=new Label{Dock=DockStyle.Top,Height=20,ForeColor=StudioMuted,AutoEllipsis=true,UseMnemonic=false};readonly StudioProgress progress=new StudioProgress{Dock=DockStyle.Top,Height=26};
  readonly Label projectCard=new Label{Dock=DockStyle.Top,Height=46,ForeColor=Color.White,Padding=new Padding(14,8,10,8),Font=ReportPaperScope.MakeFont(9f,FontStyle.Bold)};readonly Label savedNote=new Label{Dock=DockStyle.Bottom,Height=48,ForeColor=Color.FromArgb(170,196,182),Font=ReportPaperScope.MakeFont(8.5f),Padding=new Padding(16,0,8,8)};
  readonly List<StudioField> fields=new List<StudioField>();readonly DataGridView items=new DataGridView{Dock=DockStyle.Fill};readonly TextBox itemSearch=new TextBox{Width=240};readonly CheckBox itemsAll=new CheckBox{Text="Show all pay items",AutoSize=true};
- readonly Label statTotal=new Label(),statDirect=new Label(),statItems=new Label();readonly NavigationTabs rates=new NavigationTabs{Dock=DockStyle.Fill};Panel formulaBar;bool loadingItems;
+ readonly Label statTotal=new Label(),statDirect=new Label(),statItems=new Label();Panel formulaBar;bool loadingItems;
  static readonly string[] StepNames={"Project details","Hauling & prices","Pay items & quantities","Review & print"};
  void BuildStudio(Control formula){SuspendLayout();Controls.Clear();BackColor=StudioBack;formulaBar=(Panel)formula;
   /* sidebar */
@@ -22,14 +22,14 @@ sealed partial class PowWorkbookForm {
   var stepList=new Panel{Dock=DockStyle.Top,Height=4*38+8,BackColor=StudioDark};for(int i=3;i>=0;i--){int k=i;var b=new StudioStep{Text=(i+1)+" · "+StepNames[i],Dock=DockStyle.Top,Height=36,Margin=new Padding(0,0,0,4)};b.Click+=(s,e)=>ShowStep(k);stepButtons[i]=b;stepList.Controls.Add(b);stepList.Controls.Add(new Panel{Dock=DockStyle.Top,Height=2,BackColor=StudioDark});}
   side.Controls.Add(savedNote);side.Controls.Add(stepList);side.Controls.Add(flow);side.Controls.Add(new Panel{Dock=DockStyle.Top,Height=6,BackColor=StudioDark});side.Controls.Add(projectCard);side.Controls.Add(sub);side.Controls.Add(brand);
   /* header */
-  var header=new Panel{Dock=DockStyle.Top,Height=44,BackColor=Color.White,Padding=new Padding(14,6,12,6)};header.Paint+=(s,e)=>{using(var p=new Pen(StudioLine))e.Graphics.DrawLine(p,0,header.Height-1,header.Width,header.Height-1);};
-  var crumb=new Label{Dock=DockStyle.Left,Width=360,Text="Workspace   /   Program of Works (POW)",ForeColor=StudioMuted,TextAlign=ContentAlignment.MiddleLeft};
+  /* the styled command buttons are 38 px tall plus margins: the header fits them, and the path label takes only the room left so it never covers "New project" (owner, 4 December 2026: "yung buttons") */var header=new Panel{Dock=DockStyle.Top,Height=56,BackColor=Color.White,Padding=new Padding(14,6,12,6)};header.Paint+=(s,e)=>{using(var p=new Pen(StudioLine))e.Graphics.DrawLine(p,0,header.Height-1,header.Width,header.Height-1);};
+  var crumb=new Label{Dock=DockStyle.Fill,AutoEllipsis=true,Text="Workspace   /   Program of Works (POW)",ForeColor=StudioMuted,TextAlign=ContentAlignment.MiddleLeft};
   var actions=new FlowLayoutPanel{Dock=DockStyle.Right,AutoSize=true,WrapContents=false,BackColor=Color.White,Padding=Padding.Empty};
   Func<string,Action,bool,Button> act=(t,a,primary)=>{var b=new Button{Text=t,AutoSize=true,Height=30,Margin=new Padding(6,0,0,0),FlatStyle=FlatStyle.Flat};b.FlatAppearance.BorderColor=primary?StudioGreen:StudioLine;b.BackColor=primary?StudioGreen:Color.White;b.ForeColor=primary?Color.White:StudioInk;b.Click+=(s,e)=>{try{a();}catch(Exception ex){AppMessage.Show(this,ex.Message,"Program of Works (POW)");}};actions.Controls.Add(b);return b;};
   /* separate files in the File menu (owner, 1 December 2026: "mejo nagugulhan ako yung open separate file nasa export?") */var exp=new ContextMenuStrip();ProjectFileMenu.AddTo(exp.Items,this,()=>SaveProjectAll());exp.Items.Add(new ToolStripSeparator());exp.Items.Add("Export the POW as a separate file…",null,(s,e)=>SaveProject(true));exp.Items.Add("Import a separate POW file…",null,(s,e)=>OpenProject());
   var more=new ContextMenuStrip();more.Items.Add("Goal Seek… (What-If Analysis)",null,(s,e)=>GoalSeekDialog());more.Items.Add("Recalculate",null,(s,e)=>Recalculate(null));more.Items.Add(new ToolStripSeparator());more.Items.Add("Export POW settings (rates, DUPA sheets)…",null,(s,e)=>ExportRateSettings());more.Items.Add("Import POW settings…",null,(s,e)=>ImportRateSettings());more.Items.Add("Use the built-in rates again",null,(s,e)=>RemoveRateSettings());more.Items.Add(new ToolStripSeparator());more.Items.Add("Use another POW workbook…",null,(s,e)=>ImportWorkbook());
   act("New project",NewProject,false);var xb=act("File  ▾",()=>{},false);xb.Click+=(s,e)=>exp.Show(xb,new Point(0,xb.Height));var hp=new ContextMenuStrip();hp.Items.Add(new ToolStripMenuItem("Print this sheet…",null,(s,e)=>PrintSheets(false)){ShortcutKeyDisplayString="Ctrl+P"});hp.Items.Add("Print preview",null,(s,e)=>PrintSheets(true));hp.Items.Add(new ToolStripSeparator());hp.Items.Add("Print DUPA of items with quantity…",null,(s,e)=>PrintDupas());hp.Items.Add("Print PERR equipment rate computation…",null,(s,e)=>PrintPerrSafe());var hpb=act("Print  ▾",()=>{},false);hpb.Click+=(s,e)=>hp.Show(hpb,new Point(0,hpb.Height));var mb=act("More  ▾",()=>{},false);mb.Click+=(s,e)=>more.Show(mb,new Point(0,mb.Height));act("Save project",SaveProjectAll,true);
-  header.Controls.Add(crumb);header.Controls.Add(actions);
+  header.Controls.Add(crumb);header.Controls.Add(actions);crumb.BringToFront();
   /* title area and steps */
   var body=new Panel{Dock=DockStyle.Fill,BackColor=StudioBack,Padding=new Padding(14,6,14,6)};var host=new Panel{Dock=DockStyle.Fill,BackColor=StudioBack};
   var eyebrow=new Label{Dock=DockStyle.Top,Height=16,Text="ESTIMATE WORKSPACE",ForeColor=Color.FromArgb(103,133,114),Font=ReportPaperScope.MakeFont(ReportPaperScope.Body,FontStyle.Bold)};
@@ -39,13 +39,13 @@ sealed partial class PowWorkbookForm {
   Controls.Add(body);Controls.Add(header);Controls.Add(side);Controls.Add(status);
   BuildDetailsStep(steps[0]);BuildRatesStep(steps[1]);BuildItemsStep(steps[2]);BuildReviewStep(steps[3]);ShowStep(0);ResumeLayout(true);}
  void ShowStep(int i){currentStep=i;for(int k=0;k<4;k++){steps[k].Visible=k==i;stepButtons[k].Active=k==i;}progress.Step=i;progress.Caption="STEP "+(i+1)+" OF 4";progress.Invalidate();
-  if(i==1){var page=rates.SelectedTab;if(page!=null)PlaceSheet(page);}else if(i==3)ShowTab();else if(i==2)FillItems();else if(i==0)RefreshFields();}
+  if(i==1)RefreshRates();else if(i==3){RefreshSummary();ShowTab();}else if(i==2)FillItems();else if(i==0)RefreshFields();}
  /* puts the shared sheet view (and formula bar) on a page */
  void PlaceSheet(TabPage page){var inner=page.Controls.OfType<NavigationTabs>().FirstOrDefault();if(inner!=null){if(inner.SelectedTab!=null)PlaceSheet(inner.SelectedTab);return;}var s=page.Tag as WbSheet;if(s==null)return;
   if(view.Parent!=page){page.Controls.Add(view);page.Controls.Add(formulaBar);}PlaceCmpd(page,s);ShowSheet(s);}
  /* step 1: project details bound to FRONT PAGE inputs */
  static readonly string[][] DetailCards={
-  new[]{"01","Project details","Project name, location and implementing office as printed on every sheet.","Implementing office|FRONT PAGE!L6","Address|FRONT PAGE!L7","Project name (line 1)|FRONT PAGE!L8","Project name (line 2)|FRONT PAGE!L9","Project name (line 3)|FRONT PAGE!L10","Project name (line 4)|FRONT PAGE!L11","Project location|FRONT PAGE!L12","Work location / coordinates|FRONT PAGE!L13","Date prepared|FRONT PAGE!CB6|date"},
+  new[]{"01","Project details","Project name, location and implementing office as printed on every sheet.","Implementing office|FRONT PAGE!L6","Address|FRONT PAGE!L7",/* one line for the project name (owner, 4 December 2026: "1 line sa project name"); the app splits it over FRONT PAGE L8-L11 */"Project name|FRONT PAGE!L8|name","Project location|FRONT PAGE!L12","Work location / coordinates|FRONT PAGE!L13","Date prepared|FRONT PAGE!CB6|date"},
   new[]{"02","Allocation & EAO","Allotted amount, EAO and program details.","Allotted amount|FRONT PAGE!DA16|money","EAO (%) of allotted amount|FRONT PAGE!CP55|percent","Project component ID|FRONT PAGE!CA16","Funding agreement|FRONT PAGE!CM20","Funding organization|FRONT PAGE!DA20","Project category|FRONT PAGE!EA33","Program|FRONT PAGE!EA34","Infrastructure type|FRONT PAGE!CA25","Target amount|FRONT PAGE!CY25","Unit of measure|FRONT PAGE!DF25"},
   new[]{"03","Building & scope","Used by OSH and contract duration.","No. of stories|FRONT PAGE!EA40","Total floor area (sq.m.)|CD!L16","Scope of works|FRONT PAGE!DS4|multi"}};
  void BuildDetailsStep(Panel step){var scroll=new Panel{Dock=DockStyle.Fill,AutoScroll=true,BackColor=StudioBack};var grid=new TableLayoutPanel{Dock=DockStyle.Top,AutoSize=true,ColumnCount=2,BackColor=StudioBack,Padding=new Padding(0,4,8,8)};
@@ -60,13 +60,23 @@ sealed partial class PowWorkbookForm {
  void Bind(StudioField f){var box=f.Input as TextBox;var date=f.Input as DateTimePicker;
   if(box!=null){box.Leave+=(s,e)=>CommitField(f);box.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Enter&&!box.Multiline){e.SuppressKeyPress=true;CommitField(f);}};}
   if(date!=null)date.CloseUp+=(s,e)=>CommitField(f);}
- void CommitField(StudioField f){if(book==null||f.Loading)return;object value;var date=f.Input as DateTimePicker;
+ void CommitField(StudioField f){if(book==null||f.Loading)return;if(f.Kind=="name"){CommitName(f);return;}object value;var date=f.Input as DateTimePicker;
   if(date!=null)value=WbCalc.Serial(date.Value);else{string t=f.Input.Text.Trim();double d;if(t=="")value=null;else if(f.Kind=="percent"&&double.TryParse(t.TrimEnd('%').Replace(",",""),NumberStyles.Float,CultureInfo.InvariantCulture,out d))value=t.EndsWith("%")||d>1?d/100:d;
    else if((f.Kind=="money"||IsNumberCell(f.At))&&double.TryParse(t.Replace(",","").Replace("₱",""),NumberStyles.Float,CultureInfo.InvariantCulture,out d))value=d;else value=f.Input.Text;}
   if(Same(CurrentValue(f.At),value))return;SetValue(f.At,value);dirty=true;UpdateTitle();Recalculate(f.At);RefreshFields();}
+ /* the four FRONT PAGE name rows (L8-L11, merged to BL) from one typed line: kept as they are while the joined text is unchanged,
+    else wrapped between words at NameLineChars (the template's longest line is 85 characters); the rest stays on the last row */
+ const int NameLineChars=90;static readonly string[] NameCells={"FRONT PAGE!L8","FRONT PAGE!L9","FRONT PAGE!L10","FRONT PAGE!L11"};
+ string JoinedName(){return string.Join(" ",NameCells.Select(a=>WbCalc.Text(FieldValue(a)).Trim()).Where(x=>x!=""));}
+ internal static string[] SplitName(string text,int width,int rows){var words=System.Text.RegularExpressions.Regex.Split((text??"").Trim(),"\\s+").Where(w=>w!="").ToList();var lines=new List<string>();var cur="";
+  foreach(var w in words){if(lines.Count==rows-1){cur=cur==""?w:cur+" "+w;continue;}if(cur!=""&&cur.Length+1+w.Length>width){lines.Add(cur);cur=w;}else cur=cur==""?w:cur+" "+w;}
+  if(cur!="")lines.Add(cur);while(lines.Count<rows)lines.Add("");return lines.ToArray();}
+ void CommitName(StudioField f){string typed=System.Text.RegularExpressions.Regex.Replace(f.Input.Text,"\\s+"," ").Trim();if(typed==JoinedName())return;var lines=SplitName(typed,NameLineChars,NameCells.Length);
+  for(int i=0;i<NameCells.Length;i++){object v=lines[i]==""?null:(object)lines[i];if(!Same(CurrentValue(NameCells[i]),v))SetValue(NameCells[i],v);}dirty=true;UpdateTitle();Recalculate(NameCells[0]);RefreshFields();}
  bool IsNumberCell(string at){return CurrentValue(at) is double;}
  void RefreshFields(){if(book==null)return;foreach(var f in fields){f.Loading=true;try{var v=FieldValue(f.At);var date=f.Input as DateTimePicker;
     if(date!=null){if(v is double){try{date.Value=WbCalc.FromSerial((double)v);}catch(ArgumentException){}}}
+    else if(f.Kind=="name"){if(!f.Input.Focused)f.Input.Text=JoinedName();}
     else if(!f.Input.Focused)f.Input.Text=v==null?"":f.Kind=="money"&&v is double?((double)v).ToString("#,##0.00",CultureInfo.InvariantCulture):f.Kind=="percent"&&v is double?((double)v*100).ToString("0.###",CultureInfo.InvariantCulture)+"%":WbCalc.Text(v);}finally{f.Loading=false;}}
   var front=book.Sheet("FRONT PAGE");
   foreach(var lbl in Descendants(steps[0]).OfType<Label>().Where(x=>"eao".Equals(x.Tag)))lbl.Text="EAO allocation  ₱"+Money(Val(front,17,91))+"      Component cost  ₱"+Money(Val(front,16,91))+"      Balance  ₱"+Money(Val(front,38,131));
@@ -78,13 +88,7 @@ sealed partial class PowWorkbookForm {
   titleLabel.Text=name==""?"Untitled program of works":name;string loc=WbCalc.Text(Val(front,12,12));var cd=Val(front,6,111);var total=Val(book.Sheet("SUM")??front,45,106);
   metaLabel.Text="⌖  "+(loc==""?"Project location not set":loc)+"        ◷  "+(cd is double?((double)cd).ToString("0")+" calendar days":"-")+"        ₱  "+Money(total)+" total cost";
   projectCard.Text=(projectPath==null?"New POW (not saved)":System.IO.Path.GetFileName(projectPath))+"\n"+templateName;savedNote.Text=dirty?"● Changes not saved\nSave project keeps your values (.pow.xml).":"● Saved\nKeep a backup with Save project.";}
- /* step 2: rates as sheets */
- void BuildRatesStep(Panel step){var head=new Label{Dock=DockStyle.Top,Height=26,Text="Rates and prices used by every DUPA. Select a cell and type in the bar above the sheet (Enter applies).",ForeColor=StudioMuted,TextAlign=ContentAlignment.MiddleLeft};
-  rates.SelectedIndexChanged+=(s,e)=>{if(currentStep==1&&rates.SelectedTab!=null)PlaceSheet(rates.SelectedTab);};step.Controls.Add(rates);step.Controls.Add(head);}
- void FillRates(){rates.TabPages.Clear();if(book==null)return;Func<string,TabPage> sheetPage=n=>{var s=book.Sheet(n);return s==null?null:new TabPage(n=="Labor"?"Labor rates":n){Tag=s};};
-  var haul=new TabPage("Hauling"){Tag="haul"};var inner=new NavigationTabs{Dock=DockStyle.Fill};foreach(var s in book.Sheets.Where(x=>x.Name.StartsWith("Hauling - ")))inner.TabPages.Add(new TabPage(s.Name.Substring(10)){Tag=s});
-  if(inner.TabPages.Count>0){haul.Controls.Add(inner);inner.SelectedIndexChanged+=(s,e)=>{if(currentStep==1&&inner.SelectedTab!=null)PlaceSheet(inner.SelectedTab);};rates.TabPages.Add(haul);}
-  foreach(var n in new[]{"CMPD","Labor","PERR","Indirect Cost"}){var p=sheetPage(n);if(p!=null)rates.TabPages.Add(p);}}
+ /* step 2: src/PowStudioRates.cs */
  /* step 3: pay items with quantities, unit cost and amount (DETAILED); quantity edits go to BACKUP */
  void BuildItemsStep(Panel step){var stats=new TableLayoutPanel{Dock=DockStyle.Top,Height=64,ColumnCount=3,BackColor=StudioBack,Padding=new Padding(0,0,0,6)};for(int i=0;i<3;i++)stats.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,33.3f));
   Func<string,Label,Control> stat=(t,v)=>{var card=new StudioCard{Title=t,Dock=DockStyle.Fill,Margin=new Padding(0,0,10,0),Compact=true};v.Dock=DockStyle.Fill;v.Font=ReportPaperScope.MakeFont(12f,FontStyle.Bold);v.ForeColor=StudioInk;v.TextAlign=ContentAlignment.MiddleLeft;card.Body.Controls.Add(v);return card;};

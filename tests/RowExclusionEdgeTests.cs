@@ -52,5 +52,18 @@ class RowExclusionEdgeTests {
    var rb=Get<DataGridView>(f,"plumbingRebar");var br=rb.Rows[rb.Rows.Add()];br.Cells[0].Value="PB1";br.Cells[1].Value="ST-001";br.Cells[2].Value="Base bars";
    Include(f,blank,false);Include(f,c,false);f.Recalculate();var issues=f.WorksValidationIssues();
    Check(!issues.Any(i=>i.StartsWith("Structure member")||i.StartsWith("Plumbing rebar")||i.StartsWith("Plumbing structure")),"No issue from an excluded structure or member row: "+string.Join(" ; ",issues));}
-  Console.WriteLine("PASS: "+checks+" row exclusion edge checks (openings, formulas, IDs, truss schedules, paste / copy, structures)");}
+  /* 10 (owner, 4 December 2026, "bat kapag naguncheck or excluded di nagzezero qty"): an excluded row shows its computed quantities as 0,
+     its inputs and ID as typed, and adds nothing to the BOQ; included again, it shows its quantities */
+  using(var f=new ProgramOfWorksForm()){var w=Get<DataGridView>(f,"walls");var r=Wall(w,"W001","10");f.Recalculate();
+   Func<string,string> shown=h=>Convert.ToString(r.Cells[w.Columns.Cast<DataGridViewColumn>().First(c=>c.HeaderText==h).Index].FormattedValue);
+   Check(shown("Net CHB m2")=="30.00"&&shown("CHB pcs")=="375"&&shown("Net plaster m2")=="60.00"&&Boq(f,"Masonry Works|CHB 150 mm")==30,"Included wall quantities");
+   Include(f,r,false);
+   Check(shown("Net CHB m2")=="0.00"&&shown("CHB pcs")=="0"&&shown("Gross m2")=="0.00"&&shown("Net plaster m2")=="0.00"&&shown("Masonry paint m2")=="0.00","Excluded wall shows 0 quantities: "+shown("Net CHB m2")+" / "+shown("CHB pcs"));
+   Check(shown("Wall ID (auto)")=="W001"&&shown("Width m")=="10"&&shown("Status")=="Excluded from totals","Excluded wall keeps its ID and inputs shown");
+   Check(Boq(f,"Masonry Works|CHB 150 mm")==0&&Boq(f,"Finishing Works|Net plaster")==0,"Excluded wall adds nothing to the BOQ");
+   Include(f,r,true);Check(shown("Net CHB m2")=="30.00"&&Boq(f,"Masonry Works|CHB 150 mm")==30,"Included again: quantities back");
+   var ls=Get<DataGridView>(f,"plumbingLs");var p=ls.Rows[ls.Rows.Add()];p.Cells[2].Value="Septic tank";p.Cells[3].Value="2";p.Cells[5].Value="lot";f.Recalculate();Include(f,p,false);
+   Check(Convert.ToString(p.Cells[3].FormattedValue)=="0"&&Convert.ToString(p.Cells[2].FormattedValue)=="Septic tank","Excluded pay item shows Quantity 0: "+Convert.ToString(p.Cells[3].FormattedValue));
+   var steel=Get<DataGridView>(f,"steelAngles");Check(!ProgramOfWorksForm.IsExcludedQuantity(steel.Columns.Cast<DataGridViewColumn>().First(c=>c.HeaderText=="Unit mass kg/m")),"A unit mass is not a quantity");}
+  Console.WriteLine("PASS: "+checks+" row exclusion edge checks (openings, formulas, IDs, truss schedules, paste / copy, structures, zero quantities)");}
 }

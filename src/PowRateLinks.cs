@@ -23,13 +23,21 @@ static class PowRateLinks {
    if(b=="LABOR")part=Part.Labor;else if(b=="EQUIPMENT")part=Part.Equipment;else if(b=="MATERIAL"||b=="MATERIALS")part=Part.Material;
    else if(b.StartsWith("SUB TOTAL")||b.StartsWith("TOTAL")||b.StartsWith("OUTPUT")||b.StartsWith("DIRECT"))part=Part.None;
    else if(part!=Part.None&&Text(s,r,NameCol)!=""&&!b.StartsWith("DESIGNATION")&&!b.StartsWith("NAME"))yield return new KeyValuePair<int,Part>(r,part);}}
+ /* OCM and profit by the estimated direct cost (owner, 4 December 2026: "yung indirect cost percentages paki check din if pano gumagana"):
+    'Indirect Cost'!C12 / C13 typed the percentages again inside their IF formulas (15 / 12 / 10 / 8 % and 10 / 8 / 8 / 8 %), so a change
+    to the table B4:D7 shown on the Indirect Cost page did nothing. They now read the table's row for the bracket of C10 (total direct
+    cost; 5 M and below, above 5 M up to 50 M, above 50 M up to 150 M, above 150 M) - same values as before until the table is changed.
+    A formula the user already changed (no typed 15 % / 10 %) is left as it is. */
+ static void IndirectBrackets(WbBook b){var s=b.Sheet("Indirect Cost");if(s==null)return;
+  foreach(var pair in new[]{new{Row=12,Col="C",Typed="15%"},new{Row=13,Col="D",Typed="10%"}}){var c=s.Get(pair.Row,3);if(c==null||c.Formula==null||c.Formula.Replace(" ","").IndexOf(pair.Typed,StringComparison.Ordinal)<0)continue;
+   string k=pair.Col;SetFormula(c,"IF($C$10<=5000000,$"+k+"$4,IF($C$10<=50000000,$"+k+"$5,IF($C$10<=150000000,$"+k+"$6,$"+k+"$7)))");}}
  internal static Report Apply(WbBook b){var rep=new Report();if(b==null)return rep;
   /* Labor classifications from the labor rate computation */
   WbTable cls,comp;if(b.Tables.TryGetValue("Table124",out cls)&&b.Tables.TryGetValue("Table1",out comp)){var s=b.Sheet(cls.Sheet);var cats=Column(b,"Table1","Category");int hc=cls.ColumnIndex("Hourly Rate"),dc=cls.ColumnIndex("Daily Rate"),nc=cls.ColumnIndex("Classification");
    if(s!=null&&hc>0&&dc>0&&nc>0)for(int r=cls.R1+Math.Max(1,cls.HeaderRows);r<=cls.R2;r++){string name=Text(s,r,nc);if(name==""||!cats.Contains(name))continue;string a=WbBook.ColumnName(nc)+r;
     var h=s.GetOrAdd(r,hc);if(!IsFormula(h)){SetFormula(h,"INDEX(Table1[Rate per Hour],MATCH("+a+",Table1[Category],0))");rep.Labor++;}
     var d=s.GetOrAdd(r,dc);if(!IsFormula(d)){SetFormula(d,"INDEX(Table1[Rate per Day],MATCH("+a+",Table1[Category],0))");rep.Labor++;}}}
-  FixMaterialBlocks(b,rep);Fittings(b,rep);
+  FixMaterialBlocks(b,rep);Fittings(b,rep);IndirectBrackets(b);
   Perr(b,rep);var pending=new List<Pending>();var labor=Column(b,"Table124","Classification");var equipment=SheetColumn(b,"PERR",6);var materials=CmpdItems(b);
   /* where other DUPAs take a price from a sheet of its own (RSB, aggregates ... from the Hauling sheets; owner: "meron yung nakalink yung
      price ng rsb sa hauling sheet"), a DUPA that typed the same item takes it from there too, before Labor / PERR / CMPD */

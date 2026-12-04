@@ -1275,3 +1275,32 @@ Excel page-setup printing, DUPA rate links, POW Studio layout, PERR equipment ra
 then publish_microsoft_store=true with replace_pending_store_submission=true - the pending v16.1.13 submissions are replaced; User visibility stays Public;
 no TestFlight). Standing rule (owner, 4 December 2026, "kapag sinabi kong upload push ireplace mo na agad"): when the owner asks for a Store upload / push,
 replace the pending submissions right away (replace_pending_store_submission=true) without asking. Each upload still needs the owner's explicit request.
+Done 4 December 2026: v16.1.18 merged to main (PR #68; the first Windows CIs failed in the new WindModelBuildingTests (access, STA thread) and in
+WindCasesTabTests (an opened Wind sheet recalculated from the model geometry adds the four Case 1 -GCpi twins) - tests fixed; GitHub release
+v16.1.18-build-541). Store run 47277132514 (first attempt, replace_pending_store_submission=true): new User (1152921505702592143; visibility Public) and
+Admin (1152921505702592306; visibility Private) submissions were created and committed; Partner Center reported "accepted for processing" (PreProcessing).
+Certification is not guaranteed. v16.1.19 and later need a new explicit request.
+Checked 4 December 2026 (read-only store_status, run 47286059268): v16.1.18 is Published for User (1152921505702592143) and Admin
+(1152921505702592306); nothing pending; the public catalog lists DTCE.DTCEToolKit_16.1.18.0 / DTCE.DTCEToolKit-Admin_16.1.18.0.
+v16.1.19 (owner, 4 December 2026: "bakit parang excel pa ito tignan"; POW-Studio.html "ganitong UI ... yung printed file na ang magiging kamukha ng
+excel"; "gawin compact lang"; "UI ng POW STUDIO"; "yung goal seek pwedeng pumunta sa ibang tabs"; "1 line sa project name"): POW Studio step 2 is forms and
+tables (src/PowStudioRates.cs, src/PowSheetForm.cs reads each hauling sheet from its labels), not sheet renders; only print / preview look like Excel.
+Step 4 starts with a Review summary (src/PowStudioReview.cs); Goal Seek is modeless; step 1 has one Project name box (split over L8-L11). Not uploaded.
+v16.1.20 (owner, 4 December 2026: purlin review "pakicheck lahat, parang OA yung nacocompute"; chose "Fix the unsafe ones", "Lr on horizontal
+projection", "Lr from Table 205-3"): Purlin wind pressure always toward the roof and suction always uplift (|value|, any typed sign); wind
+deflection 0.42 x C&C against the S or W limit; deflection with the effective Ie at the service stress; Lr on the horizontal projection (normal
+Lr s cos^2, tangential Lr s cos sin), Lr from Table 205-3 by default (LiveSource; older sheets keep typed); flexure = governing case, weak-axis
+deflection between the sag rods. POW Indirect Cost (owner: "yung indirect cost percentages paki check din"): OCM / profit read the B4:D7 bracket
+table (PowRateLinks.IndirectBrackets); EAO = allotted amount x Program rate (C16 unused, not an input); BEFF rate blank - asked the owner. Not uploaded.
+v16.1.21 (owner, 4 December 2026: "bat kapag naguncheck or excluded di nagzezero qty"): an excluded BOQ row shows its computed quantity cells
+(read-only columns) and a typed pay-item Quantity as 0 (ProgramOfWorksForm.ExcludedShown / IsExcludedQuantity); inputs, ID and status stay shown.
+(owner: "Iredraw din yung section niya with the loads sa purlin") Purlin Design draws the section to scale at the roof angle with w, wx, wy, wp, ws
+(src/PurlinSectionLoads.cs): report Figure 2 and the sheet's "Section and loads" card (PurlinLoadsCanvas). Not uploaded.
+v16.1.22 (owner: "lagyan mo ng kPa sa figure"): the purlin section-and-loads figure lists each roof load in kPa x spacing = kN/m (D with self-weight,
+Lr x s x cos(theta), wind) and the wind arrows carry their kPa. Not uploaded.
+v16.1.23 (owner: "yung w, wx, wy sa centroid mo ilagay"): the purlin section figure draws w, wx and wy to the centroid of the plates, where
+the x-x / y-y axes (through the plate centroid) cross; wp / ws stay on the sheeting. Not uploaded.
+New owner request (4 December 2026, "upload sa store"): release v16.1.23 (User and Admin; v16.1.19-v16.1.23: POW Studio forms / review / Goal Seek,
+purlin review fixes and Lr on the horizontal projection, POW indirect cost brackets, excluded BOQ rows shown as 0, purlin section-and-loads figure)
+after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the
+standing rule; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.

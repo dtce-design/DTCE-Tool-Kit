@@ -35,15 +35,20 @@ static class GoalSeek {
 sealed partial class PowWorkbookForm {
  /* the cells of the last Goal Seek, offered again next time */
  string seekSet,seekTo,seekBy;
+ /* modeless (owner, 4 December 2026: "yung goal seek pwedeng pumunta sa ibang tabs"): the window stays open while other steps, tabs
+    and sheets are used; "Selected cell" takes the cell picked last in a sheet or a step 2 table */
+ Form seekForm;
+ string PickedRef(){if(currentStep==1&&pickSheet!=null)return GoalSeek.RefText(pickSheet,pickRow,pickCol);return selSheet!=null&&selRow>0?GoalSeek.RefText(selSheet,selRow,selCol):"";}
  internal void GoalSeekDialog(){if(book==null||calc==null){AppMessage.Show(this,"The POW workbook is still loading.","Goal Seek");return;}
-  CommitCellBox();string sel=selSheet!=null&&selRow>0?GoalSeek.RefText(selSheet,selRow,selCol):"";
-  using(var f=new Form{Text="Goal Seek",FormBorderStyle=FormBorderStyle.FixedDialog,StartPosition=FormStartPosition.CenterParent,MinimizeBox=false,MaximizeBox=false,ShowInTaskbar=false,Font=Font,AutoScaleMode=AutoScaleMode.Font,ClientSize=new Size(430,200)}){
+  if(seekForm!=null&&!seekForm.IsDisposed){seekForm.Activate();return;}
+  CommitCellBox();string sel=PickedRef();
+  {var f=new Form{Text="Goal Seek",FormBorderStyle=FormBorderStyle.FixedDialog,StartPosition=FormStartPosition.Manual,MinimizeBox=false,MaximizeBox=false,ShowInTaskbar=false,Font=Font,AutoScaleMode=AutoScaleMode.Font,ClientSize=new Size(430,200)};
    var grid=new TableLayoutPanel{Dock=DockStyle.Top,AutoSize=true,ColumnCount=3,Padding=new Padding(12,12,12,4)};grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
    Func<string,string,TextBox> row=(label,value)=>{grid.Controls.Add(new Label{Text=label,AutoSize=true,Anchor=AnchorStyles.Left,Margin=new Padding(0,7,8,0)});var box=new TextBox{Text=value,Dock=DockStyle.Fill,Margin=new Padding(0,3,6,3)};grid.Controls.Add(box);
-    var use=new Button{Text="Selected cell",AutoSize=true,Margin=new Padding(0,2,0,2)};use.Click+=(s,e)=>{if(selSheet!=null&&selRow>0)box.Text=GoalSeek.RefText(selSheet,selRow,selCol);};if(label=="To value:")use.Visible=false;grid.Controls.Add(use);return box;};
+    var use=new Button{Text="Selected cell",AutoSize=true,Margin=new Padding(0,2,0,2)};use.Click+=(s,e)=>{var p=PickedRef();if(p!="")box.Text=p;};if(label=="To value:")use.Visible=false;grid.Controls.Add(use);return box;};
    var setBox=row("Set cell:",IsFormula(sel)?sel:seekSet??sel);var toBox=row("To value:",seekTo??"");var byBox=row("By changing cell:",seekBy??"");
    var note=new Label{Dock=DockStyle.Top,AutoSize=false,Height=34,Padding=new Padding(12,2,12,0),ForeColor=StudioMuted,Text="Set cell: a formula cell. By changing cell: an input cell it depends on. Example: SUM!K40, 'FRONT PAGE'!CU55."};
-   var bar=new FlowLayoutPanel{Dock=DockStyle.Bottom,FlowDirection=FlowDirection.RightToLeft,AutoSize=true,Padding=new Padding(8)};var cancel=new Button{Text="Cancel",DialogResult=DialogResult.Cancel,AutoSize=true};var ok=new Button{Text="OK",AutoSize=true};bar.Controls.Add(cancel);bar.Controls.Add(ok);
+   var bar=new FlowLayoutPanel{Dock=DockStyle.Bottom,FlowDirection=FlowDirection.RightToLeft,AutoSize=true,Padding=new Padding(8)};var cancel=new Button{Text="Close",AutoSize=true};cancel.Click+=(s,e)=>f.Close();var ok=new Button{Text="OK",AutoSize=true};bar.Controls.Add(cancel);bar.Controls.Add(ok);
    f.Controls.Add(note);f.Controls.Add(grid);f.Controls.Add(bar);f.AcceptButton=ok;f.CancelButton=cancel;
    ok.Click+=(s,e)=>{WbSheet ss,bs;int sr,sc,br,bc;double target;
     if(!GoalSeek.ParseRef(book,selSheet,setBox.Text,out ss,out sr,out sc)){AppMessage.Show(f,"Set cell: type a cell such as SUM!K40.","Goal Seek");setBox.Focus();return;}
@@ -51,8 +56,10 @@ sealed partial class PowWorkbookForm {
     if(!double.TryParse(toBox.Text.Trim().Replace(",",""),NumberStyles.Float,CultureInfo.InvariantCulture,out target)){AppMessage.Show(f,"To value: type a number.","Goal Seek");toBox.Focus();return;}
     if(!GoalSeek.ParseRef(book,selSheet,byBox.Text,out bs,out br,out bc)){AppMessage.Show(f,"By changing cell: type a cell such as 'FRONT PAGE'!CU55.","Goal Seek");byBox.Focus();return;}
     var bCell=bs.Get(br,bc);if(PowRateLinks.Locked(bs,br,bc)){AppMessage.Show(f,PowRateLinks.LockedMessage,"Goal Seek");byBox.Focus();return;}if(bCell!=null&&(bCell.Formula!=null||bCell.ArrayMaster!=null||bCell.IsArrayMaster)){AppMessage.Show(f,"By changing cell "+GoalSeek.RefText(bs,br,bc)+" is a formula. Choose an input cell it depends on.","Goal Seek");byBox.Focus();return;}
-    seekSet=setBox.Text.Trim();seekTo=toBox.Text.Trim();seekBy=byBox.Text.Trim();f.DialogResult=DialogResult.OK;};
-   if(f.ShowDialog(this)!=DialogResult.OK)return;}
+    seekSet=setBox.Text.Trim();seekTo=toBox.Text.Trim();seekBy=byBox.Text.Trim();f.Close();FinishGoalSeek();};
+   f.KeyPreview=true;f.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Escape)f.Close();};f.FormClosed+=(s,e)=>{if(seekForm==f)seekForm=null;};seekForm=f;
+   var at=PointToScreen(new Point(Math.Max(0,ClientSize.Width-f.Width-30),70));f.Location=at;var owner=TopLevelControl as Form;if(owner!=null)f.Show(owner);else f.Show();}}
+ void FinishGoalSeek(){
   WbSheet s1,s2;int r1,c1,r2,c2;double to=double.Parse(seekTo.Replace(",",""),NumberStyles.Float,CultureInfo.InvariantCulture);GoalSeek.ParseRef(book,selSheet,seekSet,out s1,out r1,out c1);GoalSeek.ParseRef(book,selSheet,seekBy,out s2,out r2,out c2);
   GoalSeekResult res;try{Cursor=Cursors.WaitCursor;status.Text="Goal Seek: searching…";status.Refresh();res=RunGoalSeek(s1,r1,c1,to,s2,r2,c2);}finally{Cursor=Cursors.Default;}
   string setAt=GoalSeek.RefText(s1,r1,c1),byAt=GoalSeek.RefText(s2,r2,c2);

@@ -94,7 +94,7 @@ sealed partial class PowWorkbookForm : Form {
     allDupas=dupas.Select(s=>{var desc=Convert.ToString(Val(s,16,5));return new DupaItem{Sheet=s.Name,Label=s.Name+"   "+desc};}).ToList();foreach(var s in dupas)used.Add(s.Name);continue;}
    var sheets=g.Skip(1).Select(n=>book.Sheet(n)).Where(s=>s!=null).ToList();if(sheets.Count==0)continue;AddGroup(g[0],sheets);foreach(var s in sheets)used.Add(s.Name);}
   /* BACKUP is not shown (owner, 3 December 2026: "remove backup pero yung quantities naka link na sa boq workspace"): it stays in the workbook and still takes the Bill of Quantities quantities */used.Add("BACKUP");var rest=book.Sheets.Where(s=>!used.Contains(s.Name)&&!s.Hidden).ToList();if(rest.Count>0)AddGroup("Take-off Sheets",rest);
-  FillDupas();if(groups.TabPages.Count>0){groups.SelectedIndex=0;ShowTab();}}
+  AddSummaryPage();FillDupas();if(groups.TabPages.Count>0){groups.SelectedIndex=0;ShowTab();}}
  void AddGroup(string name,List<WbSheet> sheets){var page=new TabPage(name){Tag=name};groups.TabPages.Add(page);var sub=new NavigationTabs{Dock=DockStyle.Fill};if(sheets.Count==1)sub.StripHidden=true;
   foreach(var s in sheets)sub.TabPages.Add(new TabPage(s.Name){Tag=s});sub.SelectedIndexChanged+=(o,e)=>{if(currentStep==3)ShowTab();};page.Controls.Add(sub);subTabs[name]=sub;}
  void FillDupas(){fillingDupas=true;try{var keep=dupaList.SelectedItem as DupaItem;string q=dupaSearch.Text.Trim();dupaList.BeginUpdate();dupaList.Items.Clear();
@@ -135,7 +135,7 @@ sealed partial class PowWorkbookForm : Form {
  string Prompt(string title,string value){using(var f=new Form{Text=title,Width=460,Height=150,FormBorderStyle=FormBorderStyle.FixedDialog,StartPosition=FormStartPosition.CenterParent,MinimizeBox=false,MaximizeBox=false,Font=Font}){
    var box=new TextBox{Text=value,Left=12,Top=14,Width=420};var ok=new Button{Text="OK",DialogResult=DialogResult.OK,Left=262,Top=50,Width=80};var cancel=new Button{Text="Cancel",DialogResult=DialogResult.Cancel,Left=352,Top=50,Width=80};
    f.Controls.AddRange(new Control[]{box,ok,cancel});f.AcceptButton=ok;f.CancelButton=cancel;return f.ShowDialog(this)==DialogResult.OK?box.Text:null;}}
- void Recalculate(string changed){if(calc==null)return;Cursor=Cursors.WaitCursor;try{WbCalc.RunWithLargeStack(()=>{calc.Reset();calc.CalculateAll();});}finally{Cursor=Cursors.Default;}view.Invalidate();if(currentStep==0)RefreshFields();else if(currentStep==2)FillItems();UpdateHeader();
+ void Recalculate(string changed){if(calc==null)return;Cursor=Cursors.WaitCursor;try{WbCalc.RunWithLargeStack(()=>{calc.Reset();calc.CalculateAll();});}finally{Cursor=Cursors.Default;}view.Invalidate();if(currentStep==0)RefreshFields();else if(currentStep==1)RefreshRates();else if(currentStep==2)FillItems();else if(currentStep==3)RefreshSummary();UpdateHeader();
   status.Text=(changed!=null?changed+" changed. ":"")+"All "+calc.Evaluated.ToString("N0")+" formulas recomputed."+(dirty?" Not saved yet (Save POW / Ctrl+S).":"");}
  /* POW project file (.pow.xml): the values typed in the app over the template */
  internal static string ProjectXml(Dictionary<string,object> values,string template){var doc=new XmlDocument();var root=doc.CreateElement("PowWorkbook");root.SetAttribute("version","1");root.SetAttribute("template",template??"");root.SetAttribute("app",Engine.Version);doc.AppendChild(root);
@@ -171,7 +171,7 @@ sealed partial class PowWorkbookForm : Form {
  object CurrentValue(string at){int bang=at.LastIndexOf('!');var s=book.Sheet(at.Substring(0,bang));int r,c;if(s==null||!WbBook.ParseA1(at.Substring(bang+1),out r,out c))return null;var cell=s.Get(r,c);return cell==null?null:cell.Cached;}
  static void Remember(string path){ProjectFiles.Remember("pow",path);try{File.WriteAllText(LastProjectPath,path);}catch(IOException){}catch(UnauthorizedAccessException){}}
  /* printing */
- void PrintSheets(bool preview){if(view.Sheet==null)return;Print(new List<WbSheet>{view.Sheet},preview);}
+ void PrintSheets(bool preview){var sheet=view.Sheet??(book==null?null:book.Sheet("FRONT PAGE"));if(sheet==null)return;Print(new List<WbSheet>{sheet},preview);}
  void PrintDupas(){if(book==null)return;var detailed=book.Sheet("DETAILED");var codes=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
   if(detailed!=null)for(int r=1;r<=detailed.MaxRow;r++){if(RowHidden(detailed,r))continue;var q=Val(detailed,r,51);var code=Val(detailed,r,2);if(q is double&&(double)q!=0&&code is string)codes.Add(((string)code).Trim());}
   var list=book.Sheets.Where(IsDupa).Where(s=>codes.Contains(Convert.ToString(Val(s,15,5)).Trim())).ToList();if(list.Count==0){AppMessage.Show(this,"No pay item has a quantity in DETAILED yet.",Text);return;}

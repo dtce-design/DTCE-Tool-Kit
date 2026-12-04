@@ -1,0 +1,11 @@
+DTCE Tool Kit v16.1.23 (4 December 2026)
+
+Purlin Design - section and loads figure
+- Owner: "yung w, wx, wy sa centroid mo ilagay". The w (D + Lr, straight down), wx (normal to the roof, about x-x)
+  and wy (down the slope, about y-y) arrows end at the centroid of the section, where x-x and y-y cross.
+- The x-x / y-y axes pass through the plate centroid (a C section's y-y axis sits near the web), not the middle of
+  the bounding box. The x label sits at the down-slope end, clear of the wy arrow.
+- Wind pressure / suction (wp, ws) stay on the sheeting.
+
+Checks (Linux / Mono): PurlinTests 97 passed; SteelSectionRefreshUiTests 5 passed; figure rendered at report and
+sheet sizes. Windows CI not run. Not uploaded to the Microsoft Store.

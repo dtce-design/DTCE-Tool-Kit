@@ -1,0 +1,21 @@
+DTCE Tool Kit v16.1.21 (4 December 2026) - PATCH (development branch, not uploaded to the Store)
+
+Bill of Quantities (owner: "Paki check yung boq bat kapag naguncheck or excluded di nagzezero qty"):
+- A row left out of the totals (the box beside its x) already added nothing to the BOQ, the reports or BACKUP, but the row itself
+  still showed its old computed quantities in grey (for example Net CHB 30.00, CHB pcs 375, Net plaster 60.00), so it looked as
+  if the quantity had not gone to zero. The computed quantity cells of an excluded row now show 0 (same decimals); its typed
+  inputs, its automatic ID and "Excluded from totals" still show. A pay item typed as a lump-sum Quantity shows 0 as well.
+  Unit properties (kg/m, sizes in mm) keep their value. Including the row again brings its quantities back.
+- tests/RowExclusionEdgeTests.cs section 10.
+
+Purlin Design (owner: "Iredraw din yung section niya with the loads sa purlin"):
+- The section is drawn to scale and turned to the roof angle under the sheeting, with its x-x and y-y axes and the loads on it:
+  w = D + Lr (gravity), wx = w cos(theta) normal to the roof (about x-x), wy = w sin(theta) along the slope (about y-y), the wind
+  pressure wp toward the roof and the suction ws away from it (uplift). The arrows carry short tags; the values are in a colour
+  legend beside the drawing (src/PurlinSectionLoads.cs).
+- Report Figure 2 is this drawing (it replaces the small box glyph); the sheet's "Section" card is now "Section and loads" and
+  redraws as the profile or any input changes (PurlinLoadsCanvas).
+- tests/SteelSectionRefreshUiTests.cs follows the new card.
+
+Checks run here (Linux / Mono): RowExclusionEdgeTests section 10 (7 checks, run without the form dispose that Mono cannot do),
+SteelSectionRefreshUiTests 5, PurlinTests 97. The rendered figure was checked at report and window sizes. Windows CI not run yet.
