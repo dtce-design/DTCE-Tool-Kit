@@ -52,8 +52,9 @@ sealed partial class PowWorkbookForm {
     rep.Calc("","Rate with fuel R",P2(h)+" + "+P2(Val(s,r,13))+" + "+P2(Val(s,r,16))+" + "+P2(D(Val(s,r,17))),P2(Val(s,r,18)));}
    rep.Calc("","Rental rate used S",full?"R (ACEL condition YES, dry rate and fuel data given)":"G, ACEL operated rental rate"+(yes?" (dry rate / fuel data not given)":" (ACEL condition NO)"),P2(Val(s,r,19))+" /hr",true);}
   /* signatories as on the FRONT PAGE */
-  var sign=new WbPrintJob(render,new List<WbSheet>()).SignatoryData().Where(x=>x.Any(t=>t!="")).ToList();
-  if(sign.Count>0){rep.Space(30);rep.Figure(96,(g,rc)=>{float w=rc.Width/sign.Count;using(var f=ReportPaperScope.MakeFont(ReportPaperScope.Body))using(var b=ReportPaperScope.MakeFont(ReportPaperScope.Body,FontStyle.Bold))using(var pen=new Pen(Color.Black,0.6f)){
+  /* owner, 4 December 2026: "perr hanggang kay maam marianne lang signatory. tanggalin ang border" - Prepared by and Checked and Submitted by only, no frame */
+  var sign=new WbPrintJob(render,new List<WbSheet>()).SignatoryData().Take(2).Where(x=>x.Any(t=>t!="")).ToList();
+  if(sign.Count>0){rep.Space(30);rep.Bare(96,(g,rc)=>{float w=rc.Width/4;using(var f=ReportPaperScope.MakeFont(ReportPaperScope.Body))using(var b=ReportPaperScope.MakeFont(ReportPaperScope.Body,FontStyle.Bold))using(var pen=new Pen(Color.Black,0.6f)){
     var mid=new StringFormat{Alignment=StringAlignment.Center};for(int i=0;i<sign.Count;i++){var d=sign[i];float x=rc.X+i*w;g.DrawString(d[0],f,Brushes.Black,x+4,rc.Y+2);float ny=rc.Y+46;
      g.DrawString(d[1],b,Brushes.Black,new RectangleF(x+6,ny,w-12,16),mid);g.DrawLine(pen,x+10,ny+15,x+w-10,ny+15);g.DrawString(d[2],f,Brushes.Black,new RectangleF(x+6,ny+18,w-12,14),mid);g.DrawString(d[3],f,Brushes.Black,new RectangleF(x+6,ny+31,w-12,14),mid);}}});}
   return rep.Build();}

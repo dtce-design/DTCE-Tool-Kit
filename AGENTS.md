@@ -1268,3 +1268,5 @@ v16.1.17 (owner, 4 December 2026: "Printable din yung PERR LALABAS LAHAT NG CALC
 features at yung pinacheck kong computations yun padin masunod"): POW Print menu "Print PERR equipment rate computation…" (src/PowPerrReport.cs,
 PowWorkbookForm.PerrDocument): basis (CMPD fuel / lubricant, ACEL diesel x 1.12 > 90), formulas, all equipment table, step by step for the equipment
 used and the lowbed trailers, FRONT PAGE signatories; values from the PERR formulas. Keep every feature and checked computation the owner asked for.
+v16.1.18 (owner: "perr hanggang kay maam marianne lang signatory. tanggalin ang border"): the PERR report signs only Prepared by and Checked and
+Submitted by (first two FRONT PAGE signatories), no frame (RichReport.Bare).

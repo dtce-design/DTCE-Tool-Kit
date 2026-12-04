@@ -1,0 +1,8 @@
+DTCE Tool Kit v16.1.18 (4 December 2026) - PATCH
+
+Owner ("perr hanggang kay maam marianne lang signatory. tanggalin ang border"):
+- PERR equipment rate computation: the signatories are only Prepared by and Checked and Submitted by (the first two FRONT PAGE signatories),
+  without the frame around them (RichReport.Bare). Recommending Approval and Approval are left out of this report.
+- Nothing else changed; the PERR computation and all earlier POW features stay.
+
+Tests (Linux / Mono): PowPerrReportTests 366 checks; signatory page checked as an image.
