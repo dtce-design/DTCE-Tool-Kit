@@ -1298,3 +1298,5 @@ v16.1.21 (owner, 4 December 2026: "bat kapag naguncheck or excluded di nagzezero
 (src/PurlinSectionLoads.cs): report Figure 2 and the sheet's "Section and loads" card (PurlinLoadsCanvas). Not uploaded.
 v16.1.22 (owner: "lagyan mo ng kPa sa figure"): the purlin section-and-loads figure lists each roof load in kPa x spacing = kN/m (D with self-weight,
 Lr x s x cos(theta), wind) and the wind arrows carry their kPa. Not uploaded.
+v16.1.23 (owner: "yung w, wx, wy sa centroid mo ilagay"): the purlin section figure draws w, wx and wy to the centroid of the plates, where
+the x-x / y-y axes (through the plate centroid) cross; wp / ws stay on the sheeting. Not uploaded.

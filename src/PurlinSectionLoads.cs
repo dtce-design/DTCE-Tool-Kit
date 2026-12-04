@@ -36,14 +36,16 @@ static class PurlinSectionLoads {
    float outline=Math.Max(1.1f,Math.Min(2.4f,2.6f-(float)(i.Profile.T*s)));
    using(var fill=new SolidBrush(Steel))foreach(var p in plates)g.FillPolygon(fill,Corners(P,p));
    using(var pen=new Pen(Ink,outline){LineJoin=LineJoin.Miter})foreach(var p in plates)g.DrawPolygon(pen,Corners(P,p));
-   /* axes through the centroid of the bounding box: x-x along the flanges, y-y along the web */
-   double ex=Math.Max(bw,bh)*0.75;using(var ax=new Pen(Muted,1){DashStyle=DashStyle.DashDot}){var x1=P(mx+ex,my);var y0=P(mx,my-bh*0.72);g.DrawLine(ax,P(mx-ex,my),x1);g.DrawLine(ax,y0,P(mx,my+bh*0.62));
-    g.DrawString("x",fb,muted,x1.X+3,x1.Y-fontSize*0.8f);g.DrawString("y",fb,muted,y0.X+3,y0.Y-fontSize*0.4f);}
-   /* loads: w (gravity) on the sheeting over the web, wx normal to the roof up the slope, wy along the slope under the sheeting */
-   float L=(float)Math.Max(34,Math.Min(draw.Height*0.26,bh*s*0.85));
-   Arrow(g,Gravity,new PointF(onSheet.X,onSheet.Y-L-sheetT),new PointF(onSheet.X,onSheet.Y-sheetT),"w",fb,false);
-   var wxAt=At(onSheet,up,(float)(bw*s*1.3+18));Arrow(g,Normal,At(wxAt,into,-L),wxAt,"wx",fb,false);
-   /* wy beside the web on the down-slope side, pointing down the slope */float wyL=Math.Max(30,L*0.8f);var wyTail=At(P(minX,maxY-bh*0.22),down,6);Arrow(g,Slope,wyTail,At(wyTail,down,wyL),"wy",fb,true);
+   /* axes through the centroid of the plates (a C section's y-y axis sits near the web, not at the middle of the box) */
+   double area=plates.Sum(p=>p[2]*p[3]),gx=area>0?plates.Sum(p=>p[2]*p[3]*(p[0]+p[2]/2))/area:mx,gy=area>0?plates.Sum(p=>p[2]*p[3]*(p[1]+p[3]/2))/area:my;
+   double ex=Math.Max(bw,bh)*0.75;using(var ax=new Pen(Muted,1){DashStyle=DashStyle.DashDot}){var x1=P(gx+ex,gy);var x0=P(gx-ex,gy);var y0=P(gx,gy-bh*0.72);g.DrawLine(ax,x0,x1);g.DrawLine(ax,y0,P(gx,gy+bh*0.62));
+    /* x at the down-slope end: wy runs along the up-slope half */g.DrawString("x",fb,muted,x0.X-fontSize*1.2f,x0.Y-fontSize*0.6f);g.DrawString("y",fb,muted,y0.X+3,y0.Y-fontSize*0.4f);}
+   /* loads (owner: "yung w, wx, wy sa centroid mo ilagay"): w, wx and wy act at the centroid, where x-x and y-y cross - w straight down,
+      wx normal to the roof (about x-x), wy down the slope (about y-y); the tails start clear of the section, the tags at the tails */
+   var c0=P(gx,gy);float L=(float)Math.Max(34,Math.Min(draw.Height*0.26,bh*s*0.85));float reach=(float)(Math.Max(bw,bh)*s*0.6);
+   Arrow(g,Gravity,new PointF(c0.X,c0.Y-reach-L),c0,"w",fb,false);
+   Arrow(g,Normal,At(c0,into,-(reach+L*0.8f)),c0,"wx",fb,false);
+   float wyL=(float)(Math.Max(bw,bh)*s*0.55+Math.Max(30,L*0.7f));Arrow(g,Slope,At(c0,down,-wyL),c0,"wy",fb,false);
    if(hasWind){float wl=L*0.8f;
     if(i.WindPressure!=0){var wq=At(onSheet,up,-half*0.55f);Arrow(g,Wind,At(wq,into,-wl),wq,"wp "+N(Math.Abs(i.WindPressure),"0.##")+" kPa",fb,false);}
     if(i.WindSuction!=0){var sq=At(onSheet,up,half*0.8f);Arrow(g,Suction,sq,At(sq,into,-wl),"ws "+N(Math.Abs(i.WindSuction),"0.##")+" kPa",fb,true);}}
