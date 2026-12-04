@@ -1270,3 +1270,8 @@ PowWorkbookForm.PerrDocument): basis (CMPD fuel / lubricant, ACEL diesel x 1.12 
 used and the lowbed trailers, FRONT PAGE signatories; values from the PERR formulas. Keep every feature and checked computation the owner asked for.
 v16.1.18 (owner: "perr hanggang kay maam marianne lang signatory. tanggalin ang border"): the PERR report signs only Prepared by and Checked and
 Submitted by (first two FRONT PAGE signatories), no frame (RichReport.Bare).
+New owner request (4 December 2026, "uplaod mo na sa store"): release v16.1.18 (User and Admin; v16.1.14-v16.1.18: Wind building from the STAAD model, POW
+Excel page-setup printing, DUPA rate links, POW Studio layout, PERR equipment rate report) after its Windows CI passes (PR to main for the GitHub release,
+then publish_microsoft_store=true with replace_pending_store_submission=true - the pending v16.1.13 submissions are replaced; User visibility stays Public;
+no TestFlight). Standing rule (owner, 4 December 2026, "kapag sinabi kong upload push ireplace mo na agad"): when the owner asks for a Store upload / push,
+replace the pending submissions right away (replace_pending_store_submission=true) without asking. Each upload still needs the owner's explicit request.
