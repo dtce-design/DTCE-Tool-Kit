@@ -41,7 +41,7 @@ static class WindCasesTabTests {
    Check(note.Text.StartsWith("No wind load cases yet: "),"Calculate stopped: the reason is on the tab ("+note.Text+")");f3.Close();f3.Dispose();}
   /* each figure is its own case, read from its STAAD text (v10.0.39, owner: "isa isahin mo based din kung ilan wind load cases") */
   {var figs=(List<WindLoadCaseFigure>)typeof(WindDesignForm).GetField("loadFigs",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(form);
-   Check(figs.Select(f=>f.Key).Distinct().Count()==24&&figs[0].Key=="+X"&&figs[0].Title=="LOAD 13 WL+X CASE 1","case keys in load case order, linked titles");
+   Check(figs.Select(f=>f.Key).Distinct().Count()==24&&figs[0].Key=="+X"&&figs[0].Title=="LOAD 13 WL+X CASE 1","case keys in load case order, linked titles ("+figs.Count+" figures, "+figs.Select(f=>f.Key).Distinct().Count()+" keys; first "+(figs.Count>0?figs[0].Key+" / "+figs[0].Title:"-")+"; "+string.Join(", ",figs.Select(f=>f.Title).Take(30))+")");
    Check(figs.Where(f=>f.Key.StartsWith("2")||f.Key.StartsWith("4")).All(f=>f.Text.Contains("JOINT LOAD")),"Cases 2 and 4 carry their torsion couple");
    Check(figs.Where(f=>f.Key.StartsWith("3")).All(f=>!f.Text.Contains("JOINT LOAD")),"Case 3 has no torsion");
    using(var b0=new System.Drawing.Bitmap(1,1))using(var g0=System.Drawing.Graphics.FromImage(b0))foreach(var f in figs){float h=f.Height(g0,600,10);Check(h>100&&h<2000,"figure height "+f.Key+" "+h);}
