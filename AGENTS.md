@@ -1286,3 +1286,10 @@ v16.1.19 (owner, 4 December 2026: "bakit parang excel pa ito tignan"; POW-Studio
 excel"; "gawin compact lang"; "UI ng POW STUDIO"; "yung goal seek pwedeng pumunta sa ibang tabs"; "1 line sa project name"): POW Studio step 2 is forms and
 tables (src/PowStudioRates.cs, src/PowSheetForm.cs reads each hauling sheet from its labels), not sheet renders; only print / preview look like Excel.
 Step 4 starts with a Review summary (src/PowStudioReview.cs); Goal Seek is modeless; step 1 has one Project name box (split over L8-L11). Not uploaded.
+v16.1.20 (owner, 4 December 2026: purlin review "pakicheck lahat, parang OA yung nacocompute"; chose "Fix the unsafe ones", "Lr on horizontal
+projection", "Lr from Table 205-3"): Purlin wind pressure always toward the roof and suction always uplift (|value|, any typed sign); wind
+deflection 0.42 x C&C against the S or W limit; deflection with the effective Ie at the service stress; Lr on the horizontal projection (normal
+Lr s cos^2, tangential Lr s cos sin), Lr from Table 205-3 by default (LiveSource; older sheets keep typed); flexure = governing case, weak-axis
+deflection between the sag rods. POW Indirect Cost (owner: "yung indirect cost percentages paki check din"): OCM / profit read the B4:D7 bracket
+table (PowRateLinks.IndirectBrackets); EAO = allotted amount x Program rate (C16 unused, not an input); BEFF rate blank - asked the owner. Not uploaded.
+

@@ -76,5 +76,19 @@ class PurlinTests {
    string saved=form.Snapshot();Check(saved.Contains("key=\"ThroughFastened\">False<"),"ThroughFastened saved");tf.Checked=true;form.Restore(saved);Check(!tf.Checked,"ThroughFastened restored");
    form.Restore(System.Text.RegularExpressions.Regex.Replace(saved,"<Input key=\"ThroughFastened\">[^<]*</Input>",""));Check(tf.Checked,"older sheet without the key opens through-fastened");
    ((System.Windows.Forms.ComboBox)ins["Support"]).SelectedItem="Cantilever";eval();agree("cantilever");Check(!form.VerdictText.Contains("Passes"),"cantilever never shows a pass ("+form.VerdictText+")");}
+  /* v16.1.20 (owner, 4 December 2026: "parang OA yung nacocompute"; "Fix the unsafe ones"; "Lr on horizontal projection"; "Lr from Table 205-3") */
+  {var b=new PurlinDesignInput{Profile=c150,Properties=PurlinProperties.Calculate(c150),Angle=20,Span=5,Spacing=1,SagRods=1,WindPressure=1,WindSuction=1.5};var q=PurlinDesigner.Calculate(b);double th=20*Math.PI/180;
+   Near(q.Lx,1*1*Math.Cos(th)*Math.Cos(th),1e-12,"Lr normal = Lr s cos^2");Near(q.Ly,Math.Cos(th)*Math.Sin(th),1e-12,"Lr along the slope = Lr s cos sin");
+   Check(q.Ws<0&&q.Cases.Single(x=>x.Name=="0.6D + 0.6Ws").Normal<0&&q.SuctionSignFixed,"positive typed suction is uplift");b.WindSuction=-1.5;Near(PurlinDesigner.Calculate(b).Ws,q.Ws,1e-12,"same uplift either sign");
+   b.WindPressure=-1;Check(PurlinDesigner.Calculate(b).Wp>0,"pressure toward the roof");b.WindPressure=1;
+   /* governing case, not the envelope of Mx and My from different cases */Near(q.Basic,q.Cases.Where(x=>!x.Alternate).Max(x=>x.Ratio),1e-12,"basic = governing case ratio");
+   /* Table 205-3: 20 deg = 0.364 > 4:12 -> row 2; At = 5 x 1 x cos 20 = 4.7 m2 <= 20 -> 0.75 kPa */b.LiveFromTable=true;b.Live=99;var t=PurlinDesigner.Calculate(b);Check(t.LrRow==2&&Math.Abs(t.Lr-.75)<1e-12&&Math.Abs(t.LrArea-5*Math.Cos(th))<1e-12,"Lr from Table 205-3 "+t.Lr);
+   b.Angle=10;Check(PurlinDesigner.Calculate(b).Lr==1.0,"flat roof small area 1.0 kPa");b.Span=10;b.Spacing=5;Check(PurlinDesigner.Calculate(b).Lr==.75,"21-60 m2 0.75 kPa");b.Spacing=7;Check(PurlinDesigner.Calculate(b).Lr==.6,"over 60 m2 0.60 kPa");b.Angle=20;b.Span=5;b.Spacing=1;b.LiveFromTable=false;b.Live=1;
+   /* wind deflection 0.42 C&C against the S or W limit */double w=.42*1.5;Near(q.WindDeflection,PurlinDesigner.Deflection(q.Cases.Count>0?b.Properties:null,w,0,5,200000,5.0/384,2.5,1.0/185,q.IeWind),1e-9,"wind deflection");Near(q.WindLimit,5000/180.0,1e-9,"wind limit L/180 (no ceiling)");
+   b.WindSuction=40;var big=PurlinDesigner.Calculate(b);Check(big.WindDeflection>big.WindLimit&&!big.WithinWorkbookChecks,"wind deflection can fail");b.WindSuction=1.5;
+   /* sag rods along the slope: less weak-axis deflection than the full span */var full=PurlinDesigner.Deflection(b.Properties,0,1,5,200000,5.0/384);Check(PurlinDesigner.Deflection(b.Properties,0,1,5,200000,5.0/384,2.5,1.0/185,1)<full/20,"one sag rod: two spans");
+   /* effective Ie <= 1 and 1 for a stocky section at low stress */Check(q.IeTotal>0&&q.IeTotal<=1,"Ie / Ix in (0, 1]");Near(PurlinDesigner.EffectiveInertia(b,1e-6),1,1e-12,"fully effective at a tiny stress");
+   var thin2=new SteelProfile{Name="C thin2",Kind="Purlin",H=200,B=75,Lip=20,T=1.2,KgM=3.5};var tb=new PurlinDesignInput{Profile=thin2,Properties=PurlinProperties.Calculate(thin2)};Check(PurlinDesigner.EffectiveInertia(tb,tb.Properties.Sx*tb.Fy/1e6)<1,"slender section at Fy: Ie < Ix");
+   var txt=PurlinDesigner.Detailed(b,q);Check(txt.Contains("horizontal projection")&&txt.Contains("0.42")&&txt.Contains("GOVERNING LOAD CASES")&&txt.Contains("taken as uplift"),"report states the v16.1.20 basis");}
   Console.WriteLine("PASS: "+checks+" purlin checks");}
 }

@@ -6,49 +6,8 @@ static class DetailedDesignReports {
  static void Line(StringBuilder b,string label,string formula){b.AppendLine(label);b.AppendLine("  "+formula);}
  static string Status(bool pass){return pass?"PASS (listed check)":"REVIEW / EXCEEDED";}
  static void Heading(StringBuilder b,string title){b.AppendLine();b.AppendLine("## "+title);b.AppendLine(new string('-',Math.Min(96,title.Length)));}
- public static string Purlin(PurlinDesignInput i,PurlinDesignResult r){
-  var b=new StringBuilder();var p=i.Properties;double self=i.Profile.KgM*9.81/1000,dead=i.Dead*i.Spacing+self,l=i.Span*1000,det=p.Ix*p.Iy-p.Ixy*p.Ixy;
-  b.AppendLine("DTCE | DETAILED PURLIN CALCULATION REPORT");b.AppendLine(i.Name+" | "+i.Profile.Name+" | ASD | "+i.Support);
-  b.AppendLine("Units: dimensions mm; spans m; area loads kPa = kN/m2; line loads kN/m = N/mm.");
-  b.AppendLine("Moments kN.m are multiplied by 1,000,000 for stress calculations in N.mm and MPa.");
-  Heading(b,"01  DESIGN INPUTS AND SECTION BASIS");
-  Line(b,"Geometry", "L="+N(i.Span)+" m; tributary spacing="+N(i.Spacing)+" m; roof slope="+N(i.Angle)+" deg.");
-  Line(b,"Section", "h="+N(i.Profile.H)+"; b="+N(i.Profile.B)+"; lip="+N(i.Profile.Lip)+"; t="+N(i.Profile.T)+" mm; mass="+N(i.Profile.KgM)+" kg/m.");
-  Line(b,"Materials / restraint", "Fy="+N(i.Fy)+" MPa; E="+N(i.E)+" MPa; effective sag rods="+i.SagRods+"; "+i.Ceiling+".");
-  b.AppendLine(p.Verified?"Ix/Iy/Ixy/Sx/Sy are user-verified inputs; area/centroid reference is nominal geometry.":"Gross-section properties use nonoverlapping rectangular plates; bend radii are neglected.");
-  b.AppendLine("A=sum(bi*hi); xbar=sum(Ai*xi)/A; ybar=sum(Ai*yi)/A.");
-  b.AppendLine("Ix=sum(bi*hi^3/12 + Ai*(yi-ybar)^2); Iy=sum(hi*bi^3/12 + Ai*(xi-xbar)^2).");
-  b.AppendLine("Ixy=sum(Ai*(xi-xbar)*(yi-ybar)); Sx=Ix/max(abs(y)); Sy=Iy/max(abs(x)).");
-  Line(b,"Adopted properties", "A="+N(p.Area)+" mm2; xbar="+N(p.Xbar)+" mm; ybar="+N(p.Ybar)+" mm.");
-  Line(b,"Inertia", "Ix="+N(p.Ix)+"; Iy="+N(p.Iy)+"; Ixy="+N(p.Ixy)+" mm4.");
-  Line(b,"Section moduli", "Sx="+N(p.Sx)+"; Sy="+N(p.Sy)+" mm3.");
-  Heading(b,"02  SELF-WEIGHT AND RESOLVED LINE LOADS");
-  Line(b,"Self-weight = mass * g / 1000", N(i.Profile.KgM)+" * 9.81 / 1000 = "+N(self)+" kN/m.");
-  Line(b,"D = superimposed D * spacing + self-weight", N(i.Dead)+" * "+N(i.Spacing)+" + "+N(self)+" = "+N(dead)+" kN/m.");
-  Line(b,"Dx = D*cos(theta); Dy = D*sin(theta)", N(dead)+" * cos("+N(i.Angle)+") = "+N(r.Dx)+"; "+N(dead)+" * sin("+N(i.Angle)+") = "+N(r.Dy)+" kN/m.");
-  Line(b,"Lx = live*spacing*cos(theta); Ly = live*spacing*sin(theta)", N(i.Live)+" * "+N(i.Spacing)+" * cos("+N(i.Angle)+") = "+N(r.Lx)+"; Ly="+N(r.Ly)+" kN/m.");
-  Line(b,"Wind acts normal to the roof; retain its entered sign", "Wp="+N(i.WindPressure)+" * "+N(i.Spacing)+" = "+N(i.WindPressure*i.Spacing)+"; Ws="+N(i.WindSuction)+" * "+N(i.Spacing)+" = "+N(i.WindSuction*i.Spacing)+" kN/m.");
-  Heading(b,"03  WORKBOOK ALLOWABLE STRESSES AND MOMENT COEFFICIENTS");
-  Line(b,"Flange ratio b/t versus 0.38*sqrt(E/Fy)", N(i.Profile.B/i.Profile.T)+" versus "+N(.38*Math.Sqrt(i.E/i.Fy))+" -> Fbx="+N(r.Fbx/i.Fy)+" * "+N(i.Fy)+" = "+N(r.Fbx)+" MPa.");
-  Line(b,"Web ratio (h-2t)/t versus 3.76*sqrt(E/Fy)", N((i.Profile.H-2*i.Profile.T)/i.Profile.T)+" versus "+N(3.76*Math.Sqrt(i.E/i.Fy))+" -> Fby="+N(r.Fby/i.Fy)+" * "+N(i.Fy)+" = "+N(r.Fby)+" MPa.");
-  b.AppendLine("These are the supplied workbook stress rules; they are not a complete cold-formed buckling assessment.");
-  Line(b,"Mx=Cx*wx*L^2; My=Cy*wy*L^2", "Cx="+N(r.Cx)+"; Cy="+N(r.Cy)+"; L^2="+N(i.Span*i.Span)+" m2.");
-  b.AppendLine("Sag rods affect the stated tangential coefficient only; normal-axis span and deflection use full span.");
-  Heading(b,"04  LOAD CASES, SUBSTITUTIONS AND INTERACTION");
-  bool coupled=Math.Abs(p.Ixy)>=1e-8;
-  b.AppendLine(coupled?"Coupled section: Delta=Ix*Iy-Ixy^2="+N(det)+" mm8.":"Uncoupled section: ratio=abs(Mx)*1e6/(Sx*Fbx*) + abs(My)*1e6/(Sy*Fby*).");
-  if(coupled){b.AppendLine("At each section corner (x,y): sx=Mx*1e6*(Iy*y-Ixy*x)/Delta.");b.AppendLine("sy=My*1e6*(Ix*x-Ixy*y)/Delta; ratio=max(abs(sx)/Fbx* + abs(sy)/Fby*).");}
-  foreach(var c in r.Cases){double increase=c.Alternate&&i.AlternateIncrease?4.0/3:1;Heading(b,"CASE: "+c.Name);Line(b,"Resolved design line loads", "wx="+N(c.Normal)+"; wy="+N(c.Tangential)+" kN/m.");Line(b,"Moment substitutions", "Mx="+N(r.Cx)+" * "+N(c.Normal)+" * "+N(i.Span)+"^2 = "+N(c.Mx)+" kN.m.");b.AppendLine("  My="+N(r.Cy)+" * "+N(c.Tangential)+" * "+N(i.Span)+"^2 = "+N(c.My)+" kN.m.");Line(b,"Allowable stress factor", N(increase)+" -> Fbx*="+N(r.Fbx*increase)+"; Fby*="+N(r.Fby*increase)+" MPa.");if(!coupled)b.AppendLine("  Ratio="+N(Math.Abs(c.Mx))+"*1e6/("+N(p.Sx)+"*"+N(r.Fbx*increase)+") + "+N(Math.Abs(c.My))+"*1e6/("+N(p.Sy)+"*"+N(r.Fby*increase)+").");b.AppendLine("  Interaction="+N(c.Ratio)+" <= 1.0 : "+Status(c.Ratio<=1));}
-  Heading(b,"05  GOVERNING FLEXURE ENVELOPES");
-  foreach(bool alternate in new[]{false,true}){var cases=r.Cases.Where(c=>c.Alternate==alternate).ToList();var x=cases.OrderByDescending(c=>Math.Abs(c.Mx)).First();var y=cases.OrderByDescending(c=>Math.Abs(c.My)).First();double ratio=alternate?r.Alternate:r.Basic;b.AppendLine((alternate?"Alternate":"Basic")+" independent component envelope:");b.AppendLine("  abs(Mx)="+N(Math.Abs(x.Mx))+" from "+x.Name+"; abs(My)="+N(Math.Abs(y.My))+" from "+y.Name+".");b.AppendLine("  Envelope interaction="+N(ratio)+" <= 1.0 : "+Status(ratio<=1));}
-  b.AppendLine("Independent component maxima may come from different cases; the envelope is a conservative screen.");var governing=r.Cases.OrderByDescending(c=>c.Ratio).First();b.AppendLine("Largest individual-case ratio: "+governing.Name+" = "+N(governing.Ratio)+".");
-  Heading(b,"06  SERVICEABILITY / VECTOR DEFLECTION");double coefficient=i.Support=="Cantilever"?1.0/8:5.0/384;
-  b.AppendLine("K="+N(coefficient)+"; span="+N(l)+" mm; Delta=Ix*Iy-Ixy^2="+N(det)+" mm8.");
-  b.AppendLine("delta_x=K*Lmm^4*(Ix*wy-Ixy*wx)/(E*Delta).");b.AppendLine("delta_y=K*Lmm^4*(Iy*wx-Ixy*wy)/(E*Delta); resultant=sqrt(delta_x^2+delta_y^2).");
-  foreach(bool total in new[]{false,true}){double wx=total?r.Dx+r.Lx:r.Lx,wy=total?r.Dy+r.Ly:r.Ly,factor=coefficient*Math.Pow(l,4)/i.E,dx=factor*(p.Ix*wy-p.Ixy*wx)/det,dy=factor*(p.Iy*wx-p.Ixy*wy)/det,value=total?r.TotalDeflection:r.LiveDeflection,limit=total?r.TotalLimit:r.LiveLimit;b.AppendLine((total?"D + L":"Live only")+": wx="+N(wx)+"; wy="+N(wy)+" N/mm.");b.AppendLine("  delta_x="+N(dx)+"; delta_y="+N(dy)+" -> resultant="+N(value)+" mm.");b.AppendLine("  Limit = "+N(l)+" / "+N(l/limit)+" = "+N(limit)+" mm; DCR="+N(value/limit)+" : "+Status(value<=limit));}
-  Heading(b,"07  DESIGN DISPOSITION AND REFERENCES");b.AppendLine(r.WithinWorkbookChecks?"PASS for the listed workbook checks only; remaining member checks require verification.":"REVIEW: one or more listed workbook checks exceed their limits.");b.AppendLine("Full precision is used internally; displayed substitutions are rounded to six decimal places.");
-  Heading(b,"APPENDIX  INPUT AUDIT, METHOD SCOPE AND SOURCE ADJUSTMENTS");b.Append(PurlinDesigner.ReferenceSummary(i,r));return b.ToString();
- }
+ /* the purlin calculation is PurlinDesigner.Detailed (v16.1.20: this older copy kept the workbook formulas) */
+ public static string Purlin(PurlinDesignInput i,PurlinDesignResult r){return PurlinDesigner.Detailed(i,r);}
  public static string Truss(ConnectionInput i,ConnectionResult r,string profile,string source){
   var b=new StringBuilder();int count=i.Family=="Double angle"?2:1;double gross=i.Area*count,connectionLength=i.Connection=="Weld"?(i.LL1+i.LL2)/2:(i.Bolts-1)*i.Spacing;
   b.AppendLine("DTCE | DETAILED TRUSS CONNECTION CALCULATION REPORT");b.AppendLine(profile+" | "+i.Family+" | "+i.Connection+" | "+i.Method);b.AppendLine("Units: dimensions mm; areas mm2; stresses MPa=N/mm2; forces kN.");

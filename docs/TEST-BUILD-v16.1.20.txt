@@ -1,0 +1,31 @@
+DTCE Tool Kit v16.1.20 (4 December 2026) - PATCH (development branch, not uploaded to the Store)
+
+Purlin Design (owner: "apki review yung purlin calculation yung loads lahat"; "pakicheck lahat, parang OA yung nacocompute";
+chose "Fix the unsafe ones", "Lr on horizontal projection", "Lr from Table 205-3"):
+- Wind: the pressure case always acts toward the roof and the suction case always away from it (uplift), whatever sign is typed.
+  Before, a suction typed as a positive value became a downward load and the uplift cases were never checked. The report notes a
+  corrected sign.
+- Wind deflection check added: W = 0.42 x the components and cladding pressure (Table 107-1 note), normal to the roof, limit of the
+  S or W column (L/180 no ceiling, L/240 nonplaster, L/360 plaster). Counts in the verdict.
+- Deflection uses the effective strong-axis inertia Ie at the service stress of each check (AISI S100 B2.1 procedure I, iterated),
+  not the gross Ix.
+- Roof live load on the horizontal projection: normal Lr s cos^2(theta), along the slope Lr s cos(theta) sin(theta) (was Lr s cos /
+  Lr s sin on the sloped length).
+- Lr from NSCP 2015 Table 205-3 by default (row by slope, tributary area span x spacing x cos(theta)); "Typed value" still available.
+  Older saved sheets open with their typed Lr.
+- Over-conservative items removed: the flexure check is the governing load case (each case with its own Mx and My) instead of the
+  largest Mx of one case added to the largest My of another; the weak-axis deflection is taken over the spans between the sag rods
+  (simple span: 1 rod two-span 1/185, 2 rods three-span 0.0069; cantilever: tip segment past the outer rod with the rotation at the rod,
+  1/4 and 7/24) instead of the full span.
+- Report, summary, utilisation figure and the checks table show the wind deflection, Lr source and the new basis.
+  DetailedDesignReports.Purlin (older copy of the text) now returns PurlinDesigner.Detailed.
+
+POW Indirect Cost (owner: "yung indirect cost percentages paki check din if pano gumagana"; committed separately on 4 December):
+- 'Indirect Cost'!C12 / C13 (OCM / profit) read the bracket table B4:D7 - before, the percentages were typed inside the formulas, so a
+  change to the table did nothing. Same values until the table is changed.
+- The EAO 2 % cell (C16) is used by no formula; it is no longer shown as an input. The page explains how the rates apply. Open: BEFF has
+  no EAO rate in Other rates (asked the owner).
+
+Checks (Linux / Mono): PurlinTests 97, PurlinWindLinkTests 7, SteelSectionRefreshUiTests 5, SteelFeatureTests purlin part 11,
+ReportProtectionTests purlin report part, PowStudioRatesTests 45, PowRateLinksTests 58, PowStudioNameTests 14.
+Windows CI not run for this build yet.

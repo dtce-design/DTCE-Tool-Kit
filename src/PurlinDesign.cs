@@ -11,6 +11,8 @@ class PurlinProperties {
 }
 class PurlinDesignInput {
  public SteelProfile Profile;public PurlinProperties Properties;public string Name="Purlin",Support="Simply supported",Ceiling="Not supporting ceiling";public int SagRods;public double Span=5,Spacing=.4,Angle=13,Fy=248,E=200000,Dead=.35,Live=1,WindPressure=0,WindSuction=0;/* how the linked wind values were found (label|calculation per line), empty when typed */public string WindBasis="";public bool AlternateIncrease=true;
+ /* roof live load Lr from NSCP 2015 Table 205-3 (roof slope row, tributary area span x spacing on the horizontal projection) instead of the typed Live (owner, 4 December 2026: "Lr from Table 205-3") */
+ public bool LiveFromTable;
  /* roof sheeting through-fastened to the top flange (R-factor method for uplift, AISI S100 D6.1.1); false = uplift flexure not checked */
  public bool ThroughFastened=true;
  public void Validate(){if(Profile==null||Profile.Kind!="Purlin"||Properties==null)throw new Exception("Choose a profile and section properties.");Properties.Validate();SteelWeight.Positive(Span,Spacing,Fy,E);if(Span>100||Spacing>20||Fy>1000||E<10000||E>500000||double.IsNaN(Angle)||double.IsInfinity(Angle)||Angle<0||Angle>=90||SagRods<0||SagRods>2)throw new Exception("Check span, spacing, material, roof angle and sag rods (0-2).");foreach(double v in new[]{Dead,Live,WindPressure,WindSuction})if(double.IsNaN(v)||double.IsInfinity(v)||Math.Abs(v)>1000)throw new Exception("Check finite loads in kPa.");if(Dead<0||Live<0)throw new Exception("Dead and live area loads must be nonnegative.");if(!new[]{"Simply supported","Cantilever"}.Contains(Support)||!new[]{"Not supporting ceiling","Supporting nonplaster ceiling","Supporting plaster ceiling"}.Contains(Ceiling))throw new Exception("Choose support and ceiling type.");}
@@ -18,6 +20,10 @@ class PurlinDesignInput {
 class PurlinLoadCase {public string Name;public bool Alternate,Uplift,Unchecked;public double Normal,Tangential,Mx,My,Ratio,Fbx,Fby;}
 class PurlinDesignResult {
  public readonly List<PurlinLoadCase> Cases=new List<PurlinLoadCase>();public double Dx,Dy,Lx,Ly,Fbx,Fby,Cx,Cy,Basic,Alternate,LiveDeflection,TotalDeflection,LiveLimit,TotalLimit;
+ /* v16.1.20: Lr used (Table 205-3 or typed), its row and tributary area; wind line loads as used (pressure toward the roof >= 0, suction away <= 0);
+    wind deflection (0.42 x C&C, Table 107-1 S or W column); effective / gross strong-axis inertia at the service stress of each deflection check;
+    weak-axis deflection coefficient and span between the sag rods */
+ public double Lr,LrArea,Wp,Ws,WindDeflection,WindLimit,IeLive=1,IeTotal=1,IeWind=1,Kn,Kt,TangentialSpan;public int LrRow;public bool SuctionSignFixed,PressureSignFixed;
  /* AISI S100 ASD: Omega_b; R of the uplift R-factor method (through-fastened sheeting) and the allowable stress it gives; why the method does not apply */
  public double Omega=1.67,R,FbUplift;public bool RApplies;public readonly List<string> RLimits=new List<string>();
  /* AISI S100 B2.1 / B2.3 / B3.1 effective section for strong-axis bending (stress f = Fy at the compression flange): slenderness lambda,
@@ -26,7 +32,7 @@ class PurlinDesignResult {
  /* limit states the sheet does not compute (always listed in the report) */
  public readonly List<string> NotChecked=new List<string>();
  /* listed flexure / deflection checks within their limits; this is not a complete member design (see NotChecked) */
- public bool WithinWorkbookChecks{get{return Basic<=1&&Alternate<=1&&LiveDeflection<=LiveLimit&&TotalDeflection<=TotalLimit;}}
+ public bool WithinWorkbookChecks{get{return Basic<=1&&Alternate<=1&&LiveDeflection<=LiveLimit&&TotalDeflection<=TotalLimit&&WindDeflection<=WindLimit;}}
  /* every load case had a flexural strength the sheet can compute (no unbraced compression flange outside the R-factor method) */
  public bool FlexureComplete{get{return Cases.All(c=>!c.Unchecked);}}
  /* what may be shown as a pass (on screen and in the report): listed checks within their limits AND every case's flexure computed */
@@ -34,11 +40,21 @@ class PurlinDesignResult {
 }
 static class PurlinDesigner {
  internal const double Omega=1.67,Omega13=1.3;
+ /* Table 107-1 note: the wind load for the deflection limits may be taken as 0.42 times the components and cladding loads (strength-level wind) */
+ internal const double WindDeflectionFactor=0.42;
  /* NSCP 2015 Chapter 5 (cold-formed steel: AISI S100) ASD flexure; NSCP 2015 203.4.1 basic ASD combinations carry no allowable stress
     increase; only the alternate basic combinations of 203.4.2 with wind (D + L + 0.6 omega W, omega = 1.3; 2/3 D where dead load counteracts wind)
     may take the one-third increase (AlternateIncrease) */
  public static PurlinDesignResult Calculate(PurlinDesignInput input){input.Validate();var p=input.Properties;double angle=input.Angle*Math.PI/180;var r=new PurlinDesignResult();
-  double dead=input.Dead*input.Spacing+input.Profile.KgM*9.81/1000;r.Dx=dead*Math.Cos(angle);r.Dy=dead*Math.Sin(angle);r.Lx=input.Live*input.Spacing*Math.Cos(angle);r.Ly=input.Live*input.Spacing*Math.Sin(angle);double wp=input.WindPressure*input.Spacing,ws=input.WindSuction*input.Spacing;bool cant=input.Support=="Cantilever";
+  double cos=Math.Cos(angle),sin=Math.Sin(angle);double dead=input.Dead*input.Spacing+input.Profile.KgM*9.81/1000;r.Dx=dead*cos;r.Dy=dead*sin;
+  /* roof live load Lr acts on the HORIZONTAL PROJECTION (NSCP 2015 205.4 / Table 205-3): per metre of purlin Lr s cos(theta), so
+     normal Lr s cos^2(theta) and along the slope Lr s cos(theta) sin(theta) (the spacing s is measured along the slope). Lr from Table 205-3:
+     row by the slope (flat / < 4:12, 4:12 to < 12:12, >= 12:12), tributary area = span x spacing on the horizontal projection */
+  r.Lr=input.Live;if(input.LiveFromTable){r.LrArea=input.Span*input.Spacing*cos;r.LrRow=RoofLiveLoads.RowOf(Math.Tan(angle));r.Lr=RoofLiveLoads.Lr(r.LrRow,r.LrArea);}
+  r.Lx=r.Lr*input.Spacing*cos*cos;r.Ly=r.Lr*input.Spacing*cos*sin;
+  /* wind normal to the roof: the pressure case always pushes toward the roof and the suction case always pulls away (uplift), whatever sign was
+     typed - a suction typed as a positive magnitude was a downward load before v16.1.20 and the uplift cases were never checked */
+  r.PressureSignFixed=input.WindPressure<0;r.SuctionSignFixed=input.WindSuction>0;double wp=Math.Abs(input.WindPressure)*input.Spacing,ws=-Math.Abs(input.WindSuction)*input.Spacing;r.Wp=wp;r.Ws=ws;bool cant=input.Support=="Cantilever";
   r.Cx=cant?.5:.125;
   /* tangential (weak-axis) moment coefficients M = Cy wy L^2 with the sag rods as lateral supports:
      simply supported - 0 rods 1/8; 1 rod at midspan = two-span continuous, support moment w(L/2)^2/8 = wL^2/32; 2 rods at thirds = three
@@ -75,9 +91,19 @@ static class PurlinDesigner {
   /* 203.4.2 alternate basic ASD with wind, omega = 1.3: D + L + 0.6 omega W, where L is the floor live load - the roof live load is not
      combined with wind there (D + L + Lr is its own combination, the basic D + Lr above, without increase); 2/3 D where dead load counteracts wind */
   double ow=.6*Omega13;add("D + 0.6(1.3)Wp",r.Dx+ow*wp,r.Dy,true);add("D + 0.6(1.3)Ws",r.Dx+ow*ws,r.Dy,true);add("2/3D + 0.6(1.3)Ws",2.0/3*r.Dx+ow*ws,2.0/3*r.Dy,true);
-  /* independent component envelope per set, within groups of equal allowable stress (conservative screen) */
-  foreach(bool alternate in new[]{false,true}){double envelope=0;foreach(var g in r.Cases.Where(c=>c.Alternate==alternate).GroupBy(c=>c.Fbx)){double mx=g.Max(c=>Math.Abs(c.Mx)),my=g.Max(c=>Math.Abs(c.My));envelope=Math.Max(envelope,Interaction(p,mx,my,g.Key,g.First().Fby));}if(alternate)r.Alternate=envelope;else r.Basic=envelope;}
-  double coefficient=cant?1.0/8:5.0/384;r.LiveDeflection=Deflection(p,r.Lx,r.Ly,input.Span,input.E,coefficient);r.TotalDeflection=Deflection(p,r.Dx+r.Lx,r.Dy+r.Ly,input.Span,input.E,coefficient);int ceiling=input.Ceiling=="Supporting plaster ceiling"?0:input.Ceiling=="Supporting nonplaster ceiling"?1:2;int[] liveLimits={360,240,180},totalLimits={240,180,120};r.LiveLimit=input.Span*1000/liveLimits[ceiling];r.TotalLimit=input.Span*1000/totalLimits[ceiling];
+  /* governing load case of each set: every case's interaction already takes its own Mx and My together (v16.1.20; before, the largest Mx
+     of one case was added to the largest My of another - a combination that never occurs, over-conservative) */
+  r.Basic=r.Cases.Where(c=>!c.Alternate).Select(c=>c.Ratio).DefaultIfEmpty(0).Max();r.Alternate=r.Cases.Where(c=>c.Alternate).Select(c=>c.Ratio).DefaultIfEmpty(0).Max();
+  /* deflection (NSCP 2015 Table 107-1): normal to the roof over the full span; along the slope the sag rods support the purlin, so the weak-axis
+     deflection is that of the spans between them (simple: 1 rod two-span 1/185, 2 rods three-span 0.0069; cantilever: the tip segment past the outer
+     rod with the rotation at the rod, 1 rod 1/4, 2 rods 7/24) - v16.1.20, before the full span was used for both axes. The strong-axis inertia
+     is the effective Ie at the service stress of each check (AISI S100 B2.1 procedure I, iterated), not the gross Ix. */
+  r.Kn=cant?1.0/8:5.0/384;r.TangentialSpan=input.Span/(input.SagRods+1);r.Kt=(cant?new[]{1.0/8,0.25,7.0/24}:new[]{5.0/384,1.0/185,0.0069})[input.SagRods];
+  int ceiling=input.Ceiling=="Supporting plaster ceiling"?0:input.Ceiling=="Supporting nonplaster ceiling"?1:2;int[] liveLimits={360,240,180},totalLimits={240,180,120};r.LiveLimit=input.Span*1000/liveLimits[ceiling];r.TotalLimit=input.Span*1000/totalLimits[ceiling];r.WindLimit=r.LiveLimit;
+  r.IeTotal=EffectiveInertia(input,r.Cx*Math.Abs(r.Dx+r.Lx)*input.Span*input.Span);r.IeLive=r.IeTotal;/* the live part sits on top of the dead load: Ie at the D + Lr stress */
+  r.LiveDeflection=Deflection(p,r.Lx,r.Ly,input.Span,input.E,r.Kn,r.TangentialSpan,r.Kt,r.IeLive);r.TotalDeflection=Deflection(p,r.Dx+r.Lx,r.Dy+r.Ly,input.Span,input.E,r.Kn,r.TangentialSpan,r.Kt,r.IeTotal);
+  /* wind (S or W column of Table 107-1, same limit as Lr): W = 0.42 x the components and cladding pressure, normal to the roof */
+  double ww=WindDeflectionFactor*Math.Max(Math.Abs(wp),Math.Abs(ws));r.IeWind=EffectiveInertia(input,r.Cx*ww*input.Span*input.Span);r.WindDeflection=ww>0?Deflection(p,ww,0,input.Span,input.E,r.Kn,r.TangentialSpan,r.Kt,r.IeWind):0;
   var unchecked2=r.Cases.Where(c=>c.Unchecked).Select(c=>c.Name).ToList();
   if(unchecked2.Count>0)r.NotChecked.Add("Flexure with the unbraced (free) flange in compression for "+string.Join(", ",unchecked2)+" - lateral-torsional / distortional buckling (AISI S100 C3.1.2, C3.1.4); the R-factor method does not apply ("+string.Join("; ",r.RLimits)+")");
   r.NotChecked.Add("Edge stiffener (lip) adequacy and lip local buckling (AISI S100 B4, B3.2): the flange effective width uses k = "+N(r.FlangeK)+(r.FlangeStiffened?" (upper bound for an edge-stiffened flange, adequate lip assumed)":" (unstiffened flange)")+"; the weak axis uses the gross Sy");
@@ -94,7 +120,13 @@ static class PurlinDesigner {
     of the compression flange (B2.1 stiffened k = 4 with lips / B3.1 unstiffened k = 0.43 without) and of the web (B2.3, k = 24 for
     psi = 1, f1 at the web flat edge from the gross neutral axis, be1 / be2 by ho / bo) are taken out, the neutral axis and Ie found again and
     Se = Ie / distance to the compression fibre. The ratio Se / S (rectangle model, bends neglected) scales the strong-axis allowable moment. */
- internal static void EffectiveSection(PurlinDesignInput input,PurlinDesignResult r){var pr=input.Profile;double h=pr.H,b=pr.B,t=pr.T,fy=input.Fy,e=input.E;
+ internal static void EffectiveSection(PurlinDesignInput input,PurlinDesignResult r){EffectiveAt(input,r,input.Fy);}
+ /* effective strong-axis inertia Ie / Ix for deflection at the service moment m (kN.m): the compression stress f = M / Se is found by
+    iteration (AISI S100 B2.1 procedure I); 1 when the section is fully effective at that stress */
+ internal static double EffectiveInertia(PurlinDesignInput input,double m){if(m<=0)return 1;double sx=input.Properties.Sx,f=m*1e6/sx,ratio=1;
+  for(int k=0;k<6;k++){var t=new PurlinDesignResult();ratio=EffectiveAt(input,t,Math.Min(input.Fy,Math.Max(f,1e-6)));double f2=m*1e6/(sx*t.SeRatio);if(Math.Abs(f2-f)<1e-3*f){f=f2;break;}f=f2;}return ratio;}
+ /* the effective section at the compression flange stress fy (Fy for strength); returns Ie / Ig */
+ static double EffectiveAt(PurlinDesignInput input,PurlinDesignResult r,double fy){var pr=input.Profile;double h=pr.H,b=pr.B,t=pr.T,e=input.E;
   var g=PurlinProperties.Calculate(pr);double ag=g.Area,yg=g.Ybar,ig=g.Ix,sg=ig/Math.Max(yg,h-yg);
   r.FlangeStiffened=pr.Lip>t;r.FlangeK=r.FlangeStiffened?4:.43;r.FlangeW=r.FlangeStiffened?b-2*t:b-t;
   r.FlangeLambda=Lambda(r.FlangeK,r.FlangeW,t,fy,e);r.FlangeRho=Rho(r.FlangeLambda);
@@ -105,11 +137,15 @@ static class PurlinDesigner {
   if(r.WebRho<1&&comp>0){const double psi=1;double be=r.WebRho*r.WebW;r.WebBe1=be/(3+psi);r.WebBe2=h/b<=4?(psi>.236?be/(1+psi):be/2):be/(1+psi)-r.WebBe1;
    r.WebIneffective=Math.Max(0,comp-r.WebBe1-r.WebBe2);if(r.WebIneffective>0){double top=h-t-r.WebBe1,y=top-r.WebIneffective/2;strips.Add(new[]{r.WebIneffective*t,y,t*Math.Pow(r.WebIneffective,3)/12});}}
   double ae=ag-strips.Sum(q=>q[0]),ye=(ag*yg-strips.Sum(q=>q[0]*q[1]))/ae,ie=ig+ag*(yg-ye)*(yg-ye)-strips.Sum(q=>q[2]+q[0]*(q[1]-ye)*(q[1]-ye));
-  double se=ie/Math.Max(h-ye,ye);r.SeRatio=strips.Count==0?1:Math.Min(1,se/sg);r.Se=input.Properties.Sx*r.SeRatio;}
+  double se=ie/Math.Max(h-ye,ye);r.SeRatio=strips.Count==0?1:Math.Min(1,se/sg);r.Se=input.Properties.Sx*r.SeRatio;return strips.Count==0?1:Math.Min(1,ie/ig);}
  static string N(double v){return v.ToString("0.###",CultureInfo.InvariantCulture);}
  static string N6(double v){return v.ToString("0.######",CultureInfo.InvariantCulture);}
  internal static double Interaction(PurlinProperties p,double mx,double my,double fbx,double fby){if(Math.Abs(p.Ixy)<1e-8)return Math.Abs(mx)*1e6/p.Sx/fbx+Math.Abs(my)*1e6/p.Sy/fby;double determinant=p.Ix*p.Iy-p.Ixy*p.Ixy;return p.Points.Max(point=>Math.Abs(mx*1e6*(-p.Ixy*point[0]+p.Iy*point[1])/determinant)/fbx+Math.Abs(my*1e6*(p.Ix*point[0]-p.Ixy*point[1])/determinant)/fby);}
- internal static double Deflection(PurlinProperties p,double normal,double tangential,double span,double e,double coefficient){double determinant=p.Ix*p.Iy-p.Ixy*p.Ixy,factor=coefficient*Math.Pow(span*1000,4)/e;double x=factor*(p.Ix*tangential-p.Ixy*normal)/determinant,y=factor*(p.Iy*normal-p.Ixy*tangential)/determinant;return Math.Sqrt(x*x+y*y);}
+ internal static double Deflection(PurlinProperties p,double normal,double tangential,double span,double e,double coefficient){return Deflection(p,normal,tangential,span,e,coefficient,span,coefficient,1);}
+ /* normal load over the full span (kn), tangential load over the span between the sag rods (kt, spanT); the strong-axis inertia scaled to the
+    effective Ie (ieRatio; Ixy by its square root so the inertia matrix stays positive definite) */
+ internal static double Deflection(PurlinProperties p,double normal,double tangential,double span,double e,double kn,double spanT,double kt,double ieRatio){double ix=p.Ix*ieRatio,ixy=p.Ixy*Math.Sqrt(ieRatio),determinant=ix*p.Iy-ixy*ixy,fn=kn*Math.Pow(span*1000,4)/e,ft=kt*Math.Pow(spanT*1000,4)/e;
+  double x=(ix*tangential*ft-ixy*normal*fn)/determinant,y=(p.Iy*normal*fn-ixy*tangential*ft)/determinant;return Math.Sqrt(x*x+y*y);}
  public static string Report(PurlinDesignInput input,PurlinDesignResult r){return Detailed(input,r);}
  /* what the listed checks may be called: never "satisfied" while limit states are not computed */
  internal static string Disposition(PurlinDesignResult r){if(!r.WithinWorkbookChecks)return "REVIEW: a listed flexure or deflection check is exceeded.";if(!r.FlexureComplete)return "NOT VERIFIED: the flexure of the cases with the unbraced flange in compression is not checked; the listed checks are within their limits.";return "Listed flexure and deflection checks within their limits; NOT a complete member design - the limit states listed as not checked remain to be verified.";}
@@ -124,9 +160,11 @@ static class PurlinDesigner {
   b.AppendLine(p.Verified?"Ix/Iy/Ixy/Sx/Sy are user-verified inputs; area/centroid reference is nominal geometry.":"Gross-section properties use nonoverlapping rectangular plates; bend radii are neglected.");
   Line(b,"Adopted properties","A="+N6(p.Area)+" mm2; xbar="+N6(p.Xbar)+" mm; ybar="+N6(p.Ybar)+" mm.");Line(b,"Inertia","Ix="+N6(p.Ix)+"; Iy="+N6(p.Iy)+"; Ixy="+N6(p.Ixy)+" mm4.");Line(b,"Section moduli","Sx="+N6(p.Sx)+"; Sy="+N6(p.Sy)+" mm3.");
   Heading(b,"02  SELF-WEIGHT AND RESOLVED LINE LOADS");Line(b,"Self-weight = mass * g / 1000",N6(i.Profile.KgM)+" * 9.81 / 1000 = "+N6(self)+" kN/m.");Line(b,"D = superimposed D * spacing + self-weight",N6(i.Dead)+" * "+N6(i.Spacing)+" + "+N6(self)+" = "+N6(dead)+" kN/m.");
-  Line(b,"Dx = D*cos(theta); Dy = D*sin(theta)","Dx="+N6(r.Dx)+"; Dy="+N6(r.Dy)+" kN/m.");Line(b,"Lx = live*spacing*cos(theta); Ly = live*spacing*sin(theta)","Lx="+N6(r.Lx)+"; Ly="+N6(r.Ly)+" kN/m.");
+  Line(b,"Dx = D*cos(theta); Dy = D*sin(theta)","Dx="+N6(r.Dx)+"; Dy="+N6(r.Dy)+" kN/m.");if(i.LiveFromTable)Line(b,"Roof live load Lr (NSCP 2015 Table 205-3)","row "+r.LrRow+" (slope tan(theta) = "+N6(Math.Tan(i.Angle*Math.PI/180))+"); tributary area At = L * s * cos(theta) = "+N6(i.Span)+" * "+N6(i.Spacing)+" * "+N6(Math.Cos(i.Angle*Math.PI/180))+" = "+N6(r.LrArea)+" m2; Lr = "+N6(r.Lr)+" kPa.");else Line(b,"Roof live load Lr (typed)","Lr = "+N6(r.Lr)+" kPa.");
+  Line(b,"Lr acts on the horizontal projection: Lx = Lr*s*cos^2(theta); Ly = Lr*s*cos(theta)*sin(theta)","Lx="+N6(r.Lx)+"; Ly="+N6(r.Ly)+" kN/m.");
   if(!string.IsNullOrEmpty(i.WindBasis))foreach(var ln in i.WindBasis.Split('\n')){int k=ln.IndexOf('|');if(k>0)Line(b,ln.Substring(0,k),ln.Substring(k+1));}
-  Line(b,"Wind acts normal to the roof; retain its entered sign","Wp="+N6(i.WindPressure*i.Spacing)+"; Ws="+N6(i.WindSuction*i.Spacing)+" kN/m.");
+  Line(b,"Wind normal to the roof: pressure toward the roof, suction away from it (uplift)","Wp = |p| * s = "+N6(r.Wp)+"; Ws = -|q| * s = "+N6(r.Ws)+" kN/m.");
+  if(r.SuctionSignFixed||r.PressureSignFixed)b.AppendLine("NOTE: "+(r.SuctionSignFixed?"the suction was typed as a positive value; it is taken as uplift. ":"")+(r.PressureSignFixed?"the pressure was typed as a negative value; it is taken toward the roof.":""));
   Heading(b,"03  ALLOWABLE MOMENTS (AISI S100 ASD) AND MOMENT COEFFICIENTS");
   b.AppendLine("NSCP 2015 Chapter 5 / AISI S100 C3.1.1: Ma = Se Fy / Omega_b, Omega_b = 1.67.");
   b.AppendLine("Effective section (AISI S100 B2.1 / B2.3"+(r.FlangeStiffened?"":" / B3.1")+"), compression flange at f = Fy; lambda = (1.052 / sqrt k)(w / t) sqrt(f / E), rho = (1 - 0.22 / lambda) / lambda when lambda > 0.673:");
@@ -141,18 +179,23 @@ static class PurlinDesigner {
    b.AppendLine("  The method also needs: sheeting through-fastened to the top flange (assumed), both flanges restrained laterally at the supports, steel roof panels per D6.1.1 (rib height / spacing, fastener spacing) - verify on the drawings.");}
   else b.AppendLine("R-factor method NOT applicable ("+string.Join("; ",r.RLimits)+"): load cases that put the unbraced flange in compression are NOT CHECKED for flexure.");
   Line(b,"Mx=Cx*wx*L^2; My=Cy*wy*L^2","Cx="+N6(r.Cx)+"; Cy="+N6(r.Cy)+"; L^2="+N6(i.Span*i.Span)+" m2.");
-  b.AppendLine(i.Support=="Cantilever"?"Cantilever: the tip is taken as free along the slope; Cy is the moment of the last segment cantilevering past the outer sag rod (1 rod: 1/8, 2 rods: 1/18).":"Sag rods are lateral supports for the tangential moment (1 rod: two spans, 1/32; 2 rods: three spans, 1/90); the normal-axis span and deflection use the full span.");
+  b.AppendLine(i.Support=="Cantilever"?"Cantilever: the tip is taken as free along the slope; Cy is the moment of the last segment cantilevering past the outer sag rod (1 rod: 1/8, 2 rods: 1/18).":"Sag rods are lateral supports for the tangential moment and deflection (1 rod: two spans, 1/32; 2 rods: three spans, 1/90); the normal-axis span uses the full span.");
   Heading(b,"04  LOAD CASES, SUBSTITUTIONS AND INTERACTION");
   b.AppendLine("Basic ASD combinations NSCP 2015 203.4.1: no allowable stress increase. Lr = roof live load.");b.AppendLine("Alternate basic combinations 203.4.2 with wind, omega = 1.3 (0.6 omega = 0.78), 2/3 D where dead load counteracts wind; the roof live load is not combined with wind there (D + Lr is the basic case): allowable increase "+(i.AlternateIncrease?"4/3.":"not used."));
   bool coupled=Math.Abs(p.Ixy)>=1e-8;b.AppendLine(coupled?"Coupled section: Delta=Ix*Iy-Ixy^2="+N6(det)+" mm8; at each corner sx=Mx*1e6*(Iy*y-Ixy*x)/Delta, sy=My*1e6*(Ix*x-Ixy*y)/Delta; ratio=max(abs(sx)/Fbx* + abs(sy)/Fby*).":"Uncoupled section: ratio=abs(Mx)*1e6/(Sx*Fbx*) + abs(My)*1e6/(Sy*Fby*).");
   foreach(var c in r.Cases){Heading(b,"CASE: "+c.Name+(c.Alternate?" (alternate)":""));Line(b,"Resolved design line loads","wx="+N6(c.Normal)+"; wy="+N6(c.Tangential)+" kN/m.");Line(b,"Moment substitutions","Mx="+N6(r.Cx)+" * "+N6(c.Normal)+" * "+N6(i.Span)+"^2 = "+N6(c.Mx)+" kN.m.");b.AppendLine("  My="+N6(r.Cy)+" * "+N6(c.Tangential)+" * "+N6(i.Span)+"^2 = "+N6(c.My)+" kN.m.");
    Line(b,"Allowable stresses (x Se / Sx = "+N6(r.SeRatio)+" on the strong axis)"+(c.Uplift?" (free flange in compression"+(r.RApplies?", R-factor method)":", not covered)"):""),"Fbx*="+N6(c.Fbx)+"; Fby*="+N6(c.Fby)+" MPa.");
    b.AppendLine(c.Unchecked?"  Interaction="+N6(c.Ratio)+" with the braced-flange strength only : NOT CHECKED (unbraced compression flange)":"  Interaction="+N6(c.Ratio)+" <= 1.0 : "+Status(c.Ratio<=1));}
-  Heading(b,"05  GOVERNING FLEXURE ENVELOPES");
-  foreach(bool alternate in new[]{false,true}){var cases=r.Cases.Where(c=>c.Alternate==alternate).ToList();if(cases.Count==0)continue;var x=cases.OrderByDescending(c=>Math.Abs(c.Mx)).First();var y=cases.OrderByDescending(c=>Math.Abs(c.My)).First();double ratio=alternate?r.Alternate:r.Basic;b.AppendLine((alternate?"Alternate":"Basic")+" independent component envelope (per allowable stress group):");b.AppendLine("  abs(Mx)="+N6(Math.Abs(x.Mx))+" from "+x.Name+"; abs(My)="+N6(Math.Abs(y.My))+" from "+y.Name+".");b.AppendLine("  Envelope interaction="+N6(ratio)+" <= 1.0 : "+Status(ratio<=1));}
-  var governing=r.Cases.OrderByDescending(c=>c.Ratio).First();b.AppendLine("Largest individual-case ratio: "+governing.Name+" = "+N6(governing.Ratio)+".");
-  Heading(b,"06  SERVICEABILITY / VECTOR DEFLECTION");double coefficient=i.Support=="Cantilever"?1.0/8:5.0/384;b.AppendLine("K="+N6(coefficient)+"; span="+N6(l)+" mm; Delta=Ix*Iy-Ixy^2="+N6(det)+" mm8.");b.AppendLine("delta_x=K*Lmm^4*(Ix*wy-Ixy*wx)/(E*Delta); delta_y=K*Lmm^4*(Iy*wx-Ixy*wy)/(E*Delta); resultant=sqrt(delta_x^2+delta_y^2).");
-  foreach(bool total in new[]{false,true}){double value=total?r.TotalDeflection:r.LiveDeflection,limit=total?r.TotalLimit:r.LiveLimit;b.AppendLine((total?"D + L":"Live only")+": resultant="+N6(value)+" mm.");b.AppendLine("  Limit = "+N6(l)+" / "+N6(l/limit)+" = "+N6(limit)+" mm; DCR="+N6(value/limit)+" : "+Status(value<=limit));}
+  Heading(b,"05  GOVERNING LOAD CASES");
+  b.AppendLine("Each load case is checked with its own Mx and My together; the governing ratio of each set is the largest case ratio.");
+  foreach(bool alternate in new[]{false,true}){var cases=r.Cases.Where(c=>c.Alternate==alternate).ToList();if(cases.Count==0)continue;var g=cases.OrderByDescending(c=>c.Ratio).First();double ratio=alternate?r.Alternate:r.Basic;b.AppendLine((alternate?"Alternate":"Basic")+" set: governing "+g.Name+".");b.AppendLine("  Interaction="+N6(ratio)+" <= 1.0 : "+Status(ratio<=1));}
+  Heading(b,"06  SERVICEABILITY / VECTOR DEFLECTION (NSCP 2015 TABLE 107-1)");
+  b.AppendLine("Normal to the roof: Kn = "+N6(r.Kn)+" over the full span "+N6(l)+" mm. Along the slope: Kt = "+N6(r.Kt)+" over the span between the sag rods "+N6(r.TangentialSpan*1000)+" mm"+(i.SagRods==0?" (no sag rods).":(i.Support=="Cantilever"?" (tip segment past the outer rod, with the rotation at the rod).":(i.SagRods==1?" (two-span continuous, 1/185).":" (three-span continuous, 0.0069)."))));
+  b.AppendLine("delta_x=(Ie*wy*Kt*Lt^4 - Ixy'*wx*Kn*L^4)/(E*Delta'); delta_y=(Iy*wx*Kn*L^4 - Ixy'*wy*Kt*Lt^4)/(E*Delta'); Ixy' = Ixy*sqrt(Ie/Ix); resultant=sqrt(delta_x^2+delta_y^2).");
+  b.AppendLine("Ie = effective strong-axis inertia at the service stress of each check (AISI S100 B2.1, procedure I, iterated).");
+  foreach(int k in new[]{0,1,2}){double value=k==0?r.LiveDeflection:k==1?r.TotalDeflection:r.WindDeflection,limit=k==0?r.LiveLimit:k==1?r.TotalLimit:r.WindLimit,ie=k==0?r.IeLive:k==1?r.IeTotal:r.IeWind;
+   string name=k==0?"Roof live Lr only":k==1?"D + Lr":"Wind W = 0.42 x C&C, normal to the roof ("+N6(WindDeflectionFactor)+" * "+N6(Math.Max(Math.Abs(r.Wp),Math.Abs(r.Ws)))+" kN/m)";
+   b.AppendLine(name+": Ie / Ix = "+N6(ie)+"; resultant="+N6(value)+" mm.");b.AppendLine("  Limit = "+N6(l)+" / "+N6(limit>0?l/limit:0)+" = "+N6(limit)+" mm; DCR="+N6(limit>0?value/limit:0)+" : "+Status(value<=limit));}
   Heading(b,"07  DESIGN DISPOSITION AND LIMIT STATES NOT CHECKED");b.AppendLine(Disposition(r));foreach(var n in r.NotChecked)b.AppendLine("NOT CHECKED: "+n+".");
   Heading(b,"APPENDIX  INPUT AUDIT, METHOD SCOPE AND SOURCE ADJUSTMENTS");b.Append(ReferenceSummary(i,r));return b.ToString();}
  internal static string ReferenceSummary(PurlinDesignInput input,PurlinDesignResult r){var b=new StringBuilder();b.AppendLine("PURLIN DESIGN | AISI S100 ASD FLEXURE & DEFLECTION");b.AppendLine(input.Name+" | "+input.Profile.Name+" | "+input.Support);b.AppendLine(input.Profile.Source);
@@ -160,18 +203,18 @@ static class PurlinDesigner {
   b.AppendLine("Section properties: "+(input.Properties.Verified?"user-supplied verified inputs":"calculated nonoverlapping rectangular plates; bends/radii neglected, NOT manufacturer-certified"));
   b.AppendLine(string.Format(CultureInfo.InvariantCulture,"L={0:0.###}m; spacing={1:0.###}m; angle={2:0.###}deg; sag rods={3}; Fy={4:0.###}MPa; E={5:0.###}MPa",input.Span,input.Spacing,input.Angle,input.SagRods,input.Fy,input.E));
   b.AppendLine(string.Format(CultureInfo.InvariantCulture,"Area={0:0.###}mm2; Ix={1:0.###}mm4; Iy={2:0.###}mm4; Ixy={3:0.###}mm4; Sx={4:0.###}mm3; Sy={5:0.###}mm3",input.Properties.Area,input.Properties.Ix,input.Properties.Iy,input.Properties.Ixy,input.Properties.Sx,input.Properties.Sy));
-  b.AppendLine(string.Format(CultureInfo.InvariantCulture,"Loads kPa: superimposed D={0:0.###}, L={1:0.###}, Wp={2:0.###}, Ws={3:0.###}. Wind is signed normal pressure; suction normally negative.",input.Dead,input.Live,input.WindPressure,input.WindSuction));
+  b.AppendLine(string.Format(CultureInfo.InvariantCulture,"Loads kPa: superimposed D={0:0.###}, Lr={1:0.###} ({4}, on the horizontal projection), Wp={2:0.###}, Ws={3:0.###}. Wind pressure toward the roof, suction taken as uplift whatever its typed sign.",input.Dead,r.Lr,input.WindPressure,input.WindSuction,input.LiveFromTable?"Table 205-3":"typed"));
   b.AppendLine(string.Format(CultureInfo.InvariantCulture,"Effective section: flange lambda={0:0.###}, rho={1:0.###}; web lambda={2:0.###}, rho={3:0.###}; Se={4:0.###}mm3 (Se/Sx={5:0.###})",r.FlangeLambda,r.FlangeRho,r.WebLambda,r.WebRho,r.Se,r.SeRatio));
   b.AppendLine(string.Format(CultureInfo.InvariantCulture,"Fb = Fy/1.67 = {0:0.###}MPa; uplift R = {1:0.##} ({2}); Cx={3:0.######}; Cy={4:0.######}",r.Fbx,r.R,r.RApplies?"R Fy/1.67 = "+N(r.FbUplift)+" MPa":"not applicable: "+string.Join("; ",r.RLimits),r.Cx,r.Cy));
   b.AppendLine("LOAD COMBINATIONS | kN/m, kN.m, ratio");foreach(var c in r.Cases)b.AppendLine(string.Format(CultureInfo.InvariantCulture,"{0,-26} Wx={1,10:0.######} Wy={2,10:0.######} Mx={3,10:0.######} My={4,10:0.######} interaction={5:0.######}{6}",c.Name,c.Normal,c.Tangential,c.Mx,c.My,c.Ratio,c.Unchecked?" NOT CHECKED (free flange)":""));
-  b.AppendLine(string.Format(CultureInfo.InvariantCulture,"Independent component envelopes (conservative): basic={0:0.######}; alternate={1:0.######}; limit <=1",r.Basic,r.Alternate));
+  b.AppendLine(string.Format(CultureInfo.InvariantCulture,"Governing load cases: basic={0:0.######}; alternate={1:0.######}; limit <=1",r.Basic,r.Alternate));
   b.AppendLine("Allowable stress increase: none for the basic combinations (NSCP 2015 203.4.1); "+(input.AlternateIncrease?"4/3 only for the alternate basic combinations with wind (203.4.2)":"not used for the alternate combinations"));
-  b.AppendLine(string.Format(CultureInfo.InvariantCulture,"Live deflection={0:0.###}mm / limit {1:0.###}mm; D+L deflection={2:0.###}mm / limit {3:0.###}mm",r.LiveDeflection,r.LiveLimit,r.TotalDeflection,r.TotalLimit));
+  b.AppendLine(string.Format(CultureInfo.InvariantCulture,"Live deflection={0:0.###}mm / limit {1:0.###}mm; D+L deflection={2:0.###}mm / limit {3:0.###}mm; wind deflection={4:0.###}mm / limit {5:0.###}mm",r.LiveDeflection,r.LiveLimit,r.TotalDeflection,r.TotalLimit,r.WindDeflection,r.WindLimit));
   b.AppendLine(Disposition(r));
   b.AppendLine("SOURCE / ADJUSTMENTS");
   b.AppendLine("PS Design of Purlin.xlsm: Y101:Y155 (combinations, interaction, ceiling limits). Its AISC ASD-89 allowable stresses (0.66 / 0.60 Fy), the 4/3 increase on basic combinations and the cantilever tangential coefficients 0.028544 / 0.014288 (tip restrained along the slope) are replaced: AISI S100 Omega_b = 1.67, no increase on basic combinations, free-tip coefficients 1/8 and 1/18. No macros or license/project metadata are included.");
   b.AppendLine("Normal-axis Cx uses 1/8 for simply supported and 1/2 for cantilever. Sag rods do not reduce the normal-axis span.");
-  b.AppendLine("Deflection uses full-span 5wL^4/(384EI) for simply supported or wL^4/(8EI) for cantilever. No sag-rod deflection reduction. Nonzero Ixy uses coupled unsymmetric bending for Z sections.");
+  b.AppendLine("Deflection: normal to the roof full-span 5wL^4/(384EIe) (simply supported) or wL^4/(8EIe) (cantilever); along the slope over the spans between the sag rods; effective Ie at the service stress; wind deflection at 0.42 x C&C. Nonzero Ixy uses coupled unsymmetric bending for Z sections.");
   return b.ToString();}
 }
 }
