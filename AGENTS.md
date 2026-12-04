@@ -1296,3 +1296,5 @@ v16.1.21 (owner, 4 December 2026: "bat kapag naguncheck or excluded di nagzezero
 (read-only columns) and a typed pay-item Quantity as 0 (ProgramOfWorksForm.ExcludedShown / IsExcludedQuantity); inputs, ID and status stay shown.
 (owner: "Iredraw din yung section niya with the loads sa purlin") Purlin Design draws the section to scale at the roof angle with w, wx, wy, wp, ws
 (src/PurlinSectionLoads.cs): report Figure 2 and the sheet's "Section and loads" card (PurlinLoadsCanvas). Not uploaded.
+v16.1.22 (owner: "lagyan mo ng kPa sa figure"): the purlin section-and-loads figure lists each roof load in kPa x spacing = kN/m (D with self-weight,
+Lr x s x cos(theta), wind) and the wind arrows carry their kPa. Not uploaded.

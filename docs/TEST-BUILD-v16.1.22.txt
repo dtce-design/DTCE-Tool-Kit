@@ -1,0 +1,7 @@
+DTCE Tool Kit v16.1.22 (4 December 2026) - PATCH (development branch, not uploaded to the Store)
+
+Purlin Design (owner: "lagyan mo ng kPa sa figure"):
+- The section-and-loads figure (report Figure 2 and the sheet's "Section and loads" card) shows each roof area load in kPa and the
+  line load it gives on the purlin: D = D kPa x s + self-weight; Lr = Lr kPa (Table 205-3) x s x cos(theta) (horizontal projection);
+  wp / ws = wind kPa x s. The wind arrows carry their kPa; arrow tags stay inside the figure. Report figure height 285 pt.
+Checks run here (Linux / Mono): PurlinTests 97, SteelSectionRefreshUiTests 5; figure rendered and checked. Windows CI not run yet.

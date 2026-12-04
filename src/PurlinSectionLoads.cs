@@ -45,24 +45,30 @@ static class PurlinSectionLoads {
    var wxAt=At(onSheet,up,(float)(bw*s*1.3+18));Arrow(g,Normal,At(wxAt,into,-L),wxAt,"wx",fb,false);
    /* wy beside the web on the down-slope side, pointing down the slope */float wyL=Math.Max(30,L*0.8f);var wyTail=At(P(minX,maxY-bh*0.22),down,6);Arrow(g,Slope,wyTail,At(wyTail,down,wyL),"wy",fb,true);
    if(hasWind){float wl=L*0.8f;
-    if(i.WindPressure!=0){var wq=At(onSheet,up,-half*0.55f);Arrow(g,Wind,At(wq,into,-wl),wq,"wp",fb,false);}
-    if(i.WindSuction!=0){var sq=At(onSheet,up,half*0.8f);Arrow(g,Suction,sq,At(sq,into,-wl),"ws",fb,true);}}
+    if(i.WindPressure!=0){var wq=At(onSheet,up,-half*0.55f);Arrow(g,Wind,At(wq,into,-wl),wq,"wp "+N(Math.Abs(i.WindPressure),"0.##")+" kPa",fb,false);}
+    if(i.WindSuction!=0){var sq=At(onSheet,up,half*0.8f);Arrow(g,Suction,sq,At(sq,into,-wl),"ws "+N(Math.Abs(i.WindSuction),"0.##")+" kPa",fb,true);}}
    /* legend */
    float y=legend.Y;Func<string,Font,Brush,float> line=(text,font,brush)=>{var size=g.MeasureString(text,font,(int)legend.Width-16);g.DrawString(text,font,brush,new RectangleF(legend.X+16,y,legend.Width-16,size.Height+2));return size.Height+fontSize*0.35f;};
    Action<Color,string> key=(c,text)=>{using(var kp=new Pen(c,2.4f))g.DrawLine(kp,legend.X,y+fontSize*0.75f,legend.X+11,y+fontSize*0.75f);using(var kb=new SolidBrush(c))y+=line(text,f,kb);};
    string kN=" kN/m";y+=line(i.Profile.Name,fb,ink);y+=line("roof θ = "+N(i.Angle,"0.#")+"°, spacing s = "+N(i.Spacing,"0.##")+" m",f,muted);y+=fontSize*0.4f;
    double w=r==null?double.NaN:Math.Sqrt(Math.Pow(r.Dx+r.Lx,2)+Math.Pow(r.Dy+r.Ly,2));
+   /* owner (4 December 2026, "lagyan mo ng kPa sa figure"): each load as the roof area load in kPa and the line load it gives on the purlin */
+   string spc=N(i.Spacing,"0.##")+" m",cosT=N(Math.Cos(th),"0.###");double self=i.Profile.KgM*9.81/1000,lr=r==null?i.Live:r.Lr;
+   y+=line("Area loads on the roof (kPa) × spacing s = line loads (kN/m):",f,ink);
+   key(Gravity,"D = "+N(i.Dead,"0.##")+" kPa × "+spc+" + self-weight "+N(self,"0.###")+" = "+N(i.Dead*i.Spacing+self,"0.###")+kN);
+   key(Gravity,"Lr = "+N(lr,"0.##")+" kPa"+(i.LiveFromTable?" (Table 205-3)":"")+" × "+spc+" × cos θ "+cosT+" = "+N(lr*i.Spacing*Math.Cos(th),"0.###")+kN+" (horizontal projection)");
    key(Gravity,"w = D + Lr = "+(r==null?"—":N(w,"0.###")+kN));
    key(Normal,"wx = w cos θ = "+(r==null?"—":N(r.Dx+r.Lx,"0.###")+kN)+" (normal to the roof, about x-x)");
    key(Slope,"wy = w sin θ = "+(r==null?"—":N(r.Dy+r.Ly,"0.###")+kN)+" (along the slope, about y-y)");
-   if(i.WindPressure!=0)key(Wind,"wp = "+N(Math.Abs(i.WindPressure),"0.##")+" kPa × s = "+N(r==null?Math.Abs(i.WindPressure)*i.Spacing:Math.Abs(r.Wp),"0.###")+kN+" (toward the roof)");
-   if(i.WindSuction!=0)key(Suction,"ws = "+N(Math.Abs(i.WindSuction),"0.##")+" kPa × s = "+N(r==null?Math.Abs(i.WindSuction)*i.Spacing:Math.Abs(r.Ws),"0.###")+kN+" (uplift, away from the roof)");
+   if(i.WindPressure!=0)key(Wind,"wp = "+N(Math.Abs(i.WindPressure),"0.##")+" kPa × "+spc+" = "+N(r==null?Math.Abs(i.WindPressure)*i.Spacing:Math.Abs(r.Wp),"0.###")+kN+" (toward the roof)");
+   if(i.WindSuction!=0)key(Suction,"ws = "+N(Math.Abs(i.WindSuction),"0.##")+" kPa × "+spc+" = "+N(r==null?Math.Abs(i.WindSuction)*i.Spacing:Math.Abs(r.Ws),"0.###")+kN+" (uplift, away from the roof)");
    if(r!=null){y+=fontSize*0.4f;y+=line("D: Dx = "+N(r.Dx,"0.###")+", Dy = "+N(r.Dy,"0.###")+kN,f,muted);y+=line("Lr: Lx = "+N(r.Lx,"0.###")+", Ly = "+N(r.Ly,"0.###")+kN,f,muted);}}}
  static PointF[] Corners(Func<double,double,PointF> P,double[] p){return new[]{P(p[0],p[1]),P(p[0]+p[2],p[1]),P(p[0]+p[2],p[1]+p[3]),P(p[0],p[1]+p[3])};}
  /* arrow from a to b (head at b) with its short tag beside the tail (or the head) */
  static void Arrow(Graphics g,Color c,PointF a,PointF b,string tag,Font f,bool tagAtHead){using(var p=new Pen(c,2.2f){CustomEndCap=new AdjustableArrowCap(4.5f,5.5f)})g.DrawLine(p,a,b);
   var at=tagAtHead?b:a;float dx=b.X-a.X,dy=b.Y-a.Y,len=(float)Math.Max(1,Math.Sqrt(dx*dx+dy*dy));/* beside the line, on its right-hand side */
   var size=g.MeasureString(tag,f);float px=at.X-dy/len*(size.Width*0.5f+5)-size.Width/2,py=at.Y+dx/len*(size.Height*0.5f+3)-size.Height/2;if(!tagAtHead){px-=dx/len*size.Height*0.6f;py-=dy/len*size.Height*0.6f;}
+  var clip=g.VisibleClipBounds;px=Math.Max(clip.Left+2,Math.Min(px,clip.Right-size.Width-2));py=Math.Max(clip.Top+2,py);
   using(var br=new SolidBrush(c))g.DrawString(tag,f,br,px,py);}
 }
 /* the Section card of the Purlin Design sheet: the section with its loads, redrawn whenever the profile or an input changes */
