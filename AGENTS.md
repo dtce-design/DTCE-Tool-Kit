@@ -1308,3 +1308,5 @@ Done 4 December 2026: v16.1.23 merged to main (PR #69; the first Windows CI fail
 CASES" - test fixed, CI green; GitHub release v16.1.23-build-546). Store run 47326378531 (first attempt, replace_pending_store_submission=true): new User
 (1152921505702595636; visibility Public) and Admin (1152921505702595462; visibility Private) submissions were created and committed; Partner Center reported
 "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.1.24 and later need a new explicit request.
+v16.1.24 (owner, 4 December 2026: "0.5% eao PERO NAPAPALITAN PA ITONG MGA YAN"): the BEFF program EAO rate ('Indirect Cost'!C20, blank in the
+template) is 0.5 % by default (PowRateLinks.IndirectBrackets, typed, only while blank); all Indirect Cost percentages stay editable. Not uploaded.

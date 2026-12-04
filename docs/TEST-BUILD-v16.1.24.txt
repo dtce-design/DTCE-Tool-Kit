@@ -1,0 +1,10 @@
+DTCE Tool Kit v16.1.24 (4 December 2026)
+
+POW - Indirect Cost, EAO of the BEFF program
+- Owner: "0.5% eao PERO NAPAPALITAN PA ITONG MGA YAN". The template left the BEFF rate in Other rates
+  ('Indirect Cost'!C20) blank, so a BEFF program gave 0 EAO. It is now 0.5 % by default, as a typed value.
+- Every rate stays editable in POW Studio > Indirect cost: OCM / profit brackets, VAT and the program rates
+  (BEFF, BIP, SIPAG, LP / TIKAS, Unprogrammed). A typed value (project file or POW settings) wins over the default.
+
+Checks (Linux / Mono): PowRateLinksTests 59 passed (new check: BEFF 0.5 %, typed). Windows CI not run.
+Not uploaded to the Microsoft Store.

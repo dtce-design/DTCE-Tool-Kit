@@ -10,6 +10,8 @@ static class PowRateLinksTests {
   var pow=WbBook.Load(new MemoryStream(bytes));var rep=PowRateLinks.Apply(pow);var pc=new WbCalc(pow);var sw=Stopwatch.StartNew();WbCalc.RunWithLargeStack(()=>pc.CalculateAll());long ms=sw.ElapsedMilliseconds;
   Console.WriteLine("linked: "+rep.Labor+" labor rate cells, "+rep.Rates+" DUPA rates, "+rep.Amounts+" DUPA amounts; not found "+rep.NotFound.Count+"; full recalculation "+ms+" ms");foreach(var x in rep.NotFound)Console.WriteLine("  not found: "+x);
   Func<WbBook,WbCalc,string,int,int,object> V=(b,c,s,r,col)=>c.CellValue(b.Sheet(s),r,col);
+  /* BEFF EAO rate 0.5 % by default (owner, 4 December 2026) */
+  Check(Math.Abs(Convert.ToDouble(V(pow,pc,"Indirect Cost",20,3))-0.005)<1e-12&&pow.Sheet("Indirect Cost").Get(20,3).Formula==null,"BEFF EAO 0.5 %, typed (editable)");
   /* labor classifications from the computation */
   var lab=pow.Sheet("Labor");Check(lab.Get(6,3).Formula!=null&&lab.Get(6,3).Formula.Contains("Table1[Rate per Hour]"),"Labor C6 (Foreman hourly) is computed");
   Check(N(V(pow,pc,"Labor",6,3))==N(V(pow,pc,"Labor",4,20)),"Foreman hourly = rate per hour of the computation ("+V(pow,pc,"Labor",6,3)+")");

@@ -30,7 +30,11 @@ static class PowRateLinks {
     A formula the user already changed (no typed 15 % / 10 %) is left as it is. */
  static void IndirectBrackets(WbBook b){var s=b.Sheet("Indirect Cost");if(s==null)return;
   foreach(var pair in new[]{new{Row=12,Col="C",Typed="15%"},new{Row=13,Col="D",Typed="10%"}}){var c=s.Get(pair.Row,3);if(c==null||c.Formula==null||c.Formula.Replace(" ","").IndexOf(pair.Typed,StringComparison.Ordinal)<0)continue;
-   string k=pair.Col;SetFormula(c,"IF($C$10<=5000000,$"+k+"$4,IF($C$10<=50000000,$"+k+"$5,IF($C$10<=150000000,$"+k+"$6,$"+k+"$7)))");}}
+   string k=pair.Col;SetFormula(c,"IF($C$10<=5000000,$"+k+"$4,IF($C$10<=50000000,$"+k+"$5,IF($C$10<=150000000,$"+k+"$6,$"+k+"$7)))");}
+  /* BEFF EAO rate (owner, 4 December 2026: "0.5% eao PERO NAPAPALITAN PA ITONG MGA YAN"): the template leaves 'Indirect Cost'!C20 blank,
+     so a BEFF program gave 0 EAO. 0.5 % is the default; the Other rates table stays editable and a typed value (POW settings / project) wins. */
+  WbTable t3;if(b.Tables.TryGetValue("Table3",out t3)&&t3.Sheet==s.Name)for(int r=t3.R1+1;r<=t3.R2;r++){if(!string.Equals(Text(s,r,t3.C1),"BEFF",StringComparison.OrdinalIgnoreCase))continue;
+   var v=s.GetOrAdd(r,t3.C1+1);if(v.Formula==null&&v.ArrayMaster==null&&(v.Cached==null||Convert.ToString(v.Cached).Trim()==""))v.Cached=0.005;}}
  internal static Report Apply(WbBook b){var rep=new Report();if(b==null)return rep;
   /* Labor classifications from the labor rate computation */
   WbTable cls,comp;if(b.Tables.TryGetValue("Table124",out cls)&&b.Tables.TryGetValue("Table1",out comp)){var s=b.Sheet(cls.Sheet);var cats=Column(b,"Table1","Category");int hc=cls.ColumnIndex("Hourly Rate"),dc=cls.ColumnIndex("Daily Rate"),nc=cls.ColumnIndex("Classification");

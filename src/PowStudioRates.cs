@@ -162,7 +162,8 @@ sealed partial class PowWorkbookForm {
  const string IndirectNote="How they are used: the bracket comes from the total direct cost (FRONT PAGE D). OCM + Profit (the Total) is the mark-up of every pay item, "+
   "except Part A / B items with profit only (furniture, O&M of the field office, survey equipment, progress photographs, construction survey, OSH) "+
   "or no mark-up (service vehicles, permits, mobilization, provisional sum, design). VAT = 12 % of direct cost + mark-up, per item. "+
-  "EAO is not taken from this sheet: it is the allotted amount x the rate of the Program chosen in step 1 (Other rates below).";
+  "EAO is not taken from this sheet: it is the allotted amount x the rate of the Program chosen in step 1 (Other rates below; BEFF 0.5 % by default). "+
+  "Every percentage here (brackets, VAT, program rates) can be changed.";
  void BuildIndirect(){var s=book.Sheet("Indirect Cost");if(s==null)return;var stack=new List<Control>();
   stack.Add(StudioBox(new List<Control>{SectionTitle("OCM and profit by estimated direct cost"),Gap(6),CellGrid(s,new[]{2,3,4,5},new[]{"Estimated direct cost","OCM","Profit","Total"},Enumerable.Range(4,4).ToList(),false,0,null,new[]{200f,80f,80f,80f})},16));stack.Add(Gap(14));
   var done=new List<PowSheetForm.Item>();var inputs=new List<PowSheetForm.Item>();
