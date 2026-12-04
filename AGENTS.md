@@ -1275,3 +1275,8 @@ Excel page-setup printing, DUPA rate links, POW Studio layout, PERR equipment ra
 then publish_microsoft_store=true with replace_pending_store_submission=true - the pending v16.1.13 submissions are replaced; User visibility stays Public;
 no TestFlight). Standing rule (owner, 4 December 2026, "kapag sinabi kong upload push ireplace mo na agad"): when the owner asks for a Store upload / push,
 replace the pending submissions right away (replace_pending_store_submission=true) without asking. Each upload still needs the owner's explicit request.
+Done 4 December 2026: v16.1.18 merged to main (PR #68; the first Windows CIs failed in the new WindModelBuildingTests (access, STA thread) and in
+WindCasesTabTests (an opened Wind sheet recalculated from the model geometry adds the four Case 1 -GCpi twins) - tests fixed; GitHub release
+v16.1.18-build-541). Store run 47277132514 (first attempt, replace_pending_store_submission=true): new User (1152921505702592143; visibility Public) and
+Admin (1152921505702592306; visibility Private) submissions were created and committed; Partner Center reported "accepted for processing" (PreProcessing).
+Certification is not guaranteed. v16.1.19 and later need a new explicit request.
