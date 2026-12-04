@@ -27,6 +27,10 @@ static class PowStudioRatesTests {
   Check(oi.Any(x=>x.Row==52&&x.Col==23&&x.Input),"typed factor W52 is an input");Check(other[0].Parts.OfType<PowSheetForm.Text>().Any(x=>x.Label=="Map link"),"map link");
   Check(other.SelectMany(x=>x.Parts.OfType<PowSheetForm.Table>()).Any(t=>t.Rows.Count==7&&t.Columns.Any(c=>c.Head=="Weight")),"other materials table keeps the blank material rows");
   foreach(var s in pow.Sheets.Where(x=>x.Name.StartsWith("Hauling - ")))Check(PowSheetForm.Parse(s).Count>=2,s.Name+" parsed");
+  /* OCM / profit follow the bracket table B4:D7 (they had the percentages typed in their formulas) */
+  {var ic=pow.Sheet("Indirect Cost");Func<int,int,double> num=(r,c)=>{var cell=ic.Get(r,c);return Convert.ToDouble(cell.Formula!=null?calc.CellValue(ic,cell):cell.Cached);};double dc=num(10,3);int br=dc<=5e6?4:dc<=5e7?5:dc<=1.5e8?6:7;
+   Check(ic.Get(12,3).Formula.Contains("$C$4")&&ic.Get(13,3).Formula.Contains("$D$7"),"OCM / profit read the table");Check(Math.Abs(num(12,3)-num(br,3))<1e-12&&Math.Abs(num(13,3)-num(br,4))<1e-12,"same values as the table row "+br);
+   var t=ic.Get(br,3);object keep=t.Cached;t.Cached=0.2;WbCalc.RunWithLargeStack(()=>{calc.Reset();calc.CalculateAll();});Check(Math.Abs(num(12,3)-0.2)<1e-12&&Math.Abs(num(14,3)-0.2-num(br,4))<1e-12,"a changed OCM % in the table is used");t.Cached=keep;WbCalc.RunWithLargeStack(()=>{calc.Reset();calc.CalculateAll();});}
   Check(PowWorkbookForm.Typed("1,234.5",3.0) is double&&(double)PowWorkbookForm.Typed("10%",0.1)==0.1&&(string)PowWorkbookForm.Typed("10","Cargo")=="10"&&PowWorkbookForm.Typed("",1.0)==null,"typed values");
   /* step 2 in the window */
   using(var f=new PowWorkbookForm()){f.Width=1300;f.Height=850;f.CreateControl();Set(f,"book",pow);Set(f,"calc",calc);Set(f,"render",new WbRender(pow,calc));
@@ -42,7 +46,7 @@ static class PowStudioRatesTests {
    var lb=All(step).OfType<ListBox>().First();lb.SelectedIndex=2;Check(cg.Rows.Cast<DataGridViewRow>().Count(r=>r.Visible)<cg.Rows.Count,"CMPD group filter");
    Call(f,"ShowRatePage","Labor rates");Check(All(step).OfType<DataGridView>().Count()==2,"labor tables");Check(All(step).OfType<Label>().Any(x=>x.Text.StartsWith("Minimum wage")),"minimum wage input");
    Call(f,"ShowRatePage","PERR");var pg=All(step).OfType<DataGridView>().Single();Check(pg.Rows.Count>50&&pg.Columns[1].HeaderText=="EQUIPMENT","PERR table");
-   Call(f,"ShowRatePage","Indirect Cost");Check(All(step).OfType<Label>().Any(x=>x.Text.StartsWith("VAT")),"VAT input");
+   Call(f,"ShowRatePage","Indirect Cost");Check(All(step).OfType<Label>().Any(x=>x.Text.StartsWith("VAT")),"VAT input");Check(!All(step).OfType<Label>().Any(x=>x.Text.StartsWith("EAO")),"the unused EAO 2 % cell is not offered as an input");Check(All(step).OfType<Label>().Any(x=>x.Text.StartsWith("How they are used")),"how the percentages are used");
    /* step 4: review summary first */
    Call(f,"BuildTabs");Call(f,"ShowStep",3);var groups=Get<NavigationTabs>(f,"groups");Check(groups.TabPages[0].Text=="Review summary","review summary first");
    var sg=All(groups.TabPages[0]).OfType<DataGridView>().Single();var comps=sg.Rows.Cast<DataGridViewRow>().Select(r=>Convert.ToString(r.Cells[1].Value)).ToList();

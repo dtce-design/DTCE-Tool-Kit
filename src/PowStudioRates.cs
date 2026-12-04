@@ -158,11 +158,17 @@ sealed partial class PowWorkbookForm {
   search.TextChanged+=(o,e)=>{string q=search.Text.Trim();Filter(g,r=>q==""||WbCalc.Text(Val(s,r,6)).IndexOf(q,StringComparison.OrdinalIgnoreCase)>=0);RefreshGrid(g);};
   var fuel=new Label{AutoSize=true,ForeColor=StudioMuted};rateRefresh.Add(()=>{if(!fuel.IsDisposed)fuel.Text="Fuel "+ShownText(Val(s,6,2))+" /L   ·   Oil "+ShownText(Val(s,7,2))+" /L   ·   Dry rental + fuel used: "+(WbCalc.Text(Val(s,5,2))==""?"-":WbCalc.Text(Val(s,5,2)))+"  (prices from CMPD)";});
   rateBody.Controls.Add(g);rateBody.Controls.Add(SearchBar("Search equipment",search,fuel));}
+ /* how the Indirect Cost percentages are applied (owner, 4 December 2026: "yung indirect cost percentages paki check din if pano gumagana") */
+ const string IndirectNote="How they are used: the bracket comes from the total direct cost (FRONT PAGE D). OCM + Profit (the Total) is the mark-up of every pay item, "+
+  "except Part A / B items with profit only (furniture, O&M of the field office, survey equipment, progress photographs, construction survey, OSH) "+
+  "or no mark-up (service vehicles, permits, mobilization, provisional sum, design). VAT = 12 % of direct cost + mark-up, per item. "+
+  "EAO is not taken from this sheet: it is the allotted amount x the rate of the Program chosen in step 1 (Other rates below).";
  void BuildIndirect(){var s=book.Sheet("Indirect Cost");if(s==null)return;var stack=new List<Control>();
   stack.Add(StudioBox(new List<Control>{SectionTitle("OCM and profit by estimated direct cost"),Gap(6),CellGrid(s,new[]{2,3,4,5},new[]{"Estimated direct cost","OCM","Profit","Total"},Enumerable.Range(4,4).ToList(),false,0,null,new[]{200f,80f,80f,80f})},16));stack.Add(Gap(14));
   var done=new List<PowSheetForm.Item>();var inputs=new List<PowSheetForm.Item>();
-  foreach(int r in new[]{10,12,13,14,15,16}){var label=WbCalc.Text(Val(s,r,2)).Trim();if(label==""||s.Get(r,3)==null)continue;var it=new PowSheetForm.Item{Label=label,Row=r,Col=3,Input=Editable(s,r,3)};(it.Input?inputs:done).Add(it);}
-  var card=new List<Control>{SectionTitle("This project"),Gap(6)};if(inputs.Count>0){card.Add(InputGrid(s,inputs));card.Add(Gap(8));}if(done.Count>0)card.Add(ComputedTable(s,done));stack.Add(StudioBox(card,16));stack.Add(Gap(14));
+  /* row 16 (EAO 2 %) is not used by any formula: the EAO is the allotted amount x the rate of the Program (Other rates, FRONT PAGE CP55) */
+  foreach(int r in new[]{10,12,13,14,15}){var label=WbCalc.Text(Val(s,r,2)).Trim();if(label==""||s.Get(r,3)==null)continue;var it=new PowSheetForm.Item{Label=label,Row=r,Col=3,Input=Editable(s,r,3)};(it.Input?inputs:done).Add(it);}
+  var card=new List<Control>{SectionTitle("This project"),Gap(6)};if(inputs.Count>0){card.Add(InputGrid(s,inputs));card.Add(Gap(8));}if(done.Count>0)card.Add(ComputedTable(s,done));card.Add(Gap(8));card.Add(new Label{AutoSize=false,Width=720,Height=118,ForeColor=Color.FromArgb(90,98,110),Text=IndirectNote});stack.Add(StudioBox(card,16));stack.Add(Gap(14));
   WbTable t3;if(book.Tables.TryGetValue("Table3",out t3)&&t3.Sheet==s.Name)stack.Add(StudioBox(new List<Control>{SectionTitle("Other rates"),Gap(6),CellGrid(s,new[]{t3.C1,t3.C1+1},new[]{"Item","Rate"},Enumerable.Range(t3.R1+1,t3.R2-t3.R1).ToList(),false)},16));
   var scroll=new Panel{Dock=DockStyle.Fill,AutoScroll=true,BackColor=StudioBack,Padding=new Padding(0,0,12,12)};for(int i=stack.Count-1;i>=0;i--)scroll.Controls.Add(stack[i]);rateBody.Controls.Add(scroll);}
 }
