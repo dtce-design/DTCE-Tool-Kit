@@ -1280,3 +1280,5 @@ WindCasesTabTests (an opened Wind sheet recalculated from the model geometry add
 v16.1.18-build-541). Store run 47277132514 (first attempt, replace_pending_store_submission=true): new User (1152921505702592143; visibility Public) and
 Admin (1152921505702592306; visibility Private) submissions were created and committed; Partner Center reported "accepted for processing" (PreProcessing).
 Certification is not guaranteed. v16.1.19 and later need a new explicit request.
+Checked 4 December 2026 (read-only store_status, run 47286059268): v16.1.18 is Published for User (1152921505702592143) and Admin
+(1152921505702592306); nothing pending; the public catalog lists DTCE.DTCEToolKit_16.1.18.0 / DTCE.DTCEToolKit-Admin_16.1.18.0.
