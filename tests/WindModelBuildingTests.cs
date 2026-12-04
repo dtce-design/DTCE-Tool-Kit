@@ -11,7 +11,7 @@ static class WindModelBuildingTests {
  static void Frame(double[] levels){double prev=0;foreach(var y in levels){for(double x=0;x<=24;x+=6)for(double z=0;z<=12;z+=6)Mem(P(x,prev,z),P(x,y,z));
    for(double z=0;z<=12;z+=6)for(double x=0;x<24;x+=6)Mem(P(x,y,z),P(x+6,y,z));for(double x=0;x<=24;x+=6)for(double z=0;z<12;z+=6)Mem(P(x,y,z),P(x,y,z+6));prev=y;}}
  static StaadModel Model(){return RedundancyFactor.ReadModel("STAAD SPACE\nUNIT METER KN\nJOINT COORDINATES\n"+J+"MEMBER INCIDENCES\n"+M+"SUPPORTS\n");}
- static void Main(){
+ static void Main(){AccessCodes.Granted=true;
   /* flat roof, three storeys */
   Reset();Frame(new[]{3.5,7,10.5});var b=WindEdgeLoads.BuildingFromModel(Model());
   Check(b!=null&&Math.Abs(b.X-24)<1e-6&&Math.Abs(b.Z-12)<1e-6,"plan 24 x 12 m: "+(b==null?"null":b.X+" x "+b.Z));
