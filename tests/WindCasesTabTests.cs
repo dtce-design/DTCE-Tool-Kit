@@ -31,7 +31,10 @@ static class WindCasesTabTests {
    var bc=(CheckBox)((Dictionary<string,Control>)typeof(DesignSheetForm).GetField("Inputs",bf).GetValue(f2))["BuildingEnabled"];bc.Checked=false;typeof(WindDesignForm).GetMethod("RefreshWindCases",bf).Invoke(f2,null);var p2=(FlowLayoutPanel)typeof(WindDesignForm).GetField("windCasePanel",bf).GetValue(f2);
    Check(p2.Controls.Count==0,"building pressures off: no cases from the old link");
    bc.Checked=true;typeof(WindDesignForm).GetMethod("RefreshWindCases",bf).Invoke(f2,null);
-   Check(p2.Controls.Count==24,"opened sheet, no Calculate: the cases show from the wind-staad link ("+p2.Controls.Count+")");f2.Close();f2.Dispose();}
+   /* v16.1.14: the opened sheet takes its building from the linked STAAD model when it is shown (Shown / Activated on Windows); a sheet that
+      recalculated from that geometry draws its own cases (more when the model roof adds the -GCpi twins), otherwise the wind-staad link's 24 */
+   var own=typeof(WindDesignForm).GetField("lastCaseTypes",bf).GetValue(f2);
+   Check(own==null?p2.Controls.Count==24:p2.Controls.Count>=24,"opened sheet, no Calculate: the cases show ("+(own==null?"from the wind-staad link":"recalculated from the model geometry")+", "+p2.Controls.Count+")");f2.Close();f2.Dispose();}
   /* owner (29 November 2026, "clinick ko naman calculate"): when Calculate cannot make the STAAD wind data, the tab says why */
   {var bf=BindingFlags.Instance|BindingFlags.NonPublic;var f3=new WindDesignForm();Occ(f3);f3.Show();for(int i=0;i<20;i++)Application.DoEvents();
    typeof(WindDesignForm).GetMethod("RefreshStaadWind",bf).Invoke(f3,null);var note=(Label)typeof(WindDesignForm).GetField("windCaseNote",bf).GetValue(f3);
