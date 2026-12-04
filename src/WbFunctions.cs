@@ -46,6 +46,7 @@ sealed partial class WbCalc {
    case "SUMPRODUCT":{var actx=ArrayCtx(ctx);object[,] acc=null;foreach(var arg in f.Args){var m=ToArray(Eval(arg,actx));if(acc==null){acc=new object[m.GetLength(0),m.GetLength(1)];for(int i=0;i<m.GetLength(0);i++)for(int j=0;j<m.GetLength(1);j++)acc[i,j]=m[i,j] is double?m[i,j]:(m[i,j] is WbError?m[i,j]:(object)0.0);continue;}
      if(m.GetLength(0)!=acc.GetLength(0)||m.GetLength(1)!=acc.GetLength(1))return WbError.Value;for(int i=0;i<m.GetLength(0);i++)for(int j=0;j<m.GetLength(1);j++){if(acc[i,j] is WbError)continue;if(m[i,j] is WbError){acc[i,j]=m[i,j];continue;}acc[i,j]=(double)acc[i,j]*(m[i,j] is double?(double)m[i,j]:0);}}
     double s=0;if(acc!=null)foreach(var x in acc){if(x is WbError)return x;s+=(double)x;}return s;}
+   case "DTCE.UNITS":return EquipmentUnits(S(f,0,ctx));
    case "SUMIF":case "COUNTIF":case "SUMIFS":case "COUNTIFS":case "AVERAGEIF":return Conditional(f,ctx);
    case "INDEX":return Index(f,ctx);
    case "MATCH":return Match(f,ctx);

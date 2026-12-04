@@ -1236,3 +1236,42 @@ were created and committed; Partner Center reported "accepted for processing". C
 New owner request (3 December 2026, "isama mo na yung v16.1.13 sa upload", after the v16.1.12 upload had already run): release v16.1.13 (User and Admin;
 Wind building pressures always on) the same way (PR to main, then publish_microsoft_store=true with replace_pending_store_submission=true for this release
 only - the pending v16.1.12 submissions are replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+Done 3 December 2026: v16.1.13 merged to main (PR #67; the first Windows CI failed in ModernUiTests - the report of an empty building - fixed, CI green;
+GitHub release v16.1.13-build-533). Store run 47051945679 (first attempt, replace_pending_store_submission=true): new User (1152921505702581538; visibility
+Public) and Admin (1152921505702581738; visibility Private) submissions were created and committed, replacing the v16.1.12 submissions; Partner Center
+reported "accepted for processing". Certification is not guaranteed. v16.1.14 and later need a new explicit request.
+v16.1.14 (owner: "instead of building measurement why not yung mismong std file na lang?"): Wind Building inputs take width / length / eave / apex from the
+STAAD model of Design Loads > Primary loads (WindEdgeLoads.BuildingFromModel; WindDesignForm.ApplyModelGeometry) and lock them; STAAD +X follows the truss
+ridge; typed only without a model. Not uploaded to the Store.
+v16.1.15 (owner, 3 December 2026, POW): the workbook sheets are the POW interface again (header buttons kept); printing follows each sheet's
+Excel page setup (WbPrintJob: paper, margins, % / fit, print titles, breaks, header / footer codes); the footer signatories are the FRONT PAGE
+rows 58-65 drawn at their own ratio (never stretched); BACKUP hidden but still linked to the Bill of Quantities. Goal Seek (More / Goal Seek…,
+src/PowGoalSeek.cs). DUPA unit costs / amounts are never typed in a DUPA (PowRateLinks.Locked): typed prices link to the sheet other DUPAs use
+for the item (Hauling sheets), else Labor Table124 / PERR S / CMPD PRICE; CMPD rows without a price take the DUPA's typed price; prices CMPD
+lacks (and lump-sum amounts) are added to CMPD per DUPA, missing equipment to PERR (src/PowRateLinks.cs). Table124 rates come from the
+labor rate computation (Table1). CMPD column O PRICE TYPED (VAT inclusive / exclusive per row) and a group list / search (src/PowCmpdView.cs).
+PERR Z = DTCE.UNITS(name): largest units over every DUPA in DETAILED (row found by B = '<sheet>'!E15, A not X) - no PERR column per DUPA.
+POW settings (src/PowRateSettings.cs): Export / Import *.powsettings (changed rate / DUPA values + the POW workbook in use with its DUPA
+sheets), kept in Documents\DTCE Tool Kit\POW and laid over the template at every open, so rates reach other users without a Store update.
+Long DUPAs print to their K.2 total with rows 1-20 repeated (PowRateLinks.FitDupaPrint). Not uploaded to the Store. Plumbing fittings (owner: "iwasto mo"; "1 value na lang"; "kapag pinagsama mo tignan"):
+one % of the pipe cost per system, typed in the DUPA QUANTITY (unit %) - PPR 10, uPVC potable 20, PVC sanitary S1000 30 / S600 35, HDPE 10;
+1002(24) - PPR gets a 10 % line (PowRateLinks.Fittings / ListFittings); material subtotals that skipped the first line and list rows with
+the wrong ROW(N) are fixed at load (FixMaterialBlocks). Never claim an official DPWH fittings %: none exists; these come from CMPD prices.
+v16.1.16 (owner, 4 December 2026: "POW Studio pa noon"; "mas okay yung layout ng before kahapon"; "mas compact"; "kapag magprint na or preview
+yung itsura ng excel ... Isama din yung margin signature block"; supersedes the v16.1.15 sheets-as-interface window): the POW window is the
+POW Studio workflow again (sidebar steps 1-4, src/PowWorkbookStudio.cs), compact; printing / preview stay the Excel page setup with the
+signatory block; the v16.1.15 calculations and tools are kept (Goal Seek and POW settings in More). DUPA rows are added with + Material /
++ Labor / + Equipment (or a double-click on an empty block row): a pop-up lists CMPD / Labor / PERR (src/PowPickRate.cs), the name goes
+into the first empty row and its unit cost is linked by name (PowRateLinks.Relink / BlockOf / FirstFreeRow); existing rows stay as linked;
+no "Pick rate" under each row.
+v16.1.17 (owner, 4 December 2026: "Printable din yung PERR LALABAS LAHAT NG CALCULATION NG EQUIPMENT RATE"; "lahat ng pinadagdag kong
+features at yung pinacheck kong computations yun padin masunod"): POW Print menu "Print PERR equipment rate computation…" (src/PowPerrReport.cs,
+PowWorkbookForm.PerrDocument): basis (CMPD fuel / lubricant, ACEL diesel x 1.12 > 90), formulas, all equipment table, step by step for the equipment
+used and the lowbed trailers, FRONT PAGE signatories; values from the PERR formulas. Keep every feature and checked computation the owner asked for.
+v16.1.18 (owner: "perr hanggang kay maam marianne lang signatory. tanggalin ang border"): the PERR report signs only Prepared by and Checked and
+Submitted by (first two FRONT PAGE signatories), no frame (RichReport.Bare).
+New owner request (4 December 2026, "uplaod mo na sa store"): release v16.1.18 (User and Admin; v16.1.14-v16.1.18: Wind building from the STAAD model, POW
+Excel page-setup printing, DUPA rate links, POW Studio layout, PERR equipment rate report) after its Windows CI passes (PR to main for the GitHub release,
+then publish_microsoft_store=true with replace_pending_store_submission=true - the pending v16.1.13 submissions are replaced; User visibility stays Public;
+no TestFlight). Standing rule (owner, 4 December 2026, "kapag sinabi kong upload push ireplace mo na agad"): when the owner asks for a Store upload / push,
+replace the pending submissions right away (replace_pending_store_submission=true) without asking. Each upload still needs the owner's explicit request.

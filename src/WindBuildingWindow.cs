@@ -12,7 +12,7 @@ partial class WindDesignForm {
   /* building pressures always on (owner, 3 December 2026: "automatic na sana i-on yung building pressure, alisin mo na yung check box"):
      the input stays, hidden and checked, so older sheets that saved it off open with the building pressures on */
   Toggle(panel,"BuildingEnabled","Include building wind pressures",true);Inputs["BuildingEnabled"].Visible=false;
-  Head(panel,"1  Building");
+  Head(panel,"1  Building");panel.Controls.Add(modelGeoNote);panel.VisibleChanged+=(s0,e0)=>{if(panel.Visible)ApplyModelGeometry();};Activated+=(s0,e0)=>ApplyModelGeometry();Shown+=(s0,e0)=>ApplyModelGeometry();
   NumberField(panel,"BuildingWidth","Width across the ridge (m)","");NumberField(panel,"BuildingLength","Length along the ridge (m)","");NumberField(panel,"Eave","Eave height (m)","");NumberField(panel,"Apex","Apex height (m) - equal to the eave for a flat roof","");
   Choice(panel,"BuildingSystem","Structural system",new[]{"MRF Steel","MRF Concrete","Other system"});Choice(panel,"Enclosure","Enclosure classification",new[]{"Enclosed","Partially enclosed"});
   Head(panel,"2  Orientation on site");
@@ -35,7 +35,7 @@ partial class WindDesignForm {
    foreach(var key in new[]{"StaadPlusX","RidgeAzimuth"}){var c=Inputs[key];var combo=c as ComboBox;if(combo!=null)combo.SelectedIndexChanged+=(s,e)=>{if(!Restoring)ApplyStaadOrientation();};else c.TextChanged+=(s,e)=>{if(!Restoring)ApplyStaadOrientation();};}
    foreach(var key in new[]{"BuildingEnabled","AutoG","Enclosure"}){var c=Inputs[key];var combo=c as ComboBox;var chk=c as CheckBox;if(combo!=null)combo.SelectedIndexChanged+=(s,e)=>ShowBuildingInputs();else if(chk!=null)chk.CheckedChanged+=(s,e)=>ShowBuildingInputs();}
    ((CheckBox)Inputs["BuildingEnabled"]).CheckedChanged+=(s,e)=>{if(!Restoring&&On("BuildingEnabled")&&string.IsNullOrWhiteSpace(Value("RidgeAzimuth")))Inputs["RidgeAzimuth"].Text="0";};
-   EnableWhen(()=>On("BuildingEnabled"),"BuildingWidth","BuildingLength","Eave","Apex","BuildingSystem","Enclosure","RidgeAzimuth","StaadPlusX","AutoG","CCElements","CcFrameSpacing","CcPurlinSpacing","CcGirtSpan","CcGirtSpacing");EnableWhen(()=>On("BuildingEnabled")&&!On("AutoG"),"UserG");EnableWhen(()=>On("BuildingEnabled")&&On("AutoG"),"Damping","FrequencyN","FrequencyP");EnableWhen(()=>On("BuildingEnabled")&&Value("Enclosure")=="Partially enclosed","OpeningHeight");
+   EnableWhen(()=>On("BuildingEnabled")&&modelGeo==null,"BuildingWidth","BuildingLength","Eave","Apex");EnableWhen(()=>On("BuildingEnabled"),"BuildingSystem","Enclosure","RidgeAzimuth","StaadPlusX","AutoG","CCElements","CcFrameSpacing","CcPurlinSpacing","CcGirtSpan","CcGirtSpacing");EnableWhen(()=>On("BuildingEnabled")&&!On("AutoG"),"UserG");EnableWhen(()=>On("BuildingEnabled")&&On("AutoG"),"Damping","FrequencyN","FrequencyP");EnableWhen(()=>On("BuildingEnabled")&&Value("Enclosure")=="Partially enclosed","OpeningHeight");
   foreach(string key in Inputs.Keys.Where(x=>!new[]{"Latitude","Longitude","Category","Height","Kd","Reviewed"}.Contains(x)).ToArray()){
    buildingKeys.Add(key);var check=Inputs[key] as CheckBox;var combo=Inputs[key] as ComboBox;
    if(check!=null)check.CheckedChanged+=(s,e)=>{if(!Restoring)UpdatePressureResults();};else if(combo!=null)combo.SelectedIndexChanged+=(s,e)=>{if(!Restoring)UpdatePressureResults();};else Inputs[key].TextChanged+=(s,e)=>{if(!Restoring)UpdatePressureResults();};
@@ -93,6 +93,18 @@ partial class WindDesignForm {
  internal string RidgeLabel(){double a=RidgeAzimuthInput();return double.IsNaN(a)?"(no azimuth)":WindBuildingLoads.RidgeName(a);}
  void ApplyStaadOrientation(){double xb=StaadBearing();if(xb<0){staadAxisHint.Text=Value("StaadPlusX")=="Not used"?"Choose how the model's +X runs to name the STAAD wind types by the model axes (WW+X, LW-Z ...). +X is the way the X coordinates grow (the X arrow of STAAD's axis triad); Y is up, +Z is 90° clockwise from +X on plan.":"Enter the ridge azimuth first.";return;}
   bool ridgeX=Value("StaadPlusX").StartsWith("Along");staadAxisHint.Text="+X → "+WindBuildingLoads.BearingName(xb)+", +Z → "+WindBuildingLoads.BearingName(xb+90)+" (Y up). The ridge runs along STAAD "+(ridgeX?"X":"Z")+"; the building length is along "+(ridgeX?"X":"Z")+" and the width along "+(ridgeX?"Z":"X")+".";}
+ /* the building from the STAAD model (owner, 3 December 2026: "instead of building measurement why not yung mismong std file na lang?"): with the
+    .std opened on Design Loads > Primary loads, width / length / eave / apex come from the model and are locked; the STAAD +X choice follows the
+    truss ridge; without a model they are typed as before */
+ readonly Label modelGeoNote=new Label{Width=420,Height=64,ForeColor=PowTheme.Teal};WindEdgeLoads.ModelBuilding modelGeo;
+ internal void ApplyModelGeometry(){if(IsDisposed||Restoring||!Inputs.ContainsKey("BuildingWidth"))return;WindEdgeLoads.ModelBuilding g=null;string problem="";
+  try{Dictionary<string,string> t;bool a,x;g=WindEdgeLoads.BuildingFromModel(LinkedModel(out t,out a,out x));problem=ModelProblem;}catch(Exception ex){problem=ex.Message;}
+  modelGeo=g;if(g==null){modelGeoNote.ForeColor=Color.DimGray;modelGeoNote.Text="Open the .std file on Design Loads > Primary loads to take the building from the STAAD model; until then type the dimensions."+(problem!=""?" ("+problem+")":"");ApplyEnableRules();return;}
+  var pick=(ComboBox)Inputs["StaadPlusX"];int ix=pick.SelectedIndex;bool along=ix==1||ix==2,across=ix==3||ix==4;
+  if(g.RidgeAlongX==true&&!along)pick.SelectedIndex=1;else if(g.RidgeAlongX==false&&!across)pick.SelectedIndex=3;else if(!along&&!across)pick.SelectedIndex=1;
+  along=pick.SelectedIndex==1||pick.SelectedIndex==2;Func<double,string> f=v=>v.ToString("0.###",System.Globalization.CultureInfo.InvariantCulture);
+  foreach(var kv in new[]{new[]{"BuildingWidth",f(along?g.Z:g.X)},new[]{"BuildingLength",f(along?g.X:g.Z)},new[]{"Eave",f(g.Eave)},new[]{"Apex",f(g.Apex)}})if(Inputs[kv[0]].Text!=kv[1])Inputs[kv[0]].Text=kv[1];
+  modelGeoNote.ForeColor=PowTheme.Teal;modelGeoNote.Text="From the STAAD model: X "+f(g.X)+" m × Z "+f(g.Z)+" m (largest floor outline), eave "+f(g.Eave)+" m, apex "+f(g.Apex)+" m above the ground; "+(g.RidgeAlongX==null?"flat roof (apex = eave).":"trussed roof, ridge along STAAD "+(g.RidgeAlongX.Value?"X":"Z")+".");ApplyEnableRules();}
  readonly Label ridgeHint=new Label{Width=420,Height=46,ForeColor=PowTheme.Teal,Text="Suggested ridge alignment: load the site terrain and enter the building to get a suggestion."};
  readonly LinkLabel ridgeUse=new LinkLabel{Width=420,Height=22,Text="Use the suggested ridge alignment",Enabled=false};double suggestedRidge=double.NaN;
  /* the alignment whose governing |p| is the largest (the critical orientation when the real one is not fixed) */

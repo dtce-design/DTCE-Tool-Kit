@@ -1,0 +1,16 @@
+DTCE Tool Kit v16.1.17 (4 December 2026) - PATCH
+
+Owner ("Printable din yung PERR LALABAS LAHAT NG CALCULATION NG EQUIPMENT RATE"; "Basta lahat ng pinadagdag kong features at yung
+pinacheck kong computations yun padin masunod"):
+- POW Print menu (header and Review & print): "Print PERR equipment rate computation…" opens a print preview (Print / Save PDF) of the
+  equipment rental rates, A3 landscape:
+  1 Project (FRONT PAGE), 2 Basis - fuel and lubricant prices from CMPD, ACEL condition diesel x 1.12 over PHP 90.00 (YES / NO and what
+  it means), 3 Formulas - K = 0.08777 x HP x LF, M = K x fuel price, N = 0.0015 x HP, P = N x lubricant price, R = H + M + P + Q,
+  S = R or G, 4 Table of all equipment with every column (operated rate, dry rate, HP, LF, K, fuel price, M, N, lubricant price, P,
+  operator, R, rate used, units), the equipment used by the POW shaded, 5 Step by step with the values for each equipment used and the
+  lowbed trailers (rate from Hauling - Equipment, hours, total), then the FRONT PAGE signatories.
+- Values are the workbook's own PERR formulas; nothing in the computation changed. All v16.1.15 / v16.1.16 features and the checked
+  computations (DUPA links to CMPD / Labor / PERR, DTCE.UNITS, fittings %, Goal Seek, POW settings, Excel print layout) are kept.
+
+Tests (Linux / Mono): PowPerrReportTests 366 checks (K, N, R of every PERR row; report builds, 8 pages), PowRateLinksTests,
+PowPrintSetupTests, PowWorkbookEngineTests. Report pages checked as images (Linux has no Bahnschrift; Windows rendering not verified here).

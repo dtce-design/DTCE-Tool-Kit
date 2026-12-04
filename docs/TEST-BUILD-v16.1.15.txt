@@ -1,0 +1,76 @@
+DTCE Tool Kit v16.1.15 (3 December 2026) - PATCH
+
+Owner ("Tapos yung POW interface ibalik mo sa luma pero yung buttons layout ganon pa din. Ang gusto ko lang e nasusunod yung printed file
+ng excel ganon mismong ang itsura kapag nagpriprint"):
+- POW window: the workbook sheets are the interface again (main tabs Summary / Detailed / DUPA / Rates / Contract Duration / Take-off
+  Sheets with the sheets as sub tabs, the formula bar, the searchable DUPA list), replacing the v6.0.3 POW Studio workflow (sidebar, project
+  details form, pay items table). The header buttons stay as they were - New project, File, More, Save project - with Print (this sheet,
+  preview, DUPA of items with quantity) beside them; Update quantities from Bill of Quantities, the link, Zoom and Hide rows marked X sit
+  in one row under the header.
+- POW printing follows each sheet's Excel page setup (WbPrintJob):
+  * paper size and orientation, margins from the paper edge (the printer's unprintable edge is taken off);
+  * Adjust to % (10-400 %) or Fit to pages wide / tall as Excel's whole percent;
+  * print titles: the title rows (e.g. DETAILED rows 1-16, BOQ / SUM rows 1-15, BACKUP rows 1-17) are repeated at the top of every page
+    that does not hold them, title columns at the left (before, they printed on the first page only);
+  * manual row and column breaks; pages across when a sheet is wider than the paper, in Excel's page order (down then over, or over then
+    down);
+  * centred horizontally / vertically as set;
+  * margins as set in each sheet (owner: "margins follow"), measured from the paper edge;
+  * header / footer at the header / footer margins, aligned with the page margins, with Excel's font, size, bold / italic, colour and
+    several lines; &P, &N (+/- n), &A, &D, &T codes. A footer right after a header was not read before (SUM, ABC, DUPA footers lost).
+- Signatories (owner: "kahit hindi picture basta kapag nagprint preview may signatory sa baba ng required pages"): every footer picture
+  (&G) of the workbook is the FRONT PAGE signatory block, so the app writes that block as text from FRONT PAGE rows 58-65 in the picture's
+  place and size - SUM four signatories, ABC / BOQ two, each DUPA one, OSH (no picture in the template) four. Names typed on FRONT PAGE
+  are printed.
+- BACKUP (owner: "remove backup pero yung quantities naka link na sa boq workspace"): the BACKUP sheet is no longer shown in the POW tabs;
+  it stays in the workbook and still takes the quantities of the Bill of Quantities workspace (Update quantities from Bill of Quantities,
+  Quantities linked to the Bill of Quantities).
+- Signatory block (owner: "huwag istretch yung signatory block, maintain size, scale and ratio"): drawn from the FRONT PAGE cells at their
+  own size ratio, scaled down only to fit the footer picture's box, bottom aligned.
+- Goal Seek (owner: "goal seek ang gamitin"): More > Goal Seek… and a Goal Seek button: Set cell (a formula), To value, By changing cell (an
+  input); secant / bisection search with Excel's limits (100 iterations, 0.001); OK keeps the value, Cancel restores it.
+- DUPA prices (owner: "yung sa dupa yung prices hindi napapalitan doon ... sa cmpd lang ... pati equipment and labor rates"): DUPA unit
+  costs and amounts are not typed in a DUPA any more (locked, with a message). Typed prices become links, in this order:
+  * the same sheet another DUPA uses for that item (RSB, aggregates ... from the Hauling sheets; owner: "meron yung nakalink yung price
+    ng rsb sa hauling sheet");
+  * labor: Labor (Table124), equipment: PERR rate used (S), material: CMPD PRICE;
+  * a material CMPD lists without any price takes the DUPA's typed price into that CMPD row (it would otherwise become 0);
+  * prices CMPD does not list are added at the end of CMPD under one heading per DUPA ("From DUPA ..."), and a lump sum typed only as an
+    amount (1202(1) labor) goes there as the price of one lot;
+  * equipment PERR does not list gets a PERR row (Scaffolding Rental, Plate Compactor 400-500).
+  Totals that change because CMPD now governs (the template's DUPAs had typed older prices): 1717(2)a2 back up to 803(4)b steel sheet
+  pile 49.67 -> 37.50 and wide flange 52.79 -> 42.05 per kg (so 803(4)b), 1000(1) water 1.00 -> 0.89 per L, 1016(2) - 1 skilled /
+  unskilled had the foreman rate typed (141.36) -> 102.42 / 78.91.
+- Labor rates (owner: "isama yung buong computation ng labor rates"): the Table124 hourly / daily rates of the classifications in the
+  labor rate computation (Table1: minimum wage x LCF, leaves, 13th month, SSS, PhilHealth, Pag-IBIG) come from it (Foreman 141.36 ->
+  141.37 by rounding).
+- ACEL rates (owner: "yung acel rates sundan yun"): DUPA equipment follows PERR column S, which already switches to dry rate + fuel + oil
+  when diesel (CMPD) x 1.12 is above 90.
+- CMPD (owner: "pili bawat row"; "i group mo yung CMPD"): column O PRICE TYPED, VAT inclusive (VAT NEW / 1.12, the template) or VAT
+  exclusive (taken as typed), per row, double-click to switch; a group list (the CMPD headings) and a search box beside the sheet.
+- Minimum equipment (owner: "ayusin mo na lang internally yung pagkuha ng minimum equipment no. icheck mo na lang lahat ng dupa"): PERR Z
+  is DTCE.UNITS(name) - the largest no. of units any DUPA of the POW uses, every DUPA checked; a DUPA counts through its DETAILED row
+  (B = '<sheet>'!E15, A not X), as the template's columns did, so variants and back-ups that are not in DETAILED are not counted and new
+  DUPAs need no PERR column. Same result as the template for this POW (12 rows, B.9(1) 35,137.91).
+- POW settings for other users (owner: "export lahat ng settings dupa na nabago para import ng mga ibang users ... para di na everytime sa
+  microsoft store pa iupdate"; "import export ng mga bagong dupa sheets"): File / More > Export POW settings (rates, DUPA sheets) writes
+  one *.powsettings: the values changed in Labor, PERR, CMPD, Indirect Cost, the Hauling sheets and every DUPA, plus the POW workbook in
+  use when it is not the built-in one (new DUPA sheets). Import POW settings keeps them in Documents\DTCE Tool Kit\POW (not touched by
+  app updates) and lays them over the template every time a POW opens; a POW file's own values still win. "Use the built-in rates again"
+  removes the imported rates.
+- Long DUPAs (owner: "kapag lumagpas ng A4 yung sheet nakita mo naman sa existing na dupa if anong nangyayari"): as in A.1.1(1) / 1208(1),
+  the print area runs to the K.2 Total Unit Cost row and pages after the first repeat rows 1-20; 1049(1)b-d stopped at row 89 above their
+  total and are extended.
+- Plumbing fittings (owner: "paki review yung percentage ng fittings ng pipes sa plumbing iwasto mo"; "1 value na lang"; "kapag pinagsama
+  mo tignan hindi sa 1 tubo lang"): the fittings line of each pipe DUPA is a % of the pipe cost typed in its QUANTITY cell (unit %), so it
+  can be changed and exported with the POW settings; the label follows it. Values from a whole system priced in CMPD (fittings per 10 m for
+  residential / institutional / commercial runs, typical size mix): PPR 1002(2) 35 % -> 10 %, uPVC potable 1002(3) 25 % -> 20 %, PVC
+  sanitary 1001(1) 45 % -> 30 % (Series 1000) / 35 % (Series 600), HDPE 1602(4) 10 % kept (no HDPE fittings in CMPD). The lump-sum
+  PPR cold waterline 1002(24) - PPR had no fittings: a 10 % fittings line is added. 1002(24) - PVC keeps its itemized fittings.
+- Template formula slips fixed at load: the material subtotal of 1002(24) - PPR, 1100(10) and 1101(33) left out the first material line
+  (20 mm PPR pipe 13,668.48; 20 mm conduit 9,411.00; 3.5 mm2 wire 25,200.00); list rows asking for the wrong list item (ROW(N19) twice in
+  1001(9), 1004(2), 1100(10), 1101(33), 1103(1); 1002(24) - PPR rows 61-75) now ask for the next item in order.
+Tests: PowRateLinksTests (plumbing fittings %, material subtotals, rate links, CMPD VAT and groups, PERR units from every DUPA, Goal Seek, POW settings file, DUPA print
+area); PowPrintSetupTests (page setup of SUM / DETAILED / BOQ, whole-percent fit, every page within the printable area, title rows repeated,
+manual breaks, header / footer codes, FRONT PAGE signatories, window buttons and sheet tabs); PowWorkbookEngineTests (Linux / Mono).
+Not uploaded to the Store.

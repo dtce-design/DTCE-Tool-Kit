@@ -1,7 +1,7 @@
 ﻿using System;using System.Collections.Generic;using System.Drawing;using System.Drawing.Drawing2D;using System.Globalization;using System.Linq;
 namespace BeamScheduleFormatter {
 partial class WindDesignForm {
- protected override CalculationDocument BuildDocument(){
+ protected override CalculationDocument BuildDocument(){ApplyModelGeometry();
   // Validate first so an export cannot silently omit an invalid enabled building sheet.
   BuildReport();double lat=Number("Latitude"),lon=Number("Longitude"),z=Number("Height"),kd=Number("Kd");var wind=WindTin.At(lat,lon,Category());var doc=new CalculationDocument("Wind load / NSCP 2015");doc.ReportFile=BuildEngineeringReport();
   try {

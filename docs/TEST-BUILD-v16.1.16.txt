@@ -1,0 +1,27 @@
+DTCE Tool Kit v16.1.16 (4 December 2026) - PATCH
+
+Owner ("Bat parang di naman ginaya sa pinakaunang version niyong POW"; "POW Studio pa noon"; "yung ayos at flow ... same pa din siguro last
+nov 30"; "mas okay yung layout ng before kahapon"; "at mas compact sana din"; "Basta bago ko pa sinabing gawin kamukha ng excel yun yung
+magiging itsura ... Pero kapag magprint na or preview yung itsura ng excel ... Isama din yung margin signature block"; "yung mga sinabi kong
+calculations kagabi iretain"):
+- POW window: the POW Studio layout is back (as before the v16.1.15 change): workflow sidebar 1 Project details, 2 Hauling & prices,
+  3 Pay items & quantities, 4 Review & print; header New project, File, Print, More, Save project; the project title, location, calendar
+  days and total cost; step progress line. Supersedes the v16.1.15 "sheets as the interface" window.
+- More compact: narrower sidebar, smaller title and step buttons, tighter cards, fields, stats and toolbars.
+- Kept from v16.1.15: printing / print preview exactly as the Excel page setup (paper, margins, scale, print titles, breaks, header /
+  footer and the FRONT PAGE signatory block, never stretched); Goal Seek (More menu and Review & print toolbar); POW settings export /
+  import (More menu); CMPD groups and search beside the CMPD sheet (step 2); VAT inclusive / exclusive per CMPD row; DUPA prices linked to
+  CMPD / Labor / PERR; minimum equipment from DTCE.UNITS; plumbing fittings %; long DUPA print areas; BACKUP not shown (still linked to
+  the Bill of Quantities).
+- Add material / labor / equipment to a DUPA (owner: "di pantay pantay yung pick rate nasa baba"; "magopen na lang ng another pop up sana
+  if click"; "saka lang naman lalabas yung pick rate kapag nag add ako material labor or equipment"; "kasi yung amount niya linked sa cmpd
+  labor at perr"): beside the DUPA list, + Material / + Labor / + Equipment (or a double-click on an empty row of that block) opens a
+  pop-up with the CMPD materials, Labor classifications or PERR equipment, searchable, one aligned line each. The picked name goes into
+  the first empty row of the block (a material also gets its CMPD unit) and its unit cost is linked to that name, so CMPD / Labor / PERR
+  changes follow; the amount is quantity x unit cost (material) or number x hours x rate (labor / equipment). Rows already in a DUPA are
+  not changed. Names added this way are saved with the project and the POW settings and linked again when the POW opens.
+
+Tests (Linux / Mono harness): PowRateLinksTests 58 checks (new: row blocks, first empty material row, added material linked to CMPD,
+amount = quantity x CMPD price, a name not in CMPD is not linked), PowPrintSetupTests 171 checks (POW Studio sidebar, four steps, pay
+items table, header buttons incl. Print, Goal Seek), PowWorkbookEngineTests 50 checks. Screens checked on Xvfb (Linux has no Bahnschrift;
+Windows rendering not verified here).

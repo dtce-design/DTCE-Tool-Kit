@@ -393,6 +393,20 @@ static class WindEdgeLoads {
  static string Key(double x,double y,double z){return Math.Round(x,2).ToString("0.00",Ci)+","+Math.Round(y,2).ToString("0.00",Ci)+","+Math.Round(z,2).ToString("0.00",Ci);}
  /* the ground: the lowest level of beams when it is within 2.5 m of the lowest joint (tie / grade beams over footings or pedestals,
     slab on grade) - never a roof (owner, 27 November 2026: "bat may rooflive load sa baba"); otherwise the lowest joint (supports) */
+ /* the building for the Wind sheet straight from the STAAD model (owner, 3 December 2026: "instead of building measurement why not yung mismong std file
+    na lang?"): plan extents along STAAD X / Z of the largest floor outline, eave = highest main floor above the ground, apex = highest truss top chord
+    (flat roof: apex = eave = highest level with beams, a penthouse / roof deck included); RidgeAlongX from the truss chords, null for a flat roof */
+ internal sealed class ModelBuilding {public double X,Z,Eave,Apex,MinX,MinZ;public bool? RidgeAlongX;public int Floors;}
+ internal static ModelBuilding BuildingFromModel(StaadModel m){if(m==null||m.ZUp||m.Joints.Count==0)return null;double k=m.ToMetre;double ground=GroundLevel(m);
+  double topJ=m.Joints.Values.Max(j=>m.H(j))*k;string note;var plans=Plans(m,ground,topJ,out note).Where(p=>p.Y>ground+0.5).ToList();if(plans.Count==0)return null;
+  Func<WindPlanLevel,double> area=p=>{double a=0;for(int i=0;i+1<p.Xs.Count;i++)for(int j=0;j+1<p.Zs.Count;j++)if(p.Inside[i,j])a+=(p.Xs[i+1]-p.Xs[i])*(p.Zs[j+1]-p.Zs[j]);return a;};
+  var big=plans.OrderByDescending(area).First();if(area(big)<=0)return null;double x0=double.MaxValue,x1=double.MinValue,z0=double.MaxValue,z1=double.MinValue;
+  for(int i=0;i+1<big.Xs.Count;i++)for(int j=0;j+1<big.Zs.Count;j++)if(big.Inside[i,j]){x0=Math.Min(x0,big.Xs[i]);x1=Math.Max(x1,big.Xs[i+1]);z0=Math.Min(z0,big.Zs[j]);z1=Math.Max(z1,big.Zs[j+1]);}
+  if(x1<=x0||z1<=z0)return null;var main=Levels(m,0.2).Keys.Where(y=>y>ground+0.5).ToList();double top=plans.Max(p=>p.Y);double eave=main.Count>0?main.Max():top;
+  var b=new ModelBuilding{X=x1-x0,Z=z1-z0,MinX=x0,MinZ=z0,Floors=plans.Count};double[] cover;List<TrussChord> ch;try{ch=TrussTopChords(m,eave,out cover);}catch(Exception){ch=new List<TrussChord>();}
+  if(ch.Count>0){double apex=ch.Max(c=>Math.Max(c.Y1,c.Y2));b.Eave=eave-ground;b.Apex=Math.Max(b.Eave,apex-ground);int sx=ch.Count(c=>c.SpanX);b.RidgeAlongX=sx*2<ch.Count;}
+  else{b.Eave=top-ground;b.Apex=b.Eave;}
+  b.X=Math.Round(b.X,3);b.Z=Math.Round(b.Z,3);b.Eave=Math.Round(b.Eave,3);b.Apex=Math.Round(b.Apex,3);return b;}
  internal static double GroundLevel(StaadModel m){if(m==null||m.Joints.Count==0)return 0;double k=m.ToMetre;double low=m.Joints.Values.Min(j=>m.H(j))*k;
   /* a real floor of beams (at least 20 % of the largest level), not a stair landing beam */var lv=Levels(m,0.2).Keys.OrderBy(y=>y).ToList();if(lv.Count>1&&lv[0]-low<=2.5+1e-6)return Math.Max(low,lv[0]);return low;}
  /* inside a level's outline or on its edge (tolerance 2 cm) */

@@ -31,14 +31,19 @@ static class WindCasesTabTests {
    var bc=(CheckBox)((Dictionary<string,Control>)typeof(DesignSheetForm).GetField("Inputs",bf).GetValue(f2))["BuildingEnabled"];bc.Checked=false;typeof(WindDesignForm).GetMethod("RefreshWindCases",bf).Invoke(f2,null);var p2=(FlowLayoutPanel)typeof(WindDesignForm).GetField("windCasePanel",bf).GetValue(f2);
    Check(p2.Controls.Count==0,"building pressures off: no cases from the old link");
    bc.Checked=true;typeof(WindDesignForm).GetMethod("RefreshWindCases",bf).Invoke(f2,null);
-   Check(p2.Controls.Count==24,"opened sheet, no Calculate: the cases show from the wind-staad link ("+p2.Controls.Count+")");f2.Close();f2.Dispose();}
+   /* v16.1.14: the opened sheet takes its building from the linked STAAD model when it is shown (Shown / Activated on Windows); a sheet that
+      recalculated from that geometry draws its own cases (more when the model roof adds the -GCpi twins), otherwise the wind-staad link's 24 */
+   var own=typeof(WindDesignForm).GetField("lastCaseTypes",bf).GetValue(f2);
+   Check(own==null?p2.Controls.Count==24:p2.Controls.Count>=24,"opened sheet, no Calculate: the cases show ("+(own==null?"from the wind-staad link":"recalculated from the model geometry")+", "+p2.Controls.Count+")");f2.Close();f2.Dispose();}
   /* owner (29 November 2026, "clinick ko naman calculate"): when Calculate cannot make the STAAD wind data, the tab says why */
   {var bf=BindingFlags.Instance|BindingFlags.NonPublic;var f3=new WindDesignForm();Occ(f3);f3.Show();for(int i=0;i<20;i++)Application.DoEvents();
    typeof(WindDesignForm).GetMethod("RefreshStaadWind",bf).Invoke(f3,null);var note=(Label)typeof(WindDesignForm).GetField("windCaseNote",bf).GetValue(f3);
    Check(note.Text.StartsWith("No wind load cases yet: "),"Calculate stopped: the reason is on the tab ("+note.Text+")");f3.Close();f3.Dispose();}
   /* each figure is its own case, read from its STAAD text (v10.0.39, owner: "isa isahin mo based din kung ilan wind load cases") */
   {var figs=(List<WindLoadCaseFigure>)typeof(WindDesignForm).GetField("loadFigs",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(form);
-   Check(figs.Select(f=>f.Key).Distinct().Count()==24&&figs[0].Key=="+X"&&figs[0].Title=="LOAD 13 WL+X CASE 1","case keys in load case order, linked titles");
+   /* 24 cases, or 28 when the sheet recalculated from the STAAD model geometry (v16.1.14) and its roof adds the four Case 1 -GCpi twins (1B) */
+   int n1b=figs.Count(f=>f.Key.StartsWith("1B"));
+   Check(figs.Select(f=>f.Key).Distinct().Count()==figs.Count&&figs.Count==24+n1b&&(n1b==0||n1b==4)&&figs[0].Key=="+X"&&figs[0].Title=="LOAD 13 WL+X CASE 1","case keys in load case order, linked titles ("+figs.Count+" figures, "+figs.Select(f=>f.Key).Distinct().Count()+" keys; first "+(figs.Count>0?figs[0].Key+" / "+figs[0].Title:"-")+"; "+string.Join(", ",figs.Select(f=>f.Title).Take(30))+")");
    Check(figs.Where(f=>f.Key.StartsWith("2")||f.Key.StartsWith("4")).All(f=>f.Text.Contains("JOINT LOAD")),"Cases 2 and 4 carry their torsion couple");
    Check(figs.Where(f=>f.Key.StartsWith("3")).All(f=>!f.Text.Contains("JOINT LOAD")),"Case 3 has no torsion");
    using(var b0=new System.Drawing.Bitmap(1,1))using(var g0=System.Drawing.Graphics.FromImage(b0))foreach(var f in figs){float h=f.Height(g0,600,10);Check(h>100&&h<2000,"figure height "+f.Key+" "+h);}
