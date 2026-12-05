@@ -17,7 +17,7 @@ sealed class BeamOffsetForm:Form {
  public BeamOffsetForm(){AppBrand.Apply(this);Text="Beam Offsets (STAAD)";ClientSize=new Size(1280,800);
   var bar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=46,Padding=new Padding(8,6,8,0),WrapContents=true};
   Action<string,Action> btn=(t,a)=>{var b=new Button{Text=t,AutoSize=true,Height=32};b.Click+=(s,e)=>{try{a();}catch(Exception ex){status.ForeColor=Color.Firebrick;status.Text=ex.Message;}};bar.Controls.Add(b);};
-  btn("Open .std file…",OpenStd);btn("Read the pasted model",Read);foreach(var ax in new[]{"+X","-X","+Z","-Z"}){var name=ax+" side";btn("Selected → "+name,()=>SetEccentricSide(name));}btn("Not eccentric",()=>SetEccentric(false,0));
+  btn("Open .std file…",OpenStd);btn(OpenStaadLink.Command,FromStaad);btn("Read the pasted model",Read);foreach(var ax in new[]{"+X","-X","+Z","-Z"}){var name=ax+" side";btn("Selected → "+name,()=>SetEccentricSide(name));}btn("Not eccentric",()=>SetEccentric(false,0));
   btn("Copy MEMBER OFFSET",()=>{if(output.Text.Length>0){Clipboard.SetText(output.Text);status.ForeColor=PowTheme.Teal;status.Text="MEMBER OFFSET copied with its UNIT line (the coordinate unit): paste it into the STAAD input after MEMBER PROPERTY.";}});
   bar.Controls.Add(top);bar.Controls.Add(rigid);top.CheckedChanged+=(s,e)=>Generate();rigid.CheckedChanged+=(s,e)=>Generate();
   RunBox.Margin=new Padding(8,4,0,0);bar.Controls.Add(RunBox);RunBox.SelectedIndexChanged+=(s,e)=>{Fill();Generate();};btn("Flush with column…",FlushWithColumn);
@@ -35,6 +35,10 @@ sealed class BeamOffsetForm:Form {
   tabs.TabPages.Add(p1);tabs.TabPages.Add(planPage);tabs.TabPages.Add(p2);tabs.TabPages.Add(p3);Controls.Add(tabs);Controls.Add(bar);Controls.Add(status);
   status.Text="Open the .std file. The Plan layout shows each floor. Then make beams eccentric: select beams on the plan (or rows in Beams) and use \"Selected → +X / -X / +Z / -Z side\", or pick the side of each beam in \"Eccentric side\"; copy the MEMBER OFFSET block.";}
  void OpenStd(){using(var d=new OpenFileDialog{Filter="STAAD input (*.std)|*.std|All files|*.*"}){if(d.ShowDialog(this)!=DialogResult.OK)return;model.Text=File.ReadAllText(d.FileName);}Read();}
+ /* the model open in STAAD.Pro (OpenSTAAD, owner 5 December 2026): its saved .std; the members selected in STAAD are selected here too */
+ internal void FromStaad(){var live=OpenStaadLink.Fetch(this,"Beam Offsets");if(live==null)return;model.Text=live.StdText;Read();
+  if(live.Beams.Length>0){plan.Selected.Clear();foreach(var b in beams)if(Array.IndexOf(live.Beams,b.No)>=0)plan.Selected.Add(b.No);PlanToGrid();plan.Invalidate();}
+  live.Notes.RemoveAll(n=>n.Contains(".ANL"));OpenStaadLink.Tell(this,"Beam Offsets",live);}
  internal event Action<string> ModelRead;
  /* the model text from the other STAAD tool (one .std for the workspace) */
  internal void UseModel(string text){if(text==model.Text)return;model.Text=text;ReadModel(false);}

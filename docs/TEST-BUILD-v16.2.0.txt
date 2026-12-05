@@ -1,0 +1,22 @@
+DTCE Tool Kit v16.2.0 (5 December 2026)
+
+"From open STAAD" in every workspace with STAAD input (owner: "Alam mo kung ano ang open staad baka helpful yun sa app ko";
+"Lahat ng workspace")
+- A "From open STAAD" button reads the model open in STAAD.Pro through OpenSTAAD: its saved .std, the .ANL beside it and
+  the members / nodes selected in STAAD. Read only - nothing is written to the STAAD model.
+- Design Loads > Primary loads (Load Combinations): model + .ANL (as Open STAAD files).
+- Beam Design (STAAD): model + .ANL; the members selected in STAAD are picked in the members list.
+- STAAD > Beam Offsets: model; selected members selected on the plan. STAAD > Floor Diaphragm: model.
+- Pile Cap Design: model + .ANL; a selected support node becomes the node.
+- Structural Report: the .std / .ANL of the open model.
+- Strap Foundation / Truss Support on RC: support reactions of the selected nodes (all supports when none),
+  converted to kN / kN·m; Truss Support keeps the factored combinations; vertical axis Y or Z from the model.
+- Truss Connections: member end forces of the selected members, kN / kN·m.
+- Wind / Earthquake take the model from Load Combinations as before.
+- STAAD reads the saved files: save the model and run the analysis in STAAD.Pro first. A missing .ANL or an .ANL older
+  than the .std is reported. Without STAAD.Pro open, a short message says so.
+
+Checks (Linux / Mono): OpenStaadLinkTests 17 passed (file reading, selection filters, unit conversion KIP / FEET / MMS,
+stale / missing .ANL); BeamDesign 21, BeamOffset 46, FloorDiaphragm 39, PileCap 51, StrapFooting 100, StructuralReport 62,
+TrussConnectionLayout 32, TrussSupport 89 passed. OpenSTAAD itself (COM) was NOT tested - it needs STAAD.Pro on Windows;
+check it on the owner's PC. Windows CI not run. Not uploaded to the Microsoft Store.

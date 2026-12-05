@@ -32,12 +32,16 @@ partial class LoadCombinationsForm:DesignSheetForm {
     var files=d.FileNames.OrderBy(f=>f.EndsWith(".anl",StringComparison.OrdinalIgnoreCase)?1:0).ToList();/* the model first, then the results */
     foreach(var f in files){if(f.EndsWith(".anl",StringComparison.OrdinalIgnoreCase)){OpenAnlPath(f);continue;}
      try{nodesBox.Text=File.ReadAllText(f).Replace("\r\n","\n").Replace("\n","\r\n");beamsBox.Text="";}catch(Exception ex){AppMessage.Show(this,ex.Message,"Open STAAD files",MessageBoxButtons.OK,MessageBoxIcon.Warning);}}}};
+  /* the model open in STAAD.Pro (OpenSTAAD, owner 5 December 2026): its saved .std as the model and the .ANL of the last run, as with the files */
+  var fromStaad=OpenStaadLink.NewButton(()=>{var live=OpenStaadLink.Fetch(this,"Primary loads");if(live==null)return;nodesBox.Text=live.StdText.Replace("\r\n","\n").Replace("\n","\r\n");beamsBox.Text="";
+    if(live.HasAnl)OpenAnlPath(live.AnlPath);OpenStaadLink.Tell(this,"Primary loads",live);},()=>this,"Primary loads");
+  openStd.Dock=DockStyle.None;var stdBar=new FlowLayoutPanel{Dock=DockStyle.Top,AutoSize=true,WrapContents=true};stdBar.Controls.Add(openStd);stdBar.Controls.Add(fromStaad);
   var openAnl=new Control{Visible=false};
   var model=new SplitContainer{Dock=DockStyle.Fill,Orientation=Orientation.Horizontal,SplitterWidth=7,BackColor=Color.FromArgb(176,186,182)};model.Panel1.BackColor=Color.White;model.Panel2.BackColor=Color.White;model.Panel1.Padding=new Padding(0,0,0,6);model.Panel2.Padding=new Padding(0,6,0,0);
   model.Panel1.Controls.Add(nodesBox);model.Panel1.Controls.Add(new Label{Text="1  Nodes - STAAD Nodes table (Node, X, Y, Z), or the whole .std / command file",Dock=DockStyle.Top,Height=24,ForeColor=PowTheme.Teal,Font=new Font("Segoe UI Semibold",9f),UseMnemonic=false});
   model.Panel2.Controls.Add(beamsBox);model.Panel2.Controls.Add(new Label{Text="2  Beams - STAAD Beams table (Beam, Node A, Node B); not needed with a .std file",Dock=DockStyle.Top,Height=24,ForeColor=PowTheme.Teal,Font=new Font("Segoe UI Semibold",9f),UseMnemonic=false});
   var pair=new SplitContainer{Dock=DockStyle.Fill,Orientation=Orientation.Vertical,SplitterWidth=7,BackColor=Color.FromArgb(176,186,182)};pair.Panel1.BackColor=Color.White;pair.Panel2.BackColor=Color.White;pair.Panel1.Padding=new Padding(0,0,8,0);pair.Panel2.Padding=new Padding(8,0,0,0);
-  text.BorderStyle=BorderStyle.FixedSingle;pair.Panel1.Controls.Add(text);pair.Panel1.Controls.Add(cap);pair.Panel2.Controls.Add(model);pair.Panel2.Controls.Add(openAnl);pair.Panel2.Controls.Add(openStd);pair.Panel2.Controls.Add(modelCap);box.Controls.Add(pair);
+  text.BorderStyle=BorderStyle.FixedSingle;pair.Panel1.Controls.Add(text);pair.Panel1.Controls.Add(cap);pair.Panel2.Controls.Add(model);pair.Panel2.Controls.Add(openAnl);pair.Panel2.Controls.Add(stdBar);pair.Panel2.Controls.Add(modelCap);box.Controls.Add(pair);
   /* the seismic load cases are chosen here (owner, 28 November 2026: "yung sa eq ako magseselect if anong case sa primary cases") - a copy of the
      Settings choice "Structure", kept in step both ways; the irregularity check only suggests */
   var eqBar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=74,Padding=new Padding(4,6,4,0),WrapContents=true,BackColor=Color.White};

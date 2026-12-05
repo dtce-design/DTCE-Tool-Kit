@@ -1310,3 +1310,7 @@ CASES" - test fixed, CI green; GitHub release v16.1.23-build-546). Store run 473
 "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.1.24 and later need a new explicit request.
 v16.1.24 (owner, 4 December 2026: "0.5% eao PERO NAPAPALITAN PA ITONG MGA YAN"): the BEFF program EAO rate ('Indirect Cost'!C20, blank in the
 template) is 0.5 % by default (PowRateLinks.IndirectBrackets, typed, only while blank); all Indirect Cost percentages stay editable. Not uploaded.
+v16.2.0 (owner, 5 December 2026: "Alam mo kung ano ang open staad"; "Lahat ng workspace"): "From open STAAD" (src/OpenStaadLink.cs, late-bound
+OpenSTAAD COM, no reference needed to build) in every workspace with STAAD input - reads the saved .std, the .ANL beside it and the STAAD selection
+(members / nodes) through the existing readers; read only, never writes to the model; notes a missing or older .ANL. Not tested against STAAD.Pro
+(needs Windows + STAAD). Not uploaded.
