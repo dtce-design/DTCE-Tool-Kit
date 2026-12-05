@@ -19,7 +19,7 @@ sealed class FloorDiaphragmForm:Form {
  public FloorDiaphragmForm(){AppBrand.Apply(this);Text="Floor Diaphragm (STAAD)";ClientSize=new Size(1280,800);
   var bar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=46,Padding=new Padding(8,6,8,0),WrapContents=true};
   Action<string,Action> btn=(t,a)=>{var b=new Button{Text=t,AutoSize=true,Height=32};b.Click+=(s,e)=>{try{a();}catch(Exception ex){status.ForeColor=Color.Firebrick;status.Text=ex.Message;}};bar.Controls.Add(b);};
-  btn("Open .std file…",OpenStd);btn("Read the pasted model",()=>Read());btn("Copy FLOOR DIAPHRAGM",()=>{if(output.Text.Length>0){Clipboard.SetText(output.Text);status.ForeColor=PowTheme.Teal;status.Text="Copied: paste it into the STAAD input after the supports, in place of any FLOOR DIAPHRAGM block already there.";}});
+  btn("Open .std file…",OpenStd);btn(OpenStaadLink.Command,FromStaad);btn("Read the pasted model",()=>Read());btn("Copy FLOOR DIAPHRAGM",()=>{if(output.Text.Length>0){Clipboard.SetText(output.Text);status.ForeColor=PowTheme.Teal;status.Text="Copied: paste it into the STAAD input after the supports, in place of any FLOOR DIAPHRAGM block already there.";}});
   bar.Controls.Add(storage);storage.CheckedChanged+=(s,e)=>{if(staad!=null)Read();};KindBox.Margin=new Padding(8,4,0,0);bar.Controls.Add(KindBox);KindBox.SelectedIndexChanged+=(s,e)=>{if(staad!=null)output.Text=FloorDiaphragm.Staad(staad,Levels,KindBox.SelectedIndex==1,model.Text).Replace("\r\n","\n").Replace("\n","\r\n");};
   foreach(var h in new[]{"Level (m)","Seismic weight W (kN)","CM x (m)","CM z (m)","Control node","Node x, z (m)","Distance to CM (m)","Floor joints","Block","Openings (m2, % of floor)"})grid.Columns.Add(h,h);GridAppearance.Apply(grid);
   Tabs=new NavigationTabs{Dock=DockStyle.Fill};var p1=new TabPage("STAAD model (.std)");p1.Controls.Add(model);
@@ -32,6 +32,8 @@ sealed class FloorDiaphragmForm:Form {
   Tabs.TabPages.Add(p1);Tabs.TabPages.Add(planPage);Tabs.TabPages.Add(p2);Tabs.TabPages.Add(p3);Controls.Add(Tabs);Controls.Add(bar);Controls.Add(status);
   status.Text="Open the .std file (the same model as Beam Offsets). The seismic weight of each level is read from the dead reference loads, self weight and floor / member / joint loads; the control node is the floor joint nearest to its centre of mass.";}
  void OpenStd(){using(var d=new OpenFileDialog{Filter="STAAD input (*.std)|*.std|All files|*.*"}){if(d.ShowDialog(this)!=DialogResult.OK)return;model.Text=File.ReadAllText(d.FileName);}Read();}
+ /* the model open in STAAD.Pro (OpenSTAAD, owner 5 December 2026): its saved .std */
+ internal void FromStaad(){var live=OpenStaadLink.Fetch(this,"Floor Diaphragm");if(live==null)return;model.Text=live.StdText;Read();live.Notes.RemoveAll(n=>n.Contains(".ANL"));OpenStaadLink.Tell(this,"Floor Diaphragm",live);}
  /* the model text from the other STAAD tool (one .std for the workspace) */
  internal void UseModel(string text){if(text==model.Text)return;model.Text=text;Read(false);}
  internal void Read(bool announce=true){Read(announce,false);}

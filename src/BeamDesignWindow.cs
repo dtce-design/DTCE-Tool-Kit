@@ -14,7 +14,7 @@ sealed class BeamDesignForm:DesignSheetForm {
  public BeamDesignForm():base("Beam Design (STAAD) - pick the beams, forces from the STAAD analysis, NSCP 2015","Beam-Design"){
   var sp=new TabPage("STAAD beams"){BackColor=Color.White};var bar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=46,Padding=new Padding(6)};
   Action<string,Action> btn=(t,a)=>{var b=new Button{Text=t,AutoSize=true};b.Click+=(s,e)=>{try{a();}catch(Exception ex){AppMessage.Show(this,ex.Message,"Beam Design");}};bar.Controls.Add(b);};
-  btn("Open STAAD files (.std and .ANL)…",OpenStaad);bar.Controls.Add(new Label{Text="Level",AutoSize=true,Padding=new Padding(8,8,2,0)});bar.Controls.Add(level);
+  btn("Open STAAD files (.std and .ANL)…",OpenStaad);btn(OpenStaadLink.Command,FromStaad);bar.Controls.Add(new Label{Text="Level",AutoSize=true,Padding=new Padding(8,8,2,0)});bar.Controls.Add(level);
   btn("Design selected as one beam",()=>AddBeam(false));btn("Design each selected member",()=>AddBeam(true));btn("Remove beam",RemoveBeam);
   foreach(var h in new[]{"Member","From","To","Level (m)","Slope (°)","Length (m)","b × h (mm)"})members.Columns.Add(h,h);foreach(var h in new[]{"Beam","STAAD members"})beams.Columns.Add(h,h);
   level.SelectedIndexChanged+=(s,e)=>FillMembers();
@@ -31,6 +31,13 @@ sealed class BeamDesignForm:DesignSheetForm {
  protected override void AfterRestore(){LoadModel();forces=ParseForces(forceText.Text);FillMembers();FillBeams();}
  void OpenStaad(){using(var d=new OpenFileDialog{Filter="STAAD input / output (*.std;*.anl)|*.std;*.anl|All files (*.*)|*.*",Multiselect=true,Title="Open the STAAD .std and .ANL"}){if(d.ShowDialog(this)!=DialogResult.OK)return;
    Cursor=Cursors.WaitCursor;try{foreach(var f in d.FileNames.OrderBy(x=>Path.GetExtension(x).ToLowerInvariant()==".std"?0:1))ReadStaad(File.ReadAllText(f),Path.GetExtension(f).ToLowerInvariant()==".std");}finally{Cursor=Cursors.Default;}}}
+ /* the model open in STAAD.Pro (OpenSTAAD, owner 5 December 2026): the saved .std and .ANL, and the members selected in STAAD picked in the list */
+ internal void FromStaad(){var live=OpenStaadLink.Fetch(this,"Beam Design");if(live==null)return;string note="";
+  Cursor=Cursors.WaitCursor;try{ReadStaad(live.StdText,true);if(live.HasAnl)try{ReadStaad(live.AnlText,false);}catch(Exception ex){note=ex.Message;}}finally{Cursor=Cursors.Default;}
+  if(live.Beams.Length>0){if(level.Items.Count>0)level.SelectedIndex=0;var pick=new HashSet<int>(live.Beams);members.ClearSelection();DataGridViewRow first=null;
+   foreach(DataGridViewRow r in members.Rows)if(pick.Contains(Convert.ToInt32(r.Cells[0].Value))){r.Selected=true;if(first==null)first=r;}
+   if(first!=null)members.FirstDisplayedScrollingRowIndex=first.Index;int n=members.SelectedRows.Count;if(n<pick.Count)note=(note==""?"":note+"\n")+(pick.Count-n)+" of the members selected in STAAD are columns or not in the model and were not picked.";}
+  OpenStaadLink.Tell(this,"Beam Design",live,note);}
  /* the .std is kept as the sheet's input; the .ANL gives the forces (and its input echo stands in for a missing .std) */
  internal void ReadStaad(string text,bool std){if(std){stdText.Text=text;LoadModel();}
   else{if(stdText.Text.Trim()==""){var echo=string.Join("\r\n",text.Replace("\r","").Split('\n').Where(l=>System.Text.RegularExpressions.Regex.IsMatch(l,@"^\s*\d+\.\s")));stdText.Text=echo;LoadModel();}

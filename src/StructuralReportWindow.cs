@@ -69,7 +69,7 @@ sealed class StructuralReportForm:Form {
   foreach(var q in new[]{q1,q2,q3})slabSub.TabPages.Add(q);
   var beamPage=new TabPage("Beams (RCDC)"){BackColor=Color.White};beamPage.Controls.Add(beamSub);main.TabPages.Add(beamPage);
   var b1=new TabPage("RCDC and STAAD files"){BackColor=Color.White};var bbar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,Padding=new Padding(6)};
-  Command(bbar,"Open RCDC HTML files…",OpenFiles);Command(bbar,"Open STAAD files (.std / .ANL)…",OpenStaad);Command(bbar,"Clear",()=>{beams=new BeamProject();FillDeflectionInputs();Refill();});
+  Command(bbar,"Open RCDC HTML files…",OpenFiles);Command(bbar,"Open STAAD files (.std / .ANL)…",OpenStaad);Command(bbar,OpenStaadLink.Command,FromStaad);Command(bbar,"Clear",()=>{beams=new BeamProject();FillDeflectionInputs();Refill();});
   Columns(beamFiles,"File","Contents","Designs","Size (MB)","Folder");b1.Controls.Add(beamFiles);b1.Controls.Add(beamStatus);b1.Controls.Add(bbar);
   var b2=new TabPage("Beam schedule"){BackColor=Color.White};Columns(beamGrid,"Level","Group","Beams","Members","b × h (mm)","L (m)","Bottom mid","Top left","Top right","Stirrups (support)","Flexure ratio","Shear ratio","Deflection ratio","Status");b2.Controls.Add(beamGrid);
   var b3=new TabPage("Deflection"){BackColor=Color.White};var dbar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=92,Padding=new Padding(6),WrapContents=true};
@@ -110,6 +110,8 @@ sealed class StructuralReportForm:Form {
  static string FileKind(string path){try{using(var r=new StreamReader(path)){var buf=new char[200000];int n=r.Read(buf,0,buf.Length);var t=new string(buf,0,n);return RcdcSlabs.IsSlab(t)?"slab":RcdcBeams.IsBeam(t)?"beam":RcdcFootings.IsFooting(t)?"footing":"column";}}catch(Exception){return "column";}}
  /* the STAAD files for the beam deflection check: the .std (model and load titles) and the .ANL (MEMBER END FORCES; its input echo gives the model when no .std is open) */
  void OpenStaad(){using(var d=new OpenFileDialog{Filter="STAAD input / output (*.std;*.anl)|*.std;*.anl|All files (*.*)|*.*",Multiselect=true,Title="Open the STAAD .std and .ANL"})if(d.ShowDialog(this)==DialogResult.OK)OpenStaadPaths(d.FileNames);}
+ /* the model open in STAAD.Pro (OpenSTAAD, owner 5 December 2026): its saved .std and .ANL, as with the files */
+ internal void FromStaad(){var live=OpenStaadLink.Fetch(this,"Structural Report");if(live==null)return;var paths=new List<string>{live.StdPath};if(live.HasAnl)paths.Add(live.AnlPath);OpenStaadPaths(paths.ToArray());OpenStaadLink.Tell(this,"Structural Report",live);}
  void OpenStaadPaths(string[] paths){var target=beams;foreach(var b in busyButtons)b.Enabled=false;UseWaitCursor=true;var errors=new List<string>();
   var worker=new Thread(()=>{foreach(var p in paths.OrderBy(x=>Path.GetExtension(x).ToLowerInvariant()==".std"?0:1)){Ui(()=>beamStatus.Text="Reading "+Path.GetFileName(p)+" …");
     try{BeamDeflectionRc.ReadStaad(target,p,File.ReadAllText(p));}catch(Exception ex){errors.Add(Path.GetFileName(p)+": "+ex.Message);}}

@@ -20,7 +20,7 @@ sealed class PileCapForm:DesignSheetForm {
   /* support tab */
   var sp=new TabPage("STAAD support"){BackColor=Color.White};var bar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=46,Padding=new Padding(6)};
   Action<string,Action> btn=(t,a)=>{var b=new Button{Text=t,AutoSize=true};b.Click+=(s,e)=>{try{a();}catch(Exception ex){AppMessage.Show(this,ex.Message,"Pile Cap Design");}};bar.Controls.Add(b);};
-  btn("Open STAAD files (.std and / or .ANL)…",OpenStaad);btn("Paste Support Reactions table",()=>{if(!Clipboard.ContainsText())throw new Exception("Copy the STAAD Support Reactions table first.");LoadTable(Clipboard.GetText());});
+  btn("Open STAAD files (.std and / or .ANL)…",OpenStaad);btn(OpenStaadLink.Command,FromStaad);btn("Paste Support Reactions table",()=>{if(!Clipboard.ContainsText())throw new Exception("Copy the STAAD Support Reactions table first.");LoadTable(Clipboard.GetText());});
   foreach(var h in new[]{"Node","X (m)","Y (m)","Z (m)","Service combinations","Factored combinations","Max P service (kN)","Max P factored (kN)"})supports.Columns.Add(h,h);GridAppearance.Apply(supports);
   staadNote.Text="Open the STAAD .ANL (SUPPORT REACTIONS of the load combinations) and the .std, then click the support to design. Service combinations (dead load 1.0 / 0.6) give the pile loads, factored ones the cap design.";
   sp.Controls.Add(supports);sp.Controls.Add(staadNote);sp.Controls.Add(bar);foreach(var t in new[]{reactText,coordText,comboText})sp.Controls.Add(t);
@@ -50,6 +50,13 @@ sealed class PileCapForm:DesignSheetForm {
  /* STAAD files: the .std gives the coordinates, supports, column sizes and the combination factors; the .ANL the support reactions (and its input echo the rest) */
  void OpenStaad(){using(var d=new OpenFileDialog{Filter="STAAD input / output (*.std;*.anl)|*.std;*.anl|All files (*.*)|*.*",Multiselect=true,Title="Open the STAAD .std and .ANL"}){if(d.ShowDialog(this)!=DialogResult.OK)return;
    Cursor=Cursors.WaitCursor;try{foreach(var f in d.FileNames.OrderBy(x=>Path.GetExtension(x).ToLowerInvariant()==".std"?0:1))ReadStaad(File.ReadAllText(f),Path.GetExtension(f).ToLowerInvariant()==".std");}finally{Cursor=Cursors.Default;}}}
+ /* the model open in STAAD.Pro (OpenSTAAD, owner 5 December 2026): the saved .std and .ANL; a support node selected in STAAD is the node to design */
+ internal void FromStaad(){var live=OpenStaadLink.Fetch(this,"Pile Cap Design");if(live==null)return;string note="";
+  Cursor=Cursors.WaitCursor;try{ReadStaad(live.StdText,true);if(live.HasAnl)try{ReadStaad(live.AnlText,false);}catch(Exception ex){note=ex.Message;}}finally{Cursor=Cursors.Default;}
+  if(live.Nodes.Length>0){var ids=new HashSet<string>(live.Nodes.Select(n=>n.ToString(Ci)));DataGridViewRow hit=null;foreach(DataGridViewRow r in supports.Rows)if(ids.Contains(Convert.ToString(r.Cells[0].Value))){hit=r;break;}
+   if(hit!=null){supports.ClearSelection();hit.Selected=true;supports.CurrentCell=hit.Cells[0];Inputs["Node"].Text=Convert.ToString(hit.Cells[0].Value);if(live.Nodes.Length>1)note=(note==""?"":note+"\n")+"Several nodes are selected in STAAD: node "+Inputs["Node"].Text+" is designed.";}
+   else note=(note==""?"":note+"\n")+"The node selected in STAAD is not a support: choose the support node in the list.";}
+  OpenStaadLink.Tell(this,"Pile Cap Design",live,note);}
  internal void ReadStaad(string text,bool std){HashSet<string> dead;Dictionary<string,string> titles;var combos=PileCap.Combinations(text,out dead,out titles);
   if(combos.Count>0||titles.Count>0){var b=new StringBuilder();foreach(var t in titles){bool isC=combos.ContainsKey(t.Key);b.Append(t.Key).Append('\t').Append(isC?(PileCap.IsFactored(t.Key,combos,dead)?"F":"S"):"P").Append('\t').Append(t.Value.Replace('\t',' ')).Append("\r\n");}comboText.Text=b.ToString();}
   var m=RedundancyFactor.ReadModel(text);if(m.Joints.Count>0){var sup=Supports(text);var b=new StringBuilder();var secs=new Dictionary<int,double[]>();try{BeamOffsets.ReadSections(text,m,secs,new Dictionary<int,double>());}catch(Exception){}

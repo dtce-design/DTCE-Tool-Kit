@@ -1304,3 +1304,16 @@ New owner request (4 December 2026, "upload sa store"): release v16.1.23 (User a
 purlin review fixes and Lr on the horizontal projection, POW indirect cost brackets, excluded BOQ rows shown as 0, purlin section-and-loads figure)
 after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the
 standing rule; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+Done 4 December 2026: v16.1.23 merged to main (PR #69; the first Windows CI failed in SteelFeatureTests on the renamed purlin heading "GOVERNING LOAD
+CASES" - test fixed, CI green; GitHub release v16.1.23-build-546). Store run 47326378531 (first attempt, replace_pending_store_submission=true): new User
+(1152921505702595636; visibility Public) and Admin (1152921505702595462; visibility Private) submissions were created and committed; Partner Center reported
+"accepted for processing" (PreProcessing). Certification is not guaranteed. v16.1.24 and later need a new explicit request.
+v16.1.24 (owner, 4 December 2026: "0.5% eao PERO NAPAPALITAN PA ITONG MGA YAN"): the BEFF program EAO rate ('Indirect Cost'!C20, blank in the
+template) is 0.5 % by default (PowRateLinks.IndirectBrackets, typed, only while blank); all Indirect Cost percentages stay editable. Not uploaded.
+v16.2.0 (owner, 5 December 2026: "Alam mo kung ano ang open staad"; "Lahat ng workspace"): "From open STAAD" (src/OpenStaadLink.cs, late-bound
+OpenSTAAD COM, no reference needed to build) in every workspace with STAAD input - reads the saved .std, the .ANL beside it and the STAAD selection
+(members / nodes) through the existing readers; read only, never writes to the model; notes a missing or older .ANL. Not tested against STAAD.Pro
+(needs Windows + STAAD). Not uploaded.
+New owner request (5 December 2026, "Uplaod mo na"): release v16.2.0 (User and Admin; v16.1.24 BEFF EAO 0.5 %, v16.2.0 From open STAAD) after its Windows
+CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule - the
+pending v16.1.23 submissions are replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
