@@ -1332,3 +1332,7 @@ New owner request (5 December 2026, "isama mo na yung v16.3.0 sa upload"): relea
 STAAD) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the
 standing rule - the v16.2.0 CommitFailed drafts are editable and are updated with v16.3.0; User visibility stays Public; no TestFlight). Later versions again
 need a new explicit request.
+Done 5 December 2026: v16.3.0 merged to main (PR #71, Windows CI green). Store run 47468102549 (first attempt, replace_pending_store_submission=true; it
+also made the GitHub release, the push run 47468103113 was cancelled by it): the v16.2.0 CommitFailed drafts no longer accepted updates and were deleted;
+new User (1152921505702602642; visibility Public) and Admin (1152921505702602662; visibility Private) submissions were created and committed; Partner
+Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.3.1 and later need a new explicit request.
