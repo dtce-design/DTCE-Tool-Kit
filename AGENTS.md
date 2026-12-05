@@ -1328,3 +1328,7 @@ OpenSTAAD Output) for blocks the .ANL lacks, or all when the .ANL is missing / s
 primary cases only. (2) "Write to STAAD" (src/OpenStaadWrite.cs) in Load Combinations, Beam Offsets, Floor Diaphragm, Wind (DEFINE WIND LOAD) and
 Earthquake (DEFINE UBC LOAD): save in STAAD, replace the block in the .std (marked begin / end comments), preview, backup <model>.dtce-backup-*.std, reopen
 in STAAD. Never write loads over the model's own loads where the app has only a placeholder. OpenSTAAD COM not tested here. Not uploaded.
+New owner request (5 December 2026, "isama mo na yung v16.3.0 sa upload"): release v16.3.0 (User and Admin; v16.2.0 plus the OpenSTAAD results and Write to
+STAAD) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the
+standing rule - the v16.2.0 CommitFailed drafts are editable and are updated with v16.3.0; User visibility stays Public; no TestFlight). Later versions again
+need a new explicit request.
