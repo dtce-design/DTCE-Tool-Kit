@@ -1314,3 +1314,6 @@ v16.2.0 (owner, 5 December 2026: "Alam mo kung ano ang open staad"; "Lahat ng wo
 OpenSTAAD COM, no reference needed to build) in every workspace with STAAD input - reads the saved .std, the .ANL beside it and the STAAD selection
 (members / nodes) through the existing readers; read only, never writes to the model; notes a missing or older .ANL. Not tested against STAAD.Pro
 (needs Windows + STAAD). Not uploaded.
+New owner request (5 December 2026, "Uplaod mo na"): release v16.2.0 (User and Admin; v16.1.24 BEFF EAO 0.5 %, v16.2.0 From open STAAD) after its Windows
+CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule - the
+pending v16.1.23 submissions are replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
