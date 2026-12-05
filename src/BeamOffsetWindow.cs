@@ -15,25 +15,33 @@ sealed class BeamOffsetForm:Form {
  /* plan layout of each floor level (owner, 29 November 2026: "mas okay if naka diagram or naka layout masmadaling tignan") */
  readonly BeamOffsetPlan plan=new BeamOffsetPlan{Dock=DockStyle.Fill};readonly ComboBox levelBox=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Width=200};NavigationTabs tabs;TabPage planPage;List<double> levels=new List<double>();
  public BeamOffsetForm(){AppBrand.Apply(this);Text="Beam Offsets (STAAD)";ClientSize=new Size(1280,800);
-  var bar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=46,Padding=new Padding(8,6,8,0),WrapContents=true};
-  Action<string,Action> btn=(t,a)=>{var b=new Button{Text=t,AutoSize=true,Height=32};b.Click+=(s,e)=>{try{a();}catch(Exception ex){status.ForeColor=Color.Firebrick;status.Text=ex.Message;}};bar.Controls.Add(b);};
-  btn("Open .std file…",OpenStd);btn(OpenStaadLink.Command,FromStaad);btn("Read the pasted model",Read);foreach(var ax in new[]{"+X","-X","+Z","-Z"}){var name=ax+" side";btn("Selected → "+name,()=>SetEccentricSide(name));}btn("Not eccentric",()=>SetEccentric(false,0));
-  btn("Copy MEMBER OFFSET",()=>{if(output.Text.Length>0){Clipboard.SetText(output.Text);status.ForeColor=PowTheme.Teal;status.Text="MEMBER OFFSET copied with its UNIT line (the coordinate unit): paste it into the STAAD input after MEMBER PROPERTY.";}});bar.Controls.Add(OpenStaadWrite.NewButton(()=>output.Text,StaadBlock.MemberOffset,()=>this,"Beam Offsets"));
-  bar.Controls.Add(top);bar.Controls.Add(rigid);top.CheckedChanged+=(s,e)=>Generate();rigid.CheckedChanged+=(s,e)=>Generate();
-  RunBox.Margin=new Padding(8,4,0,0);bar.Controls.Add(RunBox);RunBox.SelectedIndexChanged+=(s,e)=>{Fill();Generate();};btn("Flush with column…",FlushWithColumn);
+  /* toolbar in two labelled rows; the eccentric side buttons sit next to the selection - on the Plan layout and Beams tabs and in a right-click
+     menu - as one tight group (owner, 5 December 2026: "magulo ang buttons, saka pwede palapitin yung +/- x side/ z side"; "hirap abutin sa taas
+     after magselect") */
+  var bar=new FlowLayoutPanel{Dock=DockStyle.Top,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,FlowDirection=FlowDirection.TopDown,WrapContents=false,Padding=new Padding(8,4,8,2)};
+  Func<string,FlowLayoutPanel> row=t=>{var r=new FlowLayoutPanel{AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,WrapContents=true,Margin=new Padding(0,0,0,2)};r.Controls.Add(new Label{Text=t,AutoSize=true,Font=ModernUi.Strong,ForeColor=PowTheme.Teal,MinimumSize=new Size(70,0),Margin=new Padding(0,9,6,0)});bar.Controls.Add(r);return r;};
+  var r1=row("Model");var r2=row("Settings");
+  Action<FlowLayoutPanel,string,Action> btnIn=(r,t,a)=>{var b=new Button{Text=t,AutoSize=true,Height=32};b.Click+=(s,e)=>{try{a();}catch(Exception ex){status.ForeColor=Color.Firebrick;status.Text=ex.Message;}};r.Controls.Add(b);};
+  btnIn(r1,"Open .std file…",OpenStd);btnIn(r1,OpenStaadLink.Command,FromStaad);btnIn(r1,"Read the pasted model",Read);
+  r1.Controls.Add(new Label{Text="│",AutoSize=true,ForeColor=PowTheme.Muted,Margin=new Padding(6,9,6,0)});
+  btnIn(r1,"Copy MEMBER OFFSET",()=>{if(output.Text.Length>0){Clipboard.SetText(output.Text);status.ForeColor=PowTheme.Teal;status.Text="MEMBER OFFSET copied with its UNIT line (the coordinate unit): paste it into the STAAD input after MEMBER PROPERTY.";}});r1.Controls.Add(OpenStaadWrite.NewButton(()=>output.Text,StaadBlock.MemberOffset,()=>this,"Beam Offsets"));
+  top.Margin=rigid.Margin=new Padding(0,8,12,0);r2.Controls.Add(top);r2.Controls.Add(rigid);top.CheckedChanged+=(s,e)=>Generate();rigid.CheckedChanged+=(s,e)=>Generate();
+  RunBox.Margin=new Padding(0,6,6,0);r2.Controls.Add(RunBox);RunBox.SelectedIndexChanged+=(s,e)=>{Fill();Generate();};btnIn(r2,"Flush with column…",FlushWithColumn);
   foreach(var h in new[]{"Eccentric","Beam","Node A","Node B","Level","Length","b × h","Column at A (along / across)","Column at B (along / across)","Side","START offset (x y z)","END offset (x y z)","Note"})
    grid.Columns.Add(h=="Eccentric"?(DataGridViewColumn)new DataGridViewCheckBoxColumn{Name=h,HeaderText=h,FillWeight=45}:h=="Side"?(DataGridViewColumn)new DataGridViewComboBoxColumn{Name=h,HeaderText="Eccentric side",FlatStyle=FlatStyle.Flat,DisplayStyleForCurrentCellOnly=false,FillWeight=120}:new DataGridViewTextBoxColumn{Name=h,HeaderText=h,ReadOnly=true});
   grid.DataError+=(s,e)=>{e.ThrowException=false;};GridAppearance.Apply(grid);grid.CellValueChanged+=(s,e)=>{if(filling||e.RowIndex<0)return;var b=beams[e.RowIndex];if(e.ColumnIndex==0){b.Eccentric=Convert.ToBoolean(grid.Rows[e.RowIndex].Cells[0].Value);}else if(grid.Columns[e.ColumnIndex].Name=="Side"){string v=Convert.ToString(grid.Rows[e.RowIndex].Cells[e.ColumnIndex].Value);b.Side=v==BeamOffsets.SideName(staad,b,1)?1:v==BeamOffsets.SideName(staad,b,-1)?-1:0;b.Eccentric=true;}else return;Fill();Generate();};
   grid.CurrentCellDirtyStateChanged+=(s,e)=>{if(grid.IsCurrentCellDirty&&(grid.CurrentCell is DataGridViewCheckBoxCell||grid.CurrentCell is DataGridViewComboBoxCell))grid.CommitEdit(DataGridViewDataErrorContexts.Commit);};
   tabs=new NavigationTabs{Dock=DockStyle.Fill};var p1=new TabPage("STAAD model (.std)");p1.Controls.Add(model);var p2=new TabPage("Beams");p2.Controls.Add(grid);var p3=new TabPage("MEMBER OFFSET for STAAD");p3.Controls.Add(output);
   planPage=new TabPage("Plan layout");var pbar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=40,Padding=new Padding(8,6,8,0),WrapContents=false};pbar.Controls.Add(new Label{Text="Floor level:",AutoSize=true,Margin=new Padding(0,6,6,0)});pbar.Controls.Add(levelBox);
-  var all=new Button{Text="Select all on this level",AutoSize=true,Height=28};all.Click+=(s,e)=>{plan.Selected.Clear();foreach(var b in plan.OnLevel())plan.Selected.Add(b.No);plan.Invalidate();PlanToGrid();};pbar.Controls.Add(all);var fit=new Button{Text="Fit",AutoSize=true,Height=28};fit.Click+=(s,e)=>plan.FitAll();pbar.Controls.Add(fit);
+  var all=new Button{Text="Select all on this level",AutoSize=true,Height=28};all.Click+=(s,e)=>{plan.Selected.Clear();foreach(var b in plan.OnLevel())plan.Selected.Add(b.No);plan.Invalidate();PlanToGrid();};pbar.Controls.Add(all);var fit=new Button{Text="Fit",AutoSize=true,Height=28};fit.Click+=(s,e)=>plan.FitAll();pbar.Controls.Add(fit);pbar.Controls.Add(SideGroup());
   pbar.Controls.Add(new Label{Text="Click a beam to select it; drag a window to select the beams fully inside it; hold Ctrl to add to the selection. Wheel zooms, right-drag pans, hover a beam for its offsets.",AutoSize=true,ForeColor=PowTheme.Muted,Margin=new Padding(12,7,0,0)});
-  planPage.Controls.Add(plan);planPage.Controls.Add(pbar);
+  planPage.Controls.Add(plan);planPage.Controls.Add(pbar);plan.RightClicked+=pt=>{if(plan.Selected.Count>0)SideMenu().Show(plan,pt);};
+  var gbar=new FlowLayoutPanel{Dock=DockStyle.Top,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,Padding=new Padding(8,4,8,2)};gbar.Controls.Add(SideGroup());p2.Controls.Add(gbar);grid.BringToFront();
+  grid.MouseUp+=(s,e)=>{if(e.Button!=MouseButtons.Right)return;var h=grid.HitTest(e.X,e.Y);if(h.RowIndex>=0&&!grid.Rows[h.RowIndex].Selected){grid.ClearSelection();grid.Rows[h.RowIndex].Selected=true;}if(grid.SelectedRows.Count>0)SideMenu().Show(grid,e.Location);};
   levelBox.SelectedIndexChanged+=(s,e)=>{if(levelBox.SelectedIndex>=0&&levelBox.SelectedIndex<levels.Count){plan.Level=levels[levelBox.SelectedIndex];plan.FitAll();}};
   plan.SelectionChanged+=PlanToGrid;grid.SelectionChanged+=(s,e)=>{if(syncing||filling)return;plan.Selected.Clear();foreach(DataGridViewRow r in grid.SelectedRows)if(r.Index<beams.Count)plan.Selected.Add(beams[r.Index].No);plan.Invalidate();};
   tabs.TabPages.Add(p1);tabs.TabPages.Add(planPage);tabs.TabPages.Add(p2);tabs.TabPages.Add(p3);Controls.Add(tabs);Controls.Add(bar);Controls.Add(status);
-  status.Text="Open the .std file. The Plan layout shows each floor. Then make beams eccentric: select beams on the plan (or rows in Beams) and use \"Selected → +X / -X / +Z / -Z side\", or pick the side of each beam in \"Eccentric side\"; copy the MEMBER OFFSET block.";}
+  status.Text="Open the .std file. The Plan layout shows each floor. Then make beams eccentric: select beams on the plan (or rows in Beams) and use the +X / -X / +Z / -Z buttons beside the plan (or right-click the selection), or pick the side of each beam in \"Eccentric side\"; copy the MEMBER OFFSET block.";}
  void OpenStd(){using(var d=new OpenFileDialog{Filter="STAAD input (*.std)|*.std|All files|*.*"}){if(d.ShowDialog(this)!=DialogResult.OK)return;model.Text=File.ReadAllText(d.FileName);}Read();}
  /* the model open in STAAD.Pro (OpenSTAAD, owner 5 December 2026): its saved .std; the members selected in STAAD are selected here too */
  internal void FromStaad(){var live=OpenStaadLink.Fetch(this,"Beam Offsets");if(live==null)return;model.Text=live.StdText;Read();
@@ -46,8 +54,17 @@ sealed class BeamOffsetForm:Form {
  void ReadModel(bool announce){List<string> notes;beams=BeamOffsets.Beams(model.Text,out staad,out notes);plan.Selected.Clear();Levels();Fill();Generate();if(beams.Count>0)tabs.SelectedTab=planPage;status.ForeColor=notes.Count>0?Color.DarkGoldenrod:PowTheme.Teal;status.Text=beams.Count+" beams read."+(notes.Count>0?" "+string.Join(" ",notes):"");if(announce){var ev=ModelRead;if(ev!=null)ev(model.Text);}}
  /* the straight runs of the selected eccentric beams are flushed with one chosen column (owner, 30 November 2026: "yung pwede lahat ifluflush sa
     isang column seselect") */
+ static readonly string[] Sides={"+X","-X","+Z","-Z"};
+ /* one tight group: "Selected beams  [+X][-X][+Z][-Z][None]" */
+ internal FlowLayoutPanel SideGroup(){var g=new FlowLayoutPanel{AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,WrapContents=false,Margin=new Padding(12,0,0,0)};
+  g.Controls.Add(new Label{Text="Eccentric side of the selected beams:",AutoSize=true,Font=ModernUi.Strong,Margin=new Padding(0,7,6,0)});
+  foreach(var ax in Sides.Concat(new[]{"None"})){string a0=ax;var b=new Button{Text=ax,Tag="icon",Width=ax=="None"?58:46,Height=28,Margin=new Padding(0),FlatStyle=FlatStyle.Flat,BackColor=Color.White,ForeColor=PowTheme.Ink,Cursor=Cursors.Hand};
+   b.FlatAppearance.BorderColor=PowTheme.Teal;b.Click+=(s,e)=>SideAction(a0);g.Controls.Add(b);}
+  return g;}
+ ContextMenuStrip SideMenu(){var m=new ContextMenuStrip();foreach(var ax in Sides){string a0=ax;m.Items.Add("Eccentric to the "+ax+" side",null,(s,e)=>SideAction(a0));}m.Items.Add(new ToolStripSeparator());m.Items.Add("Not eccentric",null,(s,e)=>SideAction("None"));return m;}
+ void SideAction(string ax){try{if(ax=="None")SetEccentric(false,0);else SetEccentricSide(ax+" side");}catch(Exception ex){status.ForeColor=Color.Firebrick;status.Text=ex.Message;}}
  void FlushWithColumn(){if(staad==null)return;var rows=Chosen();var picked=new HashSet<OffsetBeam>(rows.Select(i=>beams[i]));var runs=BeamOffsets.Runs(beams,staad).Where(r=>r.Any(picked.Contains)).ToList();
-  if(runs.Count==0)throw new Exception("Select eccentric beams with their side first (Selected → +X / -X / +Z / -Z side), then Flush with column.");
+  if(runs.Count==0)throw new Exception("Select eccentric beams with their side first (the +X / -X / +Z / -Z buttons beside the plan), then Flush with column.");
   var cols=new SortedDictionary<int,double>();foreach(var r in runs)foreach(var b in r){if(b.StartColNo>0&&b.StartColAcross>0)cols[b.StartColNo]=b.StartColAcross;if(b.EndColNo>0&&b.EndColAcross>0)cols[b.EndColNo]=b.EndColAcross;}
   if(cols.Count==0)throw new Exception("The selected runs have no column with a PRIS size.");
   using(var f=new Form{Text="Flush with column",FormBorderStyle=FormBorderStyle.FixedDialog,StartPosition=FormStartPosition.CenterParent,ClientSize=new Size(460,150),MinimizeBox=false,MaximizeBox=false,ShowInTaskbar=false}){AppBrand.Apply(f);

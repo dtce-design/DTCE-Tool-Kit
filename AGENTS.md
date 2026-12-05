@@ -1339,3 +1339,6 @@ Center reported "accepted for processing" (PreProcessing). Certification is not 
 v16.3.1 (owner's Beam Design screenshot without the STAAD buttons: "asan diyan?"; "may bug din sa foundations"): TabPages.Insert is ignored on Windows
 before the tab control has its handle, so the Beam Design "STAAD beams", Pile Cap "STAAD support" / "Piles", Pile Capacity "Borehole layers" and POW Studio
 Review tabs never showed. TabOrder.Insert (src/NavigationTabs.cs) rebuilds the order with Add only - never call TabPages.Insert directly. Not uploaded.
+v16.3.2 (owner: "magulo ang buttons, saka pwede palapitin yung +/- x side/ z side"; "hirap abutin sa taas after magselect"): Beam Offsets top bar in two
+labelled rows (Model / Settings); the eccentric side is one tight [+X][-X][+Z][-Z][None] group on the Plan layout bar and the Beams tab, and a right-click
+menu on the plan (click without drag; right-drag still pans) and on the Beams rows (BeamOffsetForm.SideGroup / SideMenu). Not uploaded.

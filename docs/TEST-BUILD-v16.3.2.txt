@@ -1,0 +1,10 @@
+DTCE Tool Kit v16.3.2 - test build notes (5 December 2026)
+
+STAAD workspace > Beam Offsets (owner: "magulo ang buttons, saka pwede palapitin yung +/- x side / z side"; "hirap abutin sa taas after magselect"):
+- Top bar in two labelled rows: Model (Open .std file, From open STAAD, Read the pasted model | Copy MEMBER OFFSET, Write to STAAD) and
+  Settings (top of beam, rigid ends, eccentric runs, Flush with column).
+- The eccentric side is one tight group "Eccentric side of the selected beams: [+X][-X][+Z][-Z][None]" on the Plan layout bar and on the Beams tab,
+  next to the selection; right-click on the plan (without dragging - right-drag still pans) or on the Beams rows opens the same choices.
+
+Checks (Linux / Mono): BeamOffsetTests 48 (side groups on both tabs, none left in the top bar). Windows look checked by the Windows CI previews only.
+Not uploaded to the Store.
