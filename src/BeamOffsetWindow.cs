@@ -18,7 +18,7 @@ sealed class BeamOffsetForm:Form {
   var bar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=46,Padding=new Padding(8,6,8,0),WrapContents=true};
   Action<string,Action> btn=(t,a)=>{var b=new Button{Text=t,AutoSize=true,Height=32};b.Click+=(s,e)=>{try{a();}catch(Exception ex){status.ForeColor=Color.Firebrick;status.Text=ex.Message;}};bar.Controls.Add(b);};
   btn("Open .std file…",OpenStd);btn(OpenStaadLink.Command,FromStaad);btn("Read the pasted model",Read);foreach(var ax in new[]{"+X","-X","+Z","-Z"}){var name=ax+" side";btn("Selected → "+name,()=>SetEccentricSide(name));}btn("Not eccentric",()=>SetEccentric(false,0));
-  btn("Copy MEMBER OFFSET",()=>{if(output.Text.Length>0){Clipboard.SetText(output.Text);status.ForeColor=PowTheme.Teal;status.Text="MEMBER OFFSET copied with its UNIT line (the coordinate unit): paste it into the STAAD input after MEMBER PROPERTY.";}});
+  btn("Copy MEMBER OFFSET",()=>{if(output.Text.Length>0){Clipboard.SetText(output.Text);status.ForeColor=PowTheme.Teal;status.Text="MEMBER OFFSET copied with its UNIT line (the coordinate unit): paste it into the STAAD input after MEMBER PROPERTY.";}});bar.Controls.Add(OpenStaadWrite.NewButton(()=>output.Text,StaadBlock.MemberOffset,()=>this,"Beam Offsets"));
   bar.Controls.Add(top);bar.Controls.Add(rigid);top.CheckedChanged+=(s,e)=>Generate();rigid.CheckedChanged+=(s,e)=>Generate();
   RunBox.Margin=new Padding(8,4,0,0);bar.Controls.Add(RunBox);RunBox.SelectedIndexChanged+=(s,e)=>{Fill();Generate();};btn("Flush with column…",FlushWithColumn);
   foreach(var h in new[]{"Eccentric","Beam","Node A","Node B","Level","Length","b × h","Column at A (along / across)","Column at B (along / across)","Side","START offset (x y z)","END offset (x y z)","Note"})
