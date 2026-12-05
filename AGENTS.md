@@ -1342,3 +1342,7 @@ Review tabs never showed. TabOrder.Insert (src/NavigationTabs.cs) rebuilds the o
 v16.3.2 (owner: "magulo ang buttons, saka pwede palapitin yung +/- x side/ z side"; "hirap abutin sa taas after magselect"): Beam Offsets top bar in two
 labelled rows (Model / Settings); the eccentric side is one tight [+X][-X][+Z][-Z][None] group on the Plan layout bar and the Beams tab, and a right-click
 menu on the plan (click without drag; right-drag still pans) and on the Beams rows (BeamOffsetForm.SideGroup / SideMenu). Not uploaded.
+v16.3.3 (owner, 5 December 2026: stair wall footing "Riser flush sa wall face"; "bat ganyan itsura ng thickened slab"; "option first step nakapatong sa
+beam"): the ground stem wall stands wholly under the flight, flush with the first riser; the thickened-slab subgrade follows its underside; Staircase input
+"FirstStep" (bottom end Beam / Floor slab): the first riser over the outer face of the support (StairInput.FirstStepOn, StaircaseViews on0, StairPlanView.Supports).
+Not uploaded.

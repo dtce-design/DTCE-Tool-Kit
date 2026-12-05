@@ -37,6 +37,10 @@ class StairInput {
     choice and the Support of the flight (sheets saved before open that way). Steps spanning across rest on walls, beams or one of each; cantilever
     steps from a side wall, a side beam (torsion) or a central spine beam (steps on both sides). */
  public string BottomEnd=EndChoices[0],TopEnd=EndChoices[0],SideSupports=SideChoices[0],CantileverFrom=CantileverChoices[0];public double SideBeamB=300,SideBeamH=500;
+ /* where the first step stands on a beam / floor slab bottom support (owner, 5 December 2026: "option first step nakapatong sa beam"); a stem wall on a
+    wall footing always carries the first riser at its outer face (owner chose "Riser flush sa wall face") */
+ public string FirstStep=FirstStepChoices[0];public static readonly string[] FirstStepChoices={"Beside the support (the flight starts at its face)","On the support (the first riser over its outer face)"};
+ public bool FirstStepOn{get{char k=End(false);return k=='F'||(k=='B'||k=='S')&&(FirstStep??"").StartsWith("On");}}
  public static readonly string[] EndChoices={"Same as the supports","Beam","Wall","Floor slab (continuous over the support)","Ground - thickened slab on grade","Ground - wall on a wall footing"};
  /* the ground end and the support beams are designed (owner, 2 December 2026: "kapag yung support naman ng lower flight is nasa ground ... i design if
     thickened slab or wall footing. Idesign yung wall at foundation niya"; "yung support reinf ng stair ayusin"): allowable soil pressure, depth of the

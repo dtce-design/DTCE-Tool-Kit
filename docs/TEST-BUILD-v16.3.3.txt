@@ -1,0 +1,16 @@
+DTCE Tool Kit v16.3.3 - test build notes (5 December 2026)
+
+Staircase Design > section, plan and 3D drawings of the bottom end:
+- Ground - wall on a wall footing (owner chose "Riser flush sa wall face"): the whole stem wall stands under the flight, its outer face flush
+  with the first riser; the wall top follows the soffit, the footing is centred under the wall, the wall verticals end in a hook along the waist,
+  and the grade line stops at the wall and at the buried part of the flight.
+- Ground - thickened slab on grade (owner: "bat ganyan itsura ng thickened slab"): the subgrade line follows the underside - under the slab on
+  grade, down the 1 : 10 taper, under the band and back up - hatched along its length; "compacted fill" sits under it.
+- New input "First step" for a bottom end on a Beam or a Floor slab (owner: "option first step nakapatong sa beam"): "Beside the support (the
+  flight starts at its face)" (default, as before) or "On the support (the first riser over its outer face)". With "On the support" the beam lies
+  under the first step in the section, plan and 3D; bottom bars A are hooked down into the beam, top bars B hooked down into it.
+- The plan / 3D supports follow the same positions (stem wall and first-step beams under the flight).
+Older saved sheets have no FirstStep entry and keep the previous drawing.
+
+Tests (Linux / Mono): StaircaseTests 93 checks pass; section and plan renders checked for wall footing, thickened slab, beam, floor slab and
+first step on the beam / floor slab. Windows CI not run yet.
