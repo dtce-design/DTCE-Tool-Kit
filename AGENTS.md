@@ -1336,3 +1336,6 @@ Done 5 December 2026: v16.3.0 merged to main (PR #71, Windows CI green). Store r
 also made the GitHub release, the push run 47468103113 was cancelled by it): the v16.2.0 CommitFailed drafts no longer accepted updates and were deleted;
 new User (1152921505702602642; visibility Public) and Admin (1152921505702602662; visibility Private) submissions were created and committed; Partner
 Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.3.1 and later need a new explicit request.
+v16.3.1 (owner's Beam Design screenshot without the STAAD buttons: "asan diyan?"; "may bug din sa foundations"): TabPages.Insert is ignored on Windows
+before the tab control has its handle, so the Beam Design "STAAD beams", Pile Cap "STAAD support" / "Piles", Pile Capacity "Borehole layers" and POW Studio
+Review tabs never showed. TabOrder.Insert (src/NavigationTabs.cs) rebuilds the order with Add only - never call TabPages.Insert directly. Not uploaded.

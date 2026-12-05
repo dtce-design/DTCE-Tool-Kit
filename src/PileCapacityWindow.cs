@@ -65,7 +65,7 @@ sealed class PileCapacityForm:DesignSheetForm {
   var note=new Label{Dock=DockStyle.Top,Height=46,Padding=new Padding(8),ForeColor=PowTheme.Ink,Text="One layer per row, from the top down (depths below the ground of the borehole). γ blank = 18 clay / 19 sand; cu blank = 6 N (clay); φ blank = from N (sand). The layers must follow each other and reach below the pile tip."};
   page.Controls.Add(layerGrid);page.Controls.Add(bar);page.Controls.Add(note);
   /* the page replaces a section page in the input tabs, after "Pile" */
-  int at=Math.Min(1,Pages.TabPages.Count);Pages.TabPages.Insert(at,page);
+  int at=Math.Min(1,Pages.TabPages.Count);TabOrder.Insert(Pages,at,page);
   layerGrid.CellValueChanged+=(s,e)=>SaveLayers();layerGrid.RowsRemoved+=(s,e)=>SaveLayers();layerGrid.DataError+=(s,e)=>{e.ThrowException=false;};
   layerText.TextChanged+=(s,e)=>{if(!syncing)LoadLayers();sketch.Invalidate();};}
  void SaveLayers(){if(syncing)return;syncing=true;try{var b=new StringBuilder("Top\tBottom\tSoil\tN\tγ\tcu\tφ");foreach(DataGridViewRow r in layerGrid.Rows){if(r.IsNewRow)continue;var cells=Enumerable.Range(0,7).Select(i=>Convert.ToString(r.Cells[i].Value).Trim()).ToArray();if(cells.All(c=>c==""))continue;b.Append("\r\n").Append(string.Join("\t",cells));}layerText.Text=b.ToString();}finally{syncing=false;}sketch.Invalidate();}

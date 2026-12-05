@@ -50,7 +50,7 @@ static class PileCapTests {
   /* the form: STAAD files, node, link from Pile Capacity */
   PileCapacityForm.Publish(new PileInput{CutOff=1.5},new List<PileResult>{new PileResult{D=600,Length=12},new PileResult{D=800,Length=12}});
   double cut;string type;var linked=PileCapacityForm.Linked(out cut,out type);Check(linked.Count==2&&linked[0].D==600&&cut==1.5,"pile capacities linked from Pile Capacity");
-  var form=new PileCapForm();form.ReadStaad(std,true);form.ReadStaad(std+anl,false);var loads=form.LoadsOf("1");Check(loads.Count==3&&loads.Count(l=>l.Factored)==1,"node 1: 2 service and 1 factored combinations ("+loads.Count+")");
+  var form=new PileCapForm();{var pg=(TabControl)typeof(DesignSheetForm).GetField("Pages",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(form);form.CreateControl();var names=pg.TabPages.Cast<TabPage>().Select(x=>x.Text).ToList();Check(names.Count>0&&names[0]=="STAAD support"&&names[names.Count-1]=="Calculation report","the STAAD support tab is shown first ("+string.Join(" | ",names)+")");}form.ReadStaad(std,true);form.ReadStaad(std+anl,false);var loads=form.LoadsOf("1");Check(loads.Count==3&&loads.Count(l=>l.Factored)==1,"node 1: 2 service and 1 factored combinations ("+loads.Count+")");
   var bf=BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public;var inputs=(Dictionary<string,Control>)typeof(DesignSheetForm).GetField("Inputs",bf).GetValue(form);inputs["Node"].Text="1";
   var fi=form.Input();Check(Math.Abs(fi.ColumnX-500)<1e-6&&Math.Abs(fi.ColumnZ-600)<1e-6,"column size of node 1 from the .std ("+fi.ColumnX+" × "+fi.ColumnZ+")");
   Check(ProgramAccess.ForSheet("Pile-Cap")==ProgramAccess.StrapFoundation,"Foundations access");
