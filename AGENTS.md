@@ -1317,3 +1317,9 @@ OpenSTAAD COM, no reference needed to build) in every workspace with STAAD input
 New owner request (5 December 2026, "Uplaod mo na"): release v16.2.0 (User and Admin; v16.1.24 BEFF EAO 0.5 %, v16.2.0 From open STAAD) after its Windows
 CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule - the
 pending v16.1.23 submissions are replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+v16.3.0 (owner, 5 December 2026: "Bat di pa kasama yung load combo cases member offset floor dia wind define ubc define"; "Gawin mo yung dalawa"):
+(1) "From open STAAD" also reads the results STAAD.Pro holds (src/OpenStaadResults.cs: member end forces, support reactions, joint displacements through
+OpenSTAAD Output) for blocks the .ANL lacks, or all when the .ANL is missing / stale, written as .ANL blocks for the existing readers; no selection =
+primary cases only. (2) "Write to STAAD" (src/OpenStaadWrite.cs) in Load Combinations, Beam Offsets, Floor Diaphragm, Wind (DEFINE WIND LOAD) and
+Earthquake (DEFINE UBC LOAD): save in STAAD, replace the block in the .std (marked begin / end comments), preview, backup <model>.dtce-backup-*.std, reopen
+in STAAD. Never write loads over the model's own loads where the app has only a placeholder. OpenSTAAD COM not tested here. Not uploaded.

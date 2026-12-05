@@ -1,0 +1,35 @@
+DTCE Tool Kit v16.3.0 (5 December 2026)
+
+OpenSTAAD: results straight from STAAD.Pro and the app's input written back (owner: "Bat di pa kasama yung load combo cases
+member offset floor dia wind define ubc define"; "Gawin mo yung dalawa")
+
+1. Results without PRINT commands (src/OpenStaadResults.cs)
+- "From open STAAD" reads the member end forces, support reactions and joint displacements that STAAD.Pro holds (OpenSTAAD
+  Output: GetMemberEndForces, GetSupportReactions, GetNodeDisplacements) for each block the .ANL lacks, or for all three when
+  the .ANL is missing or older than the .std. Base unit Metric = kN, m; English = kip, inch (converted to kN, m).
+- They are written as .ANL blocks the app already reads (displacements in cm), so every workspace keeps the same tested reader.
+- Members / joints selected in STAAD: every load case. Nothing selected: every member / joint for the primary load cases
+  (the combinations of a whole model would take minutes of COM calls) - the note says so. Reactions: every support, every case.
+- Story drift, periods and plate (wall) forces still come from the .ANL (PRINT commands); a stale .ANL is not used for them.
+
+2. Write to STAAD (src/OpenStaadWrite.cs)
+- "Write to STAAD" buttons: Load Combinations (load cases + combinations + analysis / print), Beam Offsets (MEMBER OFFSET),
+  Floor Diaphragm (FLOOR DIAPHRAGM / DEPENDENT), Wind (DEFINE WIND LOAD), Earthquake (DEFINE UBC LOAD, ELF).
+- STAAD.Pro saves the model, the .std is read, the block of that kind is replaced (or added where STAAD expects it), the change
+  is shown before writing (new and removed lines, notes), a backup <model>.dtce-backup-<date-time>.std is kept beside it, and
+  STAAD.Pro opens the model again.
+- Places: MEMBER OFFSET before SUPPORTS; FLOOR DIAPHRAGM after the supports, before the load definitions (DEPENDENT / SLAVE lines
+  removed); DEFINE UBC / WIND LOAD just before the first load case (after DEFINE REFERENCE LOADS); loads from the first LOAD to
+  the design commands / FINISH (a LOAD LIST just before the design is kept; DEFINE REFERENCE LOADS kept).
+- Units: UNIT METER KN set where the block needs it and the model's units restated after it.
+- Written blocks have begin / end comment lines: the next write replaces exactly them.
+- Refused: load cases where the app has only a placeholder ("add the dead loads here") - writing would remove the model's own
+  loads; offsets that name members not in the open model. Noted: reference loads not defined, UBC LOAD without DEFINE UBC LOAD,
+  WIND LOAD TYPEs missing from DEFINE WIND LOAD.
+
+Checks (Linux / Mono): OpenStaadWriteTests 30 passed (fake STAAD results: no .ANL, partial .ANL, stale .ANL, selection;
+merge: places, replace by markers and native blocks, units MMS / METER, refusals, warnings, preview); OpenStaadLinkTests 17,
+BeamOffset 46, FloorDiaphragm 39, RsaCurve 30, WindCasesTab 53, StaadCombinations 48 passed. ModernUiTests stops under Mono on
+a DataGridView with no columns - the same on v16.2.0 (Windows CI runs it). OpenSTAAD itself (COM: reading results, SaveModel,
+CloseSTAADFile / OpenSTAADFile) was NOT tested - it needs STAAD.Pro on Windows; check on the owner's PC with a copy of a model.
+Not uploaded to the Microsoft Store.
