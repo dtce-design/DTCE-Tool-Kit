@@ -260,6 +260,7 @@ static class Staircase {
    r.Checks.Add(new StairCheck{Name="Wall footing - soil bearing",Clause="413.3.1.1",Member=n,Demand=(rs+WwS)/(B/1000)+gc*hf/1000+gs*hw/1000,Capacity=qa,Unit="kPa",Detail="B = "+F(B,"0")+" mm, hf = "+F(hf,"0")+" mm at "+F(i.FootDepth,"0")+" mm below grade"});
    r.Checks.Add(new StairCheck{Name="Wall footing - flexure",Clause="413.2.7 / 422.2",Member=n,Demand=Mu,Capacity=PhiMn(Ab(db)*1000/sp,1000,dd,i.Fc,i.Fy),Unit="kN·m/m",Detail="Ø"+F(db,"0")+" @ "+F(sp,"0")});
    r.Checks.Add(new StairCheck{Name="Wall footing - one-way shear",Clause="422.5.5.1",Member=n,Demand=qu*Math.Max(0,cc-dd/1000),Capacity=0.75*0.17*Math.Sqrt(i.Fc)*dd,Unit="kN/m"});
+   r.Checks.Add(new StairCheck{Name="Stem wall - minimum thickness",Clause="411.3.1.1",Member=n,Demand=190,Capacity=t,Unit="mm",Detail="foundation walls at least 190 mm; t = "+F(t,"0")+" mm (input)"});
    r.Checks.Add(new StairCheck{Name="Stem wall - axial",Clause="411.5.3.1",Member=n,Demand=Pu,Capacity=phiPn,Unit="kN/m",Detail="t = "+F(t,"0")+" mm, hw = "+F(hw,"0")+" mm"});
    r.Steel.Add(new[]{n,"Footing bars across (bottom, 90° hooks up)","Ø"+F(db,"0")+" @ "+F(sp,"0")+" mm"});r.Steel.Add(new[]{n,"Footing bars along the wall",gr.LongN+" - Ø"+F(db,"0")});
    r.Steel.Add(new[]{n,"Stem wall vertical bars (dowelled into the footing with 90° hooks on its bottom bars)",(two?"2 layers ":"")+"Ø"+F(db,"0")+" @ "+F(sv,"0")+" mm"});r.Steel.Add(new[]{n,"Stem wall horizontal bars",(two?"2 layers ":"")+"Ø10 @ "+F(sh,"0")+" mm"});

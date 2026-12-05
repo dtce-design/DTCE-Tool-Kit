@@ -1346,3 +1346,7 @@ v16.3.3 (owner, 5 December 2026: stair wall footing "Riser flush sa wall face"; 
 beam"): the ground stem wall stands wholly under the flight, flush with the first riser; the thickened-slab subgrade follows its underside; Staircase input
 "FirstStep" (bottom end Beam / Floor slab): the first riser over the outer face of the support (StairInput.FirstStepOn, StaircaseViews on0, StairPlanView.Supports).
 Not uploaded.
+v16.3.4 (owner, 5 December 2026: "mali pa din yung thickened slab"; "chair bar at nosing sa pinakataas na step sa landing"; "ilagay yung reckoning ng L/4";
+"yung stem wall 200mm thk talaga?"): stair on fill - the thickened band under the first steps, flush with the first riser, straight sides, slab on grade on
+gravel outside, fill under the steps (DPWH / DepEd plan site blocked here; common detail used); a step bar and nosing bar at the top step; L/4 of the top bars
+dimensioned from each support (L support to support); stem wall minimum thickness check 190 mm (411.3.1.1). Not uploaded.
