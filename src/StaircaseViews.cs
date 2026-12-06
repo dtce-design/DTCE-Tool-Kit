@@ -22,19 +22,27 @@ abstract class StairZoomView:Control {
  /* a label on a light box, so no line of the drawing runs through it (owner, 1 December 2026: the beam notes were crossed by the floor line) */
  protected static void Boxed(Graphics g,string t,float x,float y,float size,StringAlignment al){using(var f=ReportPaperScope.MakeFont(size,FontStyle.Regular)){var sz=g.MeasureString(t,f);float left=al==StringAlignment.Far?x-sz.Width:al==StringAlignment.Near?x:x-sz.Width/2;
    using(var bg=new SolidBrush(Color.FromArgb(235,255,255,255)))g.FillRectangle(bg,left,y-sz.Height/2,sz.Width,sz.Height);}Text(g,t,x,y,size,false,null,al);}
+ /* the same labels on the recording graphics (CadExport): recorded as AutoCAD text, drawn as before */
+ protected static void Boxed(CadG g,string t,float x,float y,float size,StringAlignment al){g.AddText(t,ReportPaperScope.Ratio*size,Color.Black,x,y,al);Boxed(g.G,t,x,y,size,al);}
+ protected static void Text(CadG g,string t,float x,float y,float size=8.5f,bool bold=false,Brush b=null,StringAlignment al=StringAlignment.Center){var sb=b as SolidBrush;g.AddText(t,ReportPaperScope.Ratio*size,sb!=null?sb.Color:Color.Black,x,y,al);Text(g.G,t,x,y,size,bold,b,al);}
  protected static void Text(Graphics g,string t,float x,float y,float size=8.5f,bool bold=false,Brush b=null,StringAlignment al=StringAlignment.Center){using(var f=ReportPaperScope.MakeFont(size,bold?FontStyle.Bold:FontStyle.Regular))using(var fmt=new StringFormat{Alignment=al,LineAlignment=StringAlignment.Center})g.DrawString(t,f,b??Brushes.Black,x,y,fmt);}
 }
 /* the longitudinal section of a flight (waist / slabless types) or the cross-section of a step (the others), with the bars */
 class StairSectionView:StairZoomView {
  static double c0(StairInput i){return i.Cover+i.MainDia/2;}
  internal int Member;
- protected override void Draw(Graphics g,RectangleF r){var i=Input;if(i.Cantilever||i.Transverse||i.Stringer||i.Spiral){Across(g,r);return;}
+ internal CadRecorder Rec;/* set while the section is recorded for AutoCAD / DXF */
+ /* the section of the chosen flight drawn once more while recording; millimetres, lowest-left corner at 0,0. Only the longitudinal section
+    (waist-slab types) is exported; the cross-sections of the other types return nothing */
+ internal List<CadEntity> Cad(){var i=Input;if(i==null||i.Cantilever||i.Transverse||i.Stringer||i.Spiral)return new List<CadEntity>();var rec=new CadRecorder();Rec=rec;
+  try{using(var bmp=new Bitmap(1400,900))using(var g=Graphics.FromImage(bmp))RenderTo(g,new RectangleF(0,0,1400,900));}finally{Rec=null;}return rec.Drawing();}
+ protected override void Draw(Graphics gs,RectangleF r){var g=new CadG(gs,Rec);var i=Input;if(i.Cantilever||i.Transverse||i.Stringer||i.Spiral){Across(gs,r);return;}
   int n=Member==1?i.N2:Member==2?i.N3:i.N1;if(i.Flights==1)n=i.N1;double R=i.Riser,T=i.Tread,t=i.Waist,tl=i.LandingT;double before=Member==0?i.BottomLanding:(i.Flights==3&&Member==2?i.W(2):i.Flights==3?i.W(1)*.5:i.Landing.StartsWith("Landing spans")?i.MidLanding:0);
   double after=Member==0&&i.Flights>1?(i.Flights==3?i.W(2):i.Landing.StartsWith("Landing spans")?i.MidLanding:0):Member==1&&i.Flights==3?i.W(3)*.5:i.TopLanding;if(i.Flights==1)after=i.TopLanding;
   double going=(n-1)*T,L=before+going+after,H=n*R;bool fitBeams=!i.Slabless;double supW=i.OnBeams?i.BeamB:i.WallT;double padL=fitBeams?(before<=0?supW+Math.Max(650,Staircase.DevLength(i)+150):0):0,padR=fitBeams?(after<=0?supW+Math.Max(350,Staircase.DevLength(i)+150):0):0,padZ=fitBeams?(i.OnBeams?i.BeamH:650):0;
   /* a ground end below the first flight: the band or the stem wall and its footing in view, with room for their notes */
-  {char k0=Member==0&&i.EndsChosen&&!i.Slabless&&before<=0?i.End(false):' ';var g0=Result!=null?Result.Ground:null;if(k0=='F'){padZ=Math.Max(padZ,(g0!=null&&g0.Depth>0?g0.Depth:i.FootDepth)+700);padL=Math.Max(padL,(g0!=null?g0.B/2:400)+850);}else if(k0=='G'){double hh0=g0!=null?g0.H:300,b0=g0!=null&&g0.B>0?g0.B:600;padZ=Math.Max(padZ,hh0+650);padL=Math.Max(padL,b0/6+hh0+900);}}
-  float s=(float)Math.Min((r.Width-140)/Math.Max(L+600+padL+padR,1),(r.Height-175)/Math.Max(H+t+300+padZ,1));float ox=70+(float)(padL*s),oy=r.Height-125-(float)(padZ*s)+(float)(300*s);
+  {char k0=Member==0&&i.EndsChosen&&!i.Slabless&&before<=0?i.End(false):' ';var g0=Result!=null?Result.Ground:null;if(k0=='F'){padZ=Math.Max(padZ,(g0!=null&&g0.Depth>0?g0.Depth:i.FootDepth)+700);padL=Math.Max(padL,(g0!=null?g0.B/2:400)+850);}else if(k0=='L'){padZ=Math.Max(padZ,750);padL=Math.Max(padL,900);}else if(k0=='G'){double hh0=g0!=null?g0.H:300,b0=g0!=null&&g0.B>0?g0.B:600;padZ=Math.Max(padZ,hh0+650);padL=Math.Max(padL,b0/6+hh0+900);}}
+  float s=(float)Math.Min((r.Width-140)/Math.Max(L+600+padL+padR,1),(r.Height-175)/Math.Max(H+t+300+padZ,1));float ox=70+(float)(padL*s),oy=r.Height-125-(float)(padZ*s)+(float)(300*s);if(Rec!=null)Rec.Scale=s;
   /* a flight that goes back the other way on plan (dog-legged flight 2, open-well flight 3) is drawn mirrored, as seen from the same side
      as flight 1 (owner, 24 November 2026: "hindi ba dapat yung flight 2 naka mirror?") */bool mirror=(i.Flights==2&&Member==1)||(i.Flights==3&&Member==2);
   float mirrorSum=2*ox+(float)((600-padL+L+padR)*s);/* left + right edge of the drawing: mirrored about its own centre */
@@ -62,20 +70,36 @@ class StairSectionView:StairZoomView {
   /* the support of each end (owner, 2 December 2026): the bottom of flight 1 and the top of the last flight on the chosen support, the ends at the
      landings on the Supports choice. B beam, S floor slab continuous over its beam, W wall, G grade beam / footing on the ground */
   bool lastFlight=i.Flights==1||Member==i.Flights-1;char kDef=beams?'B':'W',kS=Member==0&&i.EndsChosen?i.End(false):kDef,kE=lastFlight&&i.EndsChosen?i.End(true):kDef;
-  var gd=Result!=null?Result.Ground:null;var sbm=Result!=null?Result.SupBeam:null;Func<char,double> wOf=kd=>kd=='W'?i.WallT:kd=='G'?(gd!=null&&gd.B>0?gd.B:600):kd=='F'?i.FootWallT:i.BeamB;Func<char,bool> onTop=kd=>kd=='B'||kd=='S';/* the first step stands on the bottom support (stem wall always; beam / floor slab when chosen) */bool on0=Member==0&&before<=0&&i.EndsChosen&&i.FirstStepOn;
+  var gd=Result!=null?Result.Ground:null;var sbm=Result!=null?Result.SupBeam:null;Func<char,double> wOf=kd=>kd=='W'?i.WallT:kd=='G'?(gd!=null&&gd.B>0?gd.B:600):kd=='F'?(gd!=null&&gd.WallT>0?gd.WallT:200):kd=='L'?150:i.BeamB;double fb=gd!=null&&gd.Dia>0?gd.Dia:12;/* the designed ground-end bar */bool onFill=Member==0&&before<=0&&kS=='L';Func<char,bool> onTop=kd=>kd=='B'||kd=='S';/* the first step stands on the bottom support (stem wall always; beam / floor slab when chosen) */bool on0=Member==0&&before<=0&&i.EndsChosen&&i.FirstStepOn;
   if(!i.Slabless){var list=new List<double[]>();
-   {double w=wOf(kS);if(before>0){double c0=endBefore?w/2:xs0;list.Add(new[]{c0-w/2,c0+w/2,onTop(kS)?0:-tl,0,endBefore&&kS!='S'?1:0,kS});}else if(kS=='G')list.Add(new[]{0,w,0,1,1,kS});else if(kS=='F')list.Add(new[]{0,w,-ts,1,1,kS});else if(on0)list.Add(new[]{0,w,0,1,kS!='S'?1:0,kS});else list.Add(new[]{-w,0,onTop(kS)?0:-tl,1,kS!='S'?1:0,kS});}
+   {double w=wOf(kS);if(before>0){double c0=endBefore?w/2:xs0;list.Add(new[]{c0-w/2,c0+w/2,onTop(kS)?0:-tl,0,endBefore&&kS!='S'?1:0,kS});}else if(kS=='G'||kS=='L')list.Add(new[]{0,w,0,1,1,kS});else if(kS=='F')list.Add(new[]{0,w,-ts,1,1,kS});else if(on0)list.Add(new[]{0,w,0,1,kS!='S'?1:0,kS});else list.Add(new[]{-w,0,onTop(kS)?0:-tl,1,kS!='S'?1:0,kS});}
    {double w=wOf(kE);if(after>0){double c1=endAfter?L-w/2:xe0;list.Add(new[]{c1-w/2,c1+w/2,onTop(kE)?H:H-tl,0,endAfter&&kE!='S'?1:0,kE});}else list.Add(new[]{L,L+w,onTop(kE)?H:H-tl,1,kE!='S'?1:0,kE});}
    using(var bb=new SolidBrush(Color.FromArgb(214,216,212)))using(var bp=new Pen(Ink,1.2f/Zoom)){
    /* drawn before the supports so the beam, its stirrup and bars show over it (owner, 2 December 2026: "bat napuputol yung reinf ng beam") */
    /* the floor slab beyond a flight end without a landing */
    using(var dp=new Pen(Ink,1f/Zoom){DashStyle=DashStyle.Dash}){if(after<=0){var f0=P(L,H);var f1=P(L+wOf(kE)+Math.Max(350,Staircase.DevLength(i)+150),H-tl);var fr=new RectangleF(f0.X,f0.Y,f1.X-f0.X,f1.Y-f0.Y);fr=RectangleF.FromLTRB(Math.Min(fr.Left,fr.Right),fr.Top,Math.Max(fr.Left,fr.Right),fr.Bottom);g.FillRectangle(bb,fr);g.DrawRectangle(dp,fr.X,fr.Y,fr.Width,fr.Height);Text(g,"floor",fr.X+fr.Width/2,fr.Y-8,7.5f);}
-    if(before<=0&&kS!='G'&&kS!='F'){var f0=P((on0?0:-wOf(kS))-Math.Max(350,Staircase.DevLength(i)+150),0);var f1=P(0,-tl);var fr=new RectangleF(f0.X,f0.Y,f1.X-f0.X,f1.Y-f0.Y);fr=RectangleF.FromLTRB(Math.Min(fr.Left,fr.Right),fr.Top,Math.Max(fr.Left,fr.Right),fr.Bottom);g.FillRectangle(bb,fr);g.DrawRectangle(dp,fr.X,fr.Y,fr.Width,fr.Height);Text(g,"floor",fr.X+fr.Width/2,fr.Y-8,7.5f);}}
+    if(before<=0&&kS!='G'&&kS!='F'&&kS!='L'){var f0=P((on0?0:-wOf(kS))-Math.Max(350,Staircase.DevLength(i)+150),0);var f1=P(0,-tl);var fr=new RectangleF(f0.X,f0.Y,f1.X-f0.X,f1.Y-f0.Y);fr=RectangleF.FromLTRB(Math.Min(fr.Left,fr.Right),fr.Top,Math.Max(fr.Left,fr.Right),fr.Bottom);g.FillRectangle(bb,fr);g.DrawRectangle(dp,fr.X,fr.Y,fr.Width,fr.Height);Text(g,"floor",fr.X+fr.Width/2,fr.Y-8,7.5f);}}
    foreach(var bm in list){bool floorSup=bm[3]==1,endSup=bm[4]==1;char kd=(char)bm[5];
+    if(kd=='L'){/* stair on fill (DPWH detail): the first riser turned down 150 x 300 below the natural grade, the steps on a 100 mm well-compacted gravel
+       fill over compacted fill, the natural grade at the foot of the stair */
+     Color gb2=Color.FromArgb(120,95,60);double eB=bm[1]-bm[0],eH=300,gv2=100;
+     /* the downturned edge under the first riser, 150 wide, 300 below the natural grade; the natural grade on the floor side */
+     var edge=new[]{P(0,0),P(0,-eH),P(eB,-eH),P(eB,slope(eB))};using(var cb=new SolidBrush(Concrete))g.FillPolygon(cb,edge);using(var op=new Pen(Ink,1.2f/Zoom))g.DrawLines(op,edge);
+     using(var gp=new Pen(gb2,1.2f/Zoom)){var n0=P(-700,0);var n1=P(0,0);g.DrawLine(gp,n0,n1);for(float u=n0.X+3;u<n1.X;u+=7)g.DrawLine(gp,u,n0.Y,u-5,n0.Y+5);
+      /* 100 mm well-compacted gravel under the slab of the steps, from the edge up the flight */
+      double xg1=Math.Max(eB+50,before+going-50);var gl=new PointF[41];for(int q=0;q<=40;q++){double xx=eB+(xg1-eB)*q/40;gl[q]=P(xx,slope(xx)-gv2);}if(gl.Length>1){g.DrawLines(gp,gl);for(int q=0;q<gl.Length-1;q+=2)g.DrawLine(gp,gl[q].X,gl[q].Y,gl[q].X-4,gl[q].Y+4);}}
+     Text(g,"N.G.L.",P(-350,0).X,P(0,0).Y-8,7f,false,Brushes.DimGray);
+     /* the chair bars of the first step run down into the edge with a 90° hook */
+     using(var stp=new Pen(Steel,Math.Max(1.2f/Zoom,(float)(i.MainDia*s)))){double cc=i.Cover+i.MainDia/2;g.DrawLines(stp,new[]{P(eB-cc,R-cc),P(eB-cc,-eH+cc),P(cc+100,-eH+cc)});}
+     using(var dmp=new Pen(Dim,0.9f/Zoom)){float xv=P(-120,0).X;var v0=new PointF(xv,P(0,0).Y);var v1=new PointF(xv,P(0,-eH).Y);g.DrawLine(dmp,v0,v1);foreach(var a2 in new[]{v0,v1})g.DrawLine(dmp,a2.X-3,a2.Y+3,a2.X+3,a2.Y-3);
+      var st=g.Save();g.TranslateTransform(xv-7,(v0.Y+v1.Y)/2);g.RotateTransform(-90);Text(g,"300",0,0,7f,false,Brushes.DimGray);g.Restore(st);
+      float yd=P(0,-eH).Y+14;g.DrawLine(dmp,P(0,0).X,yd,P(eB,0).X,yd);Text(g,Staircase.F(eB,"0"),(P(0,0).X+P(eB,0).X)/2,yd+8,7f,false,Brushes.DimGray);}
+     var eR=P(-700,-eH);Boxed(g,"Stair on fill: slab "+Staircase.F(i.Waist,"0")+" on 100 well-compacted gravel fill; first riser turned down 300 below N.G.L.",eR.X,eR.Y+52,7.5f,StringAlignment.Near);
+     Boxed(g,"compacted fill under the steps, placed and compacted in layers; one layer of bars at the middle of the slab",eR.X,eR.Y+64,7f,StringAlignment.Near);continue;}
     if(kd=='G'||kd=='F'){/* the ground end (owner, 2 December 2026): a thickened band of the ground slab, or an RC stem wall on a wall footing, with the
        designed sizes and bars and the grade line */Color gb=Color.FromArgb(120,95,60);double fd=gd!=null&&gd.Depth>0?gd.Depth:i.FootDepth;
      Func<double,double,double,double,RectangleF> R2=(x0,z0,x1,z1)=>{var q0=P(x0,z0);var q1=P(x1,z1);return RectangleF.FromLTRB(Math.Min(q0.X,q1.X),Math.Min(q0.Y,q1.Y),Math.Max(q0.X,q1.X),Math.Max(q0.Y,q1.Y));};
-     using(var stp=new Pen(Steel,Math.Max(1.2f/Zoom,(float)(i.FootBar*s))))using(var dot=new SolidBrush(Steel)){float rd=Math.Max(1.6f/Zoom,(float)(i.FootBar*s/2));
+     using(var stp=new Pen(Steel,Math.Max(1.2f/Zoom,(float)(fb*s))))using(var dot=new SolidBrush(Steel)){float rd=Math.Max(1.6f/Zoom,(float)(fb*s/2));
      if(kd=='G'){/* stair on fill, as the DPWH-DepEd main stair (S-11, owner's plans of 6 December 2026): the slab on grade thickened into a key under the
        first riser - a flat bottom B wide (the designed bearing width, a sixth of it on the floor side of the riser), sides at 1:1 up to the slab bottom - with
        bars across bent to the key and longitudinal bars at its bottom; the slab runs on both sides on a 100 mm well-compacted gravel fill */
@@ -86,7 +110,7 @@ class StairSectionView:StairZoomView {
       Text(g,"ground floor slab on grade",P(xt0-ext/2,0).X,P(0,0).Y-8,7f);
       /* bars across the band (along the flight) bent to the key, at about 50 mm inside; the longitudinal bars along its bottom */
       double ci=50,o=ci*Math.Tan(Math.PI/8);var kb=new[]{P(xt0-ext+50,-gr/2),P(xt0+Math.Sqrt(2)*ci-gr/2,-gr/2),P(xb0+o,-hh+ci),P(xb1-o,-hh+ci),P(xt1-Math.Sqrt(2)*ci+gr/2,-gr/2),P(xf-50,-gr/2)};g.DrawLines(stp,kb);
-      int nl=gd!=null?Math.Max(3,Math.Min(8,gd.LongN)):3;for(int q=0;q<nl;q++){var pt=P(xb0+o+i.FootBar+(B-2*o-2*i.FootBar)*q/Math.Max(1,nl-1),-hh+ci+i.FootBar);g.FillEllipse(dot,pt.X-rd,pt.Y-rd,2*rd,2*rd);}
+      int nl=gd!=null?Math.Max(3,Math.Min(8,gd.LongN)):3;for(int q=0;q<nl;q++){var pt=P(xb0+o+fb+(B-2*o-2*fb)*q/Math.Max(1,nl-1),-hh+ci+fb);g.FillEllipse(dot,pt.X-rd,pt.Y-rd,2*rd,2*rd);}
       /* the gravel fill under the slab and the key, hatched along its bottom; compacted fill under the steps */
       var sg=new[]{P(xt0-ext,-gr-gv),P(xt0-gv*0.41,-gr-gv),P(xb0-gv*0.41,-hh-gv),P(xb1+gv*0.41,-hh-gv),P(xt1+gv*0.41,-gr-gv),P(xf,-gr-gv)};
       using(var gp=new Pen(gb,1.2f/Zoom)){g.DrawLines(gp,sg);for(int q=0;q<sg.Length-1;q++){float dx=sg[q+1].X-sg[q].X,dy=sg[q+1].Y-sg[q].Y;float len=(float)Math.Sqrt(dx*dx+dy*dy);if(len<1)continue;for(float u=4;u<len;u+=7){float hx=sg[q].X+dx*u/len,hy=sg[q].Y+dy*u/len;g.DrawLine(gp,hx,hy,hx-5,hy+5);}}}
@@ -99,15 +123,15 @@ class StairSectionView:StairZoomView {
       var band=R2(xt0,0,xt1,-hh-gv);
       Boxed(g,"Thickened slab: key "+Staircase.F(B,"0")+" wide at the bottom, h = "+Staircase.F(hh,"0")+", sides 1:1"+(gd!=null?"; Ø"+Staircase.F(gd.Dia,"0")+" @ "+Staircase.F(gd.Spacing,"0")+" across (bent to the key), "+gd.LongN+"-Ø"+Staircase.F(gd.Dia,"0")+" along":""),band.Left,band.Bottom+40,7.5f,StringAlignment.Near);
       Boxed(g,"A: bent down into the key, B: ld into it",band.Left,band.Bottom+52,7f,StringAlignment.Near);continue;}
-     {/* F: RC stem wall from the footing to the slab end, the wall footing below the grade */double tw=i.FootWallT,hf=gd!=null&&gd.H>0?gd.H:250,Bf=gd!=null&&gd.B>0?gd.B:Math.Max(600,tw+400);double zTop=-ts,zFt=-fd+hf,zFb=-fd;
+     {/* F: RC stem wall from the footing to the slab end, the wall footing below the grade */double tw=wOf('F'),hf=gd!=null&&gd.H>0?gd.H:250,Bf=gd!=null&&gd.B>0?gd.B:Math.Max(600,tw+400);double zTop=-ts,zFt=-fd+hf,zFb=-fd;
      /* the whole wall under the flight, the first riser flush with its outer face (owner, 5 December 2026: "Riser flush sa wall face"); its top follows the soffit */
      var wp=new[]{P(0,zFt),P(tw,zFt),P(tw,slope(tw)),P(0,zTop)};using(var cb=new SolidBrush(Color.FromArgb(214,216,212)))g.FillPolygon(cb,wp);g.DrawPolygon(bp,wp);
      var ft=R2(tw/2-Bf/2,zFb,tw/2+Bf/2,zFt);using(var cb=new SolidBrush(Color.FromArgb(214,216,212)))g.FillRectangle(cb,ft);g.DrawRectangle(bp,ft.X,ft.Y,ft.Width,ft.Height);
-     /* footing bars across with hooks up, bars along as dots; wall verticals dowelled into the footing with 90° hooks on its bars, up into the waist with a hook along it */double cz=zFb+75+i.FootBar/2;g.DrawLines(stp,new[]{P(tw/2-Bf/2+75,cz+hf*0.6),P(tw/2-Bf/2+75,cz),P(tw/2+Bf/2-75,cz),P(tw/2+Bf/2-75,cz+hf*0.6)});
-     int nl=gd!=null?Math.Max(3,Math.Min(8,gd.LongN)):3;for(int q=0;q<nl;q++){var pt=P(tw/2-Bf/2+75+i.FootBar*1.5+(Bf-150-3*i.FootBar)*q/Math.Max(1,nl-1),cz+i.FootBar);g.FillEllipse(dot,pt.X-rd,pt.Y-rd,2*rd,2*rd);}
+     /* footing bars across with hooks up, bars along as dots; wall verticals dowelled into the footing with 90° hooks on its bars, up into the waist with a hook along it */double cz=zFb+75+fb/2;g.DrawLines(stp,new[]{P(tw/2-Bf/2+75,cz+hf*0.6),P(tw/2-Bf/2+75,cz),P(tw/2+Bf/2-75,cz),P(tw/2+Bf/2-75,cz+hf*0.6)});
+     int nl=gd!=null?Math.Max(3,Math.Min(8,gd.LongN)):3;for(int q=0;q<nl;q++){var pt=P(tw/2-Bf/2+75+fb*1.5+(Bf-150-3*fb)*q/Math.Max(1,nl-1),cz+fb);g.FillEllipse(dot,pt.X-rd,pt.Y-rd,2*rd,2*rd);}
      bool two=gd!=null&&gd.TwoLayers;double cosA=T/Math.Sqrt(R*R+T*T),sinA=R/Math.Sqrt(R*R+T*T);var vxs=two?new[]{50.0,tw-50}:new[]{tw/2};
      foreach(double vx in vxs){double side=vx<tw/2?-1:1;double hook=side*Math.Min(300,Bf/2-100);double zt=slope(vx)+ts-c0(i);double dir=vx<=tw/2?1:-1;
-      g.DrawLines(stp,new[]{P(vx+hook,cz+i.FootBar),P(vx,cz+i.FootBar),P(vx,zt),P(vx+dir*150*cosA,zt+dir*150*sinA)});}
+      g.DrawLines(stp,new[]{P(vx+hook,cz+fb),P(vx,cz+fb),P(vx,zt),P(vx+dir*150*cosA,zt+dir*150*sinA)});}
      double sh=gd!=null&&gd.WallHz>0?gd.WallHz:300;foreach(double vx in vxs)for(double hz=zFt+sh/2;hz<slope(vx)-50;hz+=sh){var pt=P(vx+(vx<tw/2?15:-15),hz);g.FillEllipse(dot,pt.X-rd*0.8f,pt.Y-rd*0.8f,1.6f*rd,1.6f*rd);}
      /* the natural grade at the foot of the stair (z = 0, the depth of the footing is taken from it), broken where the wall and the buried part of the flight are */double xg=Math.Max(tw,ts*T/R+before);
      var gl0=P(tw/2-Bf/2-500,0);var gl1=P(tw/2+Bf/2+700,0);var gw0=P(0,0);var gw1=P(xg,0);float wl=Math.Min(gw0.X,gw1.X),wr=Math.Max(gw0.X,gw1.X);
@@ -151,7 +175,11 @@ class StairSectionView:StairZoomView {
      inclined and the landings level; each cut-off is L/4 along the slab from its support, as in the design (rounded up to 25 mm) */
   double cosF=T/Math.Sqrt(R*R+T*T);Func<double,double,double> along=(a,b2)=>{if(b2<a){var tq=a;a=b2;b2=tq;}double fl=Math.Max(0,Math.Min(b2,before+going)-Math.Max(a,before));return (b2-a-fl)+fl/cosF;};
   Func<double,double,double,double> walk=(x0,sLen,dir)=>{double lo=0,hi=Math.Max(1,sLen*1.0001);for(int q=0;q<60;q++){double mid=(lo+hi)/2;if(along(x0,x0+dir*mid)<sLen)lo=mid;else hi=mid;}return x0+dir*hi;};
-  double topLd=Staircase.DevLength(i)*T/Math.Sqrt(R*R+T*T),slabL=along(xs0,xe0),topCut=Math.Ceiling(slabL/4/25)*25;double cutL=walk(xs0,topCut,1),cutR=walk(xe0,topCut,-1);
+  double topLd=Staircase.DevLength(i)*T/Math.Sqrt(R*R+T*T);/* from the face of each support (owner, 6 December 2026: "tama ba yung L/4 sa taas?"), as the design (StairMember.Face0 / Face1): a landing support
+     inside the landing edge, a stem wall or a beam carrying the first step under the flight; a thickened slab key has its face at the first riser */
+  double face0x=before>0?(endBefore?wOf(kS):xs0+wOf(kS)/2):(kS=='F'||on0&&kS!='G'&&kS!='L'&&kS!='W')?wOf(kS):0;
+  double face1x=after>0?(endAfter?L-wOf(kE):xe0-wOf(kE)/2):L;
+  double slabL=along(face0x,face1x),topCut=Math.Ceiling(slabL/4/25)*25;double cutL=walk(face0x,topCut,1),cutR=walk(face1x,topCut,-1);
   double topLeftEnd=topFull?L-c:Math.Min(L-c,Math.Max(cutL,before>0?before+topLd:0)),topRightStart=topFull?c:Math.Max(c,Math.Min(cutR,after>0?before+going-topLd:L));
   Func<double,double,Func<double,double>,PointF[]> run=(a,b2,fz)=>{var pts=new List<PointF>();int nn=60;for(int q=0;q<=nn;q++){double xx=a+(b2-a)*q/nn;pts.Add(P(xx,fz(xx)));}return pts.ToArray();};
   /* drawn to scale (owner, 23 November 2026: "di pa naka drawn to scale"): bar lines and dots are their real diameters at the drawing
@@ -167,11 +195,11 @@ class StairSectionView:StairZoomView {
     using(var dot=new SolidBrush(Steel))for(int j=0;j<n-1;j++){double xm=before+j*T+T/2;foreach(var q in new[]{P(xm,(j+1)*R-c-dOff),P(xm+t-2*c,(j+1)*R-t+c+dOff)})dotAt(dot,q,distR);}}
    else{/* bottom bars: the flight bar bends round the lower (convex) corner; at the upper landing, where the soffit turns inward, the
            flight bar runs straight on into the landing to its top cover and the landing bar runs on into the flight - the bars cross */
-    Func<double,double> flight=xx=>{double z=slope(xx);if(before>0&&z<-tl)z=-tl;return z+c;};
-    double xEnd=after>0?Math.Min(L-c,before+(H-2*c+ts)*T/R):L-c;g.DrawLines(bar,run(c,xEnd,flight));
+    Func<double,double> flight=xx=>{double z=slope(xx);if(before>0&&z<-tl)z=-tl;return z+(onFill?ts/2:c);};
+    double xEnd=after>0?Math.Min(L-c,before+(H-2*c+ts)*T/R):L-c;if(onFill){/* on fill: one layer at the middle of the slab, up the flight and on along the landing */Func<double,double> mid=xx=>Math.Min(slope(xx)+ts/2,H-tl/2);xEnd=L-c;flight=mid;}g.DrawLines(bar,run(c,xEnd,flight));
     /* at a flight end on a floor beam the bottom bars run on into the beam */double ldS=Staircase.DevLength(i);/* a floor slab end (S): the bars run on into the floor slab - top bars ld past the beam, bottom bars lapped into its bottom mat (owner, 2 December 2026: "ayusin yung connection niya sa support") */
-    if(!i.Slabless&&after<=0)g.DrawLines(bar,kE=='S'?new[]{P(L-c,flight(L-c)),P(L+wOf(kE)/2,H-tl+c),P(L+wOf(kE)+300,H-tl+c)}:new[]{P(L-c,flight(L-c)),P(L+wOf(kE)-c,flight(L-c))});if(!i.Slabless&&before<=0)g.DrawLines(bar,kS=='G'?new[]{P(c,flight(c)),P(c,-(gd!=null&&gd.H>0?gd.H:300)+75+2*i.FootBar),P(c+250,-(gd!=null&&gd.H>0?gd.H:300)+75+2*i.FootBar)}:kS=='F'?new[]{P(c+2*i.MainDia,flight(c+2*i.MainDia)),P(c+2*i.MainDia,flight(c+2*i.MainDia)-ldhB)}:kS=='S'&&on0?new[]{P(c,flight(c)),P(0,-tl+c),P(-300,-tl+c)}:kS=='S'?new[]{P(c,flight(c)),P(-wOf(kS)/2,-tl+c),P(-wOf(kS)-300,-tl+c)}:on0?new[]{P(c+2*i.MainDia,flight(c+2*i.MainDia)),P(c+2*i.MainDia,flight(c+2*i.MainDia)-Math.Min(i.BeamH*0.6,ldhB))}:new[]{P(c,flight(c)),P(-wOf(kS)+c,flight(c))});
-    if(after>0){double xCross=Math.Max(c,before+(H-tl+2*c)*T/R);g.DrawLines(bar,new[]{P(L-c,H-tl+c),P(xCross,H-tl+c)});
+    if(!i.Slabless&&after<=0)g.DrawLines(bar,kE=='S'?new[]{P(L-c,flight(L-c)),P(L+wOf(kE)/2,H-tl+c),P(L+wOf(kE)+300,H-tl+c)}:new[]{P(L-c,flight(L-c)),P(L+wOf(kE)-c,flight(L-c))});if(!i.Slabless&&before<=0)g.DrawLines(bar,onFill?new[]{P(c,flight(c)),P(c,-250),P(c+100,-250)}:kS=='G'?new[]{P(c,flight(c)),P(c,-(gd!=null&&gd.H>0?gd.H:300)+75+2*fb),P(c+250,-(gd!=null&&gd.H>0?gd.H:300)+75+2*fb)}:kS=='F'?new[]{P(c+2*i.MainDia,flight(c+2*i.MainDia)),P(c+2*i.MainDia,flight(c+2*i.MainDia)-ldhB)}:kS=='S'&&on0?new[]{P(c,flight(c)),P(0,-tl+c),P(-300,-tl+c)}:kS=='S'?new[]{P(c,flight(c)),P(-wOf(kS)/2,-tl+c),P(-wOf(kS)-300,-tl+c)}:on0?new[]{P(c+2*i.MainDia,flight(c+2*i.MainDia)),P(c+2*i.MainDia,flight(c+2*i.MainDia)-Math.Min(i.BeamH*0.6,ldhB))}:new[]{P(c,flight(c)),P(-wOf(kS)+c,flight(c))});
+    if(after>0&&!onFill){double xCross=Math.Max(c,before+(H-tl+2*c)*T/R);g.DrawLines(bar,new[]{P(L-c,H-tl+c),P(xCross,H-tl+c)});
      /* standard detail at a re-entrant corner (ACI SP-66 / NSCP 425): each crossing bar runs ld past the crossing; where the concrete is
         shorter the bar is bent along the opposite face for the rest of ld */
      double ldm=Staircase.DevLength(i),kk=Math.Sqrt(R*R+T*T)/T,xi=before+(H-tl+ts)*T/R;double rem1=ldm-(xEnd-xi)*kk;if(rem1>1)g.DrawLines(bar,new[]{P(xEnd,H-c),P(Math.Min(L-c,xEnd+rem1),H-c)});
@@ -186,9 +214,9 @@ class StairSectionView:StairZoomView {
     double ldm=Staircase.DevLength(i),kk=Math.Sqrt(R*R+T*T)/T;double rem1=ldm-(xa-before);if(rem1>1){double xe=Math.Min(L-c,xa+rem1/kk);g.DrawLines(bar,new[]{P(xa,-c),P(xe,slope(xe)+c)});}
     double rem2=ldm-(before-xb)*kk;if(rem2>1)g.DrawLines(bar,new[]{P(xb,-tl+c),P(Math.Max(c,xb-rem2),-tl+c)});
     var lp=P(before,-c);Text(g,"ld "+Staircase.F(ldm,"0"),lp.X-30,lp.Y-12,7f,false,Brushes.DimGray);}
-   else if(!i.Slabless){var left=before<=0&&kS=='G'?new List<PointF>{P(2*c+i.MainDia,-(gd!=null&&gd.H>0?gd.H:300)+75+3*i.FootBar),P(2*c+i.MainDia,topLine(c))}:before<=0&&kS=='F'?new List<PointF>{P(c,topLine(c)-Math.Max(ldhB,ts+150)),P(c,topLine(c))}:before<=0&&kS=='S'?new List<PointF>{P((on0?0:-wOf(kS))-Staircase.DevLength(i),topLine(c))}:before<=0&&on0?new List<PointF>{P(c,topLine(c)-Math.Min(i.BeamH*0.6,ldhB)),P(c,topLine(c))}:before<=0?new List<PointF>{P(-wOf(kS)+c,topLine(c)-(onTop(kS)?Math.Min(i.BeamH*0.6,ldhB):tl*0.6)),P(-wOf(kS)+c,topLine(c))}:new List<PointF>{P(c,topLine(c)-tl*0.6)};left.AddRange(run(c,topLeftEnd,topLine));g.DrawLines(bar,left.ToArray());}
-   if(!i.Slabless){var right=run(topFull?(before>0?Math.Max(c,before+(2*c-tl)*T/R):c):topRightStart,L-c,topLine).ToList();if(after<=0&&kE=='S'){right.Add(P(L+wOf(kE)/2,H-c));right.Add(P(L+wOf(kE)+Staircase.DevLength(i),H-c));}else if(after<=0){/* into the floor support, hooked down at its far face */right.Add(P(L+wOf(kE)-c,topLine(L-c)));right.Add(P(L+wOf(kE)-c,topLine(L-c)-(onTop(kE)?Math.Min(i.BeamH*0.6,ldhB):tl*0.6)));}else right.Add(P(L-c,topLine(L-c)-(beams&&endAfter?Math.Min(i.BeamH-2*c,ldhB):tl*0.6)));g.DrawLines(bar,right.ToArray());}}
-  /* the cut-off of the top bars, dimensioned from the support */if(!topFull&&!i.Slabless){
+   else if(!i.Slabless&&!onFill){var left=onFill?null:before<=0&&kS=='G'?new List<PointF>{P(2*c+i.MainDia+12*i.MainDia,-(gd!=null&&gd.H>0?gd.H:300)+75+3*fb),P(2*c+i.MainDia,-(gd!=null&&gd.H>0?gd.H:300)+75+3*fb),P(2*c+i.MainDia,topLine(c))}:before<=0&&kS=='F'?new List<PointF>{P(c,topLine(c)-Math.Max(ldhB,ts+150)),P(c,topLine(c))}:before<=0&&kS=='S'?new List<PointF>{P((on0?0:-wOf(kS))-Staircase.DevLength(i),topLine(c))}:before<=0&&on0?new List<PointF>{P(c,topLine(c)-Math.Min(i.BeamH*0.6,ldhB)),P(c,topLine(c))}:before<=0?new List<PointF>{P(-wOf(kS)+c,topLine(c)-(onTop(kS)?Math.Min(i.BeamH*0.6,ldhB):tl*0.6)),P(-wOf(kS)+c,topLine(c))}:new List<PointF>{P(c,topLine(c)-tl*0.6)};left.AddRange(run(c,topLeftEnd,topLine));g.DrawLines(bar,left.ToArray());}
+   if(!i.Slabless&&!onFill){var right=run(topFull?(before>0?Math.Max(c,before+(2*c-tl)*T/R):c):topRightStart,L-c,topLine).ToList();if(after<=0&&kE=='S'){right.Add(P(L+wOf(kE)/2,H-c));right.Add(P(L+wOf(kE)+Staircase.DevLength(i),H-c));}else if(after<=0){/* into the floor support, hooked down at its far face */right.Add(P(L+wOf(kE)-c,topLine(L-c)));right.Add(P(L+wOf(kE)-c,topLine(L-c)-(onTop(kE)?Math.Min(i.BeamH*0.6,ldhB):tl*0.6)));}else right.Add(P(L-c,topLine(L-c)-(beams&&endAfter?Math.Min(i.BeamH-2*c,ldhB):tl*0.6)));g.DrawLines(bar,right.ToArray());}}
+  /* the cut-off of the top bars, dimensioned from the support */if(!topFull&&!i.Slabless&&!onFill){
    /* the bar ends are marked by the dimensions below (the separate "B: L/4" labels repeated them) */
    /* where L/4 is reckoned from (owner, 5 December 2026: "ilagay yung reckoning ng L/4"; 6 December: inclined): L = the length of the slab between the
       supports (xs0 to xe0), measured along it; each cut-off is dimensioned along the slab from its support - both parallel to the step nosings above the steps
@@ -200,11 +228,11 @@ class StairSectionView:StairZoomView {
       var m0=pts[k0];var m1=pts[Math.Min(nn,k1+1)];float ang=(float)(Math.Atan2(m1.Y-m0.Y,m1.X-m0.X)*180/Math.PI);if(ang>90)ang-=180;else if(ang<-90)ang+=180;
       var st=g.Save();g.TranslateTransform((m0.X+m1.X)/2,(m0.Y+m1.Y)/2);g.RotateTransform(ang);Text(g,txt,0,up?-6:9,7f,false,Brushes.DimGray);g.Restore(st);};
     Func<double,double> nose=xx=>Math.Min(H,Math.Max(0,(xx-before)*R/T))+R+230;
-    dimA(xs0,cutL,nose,"L/4 = "+Staircase.F(topCut,"0"),true);
-    g.DrawLine(ep,P(xs0,nose(xs0)),P(xs0,bot(xs0)));if(topLeftEnd>cutL+1)g.DrawLine(ep,P(cutL,nose(cutL)),P(cutL,topLine(cutL)));
-    if(topRightStart<L-c-1){dimA(cutR,xe0,nose,"L/4 = "+Staircase.F(topCut,"0"),true);g.DrawLine(ep,P(xe0,nose(xe0)),P(xe0,bot(xe0)));g.DrawLine(ep,P(cutR,nose(cutR)),P(cutR,topLine(cutR)));}
+    dimA(face0x,cutL,nose,"L/4 = "+Staircase.F(topCut,"0"),true);
+    g.DrawLine(ep,P(face0x,nose(face0x)),P(face0x,bot(face0x)));if(topLeftEnd>cutL+1)g.DrawLine(ep,P(cutL,nose(cutL)),P(cutL,topLine(cutL)));
+    if(topRightStart<L-c-1){dimA(cutR,face1x,nose,"L/4 = "+Staircase.F(topCut,"0"),true);g.DrawLine(ep,P(face1x,nose(face1x)),P(face1x,bot(face1x)));g.DrawLine(ep,P(cutR,nose(cutR)),P(cutR,topLine(cutR)));}
 }}
-  /* distribution bars under the top bars too */if(!i.Slabless)using(var dot=new SolidBrush(Steel)){double sp=Math.Max(150,i.DistDia*20)*1.5;foreach(var seg in topFull?new[]{new[]{c+100,L-c-100}}:new[]{new[]{c+100,topLeftEnd},new[]{topRightStart,L-c-100}})for(double xx=seg[0];xx<seg[1];xx+=sp){var q=P(xx,topLine(xx)-dOff);dotAt(dot,q,distR);}}
+  /* distribution bars under the top bars too */if(!i.Slabless&&!onFill)using(var dot=new SolidBrush(Steel)){double sp=Math.Max(150,i.DistDia*20)*1.5;foreach(var seg in topFull?new[]{new[]{c+100,L-c-100}}:new[]{new[]{c+100,topLeftEnd},new[]{topRightStart,L-c-100}})for(double xx=seg[0];xx<seg[1];xx+=sp){var q=P(xx,topLine(xx)-dOff);dotAt(dot,q,distR);}}
   if(!i.Slabless)using(var dot=new SolidBrush(Steel)){double sp=Math.Max(150,i.DistDia*20);for(double xx=200;xx<L-100;xx+=sp*1.5){var q=P(xx,botLine(xx)+dOff);dotAt(dot,q,distR);}}
   /* step bars and nosing bars (owner, 23 November 2026: "proper anchoring ... walang detail ng chair bar and nosing bar") */
   PointF noseAt=PointF.Empty,chairAt=PointF.Empty;
@@ -217,7 +245,7 @@ class StairSectionView:StairZoomView {
      /* standard chair bar (owner's detail, 24 November 2026: "di ba ganyan ang chair bar"): from the nosing the riser leg runs straight down
         through the waist and the tread leg runs back along the tread into the waist; where each leg reaches the bottom bars it is bent
         along them and lapped (300 mm or 30db) - a nosing bar sits in the bend */
-     double hyp=Math.Sqrt(R*R+T*T),lap=Math.Max(300,30*i.DistDia),lapX=lap*T/hyp;Func<double,double> low=xx=>botLine(xx)+dOff+i.DistDia/2;
+     double hyp=Math.Sqrt(R*R+T*T),lap=Math.Max(300,30*i.DistDia),lapX=lap*T/hyp;Func<double,double> low=xx=>(onFill?Math.Min(slope(xx)+ts/2,H-tl/2)+i.MainDia/2+i.DistDia/2:botLine(xx)+dOff+i.DistDia/2);
      double xt=xr;while(xt<L-c&&low(xt)<zt)xt+=5;xt=Math.Min(xt,L-c);
      var pts=new List<PointF>();for(int q2=6;q2>=1;q2--){double xx=Math.Max(c,xr-lapX*q2/6);pts.Add(P(xx,low(xx)));}
      pts.Add(P(xr,low(xr)));pts.Add(P(xr,zt));pts.Add(P(xt,zt));for(int q2=1;q2<=6;q2++){double xx=Math.Min(L-c,xt+lapX*q2/6);pts.Add(P(xx,low(xx)));}
@@ -226,7 +254,7 @@ class StairSectionView:StairZoomView {
    /* the top step at the landing / floor (owner, 5 December 2026: "chair bar at nosing sa pinakataas na step sa landing"): the riser leg down through
       the waist lapped along the bottom bars, the leg along the landing top lapped onto its top bars, a nosing bar in the bend */
    using(var sb=new Pen(Color.FromArgb(160,30,30),sw){LineJoin=LineJoin.Round})using(var dot=new SolidBrush(Steel)){
-     double xr=before+(n-1)*T+cn,zt=H-cn,hyp=Math.Sqrt(R*R+T*T),lap=Math.Max(300,30*i.DistDia),lapX=lap*T/hyp;Func<double,double> low=xx=>botLine(xx)+dOff+i.DistDia/2;
+     double xr=before+(n-1)*T+cn,zt=H-cn,hyp=Math.Sqrt(R*R+T*T),lap=Math.Max(300,30*i.DistDia),lapX=lap*T/hyp;Func<double,double> low=xx=>(onFill?Math.Min(slope(xx)+ts/2,H-tl/2)+i.MainDia/2+i.DistDia/2:botLine(xx)+dOff+i.DistDia/2);
      if(xr<L-c-50&&low(xr)<zt-50){var pts=new List<PointF>();for(int q2=6;q2>=1;q2--){double xx=Math.Max(c,xr-lapX*q2/6);pts.Add(P(xx,low(xx)));}
       pts.Add(P(xr,low(xr)));pts.Add(P(xr,zt));pts.Add(P(Math.Min(L+(after>0?0:wOf(kE))-c,xr+lap),zt));g.DrawLines(sb,pts.ToArray());dotAt(dot,P(xr+dOff,zt-dOff),distR);}}}
   /* bar callouts A / B / C, the same marks as the reinforcement table (owner, 23 November 2026: "sa reports yung section plus yung
@@ -251,7 +279,7 @@ class StairSectionView:StairZoomView {
   using(var sp=new Pen(Ink,1/Zoom))using(var fill=new SolidBrush(Ink)){float sx0=Math.Min(P(0,0).X,P(L,0).X),sy=14,unit=(float)(500*s);for(int q=0;q<2;q++){var cell=new RectangleF(sx0+q*unit,sy,unit,4);if(q==0)g.FillRectangle(fill,cell);g.DrawRectangle(sp,cell.X,cell.Y,cell.Width,cell.Height);}
    Text(g,"0",sx0,sy+12,7f);Text(g,"500",sx0+unit,sy+12,7f);Text(g,"1000 mm",sx0+2*unit,sy+12,7f);Text(g,"Drawn to scale, horizontal = vertical; bars at their diameters",sx0+2*unit+40,sy+2,7f,false,Brushes.DimGray,StringAlignment.Near);}
   Text(g,"Riser "+Staircase.F(R,"0")+" / tread "+Staircase.F(T,"0")+" / "+(i.Slabless?"plate ":"waist ")+Staircase.F(t,"0")+" mm",P(L/2,H).X,P(0,H+250).Y,9,true);
-  if(!topFull&&!i.Slabless)Text(g,"Top bars B: L/4 = "+Staircase.F(topCut,"0")+" mm along the slab from each support (L = "+Staircase.F(slabL,"0")+" mm along the inclined slab, support to support)",P(L/2,H).X,P(0,H+250).Y-13,7f,false,Brushes.DimGray);}
+  if(!topFull&&!i.Slabless&&!onFill)Text(g,"Top bars B: L/4 = "+Staircase.F(topCut,"0")+" mm along the slab from each support face (L = "+Staircase.F(slabL,"0")+" mm, clear span along the inclined slab)",P(L/2,H).X,44,7f,false,Brushes.DimGray);}
  /* across the width: one step between walls / on stringers / cantilever, or a spiral tread */
  void Across(Graphics g,RectangleF r){var i=Input;double W=i.Spiral?i.OuterRadius-i.ColumnDia/2:i.Width,h=i.Waist+i.Riser;float s=(float)Math.Min((r.Width-200)/(W+800),(r.Height-140)/(h+900));float ox=120,oy=r.Height/2+40;Func<double,double,PointF> P=(x,z)=>new PointF(ox+(float)(x*s),oy-(float)(z*s));
   var rect=new[]{P(0,0),P(W,0),P(W,h),P(0,h)};using(var b=new SolidBrush(Concrete))g.FillPolygon(b,rect);using(var p=new Pen(Ink,1.4f/Zoom))g.DrawPolygon(p,rect);
@@ -303,7 +331,7 @@ class StairPlanView:StairZoomView {
     walls" on its two long edges with a support under each flight end; kind B beam, S floor slab continuous over its beam, W wall, G thickened slab, F stem
     wall on a wall footing. Ox / Oy point away from the stair (where a floor slab continues). */
  internal class Sup {public double X0,X1,Y0,Y1,Z;public char Kind;public int Ox,Oy;}
- internal static double SupW(StairInput i,StairResult r,char k){return k=='W'?i.WallT:k=='G'?(r!=null&&r.Ground!=null&&r.Ground.B>0?r.Ground.B:600):k=='F'?i.FootWallT:i.BeamB;}
+ internal static double SupW(StairInput i,StairResult r,char k){return k=='W'?i.WallT:k=='G'?(r!=null&&r.Ground!=null&&r.Ground.B>0?r.Ground.B:600):k=='F'?(r!=null&&r.Ground!=null&&r.Ground.WallT>0?r.Ground.WallT:i.FootWallT>0?i.FootWallT:200):k=='L'?150:i.BeamB;}
  internal static List<Sup> Supports(StairInput i,StairResult r){var list=new List<Sup>();if(i.Slabless||i.Cantilever||i.Transverse||i.Stringer||i.Spiral)return list;var boxes=Plan(i);
   var flights=boxes.Where(b=>!b.Landing).ToList();if(flights.Count==0)return list;var first=flights[0];var last=flights[flights.Count-1];char def=i.OnBeams?'B':'W';
   char kb=i.EndsChosen?i.End(false):def,kt=i.EndsChosen?i.End(true):def;bool spans=i.Flights!=2||(i.Landing??"").StartsWith("Landing spans");
@@ -327,12 +355,12 @@ class StairPlanView:StairZoomView {
   foreach(var b in flights){double zTop=b.Z+(b.Treads+1)*i.Riser;
    if(b.Dx!=0){double xs=b.Dx>0?b.X0:b.X1,xe=b.Dx>0?b.X1:b.X0;
     bool startOk=boxes.Any(o=>o.Landing&&o.Y0<b.Y1&&o.Y1>b.Y0&&(Math.Abs(o.X0-xs)<1||Math.Abs(o.X1-xs)<1)&&Math.Abs(o.Z-b.Z)<1),endOk=boxes.Any(o=>o.Landing&&o.Y0<b.Y1&&o.Y1>b.Y0&&(Math.Abs(o.X0-xe)<1||Math.Abs(o.X1-xe)<1)&&Math.Abs(o.Z-zTop)<1);
-    if(!startOk){char k=b==first?kb:def;/* the stem wall (and a beam / floor slab the first step stands on) lies under the flight, flush with the first riser */bool under=b==first&&i.EndsChosen&&i.FirstStepOn;acrossX(xs,k=='G'||under?b.Dx:-b.Dx,b.Y0,b.Y1,b.Z,k,-b.Dx);}
+    if(!startOk){char k=b==first?kb:def;/* the stem wall (and a beam / floor slab the first step stands on) lies under the flight, flush with the first riser */bool under=b==first&&i.EndsChosen&&i.FirstStepOn;acrossX(xs,k=='G'||k=='L'||under?b.Dx:-b.Dx,b.Y0,b.Y1,b.Z,k,-b.Dx);}
     if(!endOk){char k=b==last?kt:def;acrossX(xe,k=='G'||k=='F'?0:b.Dx,b.Y0,b.Y1,zTop,k,b.Dx);}}
    else{double ys=b.Dy>0?b.Y0:b.Y1,ye=b.Dy>0?b.Y1:b.Y0;bool startOk=boxes.Any(o=>o.Landing&&o.X0<b.X1&&o.X1>b.X0&&(Math.Abs(o.Y0-ys)<1||Math.Abs(o.Y1-ys)<1)),endOk=boxes.Any(o=>o.Landing&&o.X0<b.X1&&o.X1>b.X0&&(Math.Abs(o.Y0-ye)<1||Math.Abs(o.Y1-ye)<1));
     if(!startOk)acrossY(ys,-b.Dy,b.X0,b.X1,b.Z,def,-b.Dy);if(!endOk)acrossY(ye,b.Dy,b.X0,b.X1,zTop,def,b.Dy);}}
   return list;}
- internal static string SupName(StairInput i,StairResult r,char k){var gd=r!=null?r.Ground:null;return k=='B'?"Beam "+Staircase.F(i.BeamB,"0")+"x"+Staircase.F(i.BeamH,"0"):k=='S'?"Beam "+Staircase.F(i.BeamB,"0")+"x"+Staircase.F(i.BeamH,"0")+" + floor slab":k=='W'?"Wall "+Staircase.F(i.WallT,"0"):k=='G'?"Thickened slab "+Staircase.F(SupW(i,r,k),"0")+(gd!=null?"x"+Staircase.F(gd.H,"0"):""):"Stem wall "+Staircase.F(i.FootWallT,"0")+(gd!=null&&gd.B>0?" on footing "+Staircase.F(gd.B,"0"):"");}
+ internal static string SupName(StairInput i,StairResult r,char k){var gd=r!=null?r.Ground:null;return k=='B'?"Beam "+Staircase.F(i.BeamB,"0")+"x"+Staircase.F(i.BeamH,"0"):k=='S'?"Beam "+Staircase.F(i.BeamB,"0")+"x"+Staircase.F(i.BeamH,"0")+" + floor slab":k=='W'?"Wall "+Staircase.F(i.WallT,"0"):k=='G'?"Thickened slab "+Staircase.F(SupW(i,r,k),"0")+(gd!=null?"x"+Staircase.F(gd.H,"0"):""):k=='L'?"Stair on fill: edge 150 x 300 below grade":"Stem wall "+Staircase.F(SupW(i,r,'F'),"0")+(gd!=null&&gd.B>0?" on footing "+Staircase.F(gd.B,"0"):"");}
  internal class Box {public double X0,X1,Y0,Y1,Z;public bool Landing;public int Treads;public int Dx,Dy;public string Name;}
  /* plan rectangles in mm: flights with their direction, landings */
  internal static List<Box> Plan(StairInput i){var list=new List<Box>();double W=i.W(1),W2=i.W(2),W3=i.W(3),T=i.Tread,R=i.Riser;double g1=(i.N1-1)*T;double x=i.BottomLanding;
@@ -384,6 +412,7 @@ class Stair3DView:StairZoomView {
    foreach(var q in StairPlanView.Supports(i,Result)){double z=q.Z;
     if(q.Kind=='B'||q.Kind=='S'){Box(f,q.X0,q.X1,q.Y0,q.Y1,z-i.BeamH,z,beamC);if(q.Kind=='S'){double ex=800;Box(f,q.Ox>0?q.X1:q.Ox<0?q.X0-ex:q.X0,q.Ox>0?q.X1+ex:q.Ox<0?q.X0:q.X1,q.Oy>0?q.Y1:q.Oy<0?q.Y0-ex:q.Y0,q.Oy>0?q.Y1+ex:q.Oy<0?q.Y0:q.Y1,z-tl,z,slabC);}}
     else if(q.Kind=='W')Box(f,q.X0,q.X1,q.Y0,q.Y1,z-tl-1200,z-tl,wall);
+    else if(q.Kind=='L')Box(f,q.X0,q.X1,q.Y0,q.Y1,z-300,z,slabC);
     else if(q.Kind=='G'){double hh=gd!=null&&gd.H>0?gd.H:300;Box(f,q.X0,q.X1,q.Y0,q.Y1,z-hh,z,slabC);double ex=900;Box(f,q.Ox>0?q.X1:q.Ox<0?q.X0-ex:q.X0,q.Ox>0?q.X1+ex:q.Ox<0?q.X0:q.X1,q.Oy>0?q.Y1:q.Oy<0?q.Y0-ex:q.Y0,q.Oy>0?q.Y1+ex:q.Oy<0?q.Y0:q.Y1,z-100,z,slabC);}
     else{/* F: stem wall on its footing */double fd=gd!=null&&gd.Depth>0?gd.Depth:i.FootDepth,hf=gd!=null&&gd.H>0?gd.H:250,bf=gd!=null&&gd.B>0?gd.B:600;bool alongY=q.Y1-q.Y0>q.X1-q.X0;
      Box(f,q.X0,q.X1,q.Y0,q.Y1,z-fd+hf,z-t,wall);double cx=(q.X0+q.X1)/2,cy=(q.Y0+q.Y1)/2;if(alongY)Box(f,cx-bf/2,cx+bf/2,q.Y0,q.Y1,z-fd,z-fd+hf,slabC);else Box(f,q.X0,q.X1,cy-bf/2,cy+bf/2,z-fd,z-fd+hf,slabC);}}}

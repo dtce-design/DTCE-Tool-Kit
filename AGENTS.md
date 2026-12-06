@@ -1354,3 +1354,10 @@ v16.3.5 (owner, 6 December 2026: "hindi ba inclined yung reckoning ng L/4?"; "is
 footing, dimensions and reinforcement"; DPWH-DepEd plans S-4 / S-11 given as reference, not committed): top bar L/4 is measured along the slab
 (L = landings + going / cos theta between the supports), dimensioned parallel to the nosings; the thickened slab is the DPWH key (flat bottom B,
 1:1 sides, bars bent to the key, 100 mm gravel fill); the stem wall / wall footing section dimensions B, hf, t, hw and D below grade. Not uploaded.
+v16.3.6 (owner, 6 December 2026: "tama ba yung L/4 sa taas? tama ba yung reinforcement anchoring mo"; "automatic mo silang ibibigay based sa
+calculation"; "isama mo na yung stair on fill. ayusin mo din ang detailing. dapat may export to autocad, matic na ilalagay na niya agad sa autocad
+na bukas na drawing"): top bar L/4 from each support face over the clear span along the slab (StairMember.Face0 / Face1, the view the same);
+thickened slab key deep enough for the top bar hook (ldh + 75 + 3 db); stem wall t and bar Ø designed when 0 (default); bottom end "Ground - stair
+on fill" (DPWH S-4 detail 3, kind 'L': slab on gravel fill, one middle layer of S&T bars, first riser turned down 300 below N.G.L.); "Section to
+AutoCAD" inserts the section as a block in the open AutoCAD drawing (COM; AutoCAD LT has none) and "Save section as DXF…" (R12, mm) through
+src/CadExport.cs (CadG records the drawing calls - draw new exportable figures through CadG). COM insertion not tested here. Not uploaded.

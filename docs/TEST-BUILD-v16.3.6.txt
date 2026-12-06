@@ -1,0 +1,30 @@
+DTCE Tool Kit v16.3.6 - test build notes (6 December 2026)
+
+Owner: "tama ba yung L/4 sa taas? tama ba yung reinforcement anchoring mo"; "gusto ko automatic mo silang ibibigay based sa calculation";
+"sige gawin mo lahat, isama mo na yung stair on fill. ayusin mo din ang detailing. dapat may export to autocad, matic na ilalagay na niya
+agad sa autocad na bukas na drawing".
+
+Staircase Design
+- Top bars B: L/4 is measured from the FACE of each support over the clear span along the inclined slab (StairMember.Face0 / Face1):
+  a landing support from its inner face, a stem wall or a beam carrying the first step from its face under the flight, a thickened slab
+  key at the first riser. v16.3.5 measured from the outer landing edge / outer wall face (about 175 mm short at a beam). The section
+  dimensions and the note use the same faces.
+- Thickened slab (DPWH S-11 key): the key depth is at least ldh + 75 + 3 db so the top bars B reach a full standard hook inside it;
+  the drawing shows the hook tail. New checks "Thickened slab - hook of the top bars" and "Stem wall - hook of the flight top bars"
+  (425.4.3).
+- Stem wall on a wall footing: thickness and bar diameter are designed (inputs "0 = designed", the default): bar Ø from 10 / 12 / 16 / 20
+  mm, the smallest with spacings >= 150 mm; wall thickness from 200 mm in 25 mm steps until phi Pn >= Pu. A typed value is used as
+  given (older saved sheets keep their typed 200 / 12 - type 0 to let the app design them). The depth below grade stays an input.
+- New bottom end "Ground - stair on fill (steps on compacted fill)" (DPWH S-4 detail 3): the flight is a slab on 100 mm well-compacted
+  gravel fill, no span; bars = shrinkage and temperature steel (0.0018 b h, s <= 5h and 450) in one layer at the middle, chair / nosing
+  bars as usual, first riser turned down 150 x 300 below the natural grade with the chair bars hooked into it; thickness and bearing
+  checks. Not offered for the top end. Drawn in the section, plan and 3D.
+- Export to AutoCAD: the Model page has "Section to AutoCAD" (inserts the section of the chosen flight into the drawing open in
+  AutoCAD as one block DTCE-STAIR-SECTION at a point picked in AutoCAD; drawing units from INSUNITS) and "Save section as DXF..."
+  (AutoCAD R12 DXF, millimetres). Layers DTCE-CONCRETE / REBAR (bars as polylines at their diameters, bar dots) / DIM / TEXT / GROUND;
+  dashed lines DASHED; Ø / ° written as %%c / %%d. src/CadExport.cs (CadG records the section drawing calls). AutoCAD LT has no
+  automation - use the DXF there. Only the longitudinal section (waist-slab types) is exported.
+
+Tests: StaircaseTests 102 checks pass (Linux / Mono), incl. the DXF export (polylines at bar diameter, to scale in mm). The DXF was read
+back with ezdxf (R12, 0 audit errors). The AutoCAD COM insertion is NOT tested (needs Windows + AutoCAD). Windows CI not run (no PR).
+Not uploaded to the Microsoft Store.
