@@ -7,40 +7,55 @@ namespace BeamScheduleFormatter {
 static class ContinuousBeam {
  /* support moments M[0..n] (M[0] = M[n] = 0) for n equal spans of length l with uniform loads w[j] on span j:
     M(i-1) + 4 M(i) + M(i+1) = -(w(i-1) + w(i)) l^2 / 4 (equal spans, constant EI), solved as a tridiagonal system */
- internal static double[] SupportMoments(int n,double l,double[] w){var m=new double[n+1];if(n<2)return m;int k=n-1;var a=new double[k];var d=new double[k];
-  for(int i=0;i<k;i++){a[i]=4;d[i]=-(w[i]+w[i+1])*l*l/4;}
+ internal static double[] SupportMoments(int n,double l,double[] w){return SupportMoments(n,l,w,0.0,0.0,0.0);}
+ /* end overhangs (owner, 6 December 2026: "pwede din magka cantilever yung purlins ... at simple span"): cl / cr past the end supports, their
+    uniform loads in w[n] (left) and w[n + 1] (right); the end support moments are known, -w c^2 / 2 */
+ internal static double Wl(double[] w,int n){return w.Length>n?w[n]:0;}internal static double Wr(double[] w,int n){return w.Length>n+1?w[n+1]:0;}
+ internal static double[] SupportMoments(int n,double l,double[] w,double unused,double cl,double cr){var m=new double[n+1];m[0]=-Wl(w,n)*cl*cl/2;m[n]=-Wr(w,n)*cr*cr/2;if(n<2)return m;int k=n-1;var a=new double[k];var d=new double[k];
+  for(int i=0;i<k;i++){a[i]=4;d[i]=-(w[i]+w[i+1])*l*l/4;}d[0]-=m[0];d[k-1]-=m[n];
   for(int i=1;i<k;i++){double f=1/a[i-1];a[i]-=f;d[i]-=f*d[i-1];}
   for(int i=k-1;i>=0;i--){double next=i+1<k?m[i+2]:0;m[i+1]=(d[i]-next)/a[i];}return m;}
  /* moment at x (0 .. n l) */
  /* support moments of n equal spans lapped over every interior support (owner, 6 December 2026: "yung tama and standard na way"): the lapped
     length (a each side of the support, between the lap-end bolt lines) has both sections, EI doubled (AISI / Murray lapped purlin model).
     Flexibility method on the simple spans: sum_j X_j f_ij + d_i = 0, f_ij = integral m_i m_j / EI, d_i = integral M0 m_i / EI (midpoint rule). */
- internal static double[] SupportMoments(int n,double l,double[] w,double lap,double inner=0){if(lap<=0||n<2)return SupportMoments(n,l,w);int k=n-1,steps=400;var f=new double[k,k];var d=new double[k];
+ internal static double[] SupportMoments(int n,double l,double[] w,double lap,double inner=0,double cl=0,double cr=0){if(lap<=0||n<2)return SupportMoments(n,l,w,0.0,cl,cr);int k=n-1,steps=400;var f=new double[k,k];var d=new double[k];double e0=-Wl(w,n)*cl*cl/2,e1=-Wr(w,n)*cr*cr/2;
   for(int j=0;j<n;j++)for(int q=0;q<steps;q++){double u=(q+.5)*l/steps,x=j*l+u,dx=l/steps;double xs=Math.Round(x/l)*l;bool two=xs>1e-9&&xs<n*l-1e-9&&Math.Abs(x-xs)<=lap&&Math.Abs(x-xs)>=inner;double ei=two?2:1;
-   double m0=w[j]*u*(l-u)/2;var unit=new double[k];if(j>=1)unit[j-1]=1-u/l;if(j<=k-1)unit[j]=u/l;
+   double m0=w[j]*u*(l-u)/2+(j==0?e0*(1-u/l):0)+(j==n-1?e1*u/l:0);var unit=new double[k];if(j>=1)unit[j-1]=1-u/l;if(j<=k-1)unit[j]=u/l;
    for(int a=0;a<k;a++){if(unit[a]==0)continue;d[a]+=m0*unit[a]/ei*dx;for(int b=0;b<k;b++)if(unit[b]!=0)f[a,b]+=unit[a]*unit[b]/ei*dx;}}
-  var xsol=Solve(f,d.Select(v=>-v).ToArray());var m=new double[n+1];for(int a=0;a<k;a++)m[a+1]=xsol[a];return m;}
+  var xsol=Solve(f,d.Select(v=>-v).ToArray());var m=new double[n+1];m[0]=e0;m[n]=e1;for(int a=0;a<k;a++)m[a+1]=xsol[a];return m;}
  static double[] Solve(double[,] a,double[] b){int n=b.Length;var m=(double[,])a.Clone();var r=(double[])b.Clone();
   for(int c=0;c<n;c++){int p=c;for(int q=c+1;q<n;q++)if(Math.Abs(m[q,c])>Math.Abs(m[p,c]))p=q;if(p!=c){for(int q=0;q<n;q++){var t=m[c,q];m[c,q]=m[p,q];m[p,q]=t;}var t2=r[c];r[c]=r[p];r[p]=t2;}
    for(int q=c+1;q<n;q++){double f=m[q,c]/m[c,c];for(int z=c;z<n;z++)m[q,z]-=f*m[c,z];r[q]-=f*r[c];}}
   var x=new double[n];for(int c=n-1;c>=0;c--){double s=r[c];for(int z=c+1;z<n;z++)s-=m[c,z]*x[z];x[c]=s/m[c,c];}return x;}
- internal static double Moment(int n,double l,double[] w,double[] ms,double x){int j=Math.Min(n-1,Math.Max(0,(int)Math.Floor(x/l)));double u=x-j*l;return ms[j]*(1-u/l)+ms[j+1]*u/l+w[j]*u*(l-u)/2;}
+ internal static double Moment(int n,double l,double[] w,double[] ms,double x,double cl=0,double cr=0){if(x<0)return cl>0?-Wl(w,n)*Math.Pow(Math.Max(0,x+cl),2)/2:0;if(x>n*l)return cr>0?-Wr(w,n)*Math.Pow(Math.Max(0,n*l+cr-x),2)/2:0;int j=Math.Min(n-1,Math.Max(0,(int)Math.Floor(x/l)));double u=x-j*l;return ms[j]*(1-u/l)+ms[j+1]*u/l+w[j]*u*(l-u)/2;}
  /* shear just right of x (positive up on the left face) */
- internal static double Shear(int n,double l,double[] w,double[] ms,double x){int j=Math.Min(n-1,Math.Max(0,(int)Math.Floor(x/l)));double u=x-j*l;return w[j]*(l/2-u)+(ms[j+1]-ms[j])/l;}
+ internal static double Shear(int n,double l,double[] w,double[] ms,double x,double cl=0,double cr=0){if(x<0)return cl>0&&x>-cl?-Wl(w,n)*(x+cl):0;if(x>n*l)return cr>0&&x<n*l+cr?Wr(w,n)*(n*l+cr-x):0;int j=Math.Min(n-1,Math.Max(0,(int)Math.Floor(x/l)));double u=x-j*l;return w[j]*(l/2-u)+(ms[j+1]-ms[j])/l;}
  /* support reactions R[0..n] */
- internal static double[] Reactions(int n,double l,double[] w,double[] ms){var r=new double[n+1];for(int j=0;j<n;j++){double left=w[j]*l/2+(ms[j+1]-ms[j])/l,right=w[j]*l/2-(ms[j+1]-ms[j])/l;r[j]+=left;r[j+1]+=right;}return r;}
+ internal static double[] Reactions(int n,double l,double[] w,double[] ms,double cl=0,double cr=0){var r=new double[n+1];for(int j=0;j<n;j++){double left=w[j]*l/2+(ms[j+1]-ms[j])/l,right=w[j]*l/2-(ms[j+1]-ms[j])/l;r[j]+=left;r[j+1]+=right;}r[0]+=Wl(w,n)*cl;r[n]+=Wr(w,n)*cr;return r;}
  /* deflection x EI at x (simply supported span with its end moments) */
- internal static double DeflectionEI(int n,double l,double[] w,double[] ms,double x){int j=Math.Min(n-1,Math.Max(0,(int)Math.Floor(x/l)));double u=x-j*l;
+ internal static double DeflectionEI(int n,double l,double[] w,double[] ms,double x,double cl=0,double cr=0){
+  /* overhang: the end slope of the span carried out, plus the cantilever under its own load w s^2 (6c^2 - 4cs + s^2) / 24 */
+  if(x<0&&cl>0){double s0=Math.Min(cl,-x),th=w[0]*l*l*l/24+ms[0]*l/3+ms[1]*l/6,wl=Wl(w,n);return -th*s0+wl*s0*s0*(6*cl*cl-4*cl*s0+s0*s0)/24;}
+  if(x>n*l&&cr>0){double s0=Math.Min(cr,x-n*l),th=-(w[n-1]*l*l*l/24+ms[n-1]*l/6+ms[n]*l/3),wr=Wr(w,n);return th*s0+wr*s0*s0*(6*cr*cr-4*cr*s0+s0*s0)/24;}
+  int j=Math.Min(n-1,Math.Max(0,(int)Math.Floor(x/l)));double u=x-j*l;
   return w[j]*u*(l*l*l-2*l*u*u+u*u*u)/24+ms[j]*(l-u)*u*(2*l-u)/(6*l)+ms[j+1]*u*(l*l-u*u)/(6*l);}
- internal static double MaxDeflectionEI(int n,double l,double[] w){var ms=SupportMoments(n,l,w);double best=0;for(int k=0;k<=60*n;k++){double v=DeflectionEI(n,l,w,ms,l*n*k/(60.0*n));if(Math.Abs(v)>Math.Abs(best))best=v;}return best;}
+ internal static double MaxDeflectionEI(int n,double l,double[] w){return MaxDeflectionEI(n,l,w,0,0,0);}
+ /* with overhangs the tip deflection is scaled by limitSpan / (2 c): a cantilever is held to the limit of a span twice its length, so the
+    result compares with the span limit limitSpan / ratio */
+ internal static double MaxDeflectionEI(int n,double l,double[] w,double cl,double cr,double limitSpan){var ms=SupportMoments(n,l,w,0.0,cl,cr);double best=0;for(int k=0;k<=60*n;k++){double v=DeflectionEI(n,l,w,ms,l*n*k/(60.0*n));if(Math.Abs(v)>Math.Abs(best))best=v;}
+  if(cl>0){double v=DeflectionEI(n,l,w,ms,-cl,cl,cr)*limitSpan/(2*cl);if(Math.Abs(v)>Math.Abs(best))best=v;}if(cr>0){double v=DeflectionEI(n,l,w,ms,n*l+cr,cl,cr)*limitSpan/(2*cr);if(Math.Abs(v)>Math.Abs(best))best=v;}return best;}
  /* every live-load pattern of n spans (bit j = span j loaded), the full pattern first */
  internal static IEnumerable<bool[]> Patterns(int n){int full=(1<<n)-1;yield return Enumerable.Repeat(true,n).ToArray();for(int b=1;b<full;b++)yield return Enumerable.Range(0,n).Select(j=>((b>>j)&1)==1).ToArray();}
- internal static double[] Loads(int n,double permanent,double live,bool[] pattern){return Enumerable.Range(0,n).Select(j=>permanent+(pattern[j]?live:0)).ToArray();}
+ /* with overhangs: n + 2 members (span 0 .. n-1, left overhang, right overhang); an absent overhang is never toggled */
+ internal static IEnumerable<bool[]> Patterns(int n,double cl,double cr){if(cl<=0&&cr<=0){foreach(var p in Patterns(n))yield return p;yield break;}
+  foreach(var p in Patterns(n+2))if((cl>0||p[n])&&(cr>0||p[n+1]))yield return p;}
+ internal static double[] Loads(int n,double permanent,double live,bool[] pattern){return Enumerable.Range(0,pattern.Length).Select(j=>permanent+(pattern[j]?live:0)).ToArray();}
  /* the purlin span pattern spread over its sag-rod segments (k segments per span) */
- internal static double[] SegmentLoads(int spans,int k,double permanent,double live,bool[] pattern){return Enumerable.Range(0,spans*k).Select(s=>permanent+(pattern[s/k]?live:0)).ToArray();}
+ internal static double[] SegmentLoads(int spans,int k,double permanent,double live,bool[] pattern){var w=Enumerable.Range(0,spans*k).Select(s=>permanent+(pattern[s/k]?live:0)).ToList();if(pattern.Length>spans){w.Add(permanent+(pattern[spans]?live:0));w.Add(permanent+(pattern[spans+1]?live:0));}return w.ToArray();}
 }
 /* one flexural region of a continuous purlin for a load case */
-class PurlinRegion {public string Kind;public double M,Lb,Cb=1,Fe,Fc,Fb,Ratio;public bool Unchecked;public int Support=-1;/* lapped support: the full hogging moment, and the demand on one section (half inside the lap, full beyond its end) */public double MFull;public bool Lapped;}
+class PurlinRegion {public string Kind;public double M,Lb,Cb=1,Fe,Fc,Fb,Ratio;public bool Unchecked;public int Support=-1;/* lapped support: the full hogging moment, and the demand on one section (half inside the lap, full beyond its end) */public double MFull;public bool Lapped;/* hogging segment on an end overhang (free tip) */public bool Overhang;}
 static class PurlinLtb {
  internal const double G=77200;
  /* AISI S100 C3.1.2.1 lateral-torsional buckling of the unbraced (free) flange in compression between a support and the inflection point:
@@ -76,7 +91,7 @@ static class PurlinLtb {
    ending piece carries M_support / 2 at the support and nothing at its end: the lap-end bolts take P = M_support / (2 a) (purlin to purlin, single
    shear). The pieces (end L + a, interior L + 2a) must come out of the purlin stock length. */
 class PurlinLapDesign {
- public double Each,Stock,Bolt,Hole,Pitch,FirstBolt,P,Msup,MaxPiece,EndDist,EndM,EndV,EndRatio,Depth;public string EndCase="";public bool Nested,Sleeved,Simple;public double Inner,SleeveLength,Gap,CleatLength;public bool CleatBolted;public int Bolts,Spans;public bool Auto;public string PCase="",Choice="";
+ public double Each,Stock,Bolt,Hole,Pitch,FirstBolt,P,Msup,MaxPiece,EndDist,EndM,EndV,EndRatio,Depth;public string EndCase="";public bool Nested,Sleeved,Simple;public double Inner,SleeveLength,Gap,CleatLength,Cl,Cr;public bool CleatBolted;public int Bolts,Spans;public bool Auto;public string PCase="",Choice="";
  public readonly List<double[]> Pieces=new List<double[]>();
  public readonly List<PurlinCleatCheck> Checks=new List<PurlinCleatCheck>();public readonly List<string> Problems=new List<string>();public readonly List<string> Notes=new List<string>();
  public bool Ok{get{return Problems.Count==0&&Checks.All(c=>c.Ok);}}
@@ -95,13 +110,13 @@ static class PurlinLaps {
  internal static PurlinLapDesign Simple(PurlinDesignInput i,PurlinDesignResult r){double L=i.Span,g2=SleeveGap/2000;var cl=r.Cleat;
   var l=new PurlinLapDesign{Simple=true,Stock=i.StockLength,Spans=3,Depth=i.Profile.H,Gap=SleeveGap,Nested=i.Profile.Name.StartsWith("Z",StringComparison.OrdinalIgnoreCase),Choice=""};
   if(cl!=null&&!cl.Welded){l.Bolt=cl.Bolt;l.Bolts=cl.Bolts;l.Hole=cl.Hole;l.Pitch=cl.Pitch;l.FirstBolt=cl.FirstBolt;l.EndDist=PurlinCleat.Up5(1.5*cl.Bolt);l.Inner=(SleeveGap/2+l.EndDist)/1000;l.CleatBolted=true;l.CleatLength=cl.Length;}
-  l.Pieces.Add(new[]{0,L-g2});l.Pieces.Add(new[]{L+g2,2*L-g2});l.Pieces.Add(new[]{2*L+g2,3*L});l.MaxPiece=L-g2;
-  if(l.MaxPiece>i.StockLength+1e-9)l.Problems.Add("simple span purlins of "+N(l.MaxPiece)+" m are longer than the "+N(i.StockLength)+" m stock: splices are made only at the supports (a splice in the span is not standard) - order longer purlins, add a support or use a continuous purlin with laps / sleeves");
+  l.Cl=i.Cl;l.Cr=i.Cr;l.Pieces.Add(new[]{-l.Cl,L-g2});l.Pieces.Add(new[]{L+g2,2*L-g2});l.Pieces.Add(new[]{2*L+g2,3*L+l.Cr});l.MaxPiece=l.Pieces.Max(q=>q[1]-q[0]);
+  if(l.MaxPiece>i.StockLength+1e-9)l.Problems.Add("simple span purlins of "+N(l.MaxPiece)+" m"+(l.Cl>0?" (with the overhang)":"")+" are longer than the "+N(i.StockLength)+" m stock: splices are made only at the supports (a splice in the span is not standard) - order longer purlins, add a support or use a continuous purlin with laps / sleeves");
   l.Notes.Add("Standard simple-span joint: the purlins butt over every interior support with a "+N(SleeveGap)+" mm gap; "+(l.Bolt>0?"each end has its own line of "+l.Bolts+"-"+PurlinCleat.BoltName(l.Bolt)+" A307 bolts through the cleat, "+N(l.EndDist)+" mm (>= 1.5 d) from the purlin end":"each end is welded to the cleat on its own")+"; no bolts join the two purlins, so no moment passes and each span is simply supported (as designed). The cleat checks cover the bolts.");
   l.Notes.Add("Splices only at supports, never in the span; holes d + 2 mm, spacing >= 3 d, end distance >= 1.5 d (AISI S100 E3.1).");
   return l;}
  internal static PurlinLapDesign Design(PurlinDesignInput i,PurlinDesignResult r){int n=i.Spans;double L=i.Span,a=i.LapLength/1000;
-  var lap=new PurlinLapDesign{Each=i.LapLength,Stock=i.StockLength,Spans=n,P=r.LapP,PCase=r.LapPCase,Msup=r.LapMsup,EndM=r.LapEndM,EndV=r.LapEndV,EndRatio=r.LapEndRatio,EndCase=r.LapEndCase,Depth=i.Profile.H,Nested=i.Profile.Name.StartsWith("Z",StringComparison.OrdinalIgnoreCase),Sleeved=i.Sleeved,Gap=i.Sleeved?SleeveGap:0,CleatBolted=r.Cleat!=null&&!r.Cleat.Welded,CleatLength=r.Cleat!=null?r.Cleat.Length:0};
+  var lap=new PurlinLapDesign{Each=i.LapLength,Stock=i.StockLength,Spans=n,P=r.LapP,PCase=r.LapPCase,Msup=r.LapMsup,EndM=r.LapEndM,EndV=r.LapEndV,EndRatio=r.LapEndRatio,EndCase=r.LapEndCase,Depth=i.Profile.H,Nested=i.Profile.Name.StartsWith("Z",StringComparison.OrdinalIgnoreCase),Sleeved=i.Sleeved,Gap=i.Sleeved?SleeveGap:0,Cl=i.Cl,Cr=i.Cr,CleatBolted=r.Cleat!=null&&!r.Cleat.Welded,CleatLength=r.Cleat!=null?r.Cleat.Length:0};
   double tp=i.Profile.T,hp=i.Profile.H,fu=i.PurlinFu;
   var sizes=!i.Welded&&i.CleatBolt>0?new[]{i.CleatBolt}:PurlinCleat.BoltSizes.Where(d=>d>=12).ToArray();var counts=i.LapBolts>0?new[]{i.LapBolts}:new[]{2,3,4};
   PurlinLapDesign best=null;
@@ -126,15 +141,15 @@ static class PurlinLaps {
   best.Notes.Add((best.Sleeved?"Sleeves":"Laps")+" only at supports, never in the span; bolts snug tight in round holes d + 2 mm; spacing >= 3 d, end distance >= 1.5 d (AISI S100 E3.1).");
   return best;}
  static bool cleatShort(PurlinLapDesign l){return l.CleatBolted&&l.CleatLength<2*(l.Inner*1000+1.5*l.Bolt)-1e-6;}
- static PurlinLapDesign Try(PurlinLapDesign src,double d,int nb,double tp,double hp,double fu,double a,double L){var l=new PurlinLapDesign{Each=src.Each,Stock=src.Stock,Spans=src.Spans,P=src.P,PCase=src.PCase,Msup=src.Msup,Bolt=d,Bolts=nb,EndM=src.EndM,EndV=src.EndV,EndRatio=src.EndRatio,EndCase=src.EndCase,Depth=src.Depth,Nested=src.Nested,Sleeved=src.Sleeved,Gap=src.Gap,CleatBolted=src.CleatBolted,CleatLength=src.CleatLength};
+ static PurlinLapDesign Try(PurlinLapDesign src,double d,int nb,double tp,double hp,double fu,double a,double L){var l=new PurlinLapDesign{Each=src.Each,Stock=src.Stock,Spans=src.Spans,P=src.P,PCase=src.PCase,Msup=src.Msup,Bolt=d,Bolts=nb,EndM=src.EndM,EndV=src.EndV,EndRatio=src.EndRatio,EndCase=src.EndCase,Depth=src.Depth,Nested=src.Nested,Sleeved=src.Sleeved,Cl=src.Cl,Cr=src.Cr,Gap=src.Gap,CleatBolted=src.CleatBolted,CleatLength=src.CleatLength};
   /* end distance past the lap-end bolts: 1.5 d (AISI S100 E3.1) or the shear tear-out need t e Fu / 2.00 >= P per bolt */
   double perBolt=src.P/nb;l.EndDist=Math.Max(PurlinCleat.Up5(1.5*d),PurlinCleat.Up5(perBolt*1000*2.0/(tp*fu)));
   /* sleeve: inner bolts e past the butted purlin end; the bolt couple arm a - inner sets P, which sets e again (a few passes) */
   if(l.Sleeved)for(int it=0;it<6;it++){l.Inner=(l.Gap/2+l.EndDist)/1000;l.P=l.Msup/Math.Max(.01,a-l.Inner);l.EndDist=Math.Max(PurlinCleat.Up5(1.5*d),PurlinCleat.Up5(l.P/nb*1000*2.0/(tp*fu)));}
   int n=src.Spans;double e=l.EndDist/1000;
   /* pieces along the purlin (4 or more spans: 4 drawn, the interior pieces repeat): each runs e past its lap-end bolt line */
-  double g2=l.Gap/2000;if(l.Sleeved){for(int k=0;k<n;k++)l.Pieces.Add(new[]{k==0?0:k*L+g2,k==n-1?n*L:(k+1)*L-g2});l.SleeveLength=2*(a*1000+l.EndDist);}
-  else for(int k=0;k<n;k++){double x0=k==0?0:k*L-a-e,x1=k==n-1?n*L:(k+1)*L+a+e;l.Pieces.Add(new[]{x0,x1});}
+  double g2=l.Gap/2000;if(l.Sleeved){for(int k=0;k<n;k++)l.Pieces.Add(new[]{k==0?-l.Cl:k*L+g2,k==n-1?n*L+l.Cr:(k+1)*L-g2});l.SleeveLength=2*(a*1000+l.EndDist);}
+  else for(int k=0;k<n;k++){double x0=k==0?-l.Cl:k*L-a-e,x1=k==n-1?n*L+l.Cr:(k+1)*L+a+e;l.Pieces.Add(new[]{x0,x1});}
   l.MaxPiece=l.Pieces.Max(q=>q[1]-q[0]);if(l.Sleeved&&a<l.Inner+Math.Max(3*d,l.EndDist)/1000*2-1e-9)l.Problems.Add("sleeve too short: a = "+N(a*1000)+" mm leaves too little between the inner bolts ("+N(l.Inner*1000)+" mm) and the outer bolts");
   l.Hole=d+2;l.Pitch=PurlinCleat.Up5(3*d);l.FirstBolt=PurlinCleat.Up5(3*tp+d);double top=l.FirstBolt+(nb-1)*l.Pitch,webTop=hp-3*tp-d;
   if(top>webTop+1e-6)l.Problems.Add(nb+" "+PurlinCleat.BoltName(d)+" lap bolts at "+N(l.Pitch*1)+" mm do not fit in the purlin web (top bolt "+N(top)+" mm > "+N(webTop)+" mm)");
@@ -217,9 +232,10 @@ static class PurlinLaps {
  /* the purlin pieces and the laps along the roof (to scale along the purlin) */
  internal static void Draw(System.Drawing.Graphics g,System.Drawing.RectangleF rc,PurlinDesignInput i,PurlinLapDesign lap,float fontSize){g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;g.FillRectangle(System.Drawing.Brushes.White,rc);if(lap==null)return;
   var ink=System.Drawing.Color.FromArgb(40,52,66);var c1=System.Drawing.Color.FromArgb(39,110,160);var c2=System.Drawing.Color.FromArgb(205,120,20);
-  int n=lap.Spans;double L=i.Span,tot=n*L;float x0=rc.X+20,w=rc.Width-40;Func<double,float> X=x=>x0+(float)(x/tot*w);float yb=rc.Y+rc.Height*0.62f;
+  int n=lap.Spans;double L=i.Span,tot=n*L+lap.Cl+lap.Cr;float x0=rc.X+20,w=rc.Width-40;Func<double,float> X=x=>x0+(float)((x+lap.Cl)/tot*w);float yb=rc.Y+rc.Height*0.62f;
   using(var f=ReportPaperScope.MakeFont(fontSize))using(var br=new System.Drawing.SolidBrush(ink))using(var pen=new System.Drawing.Pen(ink,1f)){
    g.DrawString(""+(lap.Simple?"PURLIN PIECES AND SPLICES (simple spans, 3 shown":lap.Sleeved?"PURLIN PIECES AND SLEEVES (elevation along the purlin, "+n+(i.Spans==4?" or more":"")+" spans":"PURLIN PIECES AND LAPS (elevation along the purlin, "+n+(i.Spans==4?" or more":"")+" spans")+" of "+N(L)+" m)",ReportPaperScope.MakeFont(fontSize,System.Drawing.FontStyle.Bold),br,rc.X+4,rc.Y+2);
+   foreach(var oh in new[]{new[]{-lap.Cl,lap.Cl},new[]{n*L,lap.Cr}})if(oh[1]>0){var t="overhang "+N(oh[1])+" m";var sz=g.MeasureString(t,f);g.DrawString(t,f,br,(X(oh[0])+X(oh[0]+oh[1]))/2-sz.Width/2,yb+30);}
    for(int k=0;k<=n;k++){float x=X(k*L);g.FillPolygon(br,new[]{new System.Drawing.PointF(x,yb+4),new System.Drawing.PointF(x-6,yb+14),new System.Drawing.PointF(x+6,yb+14)});var t=k==0||k==n?"end":"S"+k;var sz=g.MeasureString(t,f);g.DrawString(t,f,br,x-sz.Width/2,yb+15);}
    for(int k=0;k<lap.Pieces.Count;k++){var pc=lap.Pieces[k];float y=yb-(k%2==0?10:20);using(var pp=new System.Drawing.Pen(k%2==0?c1:c2,4f))g.DrawLine(pp,X(pc[0]),y,X(pc[1]),y);var t="piece "+(k+1)+": "+N(pc[1]-pc[0])+" m";var sz=g.MeasureString(t,f);g.DrawString(t,f,br,(X(pc[0])+X(pc[1]))/2-sz.Width/2,y-sz.Height-(k%2==0?2:4)-(k%2==0?0:10));}
    using(var lb=new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(50,190,45,45)))for(int k=1;k<n&&!lap.Simple;k++){float a=X(k*L-lap.Each/1000),b=X(k*L+lap.Each/1000);g.FillRectangle(lb,a,yb-26,b-a,22);var t=(lap.Sleeved?"sleeve ":"lap ")+N(lap.Sleeved?lap.SleeveLength/1000:2*lap.Each/1000)+" m";var sz=g.MeasureString(t,f);g.DrawString(t,f,br,(a+b)/2-sz.Width/2,yb+28);}

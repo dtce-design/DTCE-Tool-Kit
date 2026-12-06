@@ -1,0 +1,14 @@
+DTCE Tool Kit v16.3.13 - test build notes (6 December 2026)
+
+Owner: "Syempre pwede din magka cantilever yung purlins, kasama sa continuous"; "At simple span".
+
+Purlin Design - overhang (cantilever) past the end support, for simple and continuous purlins
+- Inputs: "Overhang (cantilever) past the end support (m, 0 = none)" and "Overhang at" Both ends / One end (not used with the Cantilever support).
+- Analysis as a beam over its supports (ContinuousBeam with overhangs): end support moment -w c^2 / 2, three-moment / lapped flexibility with the
+  end moments known, reactions w (L/2 + c) ..., live load patterns include the overhangs (loaded or not).
+- Hogging on the overhang: free flange in compression from the free tip to the inflection point past the support, Lb = that length, Cb = 1
+  (cantilever); weak axis: the tip is free along the slope. Shear and bending with shear at the end support with overhang.
+- Deflection: overhang tip w c^3 (4L + 3c) / 24 EI form (end slope + cantilever), held to 2c / ratio (compared as tip x L / 2c).
+- Splices / pieces: the end pieces carry the overhang (simple, lapped and sleeved); Figure 6 marks the overhangs.
+
+Tests (Linux / mono): PurlinContinuousTests 86, PurlinTests 97, PurlinWindLinkTests 7. Not uploaded to the Store.

@@ -75,5 +75,21 @@ class PurlinContinuousTests {
   var longS=s.Copy();longS.Span=7;var rls=PurlinDesigner.Calculate(longS);Check(rls.Lap.Problems.Any(q=>q.Contains("stock"))&&!rls.Passes,"7 m simple span from 6 m stock: REVIEW, no splice in the span");
   var cant=s.Copy();cant.Support="Cantilever";Check(PurlinDesigner.Calculate(cant).Lap==null,"cantilever: no splice");
   using(var bmp=new System.Drawing.Bitmap(1000,360))using(var g=System.Drawing.Graphics.FromImage(bmp)){PurlinLaps.DrawDetail(g,new System.Drawing.RectangleF(0,0,1000,360),s,rs.Lap,rs.Cleat,8f);PurlinLaps.Draw(g,new System.Drawing.RectangleF(0,0,1000,360),s,rs.Lap,8f);bmp.Save("/tmp/b/lapfig/simple.png");}
+  /* overhangs past the end supports (v16.3.13): simple and continuous purlins */
+  var wo=new[]{1.0,1.0,1.0};var mo=ContinuousBeam.SupportMoments(1,6,wo,0.0,1.5,1.5);Near(mo[0],-1.125,1e-12,"overhang end moment -w c²/2");Near(ContinuousBeam.Moment(1,6,wo,mo,3,1.5,1.5),4.5-1.125,1e-12,"midspan wL²/8 - w c²/2");
+  var ro=ContinuousBeam.Reactions(1,6,wo,mo,1.5,1.5);Near(ro[0],4.5,1e-12,"reaction w(L/2 + c)");Near(ContinuousBeam.Moment(1,6,wo,mo,-1.5,1.5,1.5),0,1e-12,"free tip M = 0");Near(ContinuousBeam.Shear(1,6,wo,mo,-1e-9,1.5,1.5),-1.5,1e-6,"overhang shear -w c");
+  var m2o=ContinuousBeam.SupportMoments(2,1,new[]{1.0,1,1,0},0.0,.5,0);Near(m2o[1],(-.5+.125)/4,1e-12,"2 spans, left overhang: three-moment with M0 known");
+  var wt=new[]{0.0,1.0,0};var mt=ContinuousBeam.SupportMoments(1,4,wt,0.0,1,0);Near(ContinuousBeam.DeflectionEI(1,4,wt,mt,-1,1,0),1*(4*4+3*1)/24.0,1e-12,"tip deflection w c³(4L + 3c)/24EI");
+  var lapped=ContinuousBeam.SupportMoments(2,6,new[]{1.0,1,1,1},.6,0,1,1);Check(Math.Abs(lapped[0]+.5)<1e-12&&lapped[1]<0,"lapped analysis keeps the end moments");
+  var so=new PurlinDesignInput{Profile=c150,Properties=PurlinProperties.Calculate(c150),Span=5,Spacing=.6,Angle=10,SagRods=1,Dead=.2,Live=.6,Overhang=1};var rso=PurlinDesigner.Calculate(so);
+  Check(so.BeamModel&&!so.Continuous&&rso.Cases.Any(c=>c.Regions.Any(q=>q.Overhang&&q.Cb==1)),"simple span with overhang: free-flange check on the overhang, Cb = 1");
+  Check(rso.Lap.Simple&&Math.Abs(rso.Lap.MaxPiece-(6-PurlinLaps.SleeveGap/2000))<1e-9,"simple span pieces carry the overhang");
+  Check(rso.SupportForces.Any(f=>f.Case.Contains("end support"))&&rso.ShearCase.Length>0,"end support forces with overhang");
+  Check(PurlinDesigner.Report(so,rso).Contains("overhang 1 m at both ends"),"overhang in the report");
+  var oneEnd=so.Copy();oneEnd.OverhangAt="One end";Check(oneEnd.Cl==1&&oneEnd.Cr==0,"one end only");var co=input.Copy();co.Overhang=.8;co.OverhangAt="One end";co.StockLength=12;var rco=PurlinDesigner.Calculate(co);
+  Check(rco.Lap.Pieces[0][0]==-.8&&rco.Lap.Pieces.Last()[1]==12,"continuous: first piece starts at the overhang tip");
+  Check(rco.LiveDeflection>0&&rco.Cases.Any(c=>c.Regions.Any(q=>q.Overhang)),"continuous with overhang: overhang region and deflection");
+  var cantO=so.Copy();cantO.Support="Cantilever";Check(!cantO.BeamModel,"cantilever support ignores the overhang input");
+  using(var bmp=new System.Drawing.Bitmap(900,220))using(var g=System.Drawing.Graphics.FromImage(bmp)){PurlinLaps.Draw(g,new System.Drawing.RectangleF(0,0,900,220),co,rco.Lap,8f);bmp.Save("/tmp/b/lapfig/overhang.png");}
   Console.WriteLine("PASS: "+checks+" continuous purlin and cleat checks");}
 }

@@ -1396,3 +1396,6 @@ v16.3.12 (owner, 6 December 2026: "Splice ng simple beam at continuous"; "Ok bol
 bolted butt joints at the supports (PurlinLaps.Simple: 10 mm gap, each end its own cleat bolt line, no moment passed, pieces one span, span longer
 than the stock = REVIEW); continuous splices stay Z lapped / C sleeved, bolted. Purlin-to-purlin welding is not offered (owner chose bolted);
 welding stays an option only for purlin to cleat. Not uploaded.
+v16.3.13 (owner: "pwede din magka cantilever yung purlins, kasama sa continuous"; "At simple span"): Purlin overhang past the end supports (Overhang,
+OverhangAt Both / One end; PurlinDesignInput.Cl / Cr / BeamModel) for simple and continuous purlins - end moments -w c^2 / 2, overhang LTB Cb = 1,
+tip deflection vs 2c / ratio, end pieces include the overhang. Not uploaded.
