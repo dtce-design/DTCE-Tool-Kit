@@ -59,7 +59,7 @@ class PurlinTests {
   /* the report never calls the member satisfied and lists what is not checked */
   string text=PurlinDesigner.Report(input,r);
   Check(!text.ToUpperInvariant().Contains("SATISFIED"),"no 'satisfied' in the report");
-  Check(text.Contains("Omega_b = 1.67")&&text.Contains("Effective section (AISI S100 B2.1 / B2.3")&&text.Contains("NOT CHECKED: Edge stiffener")&&text.Contains("NOT CHECKED: Shear (C3.2)"),"assumptions and unchecked limit states are stated");
+  Check(text.Contains("Omega_b = 1.67")&&text.Contains("Effective section (AISI S100 B2.1 / B2.3")&&text.Contains("NOT CHECKED: Edge stiffener")&&text.Contains("NOT CHECKED: Web crippling")&&text.Contains("SHEAR AND BENDING WITH SHEAR"),"assumptions and unchecked limit states are stated");
   Check(text.Contains("R-factor method (AISI S100 D6.1.1)")&&text.Contains("Basic ASD combinations NSCP 2015 203.4.1: no allowable stress increase."),"R factor and the no-increase basis are written");
   Check(r.Cases.All(x=>x.Name!="D + 0.75(Lr + 0.6Wp)"||!x.Alternate),"workbook basic combinations carry no increase");
   Check(PurlinDesigner.Disposition(r).Contains("NOT a complete member design")||PurlinDesigner.Disposition(r).StartsWith("REVIEW"),"disposition wording");

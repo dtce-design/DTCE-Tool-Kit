@@ -1,0 +1,43 @@
+using System;using System.Linq;using BeamScheduleFormatter;
+/* Continuous purlins (equal spans, roof live load patterns, lateral-torsional buckling of the free flange at the supports, R-factor for
+   continuous spans) and the support connection (angle cleat welded to the rafter, A307 machine bolts) - owner, 6 December 2026. */
+class PurlinContinuousTests {
+ static int checks;static void Check(bool ok,string why){checks++;if(!ok)throw new Exception(why);}
+ static void Near(double a,double b,double tol,string why){Check(Math.Abs(a-b)<=tol,why+" ("+a+" vs "+b+")");}
+ [STAThread]static void Main(){
+  /* three-moment equation against the standard coefficients */
+  var w2=new[]{1.0,1.0};var m2=ContinuousBeam.SupportMoments(2,1,w2);Near(m2[1],-.125,1e-12,"2 spans: support -wL²/8");var r2=ContinuousBeam.Reactions(2,1,w2,m2);Near(r2[0],.375,1e-12,"2 spans: end 0.375 wL");Near(r2[1],1.25,1e-12,"2 spans: interior 1.25 wL");
+  Near(ContinuousBeam.MaxDeflectionEI(2,1,w2),1/185.0,2e-5,"2 spans: max deflection wL^4/185EI");
+  var m3=ContinuousBeam.SupportMoments(3,1,new[]{1.0,1,1});Near(m3[1],-.1,1e-12,"3 spans: support -0.100 wL²");Near(m3[2],-.1,1e-12,"3 spans: symmetric");
+  var m4=ContinuousBeam.SupportMoments(4,1,new[]{1.0,1,1,1});Near(m4[1],-3.0/28,1e-12,"4 spans: first interior -0.1071 wL²");Near(m4[2],-1.0/14,1e-12,"4 spans: middle -0.0714 wL²");
+  /* one span loaded of two: positive moment 0.0957 wL² (pattern) */
+  var wp=new[]{1.0,0};var mp=ContinuousBeam.SupportMoments(2,1,wp);double best=0;for(int k=0;k<=1000;k++)best=Math.Max(best,ContinuousBeam.Moment(2,1,wp,mp,k/1000.0));Near(best,.0957,2e-4,"pattern: one span loaded");
+  /* lipped channel centreline properties against a numerical sectorial-area calculation (shear centre and Cw) */
+  var c150=new SteelProfile{Name="C test fixture",Kind="Purlin",H=150,B=50,Lip=20,T=2,KgM=4.38};double a,ix,iy,x0,j,cw;PurlinLtb.Channel(c150,out a,out ix,out iy,out x0,out j,out cw);
+  Near(cw,984247807.7,984247807.7*1e-4,"Cw of C150x50x20x2");Near(x0,-(14.6383+23.4383),0.05,"x0 = -(xbar + m)");Near(j,2*2*2*(148+2*48+2*19)/3.0,1e-6,"J = t^3 sum(b) / 3");
+  /* Fc by AISI S100 C3.1.2.1 */
+  Near(PurlinLtb.Fc(3*248,248),248,1e-9,"Fe >= 2.78 Fy: Fc = Fy");Near(PurlinLtb.Fc(100,248),100,1e-9,"Fe <= 0.56 Fy: Fc = Fe");Near(PurlinLtb.Fc(300,248),10.0/9*248*(1-10*248/(36*300.0)),1e-9,"inelastic");
+  /* continuous design: 2 spans of 6 m */
+  var input=new PurlinDesignInput{Profile=c150,Properties=PurlinProperties.Calculate(c150),Support=PurlinDesignInput.Supports[1],Span=6,Spacing=.6,Angle=10,SagRods=1,Dead=.2,Live=.6,WindPressure=.6,WindSuction=-1.2};
+  Check(input.Continuous&&input.Spans==2,"2-span continuous input");
+  var r=PurlinDesigner.Calculate(input);Near(r.CposFull,.0703,2e-4,"full load sagging 0.0703 wL²");Near(r.CnegFull,.125,1e-6,"full load support 0.125 wL²");Near(r.RContinuous,.6,1e-12,"R-factor continuous C = 0.60");
+  var dl=r.Cases.Single(c=>c.Name=="D + Lr");var sup=dl.Regions.Single(q=>q.Kind=="support");Check(sup.Lb>.2*6&&sup.Lb<.4*6,"Lb = support to inflection point ("+sup.Lb+")");Check(sup.Cb>=1.6&&sup.Cb<=2.4,"Cb of a moment falling to zero ("+sup.Cb+")");Check(sup.Fc<=248+1e-9&&sup.Fb>0,"LTB stress");
+  var span=dl.Regions.Single(q=>q.Kind=="span");Check(span.M>.0703*dl.Normal*36-1e-9,"pattern raises the span moment");
+  var up=r.Cases.Single(c=>c.Name=="0.6D + 0.6Ws");Check(up.Regions.Any(q=>q.Kind=="uplift"&&!q.Unchecked),"uplift in the span by the continuous R-factor");
+  Check(r.SupportForces.Any(f=>f.Case.Contains("interior"))&&r.SupportForces.Any(f=>f.Case.Contains("end")),"end and interior support forces");
+  var intDl=r.SupportForces.First(f=>f.Case.StartsWith("D + Lr")&&f.Case.Contains("interior"));Near(intDl.Rn,1.25*dl.Normal*6,1e-6,"interior reaction 1.25 wL");
+  Check(r.ShearRatio>0&&r.CombinedRatio>=r.ShearRatio,"shear and bending with shear computed");
+  Check(r.LiveDeflection>0&&r.KnTotal>0&&r.KnTotal<5.0/384,"continuous deflection smaller than simple span");
+  /* automatic cleat */
+  Check(r.Cleat!=null&&r.Cleat.Ok,"automatic cleat passes: "+(r.Cleat==null?"":string.Join("; ",r.Cleat.Failures)));Check(r.Cleat.Bolt>=12,"machine bolt M12 or larger by default");Check(r.Cleat.Checks.Count>=8,"all cleat checks listed");
+  var text=PurlinDesigner.Report(input,r);Check(text.Contains("SUPPORT CONNECTION - ANGLE CLEAT AND MACHINE BOLTS")&&text.Contains("Hogging at interior support"),"report sections");
+  /* user choices are checked as given and the failures say why */
+  input.CleatBolt=10;input.CleatBolts=2;input.Dead=2;input.Live=3;var bad=PurlinDesigner.Calculate(input);
+  Check(bad.Cleat!=null&&!bad.Cleat.Ok&&bad.Cleat.Failures.Any(),"chosen M10 x 2 under a heavy load fails with reasons");Check(!bad.Passes,"a failing cleat fails the purlin sheet");Check(PurlinDesigner.Disposition(bad).Contains("REVIEW"),"disposition names the review");
+  input.CleatAngle=PurlinCleat.Angles().First(q=>q.H<60).Name;input.CleatBolt=0;input.CleatBolts=4;var geo=PurlinDesigner.Calculate(input);Check(geo.Cleat.Problems.Any(q=>q.Contains("too short")||q.Contains("do not fit")||q.Contains("No")),"4 bolts on a 50 mm leg: geometry reported");
+  /* simple span: two purlin ends on one cleat, reaction wL/2 per end */
+  var s=new PurlinDesignInput{Profile=c150,Properties=PurlinProperties.Calculate(c150),Span=5,Spacing=.6,Angle=10,SagRods=1,Dead=.2,Live=.6};var rs=PurlinDesigner.Calculate(s);
+  var e=rs.SupportForces.First(f=>f.Case=="D + Lr");Near(e.Rn,rs.Cases.First(c=>c.Name=="D + Lr").Normal*2.5,1e-9,"simple span end reaction wL/2");Check(rs.Cleat.Columns==2,"simple span: two bolt lines on the interior cleat");
+  Check(rs.Cleat.Ok,"simple span cleat passes");
+  Console.WriteLine("PASS: "+checks+" continuous purlin and cleat checks");}
+}

@@ -1,0 +1,29 @@
+DTCE Tool Kit v16.3.9 - test build notes (6 December 2026)
+
+Owner: "walang option na continuous yung design ng purlin? pwede isama mo na rin yung design ng support niya yung angle cleat at
+machine bolt"; "automatic design na yung angle cleat at machine bolt pero pwede paimodify ibigay realtime yung error or kung saan di
+pumapasa kapag may binago"; "upload sa microsoft store pagkatapos".
+
+Purlin Design
+- Support: Simply supported, Continuous - 2 / 3 / 4 or more equal spans, Cantilever (older sheets keep their choice).
+- Continuous spans: three-moment equation, every roof live load span pattern (partial loading), sagging with the sheeted top flange,
+  hogging over an interior support with the free bottom flange - lateral-torsional buckling AISI S100 C3.1.2.1 (C: Fe = Cb r0 A
+  sqrt(sigma_ey sigma_t) / Sf with J, Cw, x0 of the lipped channel; Z: point-symmetric form), Lb from the support to the inflection
+  point or the next support (or a sag rod when "Sag rods / bridging also hold the bottom flange" is checked; off by default),
+  Cb from the moment over Lb; uplift in the span by the R-factor method for continuous spans (C 0.60, Z 0.70). Weak axis continuous
+  over the sag rods. Deflection coefficients from the same beam with the live patterns.
+- Shear AISI S100 C3.2.1 and bending with shear C3.3.1 at the supports, for every support type.
+- Support connection: angle cleat welded to the rafter top flange, purlin web bolted with A307 machine bolts. Automatic: lightest
+  cleat angle, then length, bolt size (M12 and up) and number of bolts that pass. Angle, bolt, number of bolts and cleat length may be
+  chosen; the checks then show which fails at once (Checks table + red text under the inputs + REVIEW verdict).
+  Checks: bolt shear (510.3.6), bolt tension with shear (510.3.7), bearing on the purlin web (AISI E3.3.1), pull-over (AISI E6.2),
+  bearing / tear-out on the cleat (510.3.10), cleat leg flexure and axial, fillet welds (510.2.4, E70, minimum size by the cleat),
+  bolt fit in the purlin web and edge distances. Simple spans: two purlin ends (two bolt lines) on the interior cleat.
+- Report: continuous moment diagrams, Figure 5 connection drawn to scale, calculation lines for the regions, shear and the connection.
+- Checked: three-moment results (2 spans -wL2/8, 1.25 wL; 3 spans -0.100; 4 spans -0.1071 / -0.0714; one span loaded 0.0957);
+  channel Cw and shear centre against a numerical sectorial-area calculation (C150x50x20x2: Cw 9.8425e8 mm6).
+- Assumptions stated in the report: full continuity over the supports (laps not checked), force along the slope taken as bolt tension
+  (prying neglected), washers under head and nut, rafter flange thicker than the cleat; purlin Fu default 360 MPa (use the mill
+  certificate).
+- Tests: PurlinTests 97, PurlinContinuousTests 39 (new), PurlinWindLinkTests 7, WindComponentsCladdingTests 36 PASS (Linux).
+  SteelFeatureTests needs the Admin build (Windows CI).

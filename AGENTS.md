@@ -1367,3 +1367,13 @@ v16.3.8 (owner, 6 December 2026: "bat hindi kasama yung C&C calculations sa repo
 207E.6-1, WindComponentsCladding.Part3: walls zones 4 / 5, flat roof zones 1-3; roofs > 10 deg keep Part 1 GCp with qh); the Wind report
 always has the C&C pages with the calculation lines per element and zone, or states why C&C was not computed (never left out silently).
 Part 3 values from ASCE 7-10 Fig. 30.6-1 - not yet compared with the printed NSCP page. Not uploaded.
+v16.3.9 (owner, 6 December 2026: "walang option na continuous yung design ng purlin? ... design ng support niya yung angle cleat at machine bolt";
+"automatic design ... pero pwede paimodify ibigay realtime yung error"): Purlin Design supports Continuous 2 / 3 / 4+ equal spans (src/PurlinContinuous.cs:
+ContinuousBeam three-moment, roof live span patterns, LTB of the free flange at supports AISI C3.1.2.1, R continuous C 0.60 / Z 0.70; input
+SagRodsBraceFreeFlange off by default), shear / bending with shear at supports, and the support connection (src/PurlinCleat.cs: angle cleat welded to the
+rafter, A307 machine bolts; automatic, each choice may be fixed and the failing checks show at once). Purlin Fu default 360 MPa. Never drop the live
+patterns or the free-flange checks to make a purlin pass.
+New owner request (6 December 2026, "upload sa microsoft store pagkatapos"): release v16.3.9 (User and Admin; v16.3.8 C&C Part 3 and C&C calculation lines in
+the Wind report, v16.3.9 continuous purlins and the cleat / machine bolt design) after its Windows CI passes (PR to main for the GitHub release, then
+publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule; User visibility stays Public; no TestFlight). Later versions
+again need a new explicit request.
