@@ -33,7 +33,7 @@ class StairSectionView:StairZoomView {
   double after=Member==0&&i.Flights>1?(i.Flights==3?i.W(2):i.Landing.StartsWith("Landing spans")?i.MidLanding:0):Member==1&&i.Flights==3?i.W(3)*.5:i.TopLanding;if(i.Flights==1)after=i.TopLanding;
   double going=(n-1)*T,L=before+going+after,H=n*R;bool fitBeams=!i.Slabless;double supW=i.OnBeams?i.BeamB:i.WallT;double padL=fitBeams?(before<=0?supW+Math.Max(650,Staircase.DevLength(i)+150):0):0,padR=fitBeams?(after<=0?supW+Math.Max(350,Staircase.DevLength(i)+150):0):0,padZ=fitBeams?(i.OnBeams?i.BeamH:650):0;
   /* a ground end below the first flight: the band or the stem wall and its footing in view, with room for their notes */
-  {char k0=Member==0&&i.EndsChosen&&!i.Slabless&&before<=0?i.End(false):' ';var g0=Result!=null?Result.Ground:null;if(k0=='F'){padZ=Math.Max(padZ,(g0!=null&&g0.Depth>0?g0.Depth:i.FootDepth)+450);padL=Math.Max(padL,(g0!=null?g0.B/2:400)+550);}else if(k0=='G'){double hh0=g0!=null?g0.H:300;padZ=Math.Max(padZ,hh0+500);padL=Math.Max(padL,1500);}}
+  {char k0=Member==0&&i.EndsChosen&&!i.Slabless&&before<=0?i.End(false):' ';var g0=Result!=null?Result.Ground:null;if(k0=='F'){padZ=Math.Max(padZ,(g0!=null&&g0.Depth>0?g0.Depth:i.FootDepth)+700);padL=Math.Max(padL,(g0!=null?g0.B/2:400)+850);}else if(k0=='G'){double hh0=g0!=null?g0.H:300,b0=g0!=null&&g0.B>0?g0.B:600;padZ=Math.Max(padZ,hh0+650);padL=Math.Max(padL,b0/6+hh0+900);}}
   float s=(float)Math.Min((r.Width-140)/Math.Max(L+600+padL+padR,1),(r.Height-175)/Math.Max(H+t+300+padZ,1));float ox=70+(float)(padL*s),oy=r.Height-125-(float)(padZ*s)+(float)(300*s);
   /* a flight that goes back the other way on plan (dog-legged flight 2, open-well flight 3) is drawn mirrored, as seen from the same side
      as flight 1 (owner, 24 November 2026: "hindi ba dapat yung flight 2 naka mirror?") */bool mirror=(i.Flights==2&&Member==1)||(i.Flights==3&&Member==2);
@@ -76,23 +76,29 @@ class StairSectionView:StairZoomView {
        designed sizes and bars and the grade line */Color gb=Color.FromArgb(120,95,60);double fd=gd!=null&&gd.Depth>0?gd.Depth:i.FootDepth;
      Func<double,double,double,double,RectangleF> R2=(x0,z0,x1,z1)=>{var q0=P(x0,z0);var q1=P(x1,z1);return RectangleF.FromLTRB(Math.Min(q0.X,q1.X),Math.Min(q0.Y,q1.Y),Math.Max(q0.X,q1.X),Math.Max(q0.Y,q1.Y));};
      using(var stp=new Pen(Steel,Math.Max(1.2f/Zoom,(float)(i.FootBar*s))))using(var dot=new SolidBrush(Steel)){float rd=Math.Max(1.6f/Zoom,(float)(i.FootBar*s/2));
-     if(kd=='G'){/* stair on fill (owner, 5 December 2026: "mali pa din yung thickened slab"): the slab on grade thickened under the first steps, its outer
-       face flush with the first riser and straight sides; the slab on grade continues outside on its gravel bed, compacted fill under the steps */
-      double B=bm[1]-bm[0],hh=gd!=null&&gd.H>0?gd.H:300,ext=900,gr=100;using(var cb=new SolidBrush(Concrete)){g.FillRectangle(cb,R2(0,0,B,-hh));g.FillRectangle(cb,R2(-ext,0,0,-gr));}
-      using(var op=new Pen(Ink,1.2f/Zoom)){double zr=Math.Min(0,slope(B));g.DrawLines(op,new[]{P(-ext,0),P(0,0)});g.DrawLines(op,new[]{P(-ext,-gr),P(0,-gr),P(0,-hh),P(B,-hh),P(B,zr)});}
-      using(var dp2=new Pen(Ink,1f/Zoom){DashStyle=DashStyle.Dash})g.DrawLine(dp2,P(-ext,0),P(-ext,-gr));
-      var band=R2(0,0,B,-hh);Text(g,"slab on grade",P(-ext/2,0).X,P(0,0).Y-8,7f);
-      /* the slab mesh runs on into the band, over its bottom bars */using(var mp=new Pen(Steel,Math.Max(1f/Zoom,(float)(10*s)))){g.DrawLine(mp,P(-ext,-gr/2),P(c0(i),-gr/2));}
-      /* bottom bars across the band with 90° hooks, longitudinal bars as dots */double cz=-hh+75+i.FootBar/2;g.DrawLines(stp,new[]{P(75,cz+hh*0.5),P(75,cz),P(B-75,cz),P(B-75,cz+hh*0.5)});
-      int nl=gd!=null?Math.Max(3,Math.Min(8,gd.LongN)):3;for(int q=0;q<nl;q++){var pt=P(75+i.FootBar*1.5+(B-150-3*i.FootBar)*q/Math.Max(1,nl-1),cz+i.FootBar);g.FillEllipse(dot,pt.X-rd,pt.Y-rd,2*rd,2*rd);}
-      /* the subgrade: gravel bed under the slab, down the band, compacted fill under the steps up to the soffit; hatched along it */
-      double xf=Math.Max(B+400,before+(ts-50)*T/R);var sg=new[]{P(-ext,-gr-75),P(-75,-gr-75),P(-75,-hh-75),P(B+75,-hh-75),P(B+75,-gr-75),P(B+450,-gr-75)};
+     if(kd=='G'){/* stair on fill, as the DPWH-DepEd main stair (S-11, owner's plans of 6 December 2026): the slab on grade thickened into a key under the
+       first riser - a flat bottom B wide (the designed bearing width, a sixth of it on the floor side of the riser), sides at 1:1 up to the slab bottom - with
+       bars across bent to the key and longitudinal bars at its bottom; the slab runs on both sides on a 100 mm well-compacted gravel fill */
+      double B=bm[1]-bm[0],hh=gd!=null&&gd.H>0?gd.H:300,gr=100,gv=100,sd=Math.Max(0,hh-gr);double xb0=-Math.Round(B/6/25)*25,xb1=xb0+B,xt0=xb0-sd,xt1=xb1+sd,ext=700;
+      double xf=Math.Max(xt1+300,before+(ts-gr)*T/R);var key=new[]{P(xt0-ext,0),P(xf,0),P(xf,-gr),P(xt1,-gr),P(xb1,-hh),P(xb0,-hh),P(xt0,-gr),P(xt0-ext,-gr)};
+      using(var cb=new SolidBrush(Concrete))g.FillPolygon(cb,key);using(var op=new Pen(Ink,1.2f/Zoom)){g.DrawLine(op,P(xt0-ext,0),P(0,0));g.DrawLines(op,new[]{P(xt0-ext,-gr),P(xt0,-gr),P(xb0,-hh),P(xb1,-hh),P(xt1,-gr),P(xf,-gr)});}
+      using(var dp2=new Pen(Ink,1f/Zoom){DashStyle=DashStyle.Dash}){g.DrawLine(dp2,P(xt0-ext,0),P(xt0-ext,-gr));g.DrawLine(dp2,P(xf,0),P(xf,-gr));}
+      Text(g,"ground floor slab on grade",P(xt0-ext/2,0).X,P(0,0).Y-8,7f);
+      /* bars across the band (along the flight) bent to the key, at about 50 mm inside; the longitudinal bars along its bottom */
+      double ci=50,o=ci*Math.Tan(Math.PI/8);var kb=new[]{P(xt0-ext+50,-gr/2),P(xt0+Math.Sqrt(2)*ci-gr/2,-gr/2),P(xb0+o,-hh+ci),P(xb1-o,-hh+ci),P(xt1-Math.Sqrt(2)*ci+gr/2,-gr/2),P(xf-50,-gr/2)};g.DrawLines(stp,kb);
+      int nl=gd!=null?Math.Max(3,Math.Min(8,gd.LongN)):3;for(int q=0;q<nl;q++){var pt=P(xb0+o+i.FootBar+(B-2*o-2*i.FootBar)*q/Math.Max(1,nl-1),-hh+ci+i.FootBar);g.FillEllipse(dot,pt.X-rd,pt.Y-rd,2*rd,2*rd);}
+      /* the gravel fill under the slab and the key, hatched along its bottom; compacted fill under the steps */
+      var sg=new[]{P(xt0-ext,-gr-gv),P(xt0-gv*0.41,-gr-gv),P(xb0-gv*0.41,-hh-gv),P(xb1+gv*0.41,-hh-gv),P(xt1+gv*0.41,-gr-gv),P(xf,-gr-gv)};
       using(var gp=new Pen(gb,1.2f/Zoom)){g.DrawLines(gp,sg);for(int q=0;q<sg.Length-1;q++){float dx=sg[q+1].X-sg[q].X,dy=sg[q+1].Y-sg[q].Y;float len=(float)Math.Sqrt(dx*dx+dy*dy);if(len<1)continue;for(float u=4;u<len;u+=7){float hx=sg[q].X+dx*u/len,hy=sg[q].Y+dy*u/len;g.DrawLine(gp,hx,hy,hx-5,hy+5);}}}
-      using(var gv=new Pen(Color.FromArgb(150,140,120),0.8f/Zoom){DashStyle=DashStyle.Dot})g.DrawLine(gv,P(-ext,-gr-75),P(-75,-gr-75));
-      Text(g,"75 gravel bed",P(-ext/2,0).X,P(0,-gr-75).Y+12,7f);
-      Text(g,"compacted fill under the steps",P(B+75,0).X+4,P(0,-gr-75).Y-6,7f,false,Brushes.DimGray,StringAlignment.Near);
-      Boxed(g,"Thickened slab "+Staircase.F(B,"0")+" x "+Staircase.F(hh,"0")+(gd!=null?", Ø"+Staircase.F(gd.Dia,"0")+" @ "+Staircase.F(gd.Spacing,"0")+" across, "+gd.LongN+"-Ø"+Staircase.F(gd.Dia,"0")+" along":""),band.Left-6,band.Bottom+26,7.5f,StringAlignment.Far);
-      Boxed(g,"A: bent down into the band, B: ld into it",band.Left-6,band.Bottom+38,7f,StringAlignment.Far);continue;}
+      Text(g,"100 well-compacted gravel fill",P(xt0-ext/2,0).X,P(0,-gr-gv).Y+12,7f);
+      Text(g,"compacted fill under the steps",P(xt1+150,0).X,P(0,0).Y-8,7f,false,Brushes.DimGray,StringAlignment.Near);
+      /* dimensions of the key: top, flat bottom and depth */using(var dmp=new Pen(Dim,0.9f/Zoom)){float yd=P(0,-hh-gv).Y+26;Action<double,double,string> dh=(a,b2,tx)=>{var a0=new PointF(P(a,0).X,yd);var a1=new PointF(P(b2,0).X,yd);g.DrawLine(dmp,a0,a1);foreach(var a2 in new[]{a0,a1})g.DrawLine(dmp,a2.X-3,a2.Y+3,a2.X+3,a2.Y-3);Text(g,tx,(a0.X+a1.X)/2,yd-6,7f,false,Brushes.DimGray);};
+       dh(xt0,xb0,Staircase.F(sd,"0"));dh(xb0,xb1,Staircase.F(B,"0"));dh(xb1,xt1,Staircase.F(sd,"0"));
+       float xv=P(xt0-190,0).X;var v0=new PointF(xv,P(0,0).Y);var v1=new PointF(xv,P(0,-hh).Y);g.DrawLine(dmp,v0,v1);foreach(var a2 in new[]{v0,v1})g.DrawLine(dmp,a2.X-3,a2.Y+3,a2.X+3,a2.Y-3);using(var hp=new Pen(Color.Silver,0.7f/Zoom){DashStyle=DashStyle.Dot})g.DrawLine(hp,v1,P(xb0,-hh));
+       var st=g.Save();g.TranslateTransform(xv-7,(v0.Y+v1.Y)/2);g.RotateTransform(-90);Text(g,"h = "+Staircase.F(hh,"0"),0,0,7f,false,Brushes.DimGray);g.Restore(st);}
+      var band=R2(xt0,0,xt1,-hh-gv);
+      Boxed(g,"Thickened slab: key "+Staircase.F(B,"0")+" wide at the bottom, h = "+Staircase.F(hh,"0")+", sides 1:1"+(gd!=null?"; Ø"+Staircase.F(gd.Dia,"0")+" @ "+Staircase.F(gd.Spacing,"0")+" across (bent to the key), "+gd.LongN+"-Ø"+Staircase.F(gd.Dia,"0")+" along":""),band.Left,band.Bottom+40,7.5f,StringAlignment.Near);
+      Boxed(g,"A: bent down into the key, B: ld into it",band.Left,band.Bottom+52,7f,StringAlignment.Near);continue;}
      {/* F: RC stem wall from the footing to the slab end, the wall footing below the grade */double tw=i.FootWallT,hf=gd!=null&&gd.H>0?gd.H:250,Bf=gd!=null&&gd.B>0?gd.B:Math.Max(600,tw+400);double zTop=-ts,zFt=-fd+hf,zFb=-fd;
      /* the whole wall under the flight, the first riser flush with its outer face (owner, 5 December 2026: "Riser flush sa wall face"); its top follows the soffit */
      var wp=new[]{P(0,zFt),P(tw,zFt),P(tw,slope(tw)),P(0,zTop)};using(var cb=new SolidBrush(Color.FromArgb(214,216,212)))g.FillPolygon(cb,wp);g.DrawPolygon(bp,wp);
@@ -103,10 +109,19 @@ class StairSectionView:StairZoomView {
      foreach(double vx in vxs){double side=vx<tw/2?-1:1;double hook=side*Math.Min(300,Bf/2-100);double zt=slope(vx)+ts-c0(i);double dir=vx<=tw/2?1:-1;
       g.DrawLines(stp,new[]{P(vx+hook,cz+i.FootBar),P(vx,cz+i.FootBar),P(vx,zt),P(vx+dir*150*cosA,zt+dir*150*sinA)});}
      double sh=gd!=null&&gd.WallHz>0?gd.WallHz:300;foreach(double vx in vxs)for(double hz=zFt+sh/2;hz<slope(vx)-50;hz+=sh){var pt=P(vx+(vx<tw/2?15:-15),hz);g.FillEllipse(dot,pt.X-rd*0.8f,pt.Y-rd*0.8f,1.6f*rd,1.6f*rd);}
-     /* the grade, broken where the wall and the buried part of the flight are */double xg=Math.Max(tw,(ts-100)*T/R+before);
-     var gl0=P(tw/2-Bf/2-500,-100);var gl1=P(tw/2+Bf/2+700,-100);var gw0=P(0,-100);var gw1=P(xg,-100);float wl=Math.Min(gw0.X,gw1.X),wr=Math.Max(gw0.X,gw1.X);
+     /* the natural grade at the foot of the stair (z = 0, the depth of the footing is taken from it), broken where the wall and the buried part of the flight are */double xg=Math.Max(tw,ts*T/R+before);
+     var gl0=P(tw/2-Bf/2-500,0);var gl1=P(tw/2+Bf/2+700,0);var gw0=P(0,0);var gw1=P(xg,0);float wl=Math.Min(gw0.X,gw1.X),wr=Math.Max(gw0.X,gw1.X);
      using(var gp=new Pen(gb,1.2f/Zoom)){float a0=Math.Min(gl0.X,gl1.X),a1=Math.Max(gl0.X,gl1.X);if(wl>a0)g.DrawLine(gp,a0,gl0.Y,wl,gl0.Y);if(a1>wr)g.DrawLine(gp,wr,gl0.Y,a1,gl0.Y);for(float hx=a0+5;hx<a1;hx+=7)if(hx<wl||hx-5>wr)g.DrawLine(gp,hx,gl0.Y,hx-5,gl0.Y+5);}
      Text(g,"grade",Math.Min(gl0.X,gl1.X)+18,gl0.Y-8,7f);
+     /* the designed sizes dimensioned (owner, 6 December 2026: "isama mo i-calculate yung stem wall reinforcement niya, yung wall footing, dimensions and
+        reinforcement"): footing width and thickness, wall thickness and height, depth below the grade */
+     using(var dmp=new Pen(Dim,0.9f/Zoom)){Action<PointF,PointF> tk=(a0,a1)=>{g.DrawLine(dmp,a0,a1);foreach(var a2 in new[]{a0,a1})g.DrawLine(dmp,a2.X-3,a2.Y+3,a2.X+3,a2.Y-3);};
+      Action<double,double,double,string> dV=(xx,z0,z1,tx)=>{var a0=P(xx,z0);var a1=P(xx,z1);tk(a0,a1);var st=g.Save();g.TranslateTransform(a0.X-7,(a0.Y+a1.Y)/2);g.RotateTransform(-90);Text(g,tx,0,0,7f,false,Brushes.DimGray);g.Restore(st);};
+      double fl=tw/2-Bf/2,fr2=tw/2+Bf/2;float yb=ft.Bottom+12;tk(new PointF(P(fl,0).X,yb),new PointF(P(fr2,0).X,yb));Text(g,"B = "+Staircase.F(Bf,"0"),(P(fl,0).X+P(fr2,0).X)/2,yb+9,7f,false,Brushes.DimGray);
+      using(var hp=new Pen(Color.Silver,0.7f/Zoom){DashStyle=DashStyle.Dot}){g.DrawLine(hp,P(fl,zFb),new PointF(P(fl,0).X,yb));g.DrawLine(hp,P(fr2,zFb),new PointF(P(fr2,0).X,yb));}
+      dV(fl-120,zFb,zFt,"hf = "+Staircase.F(hf,"0"));dV(fl-330,zFb,0,"D = "+Staircase.F(fd,"0")+" below grade");dV(-140,zFt,0,"hw = "+Staircase.F(-zFt,"0"));
+      double zm=zFt+40;tk(P(-260,zm),P(0,zm));tk(P(tw,zm),P(tw+260,zm));Text(g,"t = "+Staircase.F(tw,"0"),P(tw+270,zm).X,P(0,zm).Y,7f,false,Brushes.DimGray,StringAlignment.Near);}
+     ft=RectangleF.FromLTRB(ft.Left,ft.Top,ft.Right,ft.Bottom+24);
      Boxed(g,"Stem wall "+Staircase.F(tw,"0")+(gd!=null?": Ø"+Staircase.F(gd.Dia,"0")+" @ "+Staircase.F(gd.WallV,"0")+" vert., Ø10 @ "+Staircase.F(gd.WallHz,"0")+" hor.":""),ft.Left,ft.Bottom+9,7.5f,StringAlignment.Near);
      Boxed(g,"Wall footing "+Staircase.F(Bf,"0")+" x "+Staircase.F(hf,"0")+(gd!=null?": Ø"+Staircase.F(gd.Dia,"0")+" @ "+Staircase.F(gd.Spacing,"0")+" across, "+gd.LongN+"-Ø"+Staircase.F(gd.Dia,"0")+" along":""),ft.Left,ft.Bottom+21,7f,StringAlignment.Near);
      Boxed(g,"A: ≥ 150 onto the wall, B: hooked down into it",ft.Left,ft.Bottom+32,7f,StringAlignment.Near);}}continue;}
@@ -132,7 +147,12 @@ class StairSectionView:StairZoomView {
   /* bars following the slab: bottom bars along the soffit, top bars over the supports and through the kinks (sampled along the profile) */
   double c=i.Cover+i.MainDia/2,tsl=i.Slabless?t:ts;Func<double,double> topLine=xx=>i.Slabless?(xx<before?-c:xx>before+going?H-c:(xx-before)*R/T-c):Math.Min(H-c,Math.Max(-c,(xx-before)*R/T-c));/* the top face of the waist runs on at the slope until it meets the landing top (no step up the last riser) */Func<double,double> botLine=xx=>i.Slabless?(xx<before?-tl+c:xx>before+going?H-tl+c:(xx-before)*R/T-tsl+c):bot(xx)+c;
   /* where the top bars stop: L/4 of the span from each support (xs0 / xe0), and at least ld past a landing kink */
-  double topLd=Staircase.DevLength(i)*T/Math.Sqrt(R*R+T*T),topCut=(xe0-xs0)/4;double topLeftEnd=topFull?L-c:Math.Min(L-c,Math.Max(xs0+topCut,before>0?before+topLd:0)),topRightStart=topFull?c:Math.Max(c,Math.Min(xe0-topCut,after>0?before+going-topLd:L));
+  /* L/4 along the slab (owner, 6 December 2026: "hindi ba inclined yung reckoning ng L/4?"): L is the length of the slab between the supports, the flight
+     inclined and the landings level; each cut-off is L/4 along the slab from its support, as in the design (rounded up to 25 mm) */
+  double cosF=T/Math.Sqrt(R*R+T*T);Func<double,double,double> along=(a,b2)=>{if(b2<a){var tq=a;a=b2;b2=tq;}double fl=Math.Max(0,Math.Min(b2,before+going)-Math.Max(a,before));return (b2-a-fl)+fl/cosF;};
+  Func<double,double,double,double> walk=(x0,sLen,dir)=>{double lo=0,hi=Math.Max(1,sLen*1.0001);for(int q=0;q<60;q++){double mid=(lo+hi)/2;if(along(x0,x0+dir*mid)<sLen)lo=mid;else hi=mid;}return x0+dir*hi;};
+  double topLd=Staircase.DevLength(i)*T/Math.Sqrt(R*R+T*T),slabL=along(xs0,xe0),topCut=Math.Ceiling(slabL/4/25)*25;double cutL=walk(xs0,topCut,1),cutR=walk(xe0,topCut,-1);
+  double topLeftEnd=topFull?L-c:Math.Min(L-c,Math.Max(cutL,before>0?before+topLd:0)),topRightStart=topFull?c:Math.Max(c,Math.Min(cutR,after>0?before+going-topLd:L));
   Func<double,double,Func<double,double>,PointF[]> run=(a,b2,fz)=>{var pts=new List<PointF>();int nn=60;for(int q=0;q<=nn;q++){double xx=a+(b2-a)*q/nn;pts.Add(P(xx,fz(xx)));}return pts.ToArray();};
   /* drawn to scale (owner, 23 November 2026: "di pa naka drawn to scale"): bar lines and dots are their real diameters at the drawing
      scale (never thinner than a hairline), the same scale across and up */
@@ -168,15 +188,21 @@ class StairSectionView:StairZoomView {
     var lp=P(before,-c);Text(g,"ld "+Staircase.F(ldm,"0"),lp.X-30,lp.Y-12,7f,false,Brushes.DimGray);}
    else if(!i.Slabless){var left=before<=0&&kS=='G'?new List<PointF>{P(2*c+i.MainDia,-(gd!=null&&gd.H>0?gd.H:300)+75+3*i.FootBar),P(2*c+i.MainDia,topLine(c))}:before<=0&&kS=='F'?new List<PointF>{P(c,topLine(c)-Math.Max(ldhB,ts+150)),P(c,topLine(c))}:before<=0&&kS=='S'?new List<PointF>{P((on0?0:-wOf(kS))-Staircase.DevLength(i),topLine(c))}:before<=0&&on0?new List<PointF>{P(c,topLine(c)-Math.Min(i.BeamH*0.6,ldhB)),P(c,topLine(c))}:before<=0?new List<PointF>{P(-wOf(kS)+c,topLine(c)-(onTop(kS)?Math.Min(i.BeamH*0.6,ldhB):tl*0.6)),P(-wOf(kS)+c,topLine(c))}:new List<PointF>{P(c,topLine(c)-tl*0.6)};left.AddRange(run(c,topLeftEnd,topLine));g.DrawLines(bar,left.ToArray());}
    if(!i.Slabless){var right=run(topFull?(before>0?Math.Max(c,before+(2*c-tl)*T/R):c):topRightStart,L-c,topLine).ToList();if(after<=0&&kE=='S'){right.Add(P(L+wOf(kE)/2,H-c));right.Add(P(L+wOf(kE)+Staircase.DevLength(i),H-c));}else if(after<=0){/* into the floor support, hooked down at its far face */right.Add(P(L+wOf(kE)-c,topLine(L-c)));right.Add(P(L+wOf(kE)-c,topLine(L-c)-(onTop(kE)?Math.Min(i.BeamH*0.6,ldhB):tl*0.6)));}else right.Add(P(L-c,topLine(L-c)-(beams&&endAfter?Math.Min(i.BeamH-2*c,ldhB):tl*0.6)));g.DrawLines(bar,right.ToArray());}}
-  /* the cut-off of the top bars, dimensioned from the support */if(!topFull&&!i.Slabless){/* the label above the step surface, with a tick at the bar end */Func<double,double> above=xx=>Math.Min(H,Math.Max(0,(xx-before)*R/T+R))+90;
-   foreach(var xq in topRightStart<L-c-1?new[]{topLeftEnd,topRightStart}:new[]{topLeftEnd}){var qb=P(xq,topLine(xq));var qa=P(xq,above(xq));using(var tp=new Pen(Color.DimGray,0.8f/Zoom){DashStyle=DashStyle.Dot})g.DrawLine(tp,qb,new PointF(qa.X,qa.Y+6));Text(g,"B: L/4 = "+Staircase.F(topCut,"0"),qa.X,qa.Y,7f,false,Brushes.DimGray);}
-   /* where L/4 is reckoned from (owner, 5 December 2026: "ilagay yung reckoning ng L/4"): L = the span between the support centres (xs0 to xe0); each
-      cut-off is dimensioned from its support - the left one above the steps, the right one under the soffit */
+  /* the cut-off of the top bars, dimensioned from the support */if(!topFull&&!i.Slabless){
+   /* the bar ends are marked by the dimensions below (the separate "B: L/4" labels repeated them) */
+   /* where L/4 is reckoned from (owner, 5 December 2026: "ilagay yung reckoning ng L/4"; 6 December: inclined): L = the length of the slab between the
+      supports (xs0 to xe0), measured along it; each cut-off is dimensioned along the slab from its support - both parallel to the step nosings above the steps
+      (to the landings level) */
    using(var dp=new Pen(Dim,0.9f/Zoom))using(var ep=new Pen(Color.Silver,0.7f/Zoom){DashStyle=DashStyle.Dot}){
-    Action<double,double,double,string,bool> dimH=(x0,x1,z,txt,up)=>{var a0=P(x0,z);var a1=P(x1,z);g.DrawLine(dp,a0,a1);foreach(var a in new[]{a0,a1}){g.DrawLine(dp,a.X-3,a.Y+3,a.X+3,a.Y-3);}Text(g,txt,(a0.X+a1.X)/2,up?a0.Y-4:a0.Y+11,7f,false,Brushes.DimGray);};
-    double zl=Math.Min(H,Math.Max(0,(topLeftEnd-before)*R/T+R))+230;dimH(xs0,xs0+topCut,zl,"L/4 = "+Staircase.F(topCut,"0")+" from the support (L = "+Staircase.F(xe0-xs0,"0")+", support to support)",true);
-    g.DrawLine(ep,P(xs0,zl),P(xs0,bot(xs0)));if(topLeftEnd>xs0+topCut+1)g.DrawLine(ep,P(xs0+topCut,zl),P(xs0+topCut,topLine(xs0+topCut)));
-    if(topRightStart<L-c-1){double zr=bot(topRightStart)-260;dimH(xe0-topCut,xe0,zr,"L/4 = "+Staircase.F(topCut,"0")+" from the support",false);g.DrawLine(ep,P(xe0,zr),P(xe0,bot(xe0)));g.DrawLine(ep,P(xe0-topCut,zr),P(xe0-topCut,topLine(xe0-topCut)));}
+    Action<double,double,Func<double,double>,string,bool> dimA=(x0,x1,fz,txt,up)=>{var pts=new List<PointF>();int nn=40;for(int q=0;q<=nn;q++){double xx=x0+(x1-x0)*q/nn;pts.Add(P(xx,fz(xx)));}g.DrawLines(dp,pts.ToArray());
+      foreach(var a in new[]{pts[0],pts[pts.Count-1]})g.DrawLine(dp,a.X-3,a.Y+3,a.X+3,a.Y-3);
+      /* the text on the longest straight run, turned to it */int k0=0,k1=0,best=-1;for(int q=0;q<nn;q++){int e=q;while(e<nn&&Math.Abs((pts[e+1].Y-pts[e].Y)*(pts[q+1].X-pts[q].X)-(pts[q+1].Y-pts[q].Y)*(pts[e+1].X-pts[e].X))<0.5f)e++;if(e-q>best){best=e-q;k0=q;k1=e;}q=e;}
+      var m0=pts[k0];var m1=pts[Math.Min(nn,k1+1)];float ang=(float)(Math.Atan2(m1.Y-m0.Y,m1.X-m0.X)*180/Math.PI);if(ang>90)ang-=180;else if(ang<-90)ang+=180;
+      var st=g.Save();g.TranslateTransform((m0.X+m1.X)/2,(m0.Y+m1.Y)/2);g.RotateTransform(ang);Text(g,txt,0,up?-6:9,7f,false,Brushes.DimGray);g.Restore(st);};
+    Func<double,double> nose=xx=>Math.Min(H,Math.Max(0,(xx-before)*R/T))+R+230;
+    dimA(xs0,cutL,nose,"L/4 = "+Staircase.F(topCut,"0"),true);
+    g.DrawLine(ep,P(xs0,nose(xs0)),P(xs0,bot(xs0)));if(topLeftEnd>cutL+1)g.DrawLine(ep,P(cutL,nose(cutL)),P(cutL,topLine(cutL)));
+    if(topRightStart<L-c-1){dimA(cutR,xe0,nose,"L/4 = "+Staircase.F(topCut,"0"),true);g.DrawLine(ep,P(xe0,nose(xe0)),P(xe0,bot(xe0)));g.DrawLine(ep,P(cutR,nose(cutR)),P(cutR,topLine(cutR)));}
 }}
   /* distribution bars under the top bars too */if(!i.Slabless)using(var dot=new SolidBrush(Steel)){double sp=Math.Max(150,i.DistDia*20)*1.5;foreach(var seg in topFull?new[]{new[]{c+100,L-c-100}}:new[]{new[]{c+100,topLeftEnd},new[]{topRightStart,L-c-100}})for(double xx=seg[0];xx<seg[1];xx+=sp){var q=P(xx,topLine(xx)-dOff);dotAt(dot,q,distR);}}
   if(!i.Slabless)using(var dot=new SolidBrush(Steel)){double sp=Math.Max(150,i.DistDia*20);for(double xx=200;xx<L-100;xx+=sp*1.5){var q=P(xx,botLine(xx)+dOff);dotAt(dot,q,distR);}}
@@ -224,7 +250,8 @@ class StairSectionView:StairZoomView {
   /* graphic scale: true at any zoom or print size */
   using(var sp=new Pen(Ink,1/Zoom))using(var fill=new SolidBrush(Ink)){float sx0=Math.Min(P(0,0).X,P(L,0).X),sy=14,unit=(float)(500*s);for(int q=0;q<2;q++){var cell=new RectangleF(sx0+q*unit,sy,unit,4);if(q==0)g.FillRectangle(fill,cell);g.DrawRectangle(sp,cell.X,cell.Y,cell.Width,cell.Height);}
    Text(g,"0",sx0,sy+12,7f);Text(g,"500",sx0+unit,sy+12,7f);Text(g,"1000 mm",sx0+2*unit,sy+12,7f);Text(g,"Drawn to scale, horizontal = vertical; bars at their diameters",sx0+2*unit+40,sy+2,7f,false,Brushes.DimGray,StringAlignment.Near);}
-  Text(g,"Riser "+Staircase.F(R,"0")+" / tread "+Staircase.F(T,"0")+" / "+(i.Slabless?"plate ":"waist ")+Staircase.F(t,"0")+" mm",P(L/2,H).X,P(0,H+250).Y,9,true);}
+  Text(g,"Riser "+Staircase.F(R,"0")+" / tread "+Staircase.F(T,"0")+" / "+(i.Slabless?"plate ":"waist ")+Staircase.F(t,"0")+" mm",P(L/2,H).X,P(0,H+250).Y,9,true);
+  if(!topFull&&!i.Slabless)Text(g,"Top bars B: L/4 = "+Staircase.F(topCut,"0")+" mm along the slab from each support (L = "+Staircase.F(slabL,"0")+" mm along the inclined slab, support to support)",P(L/2,H).X,P(0,H+250).Y-13,7f,false,Brushes.DimGray);}
  /* across the width: one step between walls / on stringers / cantilever, or a spiral tread */
  void Across(Graphics g,RectangleF r){var i=Input;double W=i.Spiral?i.OuterRadius-i.ColumnDia/2:i.Width,h=i.Waist+i.Riser;float s=(float)Math.Min((r.Width-200)/(W+800),(r.Height-140)/(h+900));float ox=120,oy=r.Height/2+40;Func<double,double,PointF> P=(x,z)=>new PointF(ox+(float)(x*s),oy-(float)(z*s));
   var rect=new[]{P(0,0),P(W,0),P(W,h),P(0,h)};using(var b=new SolidBrush(Concrete))g.FillPolygon(b,rect);using(var p=new Pen(Ink,1.4f/Zoom))g.DrawPolygon(p,rect);

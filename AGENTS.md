@@ -1350,3 +1350,7 @@ v16.3.4 (owner, 5 December 2026: "mali pa din yung thickened slab"; "chair bar a
 "yung stem wall 200mm thk talaga?"): stair on fill - the thickened band under the first steps, flush with the first riser, straight sides, slab on grade on
 gravel outside, fill under the steps (DPWH / DepEd plan site blocked here; common detail used); a step bar and nosing bar at the top step; L/4 of the top bars
 dimensioned from each support (L support to support); stem wall minimum thickness check 190 mm (411.3.1.1). Not uploaded.
+v16.3.5 (owner, 6 December 2026: "hindi ba inclined yung reckoning ng L/4?"; "isama mo i-calculate yung stem wall reinforcement niya, yung wall
+footing, dimensions and reinforcement"; DPWH-DepEd plans S-4 / S-11 given as reference, not committed): top bar L/4 is measured along the slab
+(L = landings + going / cos theta between the supports), dimensioned parallel to the nosings; the thickened slab is the DPWH key (flat bottom B,
+1:1 sides, bars bent to the key, 100 mm gravel fill); the stem wall / wall footing section dimensions B, hf, t, hw and D below grade. Not uploaded.
