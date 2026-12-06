@@ -91,5 +91,28 @@ class PurlinContinuousTests {
   Check(rco.LiveDeflection>0&&rco.Cases.Any(c=>c.Regions.Any(q=>q.Overhang)),"continuous with overhang: overhang region and deflection");
   var cantO=so.Copy();cantO.Support="Cantilever";Check(!cantO.BeamModel,"cantilever support ignores the overhang input");
   using(var bmp=new System.Drawing.Bitmap(900,220))using(var g=System.Drawing.Graphics.FromImage(bmp)){PurlinLaps.Draw(g,new System.Drawing.RectangleF(0,0,900,220),co,rco.Lap,8f);bmp.Save("/tmp/b/lapfig/overhang.png");}
+  /* purlin line (owner, 6 December 2026: many supports, the app makes the splicing plan; one size and one spacing for the whole line) */
+  var ul=BeamLine.FromSpans(new[]{4.0,6.0},0,0);var um=ul.SupportMoments(new[]{1.0,1.0});Near(um[1],-(64+216)/(8.0*10),1e-12,"unequal spans 4 + 6: M1 = -(w L1^3 + w L2^3) / (8 (L1 + L2))");
+  var ur=ul.Reactions(new[]{1.0,1.0},um);Near(ur.Sum(),10,1e-12,"unequal spans: reactions add up to the load");
+  var sp=BeamLine.ParseSpans("3@6, 5.5");Check(sp.Count==4&&sp[0]==6&&sp[3]==5.5,"spans typed as 3@6, 5.5");Check(BeamLine.ParseSpans("6 + 6").Count==2,"spans typed with +");
+  Check(PurlinLaps.SpanText(BeamLine.FromSpans(sp,0,0).X)=="spans 3@6, 5.5 m","span text");
+  var px=BeamLine.FromSpans(Enumerable.Repeat(2.5,10).ToList(),0,0).X;var plan=PurlinLaps.Plan(px,0,0,6,false,.3,.025,null);var pcs=PurlinLaps.PiecesFor(px,plan,0,0,false,.3,.025);
+  Check(pcs.All(q=>q[1]-q[0]<=6+1e-9),"plan: every piece within the 6 m stock");Check(plan.Count(v=>v)<9,"plan: not every support spliced ("+plan.Count(v=>v)+")");
+  for(int q=1;q<10;q++)if(plan[q]){var less=(bool[])plan.Clone();less[q]=false;Check(PurlinLaps.PiecesFor(px,less,0,0,false,.3,.025).Any(z=>z[1]-z[0]>6+1e-9),"plan: the splice at S"+q+" is needed");}
+  var frc=new bool[11];frc[3]=true;Check(PurlinLaps.Plan(px,0,0,6,false,.3,.025,frc)[3],"plan: a support in force is spliced");
+  var sl=PurlinLaps.PiecesFor(px,plan,.5,0,true,.3,.025);Check(Math.Abs(sl[0][0]+.5)<1e-12&&Math.Abs(sl[1][0]-(px[Array.IndexOf(plan,true)]+.005))<1e-12,"sleeved pieces start past the butt gap, the first carries the overhang");
+  /* the line with equal spans gives the 2-span design */
+  var two=input.Copy();two.Support=PurlinDesignInput.Supports[5];two.SpanList="6, 6";var rtwo=PurlinDesigner.Calculate(two);var eq2=input.Copy();eq2.Support=PurlinDesignInput.Supports[1];var req2=PurlinDesigner.Calculate(eq2);Near(rtwo.CnegFull,req2.CnegFull,1e-9,"line of 6, 6 = 2 equal spans (support coefficient)");Near(rtwo.Basic,req2.Basic,1e-6,"line of 6, 6 = 2 equal spans (flexure)");Near(rtwo.TotalDeflection,req2.TotalDeflection,1e-6,"line of 6, 6 = 2 equal spans (deflection)");Near(rtwo.Lap.P,req2.Lap.P,1e-6,"line of 6, 6 = 2 equal spans (lap force)");
+  Check(rtwo.Lap.Line&&rtwo.Lap.Spliced.SequenceEqual(new[]{1}),"line 6, 6: spliced at S1 (12 m > 6 m stock)");
+  var ln=input.Copy();ln.Support=PurlinDesignInput.Supports[5];ln.SpanList="4@2.5, 3, 2";ln.Overhang=.4;ln.OverhangAt="One end";ln.Spacing=.3;var rline=PurlinDesigner.Calculate(ln);
+  Check(ln.Spans==6&&Math.Abs(ln.Span-3)<1e-12,"line: 6 spans, Span = the longest");Check(rline.Lap.Pieces.Count==rline.Lap.Spliced.Count()+1,"line: pieces between the splices");
+  Check(rline.Lap.Pieces.All(q=>q[1]-q[0]<=6+1e-9),"line: pieces within the stock ("+string.Join(", ",rline.Lap.Pieces.Select(q=>(q[1]-q[0]).ToString("0.###")))+")");Check(rline.Lap.Spliced.Count()<5,"line: fewer splices than supports ("+string.Join("; ",rline.Lap.Spliced.Select(q=>"S"+q+" "+rline.Lap.Why[q]))+") ratios "+string.Join(",",rline.SupportRatio.Select(v=>v.ToString("0.00")))+" pass "+rline.Passes);
+  Check(rline.Lap.Spliced.All(q=>rline.Lap.Why[q].Length>0),"line: each splice has its reason");Check(Math.Abs(rline.Lap.Pieces[0][0]+.4)<1e-12,"line: overhang on the first piece");
+  var every=ln.Copy();every.Splices=PurlinDesignInput.SpliceModes[1];Check(PurlinDesigner.Calculate(every).Lap.Spliced.Count()==5,"line: a splice at every interior support when chosen");
+  var txt=PurlinDesigner.Detailed(ln,rline);Check(txt.Contains("SPLICING PLAN OF THE PURLIN LINE")&&txt.Contains("Splice at S"),"report: splicing plan");
+  var sw=System.Diagnostics.Stopwatch.StartNew();var reco=PurlinDesigner.Recommend(ln);sw.Stop();Console.WriteLine("recommend "+sw.ElapsedMilliseconds+" ms: "+reco.Text(ln.Spacing));
+  var fam=ln.Profile.Name.Substring(0,1);Check(reco.Found&&reco.Profile.Name.StartsWith(fam),"recommendation: same shape as the line ("+fam+", "+reco.Text(ln.Spacing)+")");var rc2=ln.Copy();rc2.CleatAngle="Automatic";rc2.CleatBolt=0;rc2.CleatBolts=0;rc2.CleatLength=0;rc2.LapLength=0;rc2.LapBolts=0;rc2.Profile=reco.Profile;rc2.Properties=PurlinProperties.Calculate(reco.Profile);rc2.Spacing=reco.Spacing;Check(PurlinDesigner.Calculate(rc2).Passes,"recommendation passes");
+  var lighter=SteelCatalog.Profiles.Where(q=>q.Kind=="Purlin"&&q.Name.StartsWith(fam)&&q.KgM<reco.Profile.KgM).ToList();foreach(var q in lighter){var t2=rc2.Copy();t2.Profile=q;t2.Properties=PurlinProperties.Calculate(q);Check(!PurlinDesigner.Calculate(t2).Passes,"no lighter size passes ("+q.Name+")");}
+  using(var bmp=new System.Drawing.Bitmap(900,220))using(var g=System.Drawing.Graphics.FromImage(bmp)){PurlinLaps.Draw(g,new System.Drawing.RectangleF(0,0,900,220),ln,rline.Lap,8f);bmp.Save("/tmp/b/lapfig/line.png");}
   Console.WriteLine("PASS: "+checks+" continuous purlin and cleat checks");}
 }

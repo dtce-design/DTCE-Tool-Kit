@@ -43,13 +43,22 @@ class PurlinDesignInput {
  public double Cl{get{return Support!="Cantilever"&&Overhang>0?Overhang:0;}}public double Cr{get{return OverhangAt==OverhangSides[0]?Cl:0;}}
  /* analysed as a beam over its supports (continuous spans or a span with overhangs) */
  public bool BeamModel{get{return Continuous||Cl>0;}}
- internal static readonly string[] Supports={"Simply supported","Continuous - 2 equal spans","Continuous - 3 equal spans","Continuous - 4 or more equal spans","Cantilever"};
+ internal static readonly string[] Supports={"Simply supported","Continuous - 2 equal spans","Continuous - 3 equal spans","Continuous - 4 or more equal spans","Cantilever","Continuous - purlin line (spans typed)"};
+ /* purlin line (owner, 6 December 2026: "section na may maraming support ... ikaw na bahala, gawan mo ng splicing plan"): spans typed in order
+    ("6, 6, 5.5" or "3@6, 5.5"); splices Automatic (fewest splices the stock allows, added where a support needs the lap) or at every interior support */
+ public string SpanList="";public string Splices="Automatic";internal static readonly string[] SpliceModes={"Automatic","At every interior support"};
+ /* supports with a splice (lap / sleeve), planned by PurlinLaps.Plan; null = every interior support */
+ internal bool[] SpliceAt;internal string[] SpliceWhy;
+ public bool IsLine{get{return Support==Supports[5];}}
+ public double[] SpanLengths{get{if(IsLine){var l=BeamLine.ParseSpans(SpanList);if(l.Count>0)return l.ToArray();}return Enumerable.Repeat(Span,Spans).ToArray();}}
+ internal BeamLine Line(){return BeamLine.FromSpans(SpanLengths,Cl,Cr);}
+ internal bool[] LappedSupports(){int n=Spans;var r=new bool[n+1];if(!Continuous)return r;for(int q=1;q<n;q++)r[q]=SpliceAt==null||SpliceAt.Length!=n+1||SpliceAt[q];return r;}
  /* number of equal spans of a continuous purlin (4 or more analysed as 4: the end spans and first interior supports govern); 1 otherwise */
- public int Spans{get{return Support==Supports[1]?2:Support==Supports[2]?3:Support==Supports[3]?4:1;}}
+ public int Spans{get{if(IsLine){var l=BeamLine.ParseSpans(SpanList);return Math.Max(1,l.Count);}return Support==Supports[1]?2:Support==Supports[2]?3:Support==Supports[3]?4:1;}}
  public bool Continuous{get{return Spans>1;}}
  /* standard continuity: Z purlins lapped (nested) over the supports, C purlins sleeved (butted at the support, a short sleeve of the same C bolted back to back) */
  public bool Sleeved{get{return Continuous&&Profile!=null&&!Profile.Name.StartsWith("Z",StringComparison.OrdinalIgnoreCase);}}
- public void Validate(){if(Profile==null||Profile.Kind!="Purlin"||Properties==null)throw new Exception("Choose a profile and section properties.");Properties.Validate();SteelWeight.Positive(Span,Spacing,Fy,E);if(Span>100||Spacing>20||Fy>1000||E<10000||E>500000||double.IsNaN(Angle)||double.IsInfinity(Angle)||Angle<0||Angle>=90||SagRods<0||SagRods>2)throw new Exception("Check span, spacing, material, roof angle and sag rods (0-2).");foreach(double v in new[]{Dead,Live,WindPressure,WindSuction})if(double.IsNaN(v)||double.IsInfinity(v)||Math.Abs(v)>1000)throw new Exception("Check finite loads in kPa.");if(Dead<0||Live<0)throw new Exception("Dead and live area loads must be nonnegative.");if(!Supports.Contains(Support)||!new[]{"Not supporting ceiling","Supporting nonplaster ceiling","Supporting plaster ceiling"}.Contains(Ceiling))throw new Exception("Choose support and ceiling type.");if(DesignCleat&&(PurlinFu<=0||CleatFy<=0||CleatFu<=0||PurlinFu>2000||CleatFu>2000||CleatLength<0||CleatBolts<0||CleatBolts>6))throw new Exception("Check the cleat inputs (Fu, Fy, length, bolts).");if(SupportWidth<0||SupportT<0||SupportFu<0||SupportT>100||LapLength<0||LapBolts<0||LapBolts>6||ChordGap<0||ChordGap>60||(OnDoubleAngle&&ChordProfile==null)||!(StockLength>0)||StockLength>30||!Connections.Contains(Connection)||!SupportMembers.Contains(SupportMember))throw new Exception("Check the support member, the laps and the purlin stock length.");if(double.IsNaN(Overhang)||Overhang<0||Overhang>Span||!OverhangSides.Contains(OverhangAt))throw new Exception("Check the overhang (0 to the span length).");}
+ public void Validate(){if(IsLine){var l=BeamLine.ParseSpans(SpanList);if(l.Count<1||l.Count>60||l.Any(v=>!(v>0)||v>30))throw new Exception("Type the spans of the purlin line in order, e.g. 6, 6, 5.5 or 3@6 (1 to 60 spans, each up to 30 m).");Span=l.Max();}if(!SpliceModes.Contains(Splices))Splices=SpliceModes[0];if(Profile==null||Profile.Kind!="Purlin"||Properties==null)throw new Exception("Choose a profile and section properties.");Properties.Validate();SteelWeight.Positive(Span,Spacing,Fy,E);if(Span>100||Spacing>20||Fy>1000||E<10000||E>500000||double.IsNaN(Angle)||double.IsInfinity(Angle)||Angle<0||Angle>=90||SagRods<0||SagRods>2)throw new Exception("Check span, spacing, material, roof angle and sag rods (0-2).");foreach(double v in new[]{Dead,Live,WindPressure,WindSuction})if(double.IsNaN(v)||double.IsInfinity(v)||Math.Abs(v)>1000)throw new Exception("Check finite loads in kPa.");if(Dead<0||Live<0)throw new Exception("Dead and live area loads must be nonnegative.");if(!Supports.Contains(Support)||!new[]{"Not supporting ceiling","Supporting nonplaster ceiling","Supporting plaster ceiling"}.Contains(Ceiling))throw new Exception("Choose support and ceiling type.");if(DesignCleat&&(PurlinFu<=0||CleatFy<=0||CleatFu<=0||PurlinFu>2000||CleatFu>2000||CleatLength<0||CleatBolts<0||CleatBolts>6))throw new Exception("Check the cleat inputs (Fu, Fy, length, bolts).");if(SupportWidth<0||SupportT<0||SupportFu<0||SupportT>100||LapLength<0||LapBolts<0||LapBolts>6||ChordGap<0||ChordGap>60||(OnDoubleAngle&&ChordProfile==null)||!(StockLength>0)||StockLength>30||!Connections.Contains(Connection)||!SupportMembers.Contains(SupportMember))throw new Exception("Check the support member, the laps and the purlin stock length.");if(double.IsNaN(Overhang)||Overhang<0||Overhang>Span||!OverhangSides.Contains(OverhangAt))throw new Exception("Check the overhang (0 to the span length).");}
 }
 class PurlinLoadCase {public string Name;public bool Alternate,Uplift,Unchecked;public double Normal,Tangential,Mx,My,Ratio,Fbx,Fby;/* roof live part of Normal / Tangential (patterned on continuous spans) */public double Xl,Yl;public readonly List<PurlinRegion> Regions=new List<PurlinRegion>();}
 class PurlinDesignResult {
@@ -73,7 +82,7 @@ class PurlinDesignResult {
  public readonly List<PurlinSupportForce> SupportForces=new List<PurlinSupportForce>(),CleatForces=new List<PurlinSupportForce>();
  public PurlinCleatDesign Cleat;
  /* laps of a continuous purlin: lap-end bolt force (ASD, already divided by the 1/3 increase where it applies), governing support moment */
- public PurlinLapDesign Lap;public double LapP,LapMsup,LapEndM,LapEndV,LapEndRatio;public string LapPCase="",LapEndCase="";
+ public double[] SupportRatio=new double[0];public PurlinLapDesign Lap;public double LapP,LapMsup,LapEndM,LapEndV,LapEndRatio;public string LapPCase="",LapEndCase="";
  public bool ShearOk{get{return ShearRatio<=1+1e-9&&CombinedRatio<=1+1e-9;}}
  /* listed flexure / deflection checks within their limits; this is not a complete member design (see NotChecked) */
  public bool WithinWorkbookChecks{get{return Basic<=1&&Alternate<=1&&LiveDeflection<=LiveLimit&&TotalDeflection<=TotalLimit&&WindDeflection<=WindLimit;}}
@@ -82,6 +91,9 @@ class PurlinDesignResult {
  /* what may be shown as a pass (on screen and in the report): listed checks within their limits AND every case's flexure computed */
  public bool Passes{get{return WithinWorkbookChecks&&FlexureComplete&&ShearOk&&(Cleat==null||Cleat.Ok)&&(Lap==null||Lap.Ok);}}
 }
+class PurlinRecommendation {public SteelProfile Profile;public double Spacing;public bool Found,Reduced;
+ public string Text(double typed){if(!Found)return "No "+(typed>0?"catalogue size passes even at half the spacing: add supports or shorten the spans":"size passes");
+  return "Recommended for the whole purlin line: "+Profile.Name+" at "+Spacing.ToString("0.###",CultureInfo.InvariantCulture)+" m spacing (one size, one spacing; cleat and splices designed for it)"+(Reduced?" - no size passes at "+typed.ToString("0.###",CultureInfo.InvariantCulture)+" m":"");}}
 static class PurlinDesigner {
  internal const double Omega=1.67,Omega13=1.3;
  /* Table 107-1 note: the wind load for the deflection limits may be taken as 0.42 times the components and cladding loads (strength-level wind) */
@@ -90,18 +102,43 @@ static class PurlinDesigner {
     increase; only the alternate basic combinations of 203.4.2 with wind (D + L + 0.6 omega W, omega = 1.3; 2/3 D where dead load counteracts wind)
     may take the one-third increase (AlternateIncrease) */
  public static PurlinDesignResult Calculate(PurlinDesignInput input){input.Validate();
-  if(!input.Continuous||input.LapLength>0)return Core(input);
+  if(!input.Continuous||input.LapLength>0)return Planned(input);
   /* automatic lap: the shortest of the candidate laps that passes the hogging check and the lap bolts; else the one closest to passing */
   PurlinDesignResult best=null;double bestScore=double.MaxValue;
-  foreach(var a in PurlinLaps.Candidates(input.Span)){var c=input.Copy();c.LapLength=a;var r=Core(c);r.Lap.Auto=true;r.Lap.Choice="lap length automatic"+(r.Lap.Choice.Length>0?"; "+r.Lap.Choice:"");double score=Math.Max(r.Lap.Worst,r.Cases.SelectMany(q=>q.Regions).Where(q=>q.Kind=="support").Select(q=>q.Ratio).DefaultIfEmpty(0).Max());
+  foreach(var a in PurlinLaps.Candidates(input.Span)){var c=input.Copy();c.LapLength=a;var r=Planned(c);r.Lap.Auto=true;r.Lap.Choice="lap length automatic"+(r.Lap.Choice.Length>0?"; "+r.Lap.Choice:"");double score=Math.Max(r.Lap.Worst,r.Cases.SelectMany(q=>q.Regions).Where(q=>q.Kind=="support").Select(q=>q.Ratio).DefaultIfEmpty(0).Max());
    if(score<=1+1e-9)return r;if(score<bestScore||best==null){best=r;bestScore=score;}}
   return best;}
- static PurlinDesignResult Core(PurlinDesignInput input){var p=input.Properties;double angle=input.Angle*Math.PI/180;var r=new PurlinDesignResult();
+ /* purlin line: the splicing plan (PurlinLaps.Plan) - fewest splices the stock length allows, then a splice added at each support whose hogging
+    fails without the lap (worst first, analysis repeated); "At every interior support" splices them all. The end distance of the lap bolts is
+    estimated first (1.5 x M16) and the plan repeated with the designed one. */
+ /* one size and one spacing for the whole purlin line (owner, 6 December 2026: "ang reco isang size at spacing lang ng purlin"): the lightest
+    catalogue purlin of the same shape (C or Z) that passes every check of every span at the typed spacing; when none does, the largest spacing
+    (50 mm steps, down to half) at which one passes, with the lightest that does. A suggestion: the sheet still checks the chosen profile. */
+ public static PurlinRecommendation Recommend(PurlinDesignInput input){input.Validate();bool z=input.Profile.Name.StartsWith("Z",StringComparison.OrdinalIgnoreCase);
+  var list=SteelCatalog.Profiles.Where(q=>q.Kind=="Purlin"&&q.Name.StartsWith("Z",StringComparison.OrdinalIgnoreCase)==z).OrderBy(q=>q.KgM).ThenBy(q=>q.H).ToList();
+  Func<SteelProfile,double,bool> passes=(q,sp)=>{try{var c=input.Copy();c.Profile=q;c.Properties=PurlinProperties.Calculate(q);c.Spacing=sp;c.SpliceAt=null;c.SpliceWhy=null;/* the connection and splices follow the size: automatic */c.CleatAngle="Automatic";c.CleatBolt=0;c.CleatBolts=0;c.CleatLength=0;c.LapLength=0;c.LapBolts=0;return Calculate(c).Passes;}catch{return false;}};
+  foreach(var q in list)if(passes(q,input.Spacing))return new PurlinRecommendation{Profile=q,Spacing=input.Spacing,Found=true};
+  var heavy=list.Last();
+  for(double sp=Math.Floor(input.Spacing*20-1e-9)/20;sp>=Math.Max(.1,input.Spacing/2)-1e-9;sp-=.05){if(!passes(heavy,sp))continue;foreach(var q in list)if(passes(q,sp))return new PurlinRecommendation{Profile=q,Spacing=Math.Round(sp,3),Found=true,Reduced=true};}
+  return new PurlinRecommendation{Spacing=input.Spacing};}
+ static PurlinDesignResult Planned(PurlinDesignInput input){if(!input.IsLine||!input.Continuous){input.SpliceAt=null;input.SpliceWhy=null;return Core(input);}
+  int n=input.Spans;var x=input.Line().X;double a=input.LapLength/1000,e=PurlinCleat.Up5(1.5*16)/1000;bool every=input.Splices==PurlinDesignInput.SpliceModes[1];
+  var force=new bool[n+1];var reason=new string[n+1];if(every)for(int q=1;q<n;q++){force[q]=true;reason[q]="every interior support (chosen)";}
+  PurlinDesignResult r=null;
+  for(int it=0;it<n+4;it++){var at=every?(bool[])force.Clone():PurlinLaps.Plan(x,input.Cl,input.Cr,input.StockLength,input.Sleeved,a,e,force);
+   var why=new string[n+1];for(int q=1;q<n;q++)why[q]=!at[q]?"":force[q]?reason[q]:"stock length "+input.StockLength.ToString("0.###",CultureInfo.InvariantCulture)+" m (the piece cannot run further)";
+   input.SpliceAt=at;input.SpliceWhy=why;r=Core(input);if(every)break;bool changed=false;
+   if(r.Lap!=null&&r.Lap.EndDist/1000>e+1e-9){e=r.Lap.EndDist/1000;changed=true;}
+   int worst=-1;double wr=1+1e-9;for(int q=1;q<n;q++)if(!at[q]&&r.SupportRatio[q]>wr){wr=r.SupportRatio[q];worst=q;}
+   if(worst>0){force[worst]=true;reason[worst]="hogging at the support (ratio "+wr.ToString("0.00",CultureInfo.InvariantCulture)+" without a splice) needs the "+(input.Sleeved?"sleeve":"lap");changed=true;}
+   if(!changed)break;}
+  return r;}
+ static PurlinDesignResult Core(PurlinDesignInput input){var p=input.Properties;double angle=input.Angle*Math.PI/180;var r=new PurlinDesignResult();r.SupportRatio=new double[input.Spans+1];
   double cos=Math.Cos(angle),sin=Math.Sin(angle);double dead=input.Dead*input.Spacing+input.Profile.KgM*9.81/1000;r.Dx=dead*cos;r.Dy=dead*sin;
   /* roof live load Lr acts on the HORIZONTAL PROJECTION (NSCP 2015 205.4 / Table 205-3): per metre of purlin Lr s cos(theta), so
      normal Lr s cos^2(theta) and along the slope Lr s cos(theta) sin(theta) (the spacing s is measured along the slope). Lr from Table 205-3:
      row by the slope (flat / < 4:12, 4:12 to < 12:12, >= 12:12), tributary area = span x spacing on the horizontal projection */
-  r.Lr=input.Live;if(input.LiveFromTable){r.LrArea=input.Span*input.Spacing*cos;r.LrRow=RoofLiveLoads.RowOf(Math.Tan(angle));r.Lr=RoofLiveLoads.Lr(r.LrRow,r.LrArea);}
+  r.Lr=input.Live;if(input.LiveFromTable){r.LrArea=(input.IsLine?input.SpanLengths.Min():input.Span)*input.Spacing*cos;/* purlin line: the shortest span (smallest area, largest Lr) governs */r.LrRow=RoofLiveLoads.RowOf(Math.Tan(angle));r.Lr=RoofLiveLoads.Lr(r.LrRow,r.LrArea);}
   r.Lx=r.Lr*input.Spacing*cos*cos;r.Ly=r.Lr*input.Spacing*cos*sin;
   /* wind normal to the roof: the pressure case always pushes toward the roof and the suction case always pulls away (uplift), whatever sign was
      typed - a suction typed as a positive magnitude was a downward load before v16.1.20 and the uplift cases were never checked */
@@ -152,15 +189,15 @@ static class PurlinDesigner {
   r.Kn=cant?1.0/8:5.0/384;r.TangentialSpan=input.Span/(input.SagRods+1);r.Kt=(cant?new[]{1.0/8,0.25,7.0/24}:new[]{5.0/384,1.0/185,0.0069})[input.SagRods];
   int ceiling=input.Ceiling=="Supporting plaster ceiling"?0:input.Ceiling=="Supporting nonplaster ceiling"?1:2;int[] liveLimits={360,240,180},totalLimits={240,180,120};r.LiveLimit=input.Span*1000/liveLimits[ceiling];r.TotalLimit=input.Span*1000/totalLimits[ceiling];r.WindLimit=r.LiveLimit;
   r.IeTotal=EffectiveInertia(input,r.Cx*Math.Abs(r.Dx+r.Lx)*input.Span*input.Span);r.IeLive=r.IeTotal;/* the live part sits on top of the dead load: Ie at the D + Lr stress */
-  if(input.BeamModel){int n=input.Spans,k=input.SagRods+1;double cl=input.Cl,cr=input.Cr;r.KnLive=Kd(n,input.Span,0,r.Lx,1,cl,cr);r.KnTotal=Kd(n,input.Span,r.Dx,r.Lx,1,cl,cr);r.KtLive=Kd(n*k,input.Span/k,0,r.Ly,k,cl,cr);r.KtTotal=Kd(n*k,input.Span/k,r.Dy,r.Ly,k,cl,cr);r.Kn=r.KnTotal;r.Kt=r.KtTotal;
-   var full=Envelope(n,input.Span,1,0,cl,cr);r.CposFull=full[0];r.CnegFull=full[1];r.Cx=Math.Max(r.CposFull,r.CnegFull);
+  if(input.BeamModel){int n=input.Spans,k=input.SagRods+1;var bl=input.Line();r.KnLive=Kd(bl,0,r.Lx);r.KnTotal=Kd(bl,r.Dx,r.Lx);r.KtLive=Kd(bl,0,r.Ly,k);r.KtTotal=Kd(bl,r.Dy,r.Ly,k);r.Kn=r.KnTotal;r.Kt=r.KtTotal;
+   var full=Envelope(bl,1);r.CposFull=full[0];r.CnegFull=full[1];r.Cx=Math.Max(r.CposFull,r.CnegFull);
    double mpos=r.Cases.Count>0?r.Cases[0].Regions.Where(q=>q.Kind=="span").Select(q=>q.M).DefaultIfEmpty(0).Max():0;r.IeTotal=EffectiveInertia(input,Math.Abs(mpos));r.IeLive=r.IeTotal;
    r.LiveDeflection=Deflection(p,r.Lx,r.Ly,input.Span,input.E,r.KnLive,r.TangentialSpan,r.KtLive,r.IeLive);r.TotalDeflection=Deflection(p,r.Dx+r.Lx,r.Dy+r.Ly,input.Span,input.E,r.KnTotal,r.TangentialSpan,r.KtTotal,r.IeTotal);}
   else{
   r.LiveDeflection=Deflection(p,r.Lx,r.Ly,input.Span,input.E,r.Kn,r.TangentialSpan,r.Kt,r.IeLive);r.TotalDeflection=Deflection(p,r.Dx+r.Lx,r.Dy+r.Ly,input.Span,input.E,r.Kn,r.TangentialSpan,r.Kt,r.IeTotal);}
   /* wind (S or W column of Table 107-1, same limit as Lr): W = 0.42 x the components and cladding pressure, normal to the roof */
   double ww=WindDeflectionFactor*Math.Max(Math.Abs(wp),Math.Abs(ws));
-  if(input.BeamModel){r.KnWind=Kd(input.Spans,input.Span,ww,0,1,input.Cl,input.Cr);r.IeWind=EffectiveInertia(input,r.CposFull*ww*input.Span*input.Span);r.WindDeflection=ww>0?Deflection(p,ww,0,input.Span,input.E,r.KnWind,r.TangentialSpan,r.Kt,r.IeWind):0;}
+  if(input.BeamModel){r.KnWind=Kd(input.Line(),ww,0);r.IeWind=EffectiveInertia(input,r.CposFull*ww*input.Span*input.Span);r.WindDeflection=ww>0?Deflection(p,ww,0,input.Span,input.E,r.KnWind,r.TangentialSpan,r.Kt,r.IeWind):0;}
   else{r.IeWind=EffectiveInertia(input,r.Cx*ww*input.Span*input.Span);r.WindDeflection=ww>0?Deflection(p,ww,0,input.Span,input.E,r.Kn,r.TangentialSpan,r.Kt,r.IeWind):0;}
   Supports(input,r);if(input.DesignCleat)r.Cleat=PurlinCleat.Design(input,r);if(input.Continuous)r.Lap=PurlinLaps.Design(input,r);else if(input.Support==PurlinDesignInput.Supports[0])r.Lap=PurlinLaps.Simple(input,r);
   var unchecked2=r.Cases.Where(c=>c.Unchecked).Select(c=>c.Name).ToList();
@@ -176,24 +213,30 @@ static class PurlinDesigner {
     AISI S100 C3.1.2.1, Lb = support to inflection point, Cb from the moment over that length); hogging inside a span (uplift) = free flange
     by the R-factor method for continuous spans (C 0.60, Z 0.70). The weak-axis moment is the continuous beam over the sag rods; the largest
     My is combined with each Mx (conservative). */
- static void ContinuousCase(PurlinDesignInput i,PurlinDesignResult r,PurlinLoadCase c,double factor){var p=i.Properties;int n=i.Spans,k=i.SagRods+1;double cl=i.Cl,cr=i.Cr,L=i.Span,fbTop=r.Fbx*r.SeRatio*factor,fby=r.Fby*factor;
-  double my=0;PurlinRegion pos=null,sup=null,spanUp=null,ohr=null;bool pattern=Math.Abs(c.Xl)>1e-12||Math.Abs(c.Yl)>1e-12;
-  foreach(var pat in ContinuousBeam.Patterns(n,cl,cr)){
-   var wy=ContinuousBeam.SegmentLoads(n,k,c.Tangential-c.Yl,c.Yl,pat);var msy=ContinuousBeam.SupportMoments(n*k,L/k,wy,0.0,cl,cr);for(int q=0;q<=40*n*k;q++)my=Math.Max(my,Math.Abs(ContinuousBeam.Moment(n*k,L/k,wy,msy,L*n*q/(40.0*n*k),cl,cr)));my=Math.Max(my,Math.Max(Math.Abs(msy[0]),Math.Abs(msy[n*k])));
-   var w=ContinuousBeam.Loads(n,c.Normal-c.Xl,c.Xl,pat);var ms=ContinuousBeam.SupportMoments(n,L,w,i.LapLength/1000,i.Sleeved?PurlinLaps.SleeveInner:0,cl,cr);Func<double,double> m=x=>ContinuousBeam.Moment(n,L,w,ms,x,cl,cr);
-   if(i.LapLength>0)for(int s1=1;s1<n;s1++){double ms1=Math.Abs(ms[s1]),pp=(i.Sleeved?ms1/Math.Max(.01,i.LapLength/1000-PurlinLaps.SleeveInner):ms1/(2*i.LapLength/1000))/factor;if(pp>r.LapP){r.LapP=pp;r.LapMsup=ms1/factor;r.LapPCase=c.Name+", support S"+s1+(factor>1?" (alternate: / 1.33)":"");}}
-   int samples=80*n+(int)Math.Ceiling(80*(cl+cr)/L);double tot=n*L+cl+cr;double[] xs=new double[samples+1],mv=new double[samples+1];for(int q=0;q<=samples;q++){xs[q]=-cl+tot*q/samples;mv[q]=m(xs[q]);}
+ static void ContinuousCase(PurlinDesignInput i,PurlinDesignResult r,PurlinLoadCase c,double factor){var p=i.Properties;int n=i.Spans,k=i.SagRods+1;var line=i.Line();var seg=line.Split(k);double L=i.Span,fbTop=r.Fbx*r.SeRatio*factor,fby=r.Fby*factor;
+  double my=0;PurlinRegion pos=null,sup=null,spanUp=null,ohr=null;bool pattern=Math.Abs(c.Xl)>1e-12||Math.Abs(c.Yl)>1e-12;double la=i.LapLength/1000,inner=i.Sleeved?PurlinLaps.SleeveInner:0;var lapped=i.LappedSupports();
+  foreach(var pat in line.Patterns()){
+   var wy=BeamLine.SplitLoads(line.Loads(c.Tangential-c.Yl,c.Yl,pat),n,k);var msy=seg.SupportMoments(wy);for(int q=0;q<=40*n*k;q++)my=Math.Max(my,Math.Abs(seg.Moment(wy,msy,line.X[n]*q/(40.0*n*k))));my=Math.Max(my,Math.Max(Math.Abs(msy[0]),Math.Abs(msy[n*k])));
+   var w=line.Loads(c.Normal-c.Xl,c.Xl,pat);var ms=line.SupportMoments(w,lapped,la,inner);Func<double,double> m=x=>line.Moment(w,ms,x);
+   if(la>0)for(int s1=1;s1<n;s1++)if(lapped[s1]){double ms1=Math.Abs(ms[s1]),pp=(i.Sleeved?ms1/Math.Max(.01,la-PurlinLaps.SleeveInner):ms1/(2*la))/factor;if(pp>r.LapP){r.LapP=pp;r.LapMsup=ms1/factor;r.LapPCase=c.Name+", support S"+s1+(factor>1?" (alternate: / 1.33)":"");}}
+   double tot=line.End-line.Start;int samples=(int)Math.Ceiling(80*tot/Math.Max(.1,line.Parent.Min()));double[] xs=new double[samples+1],mv=new double[samples+1];
+   for(int q=0;q<=samples;q++){xs[q]=line.Start+tot*q/samples;mv[q]=m(xs[q]);}
    for(int q=0;q<=samples;q++)if(mv[q]>0&&(pos==null||mv[q]>pos.M))pos=new PurlinRegion{Kind="span",M=mv[q],Fb=fbTop};
    /* hogging regions */
    int a=0;while(a<=samples){if(mv[a]>=-1e-9){a++;continue;}int b=a;while(b+1<=samples&&mv[b+1]<-1e-9)b++;double xa=xs[Math.Max(0,a-1)],xb=xs[Math.Min(samples,b+1)];
     /* the free flange is held laterally at every support (web bolted to the cleat): the hogging region is cut at the supports inside it */
-    var cuts=new List<double>{xa};int support=-1;for(int s0=0;s0<=n;s0++)if((s0>0&&s0<n||s0==0&&cl>0||s0==n&&cr>0)&&s0*L>xa+1e-9&&s0*L<xb-1e-9){cuts.Add(s0*L);support=s0;}if(support>=0&&i.SagRodsBraceFreeFlange)for(int s0=0;s0<n*k;s0++)if(s0%k!=0&&s0*L/k>xa+1e-9&&s0*L/k<xb-1e-9)cuts.Add(s0*L/k);cuts.Sort();cuts.Add(xb);
-    if(support>=0){for(int q=0;q+1<cuts.Count;q++){double s0x=cuts[q],s1x=cuts[q+1],lb=s1x-s0x;bool tip=s0x<-1e-9||s1x>n*L+1e-9;if(lb<1e-6)continue;double mseg=0;int near=(int)Math.Round((Math.Abs(s0x-Math.Round(s0x/L)*L)<1e-9?s0x:s1x)/L);for(int t2=0;t2<=40;t2++)mseg=Math.Max(mseg,-m(s0x+lb*t2/40));
+    var cuts=new List<double>{xa};int support=-1;for(int s0=0;s0<=n;s0++)if((s0>0&&s0<n||s0==0&&line.Cl>0||s0==n&&line.Cr>0)&&line.X[s0]>xa+1e-9&&line.X[s0]<xb-1e-9){cuts.Add(line.X[s0]);support=s0;}
+    if(support>=0&&i.SagRodsBraceFreeFlange)for(int s0=0;s0<n*k;s0++)if(s0%k!=0&&seg.X[s0]>xa+1e-9&&seg.X[s0]<xb-1e-9)cuts.Add(seg.X[s0]);cuts.Sort();cuts.Add(xb);
+    if(support>=0){for(int q=0;q+1<cuts.Count;q++){double s0x=cuts[q],s1x=cuts[q+1],lb=s1x-s0x;if(lb<1e-6)continue;bool tip=s0x<-1e-9||s1x>line.X[n]+1e-9;double mseg=0;
+      int near=line.Nearest(line.Nearest(s0x)==line.Nearest(s1x)?s0x:(Math.Abs(s0x-line.X[line.Nearest(s0x)])<1e-9?s0x:s1x));for(int t2=0;t2<=40;t2++)mseg=Math.Max(mseg,-m(s0x+lb*t2/40));
       /* overhang segment (free tip): Cb = 1 (AISI S100 C3.1.2.1, cantilevers) */double cb=tip?1:PurlinLtb.Cb(m,s0x,s1x);string det;double fe=PurlinLtb.Fe(i,lb,cb,out det),fc=PurlinLtb.Fc(fe,i.Fy);var tmp=new PurlinDesignResult();EffectiveAt(i,tmp,Math.Max(1e-6,fc));double fb=fc/Omega*tmp.SeRatio*factor;
       /* lapped support: inside the lap (|x - support| <= a) the two sections share the moment, beyond the lap end one section carries it */
-      double la=i.LapLength/1000,dem=0;var pts=Enumerable.Range(0,41).Select(t2=>s0x+lb*t2/40).ToList();for(int s1=1;s1<n;s1++)foreach(var xe in new[]{s1*L-la,s1*L+la})if(xe>s0x&&xe<s1x)pts.Add(xe);
-      foreach(var x in pts){double v=-m(x);if(v<=0)continue;double xsp=Math.Round(x/L)*L;bool lapped=la>0&&xsp>1e-9&&xsp<n*L-1e-9&&Math.Abs(x-xsp)<=la+1e-9&&(!i.Sleeved||Math.Abs(x-xsp)>=PurlinLaps.SleeveInner);dem=Math.Max(dem,lapped?v/2:v);}
-      var reg=new PurlinRegion{Kind="support",M=-(la>0?dem:mseg),MFull=-mseg,Lapped=la>0&&near>0&&near<n,Lb=lb,Cb=cb,Fe=fe,Fc=fc,Fb=fb,Support=Math.Max(0,Math.Min(n,near)),Overhang=tip};reg.Ratio=Interaction(p,reg.M,my,fb,fby);if(tip){if(ohr==null||reg.Ratio>ohr.Ratio)ohr=reg;}else if(sup==null||reg.Ratio>sup.Ratio)sup=reg;}}
+      double dem=0;var pts=Enumerable.Range(0,41).Select(t2=>s0x+lb*t2/40).ToList();for(int s1=1;s1<n;s1++)if(lapped[s1])foreach(var xe in new[]{line.X[s1]-la,line.X[s1]+la})if(xe>s0x&&xe<s1x)pts.Add(xe);
+      foreach(var x in pts){double v=-m(x);if(v<=0)continue;int sn=line.Nearest(x);bool two=la>0&&sn>0&&sn<n&&lapped[sn]&&Math.Abs(x-line.X[sn])<=la+1e-9&&(!i.Sleeved||Math.Abs(x-line.X[sn])>=PurlinLaps.SleeveInner);dem=Math.Max(dem,two?v/2:v);}
+      bool lapHere=la>0&&near>0&&near<n&&lapped[near];
+      var reg=new PurlinRegion{Kind="support",M=-dem,MFull=-mseg,Lapped=lapHere,Lb=lb,Cb=cb,Fe=fe,Fc=fc,Fb=fb,Support=near,Overhang=tip};reg.Ratio=Interaction(p,reg.M,my,fb,fby);
+      if(tip){if(ohr==null||reg.Ratio>ohr.Ratio)ohr=reg;}else if(sup==null||reg.Ratio>sup.Ratio)sup=reg;
+      if(!tip&&near>0&&near<n){double rr=reg.Ratio;if(rr>r.SupportRatio[near])r.SupportRatio[near]=rr;}}}
     else{double mm=0;for(int q=a;q<=b;q++)mm=Math.Max(mm,-mv[q]);var reg=new PurlinRegion{Kind="uplift",M=-mm,Fb=r.RApplies?r.FbUplift*r.SeRatio*factor:fbTop,Unchecked=!r.RApplies};if(spanUp==null||mm>-spanUp.M)spanUp=reg;}
     a=b+1;}
    if(!pattern)break;}
@@ -203,13 +246,18 @@ static class PurlinDesigner {
   {double l2=L*L;r.Cy=Math.Max(r.Cy,Math.Abs(c.Tangential)>1e-12?my/(Math.Abs(c.Tangential)*l2):0);}}
  /* deflection coefficient delta E I / (w L^4) of n equal continuous spans, permanent load on all spans plus the live load in the worst pattern;
     k > 1: the spans are sag-rod segments and the live pattern follows the purlin spans */
- internal static double Kd(int n,double l,double perm,double live,int k=1,double cl=0,double cr=0){double lmm=l*1000,best=0;int spans=n/Math.Max(1,k);double tot=Math.Abs(perm+live);
-  if(tot<1e-12){perm=1;live=0;tot=1;}
-  foreach(var pat in ContinuousBeam.Patterns(spans,cl,cr)){var w=k>1?ContinuousBeam.SegmentLoads(spans,k,perm,live,pat):ContinuousBeam.Loads(n,perm,live,pat);best=Math.Max(best,Math.Abs(ContinuousBeam.MaxDeflectionEI(n,lmm,w,cl*1000,cr*1000,lmm*k)));if(Math.Abs(live)<1e-12)break;}
-  return best/(tot*Math.Pow(lmm,4));}
- /* full uniform load: largest sagging and hogging moment coefficients of n equal spans */
- internal static double[] Envelope(int n,double l,double w,double live,double cl=0,double cr=0){var ws=ContinuousBeam.Loads(n,w,0,Enumerable.Repeat(true,cl>0||cr>0?n+2:n).ToArray());var ms=ContinuousBeam.SupportMoments(n,l,ws,0.0,cl,cr);double pos=0,neg=0;
-  for(int q=0;q<=200*n;q++){double m=ContinuousBeam.Moment(n,l,ws,ms,-cl+(n*l+cl+cr)*q/(200.0*n),cl,cr);pos=Math.Max(pos,m);neg=Math.Max(neg,-m);}return new[]{pos/(w*l*l),neg/(w*l*l)};}
+ internal static double Kd(int n,double l,double perm,double live,int k=1,double cl=0,double cr=0){return Kd(BeamLine.Equal(n/Math.Max(1,k),l*Math.Max(1,k),cl,cr),perm,live,k);}
+ /* deflection coefficient delta E I / (w Lref^4) of the purlin line (Lref = the longest span): permanent load on every member plus the live load in
+    the worst pattern; k > 1: along the slope, the spans split at the sag rods (normalized by (Lref / k)^4). Each span's deflection is scaled by
+    Lref / its span and each overhang tip by Lref / (2 c), so the result compares with the limit Lref / ratio. */
+ internal static double Kd(BeamLine line,double perm,double live,int k=1){double lref=line.Parent.Max(),best=0;double tot=Math.Abs(perm+live);if(tot<1e-12){perm=1;live=0;tot=1;}
+  var mm=new BeamLine{X=line.X.Select(v=>v*1000).ToArray(),Cl=line.Cl*1000,Cr=line.Cr*1000,Parent=line.Parent.Select(v=>v*1000).ToArray()};var seg=k>1?mm.Split(k):mm;
+  foreach(var pat in mm.Patterns()){var w=mm.Loads(perm,live,pat);if(k>1)w=BeamLine.SplitLoads(w,mm.N,k);best=Math.Max(best,Math.Abs(seg.MaxDeflectionEI(w,lref*1000)));if(Math.Abs(live)<1e-12)break;}
+  return best/(tot*Math.Pow(lref*1000/k,4));}
+ /* full uniform load: largest sagging and hogging moment coefficients (w Lref^2) */
+ internal static double[] Envelope(int n,double l,double w,double live,double cl=0,double cr=0){return Envelope(BeamLine.Equal(n,l,cl,cr),w);}
+ internal static double[] Envelope(BeamLine line,double w){var ws=line.Loads(w,0,Enumerable.Repeat(false,line.N+(line.Overhangs?2:0)).ToArray());var ms=line.SupportMoments(ws);double pos=0,neg=0,l=line.Parent.Max();
+  for(int q=0;q<=400;q++){double m=line.Moment(ws,ms,line.Start+(line.End-line.Start)*q/400);pos=Math.Max(pos,m);neg=Math.Max(neg,-m);}return new[]{pos/(w*l*l),neg/(w*l*l)};}
  /* reactions at the supports, shear (AISI S100 C3.2.1, Omega_v 1.60) and bending with shear (C3.3.1: sqrt((M / Ma)^2 + (V / Va)^2) <= 1, Ma = Se Fy / Omega_b) */
  static void Supports(PurlinDesignInput i,PurlinDesignResult r){int n=i.Spans,k=i.SagRods+1;double L=i.Span;bool cant=i.Support=="Cantilever";string det;r.Vn=PurlinLtb.ShearVn(i,out det);r.ShearDetail=det;r.Va=r.Vn/1.6;double ma0=r.Se*i.Fy/Omega/1e6;
   Func<int,double[]> segEnd=kk=>{var w=Enumerable.Repeat(1.0,kk).ToArray();var ms=ContinuousBeam.SupportMoments(kk,1.0/kk,w);return ContinuousBeam.Reactions(kk,1.0/kk,w,ms);};
@@ -218,13 +266,15 @@ static class PurlinDesigner {
    if(!i.BeamModel){double rt;if(cant){double rn=c.Normal*L;rt=c.Tangential*L/k;r.SupportForces.Add(new PurlinSupportForce{Case=c.Name,Rn=rn,Rt=rt});r.CleatForces.Add(new PurlinSupportForce{Case=c.Name,Rn=rn,Rt=rt});shear(rn,c.Normal*L*L/2,"cantilever root");}
     else{double rn=c.Normal*L/2;rt=c.Tangential*L/k*segEnd(k)[0];r.SupportForces.Add(new PurlinSupportForce{Case=c.Name,Rn=rn,Rt=rt});r.CleatForces.Add(new PurlinSupportForce{Case=c.Name+" (two purlin ends)",Rn=2*rn,Rt=2*rt});shear(rn,0,"end");}continue;}
    bool pattern=Math.Abs(c.Xl)>1e-12||Math.Abs(c.Yl)>1e-12;PurlinSupportForce endF=null,intF=null;
-   double la=i.LapLength/1000,ocl=i.Cl,ocr=i.Cr;foreach(var pat in ContinuousBeam.Patterns(n,ocl,ocr)){var w=ContinuousBeam.Loads(n,c.Normal-c.Xl,c.Xl,pat);var ms=ContinuousBeam.SupportMoments(n,L,w,la,i.Sleeved?PurlinLaps.SleeveInner:0,ocl,ocr);var re=ContinuousBeam.Reactions(n,L,w,ms,ocl,ocr);
-    var wy=ContinuousBeam.SegmentLoads(n,k,c.Tangential-c.Yl,c.Yl,pat);var msy=ContinuousBeam.SupportMoments(n*k,L/k,wy,0.0,ocl,ocr);var rey=ContinuousBeam.Reactions(n*k,L/k,wy,msy,ocl,ocr);
+   double la=i.LapLength/1000;var line=i.Line();var seg=line.Split(k);var lapped=i.LappedSupports();
+   foreach(var pat in line.Patterns()){var w=line.Loads(c.Normal-c.Xl,c.Xl,pat);var ms=line.SupportMoments(w,lapped,la,i.Sleeved?PurlinLaps.SleeveInner:0);var re=line.Reactions(w,ms);
+    var wy=BeamLine.SplitLoads(line.Loads(c.Tangential-c.Yl,c.Yl,pat),n,k);var msy=seg.SupportMoments(wy);var rey=seg.Reactions(wy,msy);
     for(int s0=0;s0<=n;s0++){var f=new PurlinSupportForce{Case=c.Name+(s0==0||s0==n?", end support":", interior support "+s0),Rn=re[s0],Rt=rey[s0*k]};if(s0==0||s0==n){if(endF==null||Math.Abs(f.Rn)+Math.Abs(f.Rt)>Math.Abs(endF.Rn)+Math.Abs(endF.Rt))endF=f;}else if(intF==null||Math.Abs(f.Rn)+Math.Abs(f.Rt)>Math.Abs(intF.Rn)+Math.Abs(intF.Rt))intF=f;
-     double x=s0*L;double vl=s0>0||ocl>0?ContinuousBeam.Shear(n,L,w,ms,x-1e-7,ocl,ocr):0,vr=s0<n||ocr>0?ContinuousBeam.Shear(n,L,w,ms,x+1e-7,ocl,ocr):0;bool lapped=la>0&&s0>0&&s0<n,share=lapped&&!i.Sleeved;
+     double x=line.X[s0];double vl=s0>0||line.Cl>0?line.Shear(w,ms,x-1e-7):0,vr=s0<n||line.Cr>0?line.Shear(w,ms,x+1e-7):0;bool lp=la>0&&s0>0&&s0<n&&lapped[s0],share=lp&&!i.Sleeved;
      /* lapped support: two sections share M and V; at each lap end one section takes M and V (AISI C3.3.1 at the end of the lap) */
-     shear(Math.Max(Math.Abs(vl),Math.Abs(vr))/(share?2:1),ms[s0]/(share?2:1),s0==0&&ocl>0||s0==n&&ocr>0?"end support with overhang":s0==0||s0==n?"end support":share?"interior support (lapped, two sections)":lapped?"interior support (sleeve alone at the butt)":"interior support");
-     if(lapped)foreach(var xe in new[]{x-la,x+la}){double me=ContinuousBeam.Moment(n,L,w,ms,xe),ve=ContinuousBeam.Shear(n,L,w,ms,xe);double fct=factor;double cr=Math.Sqrt(Math.Pow(Math.Abs(me)/(ma0*fct),2)+Math.Pow(Math.Abs(ve)/(r.Va*fct),2));
+     shear(Math.Max(Math.Abs(vl),Math.Abs(vr))/(share?2:1),ms[s0]/(share?2:1),s0==0&&line.Cl>0||s0==n&&line.Cr>0?"end support with overhang":s0==0||s0==n?"end support":share?"interior support "+s0+" (lapped, two sections)":lp?"interior support "+s0+" (sleeve alone at the butt)":"interior support "+s0+(la>0?" (no splice, purlin continuous)":""));
+     if(s0>0&&s0<n){double ma=ma0*factor,cr0=Math.Sqrt(Math.Pow(Math.Abs(ms[s0])/(share?2:1)/ma,2)+Math.Pow(Math.Max(Math.Abs(vl),Math.Abs(vr))/(share?2:1)/(r.Va*factor),2));if(cr0>r.SupportRatio[s0])r.SupportRatio[s0]=cr0;}
+     if(lp)foreach(var xe in new[]{x-la,x+la}){double me=line.Moment(w,ms,xe),ve=line.Shear(w,ms,xe);double fct=factor;double cr=Math.Sqrt(Math.Pow(Math.Abs(me)/(ma0*fct),2)+Math.Pow(Math.Abs(ve)/(r.Va*fct),2));
       shear(ve,me,"lap end "+(xe<x?"before":"past")+" support "+s0);if(cr>r.LapEndRatio){r.LapEndRatio=cr;r.LapEndM=Math.Abs(me);r.LapEndV=Math.Abs(ve);r.LapEndCase=c.Name+", "+(xe<x?"before":"past")+" S"+s0;}}}
     if(!pattern)break;}
    foreach(var f in new[]{endF,intF})if(f!=null){r.SupportForces.Add(f);r.CleatForces.Add(f);}}}
@@ -295,7 +345,7 @@ static class PurlinDesigner {
    b.AppendLine("  Ma,x(uplift) = "+N6(r.Se*r.FbUplift/1e6)+" kN.m. Limits met: depth <= 292 mm, span <= 10 m, 60 <= d/t <= 170, 2.8 <= d/b <= 4.5, 16 <= flange flat width/t <= 43, lipped flanges, Fy <= 414 MPa.");
    b.AppendLine("  The method also needs: sheeting through-fastened to the top flange (assumed), both flanges restrained laterally at the supports, steel roof panels per D6.1.1 (rib height / spacing, fastener spacing) - verify on the drawings.");}
   else b.AppendLine("R-factor method NOT applicable ("+string.Join("; ",r.RLimits)+"): load cases that put the unbraced flange in compression are NOT CHECKED for flexure.");
-  if(i.BeamModel){Line(b,(i.Continuous?"Continuous purlin, "+i.Spans+(i.Spans==4?" or more":"")+" equal spans":"Simple span")+" L = "+N6(i.Span)+" m"+(i.Cl>0?", overhang "+N6(i.Cl)+" m "+(i.Cr>0?"at both ends":"at one end"):"")+" (three-moment equation"+(i.Cl>0?", end support moments -w c^2 / 2":"")+(i.Spans==4?"; 4 spans analysed, their end spans and first interior supports govern":"")+")","full uniform load: sagging "+N6(r.CposFull)+" w L^2, support "+N6(-r.CnegFull)+" w L^2; the roof live load is placed on every pattern of spans and the worst is used.");
+  if(i.BeamModel){Line(b,(i.IsLine&&i.Continuous?"Continuous purlin line, "+i.Spans+" spans ("+PurlinLaps.SpanText(i.Line().X)+"; L = the longest, "+N6(i.Span)+" m, for the coefficients and the deflection limits; each span checked for deflection against its own length)":i.Continuous?"Continuous purlin, "+i.Spans+(i.Spans==4?" or more":"")+" equal spans L = "+N6(i.Span)+" m":"Simple span L = "+N6(i.Span)+" m")+(i.Cl>0?", overhang "+N6(i.Cl)+" m "+(i.Cr>0?"at both ends":"at one end"):"")+" (three-moment equation"+(i.Cl>0?", end support moments -w c^2 / 2":"")+(i.Spans==4&&!i.IsLine?"; 4 spans analysed, their end spans and first interior supports govern":"")+(i.IsLine?"; unequal spans; supports with a splice have EI doubled over the lap / sleeve":"")+")","full uniform load: sagging "+N6(r.CposFull)+" w L^2, support "+N6(-r.CnegFull)+" w L^2; the roof live load is placed on every pattern of spans and the worst is used.");
    b.AppendLine("Sagging: top flange (sheeted) in compression, Ma = Se Fy / 1.67. Hogging over an interior support: the free bottom flange is in compression from the support to the inflection point - lateral-torsional buckling (AISI S100 C3.1.2.1) with Lb = that length and Cb = 12.5 Mmax / (2.5 Mmax + 3 MA + 4 MB + 3 MC); Fc = Fy, 10/9 Fy (1 - 10 Fy / 36 Fe) or Fe; Ma = Sc Fc / 1.67. Hogging inside a span (uplift): R-factor method, "+(i.Continuous?"continuous":"simple")+" span."+(i.Cl>0?" Overhang: the free flange is in compression from the free tip to the inflection point past the support - Lb = that length, Cb = 1 on the overhang (cantilever); the tip is free along the slope (weak-axis cantilever past the end rafter); tip deflection held to 2 c / ratio (cantilever).":""));
    Line(b,"Weak axis over the sag rods: continuous over "+(i.Spans*(i.SagRods+1))+" segments of "+N6(i.Span/(i.SagRods+1))+" m","My = largest |M| over the live patterns (Cy = "+N6(r.Cy)+" for the full load), combined with each Mx.");}
   else Line(b,"Mx=Cx*wx*L^2; My=Cy*wy*L^2","Cx="+N6(r.Cx)+"; Cy="+N6(r.Cy)+"; L^2="+N6(i.Span*i.Span)+" m2.");
@@ -338,8 +388,11 @@ static class PurlinDesigner {
   if(c.Columns==2)foreach(var f in r.CleatForces)Line(b,"Cleat force, "+f.Case,"Rn = "+N6(f.Rn)+" kN; Rt = "+N6(f.Rt)+" kN.");
   foreach(var k in c.Checks)Line(b,k.Name+" ("+k.Clause+")",k.Formula+" = "+N6(k.Capacity)+" "+k.Unit+"; demand "+N6(k.Demand)+" "+k.Unit+"; ratio "+N6(k.Ratio)+" : "+Status(k.Ok));
   foreach(var pr in c.Problems)b.AppendLine("REVIEW: "+pr+".");foreach(var n in c.Notes)b.AppendLine("NOTE: "+n);}
- static void Laps(StringBuilder b,PurlinDesignInput i,PurlinDesignResult r){var l=r.Lap;Heading(b,r.Lap.Simple?"06B  SPLICES AT THE SUPPORTS (SIMPLE SPANS)":i.Sleeved?"06B  SLEEVED SPLICES OF THE CONTINUOUS PURLIN":"06B  LAPS / SPLICES OF THE CONTINUOUS PURLIN");
+ static void Laps(StringBuilder b,PurlinDesignInput i,PurlinDesignResult r){var l=r.Lap;Heading(b,r.Lap.Simple?"06B  SPLICES AT THE SUPPORTS (SIMPLE SPANS)":l.Line?"06B  SPLICING PLAN OF THE PURLIN LINE":i.Sleeved?"06B  SLEEVED SPLICES OF THE CONTINUOUS PURLIN":"06B  LAPS / SPLICES OF THE CONTINUOUS PURLIN");
   Line(b,(l.Simple?"Splices":i.Sleeved?"Sleeves":"Laps")+(l.Choice.Length>0?" ("+l.Choice+")":""),l.Describe()+".");
+  if(l.Line){Line(b,"Splicing plan ("+i.Splices.ToLowerInvariant()+")",i.Splices==PurlinDesignInput.SpliceModes[0]?"splices only at supports; the fewest splices that keep every piece within the "+N6(i.StockLength)+" m stock (each piece as long as the stock allows from the left end), then a splice added at any support whose hogging fails without the "+(i.Sleeved?"sleeve":"lap")+"; between splices the purlin runs continuous over the supports.":"a splice at every interior support.");
+   if(!l.Spliced.Any())Line(b,"Splices","none - the whole line is one piece.");foreach(var s in l.Spliced)Line(b,"Splice at S"+s+" (x = "+N6(l.X[s])+" m)",(l.Why!=null&&s<l.Why.Length&&l.Why[s]!=""?l.Why[s]:"planned")+".");
+   var free=Enumerable.Range(1,Math.Max(0,l.X.Length-2)).Where(s=>!l.At[s]).ToList();if(free.Count>0)Line(b,"Supports without a splice",string.Join(", ",free.Select(s=>"S"+s))+" - the purlin is continuous over them (single section, hogging checked as unspliced).");}
   for(int k=0;k<l.Pieces.Count;k++)Line(b,"Piece "+(k+1),"from "+N6(l.Pieces[k][0])+" m to "+N6(l.Pieces[k][1])+" m along the purlin, length "+N6(l.Pieces[k][1]-l.Pieces[k][0])+" m.");
   foreach(var c in r.Cases)foreach(var g in c.Regions.Where(q=>q.Kind=="support"&&q.Lapped))Line(b,"Hogging at S"+g.Support+", "+c.Name,"M support = "+N6(-g.MFull)+" kN.m; "+(i.Sleeved?"the sleeve alone at the butt, purlin + sleeve between the bolt lines (M / 2), the purlin alone past the sleeve: governing ":"one section carries max(M / 2 inside the lap, M beyond the lap end) = ")+N6(-g.M)+" kN.m.");
   foreach(var k in l.Checks)Line(b,k.Name+" ("+k.Clause+")",k.Formula+" = "+N6(k.Capacity)+" "+k.Unit+"; demand "+N6(k.Demand)+" "+k.Unit+"; ratio "+N6(k.Ratio)+" : "+Status(k.Ok));

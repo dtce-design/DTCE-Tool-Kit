@@ -1399,3 +1399,9 @@ welding stays an option only for purlin to cleat. Not uploaded.
 v16.3.13 (owner: "pwede din magka cantilever yung purlins, kasama sa continuous"; "At simple span"): Purlin overhang past the end supports (Overhang,
 OverhangAt Both / One end; PurlinDesignInput.Cl / Cr / BeamModel) for simple and continuous purlins - end moments -w c^2 / 2, overhang LTB Cb = 1,
 tip deflection vs 2c / ratio, end pieces include the overhang. Not uploaded.
+v16.3.14 (owner, 6 December 2026: "section na may maraming support ... ikaw na bahala, gawan mo ng splicing plan"; "ang reco isang size at spacing
+lang ng purlin"): Purlin support "Continuous - purlin line (spans typed)" (SpanList "6, 6, 5.5" / "3@6"; src/PurlinLine.cs BeamLine, unequal
+spans, lapped flexibility exact); splicing plan PurlinLaps.Plan - splices only at supports, fewest within the stock, plus supports whose hogging
+needs the lap (Splices: Automatic / At every interior support); report 06B splicing plan with reasons. One size and one spacing for the whole
+line: PurlinDesigner.Recommend (lightest catalogue size of the same shape passing at the typed spacing, else the largest spacing that passes;
+cleat / splices automatic), button in the sheet, off the window thread. Not uploaded.
