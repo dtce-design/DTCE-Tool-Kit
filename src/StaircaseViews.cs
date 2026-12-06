@@ -227,7 +227,9 @@ class StairSectionView:StairZoomView {
       /* the text on the longest straight run, turned to it */int k0=0,k1=0,best=-1;for(int q=0;q<nn;q++){int e=q;while(e<nn&&Math.Abs((pts[e+1].Y-pts[e].Y)*(pts[q+1].X-pts[q].X)-(pts[q+1].Y-pts[q].Y)*(pts[e+1].X-pts[e].X))<0.5f)e++;if(e-q>best){best=e-q;k0=q;k1=e;}q=e;}
       var m0=pts[k0];var m1=pts[Math.Min(nn,k1+1)];float ang=(float)(Math.Atan2(m1.Y-m0.Y,m1.X-m0.X)*180/Math.PI);if(ang>90)ang-=180;else if(ang<-90)ang+=180;
       var st=g.Save();g.TranslateTransform((m0.X+m1.X)/2,(m0.Y+m1.Y)/2);g.RotateTransform(ang);Text(g,txt,0,up?-6:9,7f,false,Brushes.DimGray);g.Restore(st);};
-    Func<double,double> nose=xx=>Math.Min(H,Math.Max(0,(xx-before)*R/T))+R+230;
+    /* parallel to the nosings, bent where the slab is bent in the design (the first riser x = before and the landing edge x = before + going,
+       as StairMember.Face0 / Face1 and the L of the design; owner, 6 December 2026: "yung L/4 ko sa landing di maayos") - level over each landing */
+    Func<double,double> nose=xx=>Math.Min(H,Math.Max(0,(xx-before)*R/T)+R)+230;
     dimA(face0x,cutL,nose,"L/4 = "+Staircase.F(topCut,"0"),true);
     g.DrawLine(ep,P(face0x,nose(face0x)),P(face0x,bot(face0x)));if(topLeftEnd>cutL+1)g.DrawLine(ep,P(cutL,nose(cutL)),P(cutL,topLine(cutL)));
     if(topRightStart<L-c-1){dimA(cutR,face1x,nose,"L/4 = "+Staircase.F(topCut,"0"),true);g.DrawLine(ep,P(face1x,nose(face1x)),P(face1x,bot(face1x)));g.DrawLine(ep,P(cutR,nose(cutR)),P(cutR,topLine(cutR)));}
@@ -271,7 +273,7 @@ class StairSectionView:StairZoomView {
    float colX=P(before+going*0.82,0).X,rowY=P(0,H*0.2).Y;int lineNo=0;
    foreach(var mk in marks.OrderBy(q=>q.Item2.Y)){var at=new PointF(colX,rowY+18*lineNo++);using(var lp=new Pen(Dim,1/Zoom))g.DrawLine(lp,mk.Item2,at);using(var dot=new SolidBrush(Ink))g.FillEllipse(dot,mk.Item2.X-2.5f,mk.Item2.Y-2.5f,5,5);
     Text(g,mk.Item1+"  "+mk.Item3,at.X+(mirror?-3:3),at.Y,8f,true,null,mirror?StringAlignment.Far:StringAlignment.Near);}
-   double xt=before+Math.Min(going*0.18,ext0(going));var topAt=P(xt,topLine(xt));string tb=provide("Top bars");if(tb!=""){float dx=mirror?18:-18;var at=new PointF(topAt.X+dx,topAt.Y-46);using(var lp=new Pen(Dim,1/Zoom))g.DrawLine(lp,topAt,at);using(var dot=new SolidBrush(Ink))g.FillEllipse(dot,topAt.X-2.5f,topAt.Y-2.5f,5,5);Text(g,"B  "+tb,at.X+(dx>=0?3:-3),at.Y,8f,true,null,dx>=0?StringAlignment.Near:StringAlignment.Far);}}
+   double xt=before+Math.Min(going*0.18,ext0(going));var topAt=P(xt,topLine(xt));string tb=provide("Top bars");if(tb!=""){float dx=mirror?18:-18;var at=new PointF(topAt.X+dx,topAt.Y-46);/* above the L/4 dimension line, never across it */if(!topFull&&!i.Slabless&&!onFill)at.Y=Math.Min(at.Y,P(xt,Math.Min(H,Math.Max(0,(xt-before)*R/T)+R)+230).Y-22);using(var lp=new Pen(Dim,1/Zoom))g.DrawLine(lp,topAt,at);using(var dot=new SolidBrush(Ink))g.FillEllipse(dot,topAt.X-2.5f,topAt.Y-2.5f,5,5);Text(g,"B  "+tb,at.X+(dx>=0?3:-3),at.Y,8f,true,null,dx>=0?StringAlignment.Near:StringAlignment.Far);}}
   /* dimensions: spaced on the screen, not in mm, so the two lines never overlap at a small scale (owner screenshot, 23 November 2026) */
   using(var dp=new Pen(Dim,1/Zoom)){float y0=P(0,-tl).Y+20;var c1=new PointF(P(before,0).X,y0);var c2=new PointF(P(before+going,0).X,y0);g.DrawLine(dp,c1,c2);g.DrawLine(dp,c1.X,y0-4,c1.X,y0+4);g.DrawLine(dp,c2.X,y0-4,c2.X,y0+4);Text(g,(n-1)+" treads x "+Staircase.F(T,"0")+" = "+Staircase.F(going,"0"),(c1.X+c2.X)/2,y0+10);
    float y1=y0+26;var a=new PointF(P(0,0).X,y1);var b=new PointF(P(L,0).X,y1);g.DrawLine(dp,a,b);g.DrawLine(dp,a.X,y1-4,a.X,y1+4);g.DrawLine(dp,b.X,y1-4,b.X,y1+4);Text(g,"L = "+Staircase.F(L,"0")+" mm (plan)",(a.X+b.X)/2,y1+10,8.5f,true);}

@@ -1361,3 +1361,5 @@ thickened slab key deep enough for the top bar hook (ldh + 75 + 3 db); stem wall
 on fill" (DPWH S-4 detail 3, kind 'L': slab on gravel fill, one middle layer of S&T bars, first riser turned down 300 below N.G.L.); "Section to
 AutoCAD" inserts the section as a block in the open AutoCAD drawing (COM; AutoCAD LT has none) and "Save section as DXF…" (R12, mm) through
 src/CadExport.cs (CadG records the drawing calls - draw new exportable figures through CadG). COM insertion not tested here. Not uploaded.
+v16.3.7 (owner, 6 December 2026: "Yung L/4 ko sa landing di maayos"): the stair section L/4 dimension bends where the design bends the slab (first
+riser / landing edge), level over the landings; the B label sits above it. L and L/4 unchanged. Not uploaded.
