@@ -114,5 +114,19 @@ class PurlinContinuousTests {
   var fam=ln.Profile.Name.Substring(0,1);Check(reco.Found&&reco.Profile.Name.StartsWith(fam),"recommendation: same shape as the line ("+fam+", "+reco.Text(ln.Spacing)+")");var rc2=ln.Copy();rc2.CleatAngle="Automatic";rc2.CleatBolt=0;rc2.CleatBolts=0;rc2.CleatLength=0;rc2.LapLength=0;rc2.LapBolts=0;rc2.Profile=reco.Profile;rc2.Properties=PurlinProperties.Calculate(reco.Profile);rc2.Spacing=reco.Spacing;Check(PurlinDesigner.Calculate(rc2).Passes,"recommendation passes");
   var lighter=SteelCatalog.Profiles.Where(q=>q.Kind=="Purlin"&&q.Name.StartsWith(fam)&&q.KgM<reco.Profile.KgM).ToList();foreach(var q in lighter){var t2=rc2.Copy();t2.Profile=q;t2.Properties=PurlinProperties.Calculate(q);Check(!PurlinDesigner.Calculate(t2).Passes,"no lighter size passes ("+q.Name+")");}
   using(var bmp=new System.Drawing.Bitmap(900,220))using(var g=System.Drawing.Graphics.FromImage(bmp)){PurlinLaps.Draw(g,new System.Drawing.RectangleF(0,0,900,220),ln,rline.Lap,8f);bmp.Save("/tmp/b/lapfig/line.png");}
+  /* splice plates in the span, in the splicing zone near the inflection point (owner, 6 December 2026) */
+  var pl=input.Copy();pl.Support=PurlinDesignInput.Supports[5];pl.SpanList="4@4.5";pl.SpliceType=PurlinDesignInput.SpliceTypes[1];pl.Overhang=0;pl.Spacing=.3;pl.CleatAngle="Automatic";pl.CleatBolt=0;pl.CleatBolts=0;pl.CleatLength=0;
+  Check(pl.PlateSplice&&!pl.Sleeved&&!pl.LappedSupports().Any(v=>v),"plate splices: no laps / sleeves at the supports");
+  var rp=PurlinDesigner.Calculate(pl);var lp2=rp.Lap;Check(lp2!=null&&lp2.Plate&&lp2.SpliceX.Length>0,"plate splices: planned ("+lp2.Describe()+")");
+  var lineP=pl.Line();foreach(var x in lp2.SpliceX){int jz=lineP.SpanAt(x);double u=(x-lineP.X[jz])/lineP.Len(jz);Check(u>=.1-1e-9&&u<=.35+1e-9||u>=.65-1e-9&&u<=.9+1e-9,"splice in the splicing zone ("+u.ToString("0.00")+" L)");}
+  Check(lp2.Pieces.All(q=>q[1]-q[0]<=6+1e-9)&&lp2.Pieces.Count==lp2.SpliceX.Length+1,"plate splices: pieces within the stock ("+string.Join(", ",lp2.Pieces.Select(q=>(q[1]-q[0]).ToString("0.###")))+")");
+  var envP=PurlinPlateSplice.Envelope(pl,rp);double msup=0;for(int q=0;q<envP.X.Length;q++)if(Math.Abs(envP.X[q]-4.5)<1e-9)msup=Math.Max(msup,envP.M[q]);
+  Check(lp2.SpliceM<.5*msup,"splice moment well below the support moment ("+lp2.SpliceM.ToString("0.###")+" vs "+msup.ToString("0.###")+")");Check(lp2.SpliceM>0&&lp2.SpliceV>0,"splice designed for the envelope, not zero moment");
+  var dl4=rp.Cases.Single(c=>c.Name=="D + Lr");Check(msup>=.1*dl4.Normal*4.5*4.5-1e-9,"envelope at the support at least the full-load support moment");
+  Check(lp2.PlateT>0&&lp2.Checks.Count>=7&&lp2.Checks.All(k=>k.Ok),"plate and bolts designed and pass ("+string.Join("; ",lp2.Failures)+")");
+  Check(lp2.PlateLength>2*(lp2.EndDist+lp2.PlateEnd),"plate length covers both bolt groups");
+  var txtP=PurlinDesigner.Detailed(pl,rp);Check(txtP.Contains("SPLICE PLATES IN THE SPAN")&&txtP.Contains("Splice at x ="),"report: splice plate section");
+  using(var bmp=new System.Drawing.Bitmap(900,220))using(var g=System.Drawing.Graphics.FromImage(bmp)){PurlinLaps.Draw(g,new System.Drawing.RectangleF(0,0,900,220),pl,lp2,8f);bmp.Save("/tmp/b/lapfig/plateplan.png");}
+  using(var bmp=new System.Drawing.Bitmap(900,330))using(var g=System.Drawing.Graphics.FromImage(bmp)){PurlinLaps.DrawDetail(g,new System.Drawing.RectangleF(0,0,900,330),pl,lp2,rp.Cleat,8f);bmp.Save("/tmp/b/lapfig/platedetail.png");}
   Console.WriteLine("PASS: "+checks+" continuous purlin and cleat checks");}
 }

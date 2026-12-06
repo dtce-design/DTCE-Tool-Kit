@@ -1405,3 +1405,7 @@ spans, lapped flexibility exact); splicing plan PurlinLaps.Plan - splices only a
 needs the lap (Splices: Automatic / At every interior support); report 06B splicing plan with reasons. One size and one spacing for the whole
 line: PurlinDesigner.Recommend (lightest catalogue size of the same shape passing at the typed spacing, else the largest spacing that passes;
 cleat / splices automatic), button in the sheet, off the window thread. Not uploaded.
+v16.3.15 (owner, 6 December 2026: "steel plate na lang"; "hindi sa support ang splicing"; "parang sa beam splicing zone"): Purlin "Splice type
+(continuous)": standard laps / sleeves at the supports (default) or splice plates in the span (src/PurlinPlateSplice.cs): splice at the point of
+least envelope |M| within 0.1-0.35 L of a support, fewest splices within the stock, plate + A307 bolt group designed for the envelope M / V / My
+there (never assumed zero moment); report 06B and Figures 6 / 7. Not uploaded.
