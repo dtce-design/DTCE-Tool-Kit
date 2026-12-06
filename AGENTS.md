@@ -1377,3 +1377,7 @@ New owner request (6 December 2026, "upload sa microsoft store pagkatapos"): rel
 the Wind report, v16.3.9 continuous purlins and the cleat / machine bolt design) after its Windows CI passes (PR to main for the GitHub release, then
 publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule; User visibility stays Public; no TestFlight). Later versions
 again need a new explicit request.
+Done 6 December 2026: v16.3.9 merged to main (PR #72, Windows CI green; GitHub release v16.3.9-build-556). Store run 47634963854 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702613637; visibility Public) and Admin (1152921505702613232; visibility Private) submissions
+were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.3.10 and later need a
+new explicit request.
