@@ -1387,3 +1387,8 @@ continuous purlins are lapped over every interior support (PurlinLaps in src/Pur
 inside the lap, M beyond the lap end); lap-end bolts P = M / 2a; pieces L + a / L + 2a against the stock length, 6 m default - never assume full continuity
 without the laps). The cleat is pinned either way: A307 machine bolts (standard default) or fillet welds; unequal angles allowed; seat = rafter, truss top
 chord or double angle top chord (PurlinDesignInput.Connection / SupportMember / ChordAngle / ChordGap). Not uploaded.
+v16.3.11 (owner, 6 December 2026: "Pero yung splice details isama din sa design. Pero yung tama and standard na way"): splices by section -
+Z purlins lapped (nested), C purlins sleeved (butted at the support, sleeve of the same C back to back; PurlinDesignInput.Sleeved). Lapped /
+sleeved support moments with EI doubled over the overlap (ContinuousBeam.SupportMoments lap / inner); one section checked at the lap end / outer
+sleeve bolts (AISI C3.3.1) and the sleeve alone at the butt; end distance / tear-out E3.1; pieces include e; Figure 7 splice detail drawn to
+scale (PurlinLaps.DrawDetail). Never treat a C purlin as nested. Not uploaded.

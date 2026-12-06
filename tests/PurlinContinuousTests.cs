@@ -25,19 +25,35 @@ class PurlinContinuousTests {
   var span=dl.Regions.Single(q=>q.Kind=="span");Check(span.M>.0703*dl.Normal*36-1e-9,"pattern raises the span moment");
   var up=r.Cases.Single(c=>c.Name=="0.6D + 0.6Ws");Check(up.Regions.Any(q=>q.Kind=="uplift"&&!q.Unchecked),"uplift in the span by the continuous R-factor");
   Check(r.SupportForces.Any(f=>f.Case.Contains("interior"))&&r.SupportForces.Any(f=>f.Case.Contains("end")),"end and interior support forces");
-  var intDl=r.SupportForces.First(f=>f.Case.StartsWith("D + Lr")&&f.Case.Contains("interior"));Near(intDl.Rn,1.25*dl.Normal*6,1e-6,"interior reaction 1.25 wL");
+  var intDl=r.SupportForces.First(f=>f.Case.StartsWith("D + Lr")&&f.Case.Contains("interior"));Check(intDl.Rn>=1.25*dl.Normal*6-1e-6&&intDl.Rn<1.35*dl.Normal*6,"interior reaction 1.25 wL, a little more with the stiffer sleeve ("+intDl.Rn/(dl.Normal*6)+" wL)");
   Check(r.ShearRatio>0&&r.CombinedRatio>=r.ShearRatio,"shear and bending with shear computed");
   Check(r.LiveDeflection>0&&r.KnTotal>0&&r.KnTotal<5.0/384,"continuous deflection smaller than simple span");
   /* automatic cleat */
   Check(r.Cleat!=null&&r.Cleat.Ok,"automatic cleat passes: "+(r.Cleat==null?"":string.Join("; ",r.Cleat.Failures)));Check(r.Cleat.Bolt>=12,"machine bolt M12 or larger by default");Check(r.Cleat.Checks.Count>=8,"all cleat checks listed");
   var text=PurlinDesigner.Report(input,r);Check(text.Contains("SUPPORT CONNECTION - ANGLE CLEAT AND MACHINE BOLTS")&&text.Contains("Hogging at interior support"),"report sections");
-  /* laps (v16.3.10): 6 m spans from 6 m stock cannot be lapped */
+  /* standard splice by section (v16.3.11): C purlins are sleeved (butted at the support, sleeve of the same C back to back), Z purlins lapped (nested) */
+  Check(input.Sleeved&&r.Lap!=null&&r.Lap.Sleeved&&!r.Lap.Nested,"C purlin continuous: sleeved");
+  Check(r.Lap.Pieces.Count==2&&Math.Abs(r.Lap.MaxPiece-(6-PurlinLaps.SleeveGap/2000))<1e-9&&!r.Lap.Problems.Any(q=>q.Contains("stock")),"sleeved: pieces are one span less half the butt gap, they fit 6 m stock");
+  Check(r.Lap.Inner>0&&r.Lap.Inner<r.Lap.Each/1000&&Math.Abs(r.Lap.SleeveLength-2*(r.Lap.Each+r.Lap.EndDist))<1e-9,"sleeve: inner bolts inside a, sleeve 2 (a + e)");
+  Near(r.Lap.P,r.Lap.Msup/(r.Lap.Each/1000-r.Lap.Inner),1e-9,"sleeve bolt couple P = M / (a - inner)");Check(r.Lap.EndDist>=1.5*r.Lap.Bolt-1e-9,"end distance >= 1.5 d");
+  Check(r.Lap.Checks.Any(q=>q.Name.Contains("outer sleeve bolts"))&&r.Lap.Checks.Any(q=>q.Name.Contains("tear-out")),"sleeve: purlin-alone and tear-out checks");
+  Check(r.SupportForces.Count>=0&&r.Cases.SelectMany(c=>c.Regions).Any(q=>q.Kind=="support"),"support regions");
+  Check(r.Cleat.Welded||r.Cleat.Length>=2*(r.Lap.Inner*1000+1.5*r.Lap.Bolt)-1e-6,"bolted cleat reaches the inner sleeve bolts");
+  Check(PurlinDesigner.Report(input,r).Contains("SLEEVED SPLICES"),"sleeve report section");
+  /* lapped supports: doubled EI attracts more support moment than a constant EI */
+  var mlap=ContinuousBeam.SupportMoments(2,6,new[]{1.0,1},.6);Check(-mlap[1]>4.5+1e-6,"lapped support moment above wL²/8 ("+mlap[1]+")");
+  var mslv=ContinuousBeam.SupportMoments(2,6,new[]{1.0,1},.6,.05);Check(-mslv[1]<-mlap[1]&&-mslv[1]>4.5,"sleeve (single over the butt) between");
+  using(var bmp=new System.Drawing.Bitmap(1000,360))using(var g=System.Drawing.Graphics.FromImage(bmp))PurlinLaps.DrawDetail(g,new System.Drawing.RectangleF(0,0,1000,360),input,r.Lap,r.Cleat,8f);
+  /* laps (v16.3.10, Z purlins): 6 m spans from 6 m stock cannot be lapped */
+  var z150=new SteelProfile{Name="Z test fixture",Kind="Purlin",H=150,B=50,Lip=20,T=2,KgM=4.38};input=input.Copy();input.Profile=z150;input.Properties=PurlinProperties.Calculate(z150);r=PurlinDesigner.Calculate(input);
+  Check(!input.Sleeved&&r.Lap.Nested,"Z purlin continuous: lapped, nested");sup=r.Cases.Single(c=>c.Name=="D + Lr").Regions.Single(q=>q.Kind=="support");text=PurlinDesigner.Report(input,r);
+  Check(r.Lap.Checks.Any(q=>q.Name.Contains("lap end")),"lap end bending + shear check");
   Check(r.Lap!=null&&r.Lap.Problems.Any(q=>q.Contains("stock")),"6 m spans + lap longer than 6 m stock reported");Check(!r.Passes,"a lap that cannot be cut fails the sheet");Check(sup.Lapped&&-sup.MFull>=-sup.M-1e-9,"lapped support: one section carries at most the full moment");
   Check(text.Contains("LAPS / SPLICES OF THE CONTINUOUS PURLIN")&&text.Contains("Lap bolt shear"),"lap report section");
   var lapIn=input.Copy();lapIn.StockLength=7.5;var rl=PurlinDesigner.Calculate(lapIn);Check(rl.Lap!=null&&rl.Lap.Auto&&rl.Lap.Problems.Count==0,"7.5 m stock: automatic lap fits ("+(rl.Lap==null?"":string.Join("; ",rl.Lap.Failures))+")");
-  Check(rl.Lap.Each>=300&&rl.Lap.Pieces.Count==2&&Math.Abs(rl.Lap.MaxPiece-(6+rl.Lap.Each/1000))<1e-9,"2 spans: two pieces of L + a");Near(rl.Lap.P,rl.Lap.Msup/(2*rl.Lap.Each/1000),1e-9,"lap end bolt force P = M / 2a");
+  Check(rl.Lap.Each>=300&&rl.Lap.Pieces.Count==2&&Math.Abs(rl.Lap.MaxPiece-(6+(rl.Lap.Each+rl.Lap.EndDist)/1000))<1e-9,"2 spans: two pieces of L + a + e");Near(rl.Lap.P,rl.Lap.Msup/(2*rl.Lap.Each/1000),1e-9,"lap end bolt force P = M / 2a");
   var fixedLap=input.Copy();fixedLap.StockLength=7.5;fixedLap.LapLength=600;var rf=PurlinDesigner.Calculate(fixedLap);Check(rf.Lap.Each==600&&!rf.Lap.Auto,"chosen lap kept");
-  var three=input.Copy();three.Support=PurlinDesignInput.Supports[2];three.StockLength=12;three.LapLength=500;var r3=PurlinDesigner.Calculate(three);Check(r3.Lap.Pieces.Count==3&&Math.Abs(r3.Lap.MaxPiece-7)<1e-9,"3 spans: interior piece L + 2a");
+  var three=input.Copy();three.Support=PurlinDesignInput.Supports[2];three.StockLength=12;three.LapLength=500;var r3=PurlinDesigner.Calculate(three);Check(r3.Lap.Pieces.Count==3&&Math.Abs(r3.Lap.MaxPiece-(7+2*r3.Lap.EndDist/1000))<1e-9,"3 spans: interior piece L + 2a + 2e");
   /* weld option, truss top chords */
   var wi=lapIn.Copy();wi.Connection=PurlinDesignInput.Connections[1];var rw=PurlinDesigner.Calculate(wi);Check(rw.Cleat.Welded&&rw.Cleat.WebWeld>0&&rw.Cleat.Checks.Any(q=>q.Name.ToLowerInvariant().Contains("weld")),"welded purlin web designed");
   Check(PurlinDesigner.Report(wi,rw).Contains("FILLET WELDS (PINNED)"),"welded connection reported as pinned");

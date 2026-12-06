@@ -222,8 +222,8 @@ class PurlinDesignForm:DesignSheetForm {
   EnableWhen(()=>((CheckBox)Inputs["DesignCleat"]).Checked&&Value("SupportMember")==PurlinDesignInput.SupportMembers[2],"ChordAngle","ChordGap");
   EnableWhen(()=>((CheckBox)Inputs["DesignCleat"]).Checked&&Value("SupportMember")!=PurlinDesignInput.SupportMembers[2],"SupportWidth","SupportT");
   /* laps of a continuous purlin (owner: "If tuloy tuloy dapat chineck mo yung splicing ng purlins at location niya") */
-  Heading(form,"Laps of a continuous purlin");Pick(form,"LapLength","Lap each side of a support (mm)",new[]{"Automatic"}.Concat(Enumerable.Range(6,19).Select(q=>(q*50).ToString(CultureInfo.InvariantCulture))).ToArray());
-  Pick(form,"LapBolts","Bolts at each lap end",new[]{"Automatic","2","3","4"});Text(form,"StockLength","Purlin stock length (m)","6");
+  Heading(form,"Splices of a continuous purlin (Z lapped, C sleeved)");Pick(form,"LapLength","Lap / sleeve each side of a support to the outer bolts (mm)",new[]{"Automatic"}.Concat(Enumerable.Range(6,19).Select(q=>(q*50).ToString(CultureInfo.InvariantCulture))).ToArray());
+  Pick(form,"LapBolts","Bolts at each lap end / sleeve bolt line",new[]{"Automatic","2","3","4"});Text(form,"StockLength","Purlin stock length (m)","6");
   EnableWhen(()=>Value("Support").StartsWith("Continuous"),"LapLength","LapBolts","StockLength");
   cleatInfo=new Label{AutoSize=false,Width=360,Height=150,ForeColor=PowTheme.Muted,Margin=new Padding(0,4,0,6),UseMnemonic=false};form.Controls.Add(cleatInfo);form.SetColumnSpan(cleatInfo,2);
   /* section, properties and results */
