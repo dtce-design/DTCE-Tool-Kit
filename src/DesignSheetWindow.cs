@@ -222,9 +222,9 @@ class PurlinDesignForm:DesignSheetForm {
   EnableWhen(()=>((CheckBox)Inputs["DesignCleat"]).Checked&&Value("SupportMember")==PurlinDesignInput.SupportMembers[2],"ChordAngle","ChordGap");
   EnableWhen(()=>((CheckBox)Inputs["DesignCleat"]).Checked&&Value("SupportMember")!=PurlinDesignInput.SupportMembers[2],"SupportWidth","SupportT");
   /* laps of a continuous purlin (owner: "If tuloy tuloy dapat chineck mo yung splicing ng purlins at location niya") */
-  Heading(form,"Splices of a continuous purlin (Z lapped, C sleeved)");Pick(form,"LapLength","Lap / sleeve each side of a support to the outer bolts (mm)",new[]{"Automatic"}.Concat(Enumerable.Range(6,19).Select(q=>(q*50).ToString(CultureInfo.InvariantCulture))).ToArray());
+  Heading(form,"Splices (simple spans: butted at the supports; continuous: Z lapped, C sleeved)");Pick(form,"LapLength","Lap / sleeve each side of a support to the outer bolts (mm)",new[]{"Automatic"}.Concat(Enumerable.Range(6,19).Select(q=>(q*50).ToString(CultureInfo.InvariantCulture))).ToArray());
   Pick(form,"LapBolts","Bolts at each lap end / sleeve bolt line",new[]{"Automatic","2","3","4"});Text(form,"StockLength","Purlin stock length (m)","6");
-  EnableWhen(()=>Value("Support").StartsWith("Continuous"),"LapLength","LapBolts","StockLength");
+  EnableWhen(()=>Value("Support").StartsWith("Continuous"),"LapLength","LapBolts");EnableWhen(()=>Value("Support")!="Cantilever","StockLength");
   cleatInfo=new Label{AutoSize=false,Width=360,Height=150,ForeColor=PowTheme.Muted,Margin=new Padding(0,4,0,6),UseMnemonic=false};form.Controls.Add(cleatInfo);form.SetColumnSpan(cleatInfo,2);
   /* section, properties and results */
   var right=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,RowCount=3,BackColor=Back,Padding=Padding.Empty};right.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,62));right.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,38));right.RowStyles.Add(new RowStyle(SizeType.Absolute,52));right.RowStyles.Add(new RowStyle(SizeType.Percent,55));right.RowStyles.Add(new RowStyle(SizeType.Percent,45));
@@ -262,7 +262,7 @@ class PurlinDesignForm:DesignSheetForm {
     string head=cl.Describe()+" ("+cl.Choice+")";
     cleatInfo.ForeColor=cl.Ok?Pass:Fail;cleatInfo.Text=cl.Ok?"✓ "+head:"✕ "+head+"\r\n"+string.Join("\r\n",cl.Failures.Take(4));}
    else{cleatInfo.ForeColor=PowTheme.Muted;cleatInfo.Text="Support connection not designed.";}
-   if(r.Lap!=null){var lp=r.Lap;foreach(var k in lp.Checks)add("Lap: "+k.Name,f(k.Demand)+" "+k.Unit,f(k.Capacity)+" "+k.Unit,k.Ratio);foreach(var pr in lp.Problems)checks.Add(new[]{"Lap: "+pr,"","","","NG"},Fail);
+   if(r.Lap!=null){var lp=r.Lap;foreach(var k in lp.Checks)add((lp.Simple?"Splice: ":"Lap: ")+k.Name,f(k.Demand)+" "+k.Unit,f(k.Capacity)+" "+k.Unit,k.Ratio);foreach(var pr in lp.Problems)checks.Add(new[]{(lp.Simple?"Splice: ":"Lap: ")+pr,"","","","NG"},Fail);
     foreach(var g in r.Cases.SelectMany(c=>c.Regions).Where(q=>q.Kind=="support"&&q.Lapped).OrderByDescending(q=>q.Ratio).Take(1))add("Hogging beyond the lap end / inside the lap",f(-g.M)+" kN·m","",g.Ratio);
     cleatInfo.Text+="\r\n"+(lp.Ok?"✓ ":"✕ ")+lp.Describe()+(lp.Ok?"":"\r\n"+string.Join("\r\n",lp.Failures.Take(3)));if(!lp.Ok)cleatInfo.ForeColor=Fail;}
    if(cleatView!=null)cleatView.Invalidate();

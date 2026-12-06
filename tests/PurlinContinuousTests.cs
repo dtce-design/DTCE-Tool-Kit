@@ -68,5 +68,12 @@ class PurlinContinuousTests {
   var s=new PurlinDesignInput{Profile=c150,Properties=PurlinProperties.Calculate(c150),Span=5,Spacing=.6,Angle=10,SagRods=1,Dead=.2,Live=.6};var rs=PurlinDesigner.Calculate(s);
   var e=rs.SupportForces.First(f=>f.Case=="D + Lr");Near(e.Rn,rs.Cases.First(c=>c.Name=="D + Lr").Normal*2.5,1e-9,"simple span end reaction wL/2");Check(rs.Cleat.Columns==2,"simple span: two bolt lines on the interior cleat");
   Check(rs.Cleat.Ok,"simple span cleat passes");
+  /* simple spans (v16.3.12): butt joints at the supports, each end bolted to the cleat, pieces one span long */
+  Check(rs.Lap!=null&&rs.Lap.Simple&&rs.Lap.Ok&&Math.Abs(rs.Lap.MaxPiece-(5-PurlinLaps.SleeveGap/2000))<1e-9,"simple spans: pieces one span less half the gap, fit 6 m stock");
+  Check(rs.Lap.Bolt==rs.Cleat.Bolt&&rs.Lap.Bolts==rs.Cleat.Bolts&&rs.Lap.EndDist>=1.5*rs.Lap.Bolt-1e-9,"simple splice uses the cleat bolts, e >= 1.5 d");
+  Check(PurlinDesigner.Report(s,rs).Contains("SPLICES AT THE SUPPORTS (SIMPLE SPANS)"),"simple splice report section");
+  var longS=s.Copy();longS.Span=7;var rls=PurlinDesigner.Calculate(longS);Check(rls.Lap.Problems.Any(q=>q.Contains("stock"))&&!rls.Passes,"7 m simple span from 6 m stock: REVIEW, no splice in the span");
+  var cant=s.Copy();cant.Support="Cantilever";Check(PurlinDesigner.Calculate(cant).Lap==null,"cantilever: no splice");
+  using(var bmp=new System.Drawing.Bitmap(1000,360))using(var g=System.Drawing.Graphics.FromImage(bmp)){PurlinLaps.DrawDetail(g,new System.Drawing.RectangleF(0,0,1000,360),s,rs.Lap,rs.Cleat,8f);PurlinLaps.Draw(g,new System.Drawing.RectangleF(0,0,1000,360),s,rs.Lap,8f);bmp.Save("/tmp/b/lapfig/simple.png");}
   Console.WriteLine("PASS: "+checks+" continuous purlin and cleat checks");}
 }

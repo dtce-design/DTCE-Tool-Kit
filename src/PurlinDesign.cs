@@ -156,7 +156,7 @@ static class PurlinDesigner {
   double ww=WindDeflectionFactor*Math.Max(Math.Abs(wp),Math.Abs(ws));
   if(input.Continuous){r.KnWind=Kd(input.Spans,input.Span,ww,0);r.IeWind=EffectiveInertia(input,r.CposFull*ww*input.Span*input.Span);r.WindDeflection=ww>0?Deflection(p,ww,0,input.Span,input.E,r.KnWind,r.TangentialSpan,r.Kt,r.IeWind):0;}
   else{r.IeWind=EffectiveInertia(input,r.Cx*ww*input.Span*input.Span);r.WindDeflection=ww>0?Deflection(p,ww,0,input.Span,input.E,r.Kn,r.TangentialSpan,r.Kt,r.IeWind):0;}
-  Supports(input,r);if(input.DesignCleat)r.Cleat=PurlinCleat.Design(input,r);if(input.Continuous)r.Lap=PurlinLaps.Design(input,r);
+  Supports(input,r);if(input.DesignCleat)r.Cleat=PurlinCleat.Design(input,r);if(input.Continuous)r.Lap=PurlinLaps.Design(input,r);else if(input.Support==PurlinDesignInput.Supports[0])r.Lap=PurlinLaps.Simple(input,r);
   var unchecked2=r.Cases.Where(c=>c.Unchecked).Select(c=>c.Name).ToList();
   if(unchecked2.Count>0)r.NotChecked.Add("Flexure with the unbraced (free) flange in compression for "+string.Join(", ",unchecked2)+" - lateral-torsional / distortional buckling (AISI S100 C3.1.2, C3.1.4); the R-factor method does not apply ("+string.Join("; ",r.RLimits)+")");
   r.NotChecked.Add("Edge stiffener (lip) adequacy and lip local buckling (AISI S100 B4, B3.2): the flange effective width uses k = "+N(r.FlangeK)+(r.FlangeStiffened?" (upper bound for an edge-stiffened flange, adequate lip assumed)":" (unstiffened flange)")+"; the weak axis uses the gross Sy");
@@ -332,8 +332,8 @@ static class PurlinDesigner {
   if(c.Columns==2)foreach(var f in r.CleatForces)Line(b,"Cleat force, "+f.Case,"Rn = "+N6(f.Rn)+" kN; Rt = "+N6(f.Rt)+" kN.");
   foreach(var k in c.Checks)Line(b,k.Name+" ("+k.Clause+")",k.Formula+" = "+N6(k.Capacity)+" "+k.Unit+"; demand "+N6(k.Demand)+" "+k.Unit+"; ratio "+N6(k.Ratio)+" : "+Status(k.Ok));
   foreach(var pr in c.Problems)b.AppendLine("REVIEW: "+pr+".");foreach(var n in c.Notes)b.AppendLine("NOTE: "+n);}
- static void Laps(StringBuilder b,PurlinDesignInput i,PurlinDesignResult r){var l=r.Lap;Heading(b,i.Sleeved?"06B  SLEEVED SPLICES OF THE CONTINUOUS PURLIN":"06B  LAPS / SPLICES OF THE CONTINUOUS PURLIN");
-  Line(b,(i.Sleeved?"Sleeves":"Laps")+(l.Choice.Length>0?" ("+l.Choice+")":""),l.Describe()+".");
+ static void Laps(StringBuilder b,PurlinDesignInput i,PurlinDesignResult r){var l=r.Lap;Heading(b,r.Lap.Simple?"06B  SPLICES AT THE SUPPORTS (SIMPLE SPANS)":i.Sleeved?"06B  SLEEVED SPLICES OF THE CONTINUOUS PURLIN":"06B  LAPS / SPLICES OF THE CONTINUOUS PURLIN");
+  Line(b,(l.Simple?"Splices":i.Sleeved?"Sleeves":"Laps")+(l.Choice.Length>0?" ("+l.Choice+")":""),l.Describe()+".");
   for(int k=0;k<l.Pieces.Count;k++)Line(b,"Piece "+(k+1),"from "+N6(l.Pieces[k][0])+" m to "+N6(l.Pieces[k][1])+" m along the purlin, length "+N6(l.Pieces[k][1]-l.Pieces[k][0])+" m.");
   foreach(var c in r.Cases)foreach(var g in c.Regions.Where(q=>q.Kind=="support"&&q.Lapped))Line(b,"Hogging at S"+g.Support+", "+c.Name,"M support = "+N6(-g.MFull)+" kN.m; "+(i.Sleeved?"the sleeve alone at the butt, purlin + sleeve between the bolt lines (M / 2), the purlin alone past the sleeve: governing ":"one section carries max(M / 2 inside the lap, M beyond the lap end) = ")+N6(-g.M)+" kN.m.");
   foreach(var k in l.Checks)Line(b,k.Name+" ("+k.Clause+")",k.Formula+" = "+N6(k.Capacity)+" "+k.Unit+"; demand "+N6(k.Demand)+" "+k.Unit+"; ratio "+N6(k.Ratio)+" : "+Status(k.Ok));

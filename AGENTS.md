@@ -1392,3 +1392,7 @@ Z purlins lapped (nested), C purlins sleeved (butted at the support, sleeve of t
 sleeved support moments with EI doubled over the overlap (ContinuousBeam.SupportMoments lap / inner); one section checked at the lap end / outer
 sleeve bolts (AISI C3.3.1) and the sleeve alone at the butt; end distance / tear-out E3.1; pieces include e; Figure 7 splice detail drawn to
 scale (PurlinLaps.DrawDetail). Never treat a C purlin as nested. Not uploaded.
+v16.3.12 (owner, 6 December 2026: "Splice ng simple beam at continuous"; "Ok bolted splice for simple span at continuous"): simple spans have
+bolted butt joints at the supports (PurlinLaps.Simple: 10 mm gap, each end its own cleat bolt line, no moment passed, pieces one span, span longer
+than the stock = REVIEW); continuous splices stay Z lapped / C sleeved, bolted. Purlin-to-purlin welding is not offered (owner chose bolted);
+welding stays an option only for purlin to cleat. Not uploaded.

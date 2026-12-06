@@ -76,19 +76,30 @@ static class PurlinLtb {
    ending piece carries M_support / 2 at the support and nothing at its end: the lap-end bolts take P = M_support / (2 a) (purlin to purlin, single
    shear). The pieces (end L + a, interior L + 2a) must come out of the purlin stock length. */
 class PurlinLapDesign {
- public double Each,Stock,Bolt,Hole,Pitch,FirstBolt,P,Msup,MaxPiece,EndDist,EndM,EndV,EndRatio,Depth;public string EndCase="";public bool Nested,Sleeved;public double Inner,SleeveLength,Gap,CleatLength;public bool CleatBolted;public int Bolts,Spans;public bool Auto;public string PCase="",Choice="";
+ public double Each,Stock,Bolt,Hole,Pitch,FirstBolt,P,Msup,MaxPiece,EndDist,EndM,EndV,EndRatio,Depth;public string EndCase="";public bool Nested,Sleeved,Simple;public double Inner,SleeveLength,Gap,CleatLength;public bool CleatBolted;public int Bolts,Spans;public bool Auto;public string PCase="",Choice="";
  public readonly List<double[]> Pieces=new List<double[]>();
  public readonly List<PurlinCleatCheck> Checks=new List<PurlinCleatCheck>();public readonly List<string> Problems=new List<string>();public readonly List<string> Notes=new List<string>();
  public bool Ok{get{return Problems.Count==0&&Checks.All(c=>c.Ok);}}
  public double Worst{get{return Problems.Count>0?double.PositiveInfinity:Checks.Count==0?0:Checks.Max(c=>c.Ratio);}}
  public IEnumerable<string> Failures{get{foreach(var p in Problems)yield return p;foreach(var c in Checks.Where(c=>!c.Ok))yield return c.Name+": "+c.Demand.ToString("0.##",System.Globalization.CultureInfo.InvariantCulture)+" > "+c.Capacity.ToString("0.##",System.Globalization.CultureInfo.InvariantCulture)+" "+c.Unit;}}
- public string Describe(){var f=System.Globalization.CultureInfo.InvariantCulture;if(Sleeved)return "C purlins butted at every interior support with sleeves "+SleeveLength.ToString("0",f)+" mm long ("+Each.ToString("0",f)+" mm each side to the outer bolts), "+Bolts+"-"+PurlinCleat.BoltName(Bolt)+" A307 bolts at each sleeve bolt line; longest piece "+MaxPiece.ToString("0.###",f)+" m of "+Stock.ToString("0.###",f)+" m stock";return "laps "+Each.ToString("0",f)+" mm each side of every interior support (total "+(2*Each).ToString("0",f)+" mm), "+Bolts+"-"+PurlinCleat.BoltName(Bolt)+" A307 bolts at each lap end; longest piece "+MaxPiece.ToString("0.###",f)+" m of "+Stock.ToString("0.###",f)+" m stock";}
+ public string Describe(){var f=System.Globalization.CultureInfo.InvariantCulture;if(Simple)return "simple spans: purlins butted at every interior support ("+Gap.ToString("0",f)+" mm gap), each end "+(Bolt>0?Bolts+"-"+PurlinCleat.BoltName(Bolt)+" A307 bolts to the cleat":"fixed to the cleat on its own")+", no moment passed; longest piece "+MaxPiece.ToString("0.###",f)+" m of "+Stock.ToString("0.###",f)+" m stock";if(Sleeved)return "C purlins butted at every interior support with sleeves "+SleeveLength.ToString("0",f)+" mm long ("+Each.ToString("0",f)+" mm each side to the outer bolts), "+Bolts+"-"+PurlinCleat.BoltName(Bolt)+" A307 bolts at each sleeve bolt line; longest piece "+MaxPiece.ToString("0.###",f)+" m of "+Stock.ToString("0.###",f)+" m stock";return "laps "+Each.ToString("0",f)+" mm each side of every interior support (total "+(2*Each).ToString("0",f)+" mm), "+Bolts+"-"+PurlinCleat.BoltName(Bolt)+" A307 bolts at each lap end; longest piece "+MaxPiece.ToString("0.###",f)+" m of "+Stock.ToString("0.###",f)+" m stock";}
 }
 static class PurlinLaps {
  /* sleeved C purlins: butt gap at the support (mm) and the nominal inner bolt line used in the analysis (m from the support) */
  internal const double SleeveGap=10,SleeveInner=.05;
  /* lap lengths tried by the automatic design: 7.5 / 10 / 12.5 / 15 % of the span each side, at least 300 mm, rounded up to 50 mm */
  internal static double[] Candidates(double span){return new[]{.075,.1,.125,.15}.Select(q=>Math.Max(300,Math.Ceiling(q*span*1000/50-1e-9)*50)).Distinct().ToArray();}
+
+ /* simple spans (owner, 6 December 2026: "bolted splice for simple span at continuous"): the standard joint is at the support - the two purlin
+    ends butt over the cleat with a gap and each end has its own bolt line to the cleat; no moment passes, so each piece is one span long */
+ internal static PurlinLapDesign Simple(PurlinDesignInput i,PurlinDesignResult r){double L=i.Span,g2=SleeveGap/2000;var cl=r.Cleat;
+  var l=new PurlinLapDesign{Simple=true,Stock=i.StockLength,Spans=3,Depth=i.Profile.H,Gap=SleeveGap,Nested=i.Profile.Name.StartsWith("Z",StringComparison.OrdinalIgnoreCase),Choice=""};
+  if(cl!=null&&!cl.Welded){l.Bolt=cl.Bolt;l.Bolts=cl.Bolts;l.Hole=cl.Hole;l.Pitch=cl.Pitch;l.FirstBolt=cl.FirstBolt;l.EndDist=PurlinCleat.Up5(1.5*cl.Bolt);l.Inner=(SleeveGap/2+l.EndDist)/1000;l.CleatBolted=true;l.CleatLength=cl.Length;}
+  l.Pieces.Add(new[]{0,L-g2});l.Pieces.Add(new[]{L+g2,2*L-g2});l.Pieces.Add(new[]{2*L+g2,3*L});l.MaxPiece=L-g2;
+  if(l.MaxPiece>i.StockLength+1e-9)l.Problems.Add("simple span purlins of "+N(l.MaxPiece)+" m are longer than the "+N(i.StockLength)+" m stock: splices are made only at the supports (a splice in the span is not standard) - order longer purlins, add a support or use a continuous purlin with laps / sleeves");
+  l.Notes.Add("Standard simple-span joint: the purlins butt over every interior support with a "+N(SleeveGap)+" mm gap; "+(l.Bolt>0?"each end has its own line of "+l.Bolts+"-"+PurlinCleat.BoltName(l.Bolt)+" A307 bolts through the cleat, "+N(l.EndDist)+" mm (>= 1.5 d) from the purlin end":"each end is welded to the cleat on its own")+"; no bolts join the two purlins, so no moment passes and each span is simply supported (as designed). The cleat checks cover the bolts.");
+  l.Notes.Add("Splices only at supports, never in the span; holes d + 2 mm, spacing >= 3 d, end distance >= 1.5 d (AISI S100 E3.1).");
+  return l;}
  internal static PurlinLapDesign Design(PurlinDesignInput i,PurlinDesignResult r){int n=i.Spans;double L=i.Span,a=i.LapLength/1000;
   var lap=new PurlinLapDesign{Each=i.LapLength,Stock=i.StockLength,Spans=n,P=r.LapP,PCase=r.LapPCase,Msup=r.LapMsup,EndM=r.LapEndM,EndV=r.LapEndV,EndRatio=r.LapEndRatio,EndCase=r.LapEndCase,Depth=i.Profile.H,Nested=i.Profile.Name.StartsWith("Z",StringComparison.OrdinalIgnoreCase),Sleeved=i.Sleeved,Gap=i.Sleeved?SleeveGap:0,CleatBolted=r.Cleat!=null&&!r.Cleat.Welded,CleatLength=r.Cleat!=null?r.Cleat.Length:0};
   double tp=i.Profile.T,hp=i.Profile.H,fu=i.PurlinFu;
@@ -140,14 +151,26 @@ static class PurlinLaps {
  internal static void DrawDetail(System.Drawing.Graphics g,System.Drawing.RectangleF rc,PurlinDesignInput i,PurlinLapDesign lap,PurlinCleatDesign cl,float fontSize){
   g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;g.FillRectangle(System.Drawing.Brushes.White,rc);if(lap==null)return;
   var ink=System.Drawing.Color.FromArgb(40,52,66);var c1=System.Drawing.Color.FromArgb(39,110,160);var c2=System.Drawing.Color.FromArgb(205,120,20);var red=System.Drawing.Color.FromArgb(190,45,45);
-  double a=lap.Each,e=lap.EndDist,h=lap.Depth,half=a+e+60;float ew=rc.Width*0.68f,top=rc.Y+22,avail=rc.Height-(lap.Sleeved?112:80);float sc=(float)Math.Min((ew-30)/(2*half),avail/(h+40));float cx=rc.X+ew/2,yb=top+(float)(h*sc)+6;
+  double a=lap.Each,e=lap.EndDist,h=lap.Depth,half=lap.Simple?Math.Max(260,(cl!=null?cl.Length/2:0)+120):a+e+60;float ew=rc.Width*0.68f,top=rc.Y+22,avail=rc.Height-(lap.Sleeved?112:80);float sc=(float)Math.Min((ew-30)/(2*half),avail/(h+40));float cx=rc.X+ew/2,yb=top+(float)(h*sc)+6;
   Func<double,float> X=x=>cx+(float)(x*sc);Func<double,float> Y=y=>yb-(float)(y*sc);
   using(var f=ReportPaperScope.MakeFont(fontSize))using(var fb=ReportPaperScope.MakeFont(fontSize,System.Drawing.FontStyle.Bold))using(var br=new System.Drawing.SolidBrush(ink))using(var pen=new System.Drawing.Pen(ink,1f)){
-   g.DrawString(lap.Sleeved?"SPLICE (SLEEVE) DETAIL AT AN INTERIOR SUPPORT - elevation on the web":"SPLICE (LAP) DETAIL AT AN INTERIOR SUPPORT - elevation on the web",fb,br,rc.X+4,rc.Y+2);
+   g.DrawString(lap.Simple?"SPLICE AT AN INTERIOR SUPPORT, SIMPLE SPANS (butt joint) - elevation on the web":lap.Sleeved?"SPLICE (SLEEVE) DETAIL AT AN INTERIOR SUPPORT - elevation on the web":"SPLICE (LAP) DETAIL AT AN INTERIOR SUPPORT - elevation on the web",fb,br,rc.X+4,rc.Y+2);
    /* support member and cleat */
    using(var sb=new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(225,230,236)))g.FillRectangle(sb,X(-70),yb,X(70)-X(-70),14);g.DrawRectangle(pen,X(-70),yb,X(70)-X(-70),14);
    if(cl!=null){float lc=(float)(cl.Length*sc),ch=(float)(cl.Angle.H*sc);using(var cb=new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(242,216,186)))g.FillRectangle(cb,cx-lc/2,yb-ch,lc,ch);g.DrawRectangle(pen,cx-lc/2,yb-ch,lc,ch);}
-   if(lap.Sleeved){
+   if(lap.Simple){
+    /* simple spans: two purlin ends butted over the cleat, each with its own bolt line; nothing joins the purlins to each other */
+    double gp=lap.Gap/2,inn=lap.Inner*1000;
+    using(var p1=new System.Drawing.Pen(c1,1.8f))g.DrawRectangle(p1,rc.X+8,Y(h),X(-gp)-rc.X-8,(float)(h*sc));
+    using(var p2=new System.Drawing.Pen(c2,1.8f))g.DrawRectangle(p2,X(gp),Y(h),rc.X+ew-8-X(gp),(float)(h*sc));
+    g.DrawString("purlin span 1",f,new System.Drawing.SolidBrush(c1),rc.X+10,Y(h)-14);var tq="purlin span 2";g.DrawString(tq,f,new System.Drawing.SolidBrush(c2),rc.X+ew-10-g.MeasureString(tq,f).Width,Y(h)-14);
+    if(lap.Bolt>0){float r1=Math.Max(2.5f,(float)(lap.Hole/2*sc));using(var bb=new System.Drawing.SolidBrush(red))foreach(var x in new[]{-inn,inn})for(int k=0;k<lap.Bolts;k++){float y=Y(lap.FirstBolt+k*lap.Pitch);g.FillEllipse(bb,X(x)-r1,y-r1,2*r1,2*r1);}}
+    else if(cl!=null)using(var wp=new System.Drawing.Pen(red,2.2f))foreach(var x in new[]{-gp-4,gp+4})g.DrawLine(wp,X(x),Y(Math.Min(cl.Angle.H,h)-5),X(x),yb-2);
+    g.DrawLine(pen,cx,Y(h)-6,cx,yb+18);g.DrawString("support centreline, butt gap "+N(lap.Gap)+" mm",f,br,cx+3,yb+16);
+    if(lap.Bolt>0){float yd=yb+34;g.DrawLine(pen,X(-inn),yd,X(inn),yd);foreach(var m in new[]{-inn,-gp,gp,inn})g.DrawLine(pen,X(m),yd-4,X(m),yd+4);var et="e "+N(e)+" past each purlin end";var esz=g.MeasureString(et,f);g.DrawString(et,f,br,X(inn)+6,yd-esz.Height/2);}
+    var st3=(lap.Bolt>0?lap.Bolts+"-"+PurlinCleat.BoltName(lap.Bolt)+" A307 bolts per purlin end through the cleat, pitch "+N(lap.Pitch)+", first bolt "+N(lap.FirstBolt)+" mm above the bottom":"each purlin end welded to the cleat")+"; the two purlins are not joined to each other (no moment passes - simple spans)";
+    g.DrawString(st3,f,br,new System.Drawing.RectangleF(rc.X+4,yb+52,ew-8,30));}
+   else if(lap.Sleeved){
     /* sleeved C: purlins butt at the support (gap), the sleeve spans both; inner and outer bolt lines each side */
     double gp=lap.Gap/2,inn=lap.Inner*1000;
     using(var p1=new System.Drawing.Pen(c1,1.8f)){g.DrawRectangle(p1,rc.X+8,Y(h),X(-gp)-rc.X-8,(float)(h*sc));g.DrawRectangle(p1,X(gp),Y(h),rc.X+ew-8-X(gp),(float)(h*sc));}
@@ -181,25 +204,26 @@ static class PurlinLaps {
    g.DrawString(lt,f,br,new System.Drawing.RectangleF(rc.X+4,yd+18,ew-8,30));
    }
    /* section through the lap */
-   float sx=rc.X+ew+10,sw=rc.Width-ew-14;g.DrawString(lap.Sleeved?"SECTION THROUGH THE SLEEVE":"SECTION THROUGH THE LAP",fb,br,sx,rc.Y+2);double b=i.Profile.B,t=Math.Max(i.Profile.T,1);float s2=(float)Math.Min((sw-20)/(2*b+40),avail/(h+40));float mx=sx+sw/2,by=top+(float)(h*s2)+6;
+   float sx=rc.X+ew+10,sw=rc.Width-ew-14;g.DrawString(lap.Simple?"SECTION AT THE SUPPORT":lap.Sleeved?"SECTION THROUGH THE SLEEVE":"SECTION THROUGH THE LAP",fb,br,sx,rc.Y+2);double b=i.Profile.B,t=Math.Max(i.Profile.T,1);float s2=(float)Math.Min((sw-20)/(2*b+40),avail/(h+40));float mx=sx+sw/2,by=top+(float)(h*s2)+6;
    Func<double,double,System.Drawing.PointF> P=(x,y)=>new System.Drawing.PointF(mx+(float)(x*s2),by-(float)(y*s2));
    using(var pa=new System.Drawing.Pen(c1,2f))using(var pb=new System.Drawing.Pen(c2,2f)){
-    if(lap.Nested){g.DrawLines(pa,new[]{P(-b,h),P(0,h),P(0,0),P(b,0)});g.DrawLines(pb,new[]{P(-b,h+t*2),P(t*2,h+t*2),P(t*2,-0.0),P(b+t*2,0)});}
+    if(lap.Simple){if(lap.Nested)g.DrawLines(pa,new[]{P(-b,h),P(0,h),P(0,0),P(b,0)});else g.DrawLines(pa,new[]{P(-b,h),P(-t,h),P(-t,0),P(-b,0)});}
+    else if(lap.Nested){g.DrawLines(pa,new[]{P(-b,h),P(0,h),P(0,0),P(b,0)});g.DrawLines(pb,new[]{P(-b,h+t*2),P(t*2,h+t*2),P(t*2,-0.0),P(b+t*2,0)});}
     else{g.DrawLines(pa,new[]{P(-b,h),P(-t,h),P(-t,0),P(-b,0)});g.DrawLines(pb,new[]{P(b,h),P(t,h),P(t,0),P(b,0)});}}
    if(cl!=null){using(var cb=new System.Drawing.Pen(System.Drawing.Color.FromArgb(160,110,40),2.4f)){var leg=cl.Angle.H;var x0=lap.Nested?-t*2:-t*3;g.DrawLines(cb,new[]{P(x0,leg),P(x0,-t),P(x0-cl.Angle.B,-t)});}}
    using(var sb=new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(225,230,236))){var q0=P(-b-10,-t*2);g.FillRectangle(sb,q0.X,q0.Y,(float)((2*b+20)*s2),10);}
-   using(var bb=new System.Drawing.Pen(red,1.6f))for(int k=0;k<lap.Bolts;k++){var y=lap.FirstBolt+k*lap.Pitch;g.DrawLine(bb,P(-30,y),P(30,y));}
-   var st=lap.Nested?"Z purlins nested, webs together":lap.Sleeved?"C purlin (blue) and C sleeve (orange) back to back":"C purlins back to back, webs together";g.DrawString(st+"; bolts through both webs"+(cl!=null&&!cl.Welded?" and the cleat":""),f,br,new System.Drawing.RectangleF(sx,by+16,sw,40));}}
+   using(var bb=new System.Drawing.Pen(red,1.6f))for(int k=0;k<(lap.Simple&&lap.Bolt<=0?0:lap.Bolts);k++){var y=lap.FirstBolt+k*lap.Pitch;g.DrawLine(bb,P(-30,y),P(30,y));}
+   var st=lap.Simple?(lap.Nested?"Z":"C")+" purlin on the cleat":lap.Nested?"Z purlins nested, webs together":lap.Sleeved?"C purlin (blue) and C sleeve (orange) back to back":"C purlins back to back, webs together";g.DrawString(st+(lap.Simple?(lap.Bolt>0?"; bolts through the web and the cleat":"; welded to the cleat"):"; bolts through both webs"+(cl!=null&&!cl.Welded?" and the cleat":"")),f,br,new System.Drawing.RectangleF(sx,by+16,sw,40));}}
  /* the purlin pieces and the laps along the roof (to scale along the purlin) */
  internal static void Draw(System.Drawing.Graphics g,System.Drawing.RectangleF rc,PurlinDesignInput i,PurlinLapDesign lap,float fontSize){g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;g.FillRectangle(System.Drawing.Brushes.White,rc);if(lap==null)return;
   var ink=System.Drawing.Color.FromArgb(40,52,66);var c1=System.Drawing.Color.FromArgb(39,110,160);var c2=System.Drawing.Color.FromArgb(205,120,20);
   int n=lap.Spans;double L=i.Span,tot=n*L;float x0=rc.X+20,w=rc.Width-40;Func<double,float> X=x=>x0+(float)(x/tot*w);float yb=rc.Y+rc.Height*0.62f;
   using(var f=ReportPaperScope.MakeFont(fontSize))using(var br=new System.Drawing.SolidBrush(ink))using(var pen=new System.Drawing.Pen(ink,1f)){
-   g.DrawString(""+(lap.Sleeved?"PURLIN PIECES AND SLEEVES":"PURLIN PIECES AND LAPS")+" (elevation along the purlin, "+n+(i.Spans==4?" or more":"")+" spans of "+N(L)+" m)",ReportPaperScope.MakeFont(fontSize,System.Drawing.FontStyle.Bold),br,rc.X+4,rc.Y+2);
+   g.DrawString(""+(lap.Simple?"PURLIN PIECES AND SPLICES (simple spans, 3 shown":lap.Sleeved?"PURLIN PIECES AND SLEEVES (elevation along the purlin, "+n+(i.Spans==4?" or more":"")+" spans":"PURLIN PIECES AND LAPS (elevation along the purlin, "+n+(i.Spans==4?" or more":"")+" spans")+" of "+N(L)+" m)",ReportPaperScope.MakeFont(fontSize,System.Drawing.FontStyle.Bold),br,rc.X+4,rc.Y+2);
    for(int k=0;k<=n;k++){float x=X(k*L);g.FillPolygon(br,new[]{new System.Drawing.PointF(x,yb+4),new System.Drawing.PointF(x-6,yb+14),new System.Drawing.PointF(x+6,yb+14)});var t=k==0||k==n?"end":"S"+k;var sz=g.MeasureString(t,f);g.DrawString(t,f,br,x-sz.Width/2,yb+15);}
    for(int k=0;k<lap.Pieces.Count;k++){var pc=lap.Pieces[k];float y=yb-(k%2==0?10:20);using(var pp=new System.Drawing.Pen(k%2==0?c1:c2,4f))g.DrawLine(pp,X(pc[0]),y,X(pc[1]),y);var t="piece "+(k+1)+": "+N(pc[1]-pc[0])+" m";var sz=g.MeasureString(t,f);g.DrawString(t,f,br,(X(pc[0])+X(pc[1]))/2-sz.Width/2,y-sz.Height-(k%2==0?2:4)-(k%2==0?0:10));}
-   using(var lb=new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(50,190,45,45)))for(int k=1;k<n;k++){float a=X(k*L-lap.Each/1000),b=X(k*L+lap.Each/1000);g.FillRectangle(lb,a,yb-26,b-a,22);var t=(lap.Sleeved?"sleeve ":"lap ")+N(lap.Sleeved?lap.SleeveLength/1000:2*lap.Each/1000)+" m";var sz=g.MeasureString(t,f);g.DrawString(t,f,br,(a+b)/2-sz.Width/2,yb+28);}
-   using(var bb=new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(190,45,45)))for(int k=1;k<n;k++)foreach(var x in lap.Sleeved?new[]{k*L-lap.Each/1000,k*L-lap.Inner,k*L+lap.Inner,k*L+lap.Each/1000}:new[]{k*L-lap.Each/1000,k*L,k*L+lap.Each/1000}){float px=X(x);g.FillEllipse(bb,px-2.5f,yb-17.5f,5,5);}
-   var note=(lap.Sleeved?"bolts ● at the inner and outer sleeve bolt lines;":"bolts ● at each lap end and at the support;");note+=" longest piece "+N(lap.MaxPiece)+" m, stock "+N(lap.Stock)+" m";g.DrawString(note,f,br,rc.X+4,rc.Bottom-g.MeasureString(note,f).Height-2);}}
+   using(var lb=new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(50,190,45,45)))for(int k=1;k<n&&!lap.Simple;k++){float a=X(k*L-lap.Each/1000),b=X(k*L+lap.Each/1000);g.FillRectangle(lb,a,yb-26,b-a,22);var t=(lap.Sleeved?"sleeve ":"lap ")+N(lap.Sleeved?lap.SleeveLength/1000:2*lap.Each/1000)+" m";var sz=g.MeasureString(t,f);g.DrawString(t,f,br,(a+b)/2-sz.Width/2,yb+28);}
+   using(var bb=new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(190,45,45)))for(int k=1;k<n;k++)foreach(var x in lap.Simple?(lap.Bolt>0?new[]{k*L-lap.Inner,k*L+lap.Inner}:new double[0]):lap.Sleeved?new[]{k*L-lap.Each/1000,k*L-lap.Inner,k*L+lap.Inner,k*L+lap.Each/1000}:new[]{k*L-lap.Each/1000,k*L,k*L+lap.Each/1000}){float px=X(x);g.FillEllipse(bb,px-2.5f,yb-17.5f,5,5);}
+   var note=(lap.Simple?"butt joints at the supports, each end bolted to the cleat;":lap.Sleeved?"bolts ● at the inner and outer sleeve bolt lines;":"bolts ● at each lap end and at the support;");note+=" longest piece "+N(lap.MaxPiece)+" m, stock "+N(lap.Stock)+" m";g.DrawString(note,f,br,rc.X+4,rc.Bottom-g.MeasureString(note,f).Height-2);}}
 }
 }
