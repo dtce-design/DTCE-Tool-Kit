@@ -1363,3 +1363,7 @@ AutoCAD" inserts the section as a block in the open AutoCAD drawing (COM; AutoCA
 src/CadExport.cs (CadG records the drawing calls - draw new exportable figures through CadG). COM insertion not tested here. Not uploaded.
 v16.3.7 (owner, 6 December 2026: "Yung L/4 ko sa landing di maayos"): the stair section L/4 dimension bends where the design bends the slab (first
 riser / landing edge), level over the landings; the B label sits above it. L and L/4 unchanged. Not uploaded.
+v16.3.8 (owner, 6 December 2026: "bat hindi kasama yung C&C calculations sa report"): C&C for h > 18.3 m uses NSCP 207E Part 3 (Figure
+207E.6-1, WindComponentsCladding.Part3: walls zones 4 / 5, flat roof zones 1-3; roofs > 10 deg keep Part 1 GCp with qh); the Wind report
+always has the C&C pages with the calculation lines per element and zone, or states why C&C was not computed (never left out silently).
+Part 3 values from ASCE 7-10 Fig. 30.6-1 - not yet compared with the printed NSCP page. Not uploaded.
