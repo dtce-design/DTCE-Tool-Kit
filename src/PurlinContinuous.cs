@@ -28,7 +28,7 @@ static class ContinuousBeam {
  internal static double[] SegmentLoads(int spans,int k,double permanent,double live,bool[] pattern){return Enumerable.Range(0,spans*k).Select(s=>permanent+(pattern[s/k]?live:0)).ToArray();}
 }
 /* one flexural region of a continuous purlin for a load case */
-class PurlinRegion {public string Kind;public double M,Lb,Cb=1,Fe,Fc,Fb,Ratio;public bool Unchecked;public int Support=-1;}
+class PurlinRegion {public string Kind;public double M,Lb,Cb=1,Fe,Fc,Fb,Ratio;public bool Unchecked;public int Support=-1;/* lapped support: the full hogging moment, and the demand on one section (half inside the lap, full beyond its end) */public double MFull;public bool Lapped;}
 static class PurlinLtb {
  internal const double G=77200;
  /* AISI S100 C3.1.2.1 lateral-torsional buckling of the unbraced (free) flange in compression between a support and the inflection point:
@@ -56,5 +56,59 @@ static class PurlinLtb {
   else if(ht<=1.51*lim){vn=.6*t*t*Math.Sqrt(kv*fy*e);detail="sqrt(E kv / Fy) < h / t = "+N(ht)+" <= 1.51 sqrt(E kv / Fy): Vn = 0.60 t^2 sqrt(kv Fy E)";}
   else{vn=.904*e*kv*t*t*t/h;detail="h / t = "+N(ht)+" > 1.51 sqrt(E kv / Fy) = "+N(1.51*lim)+": Vn = 0.904 E kv t^3 / h";}return vn/1000;}
  static string N(double v){return v.ToString("0.###",System.Globalization.CultureInfo.InvariantCulture);}
+}
+/* laps of a continuous purlin (v16.3.10, owner: "If tuloy tuloy dapat chineck mo yung splicing ng purlins at location niya"): the purlin pieces
+   lap over every interior support, a = LapLength each side of the support centreline, bolted together at both lap ends and at the support. Inside the
+   lap the two sections share the moment (half each, equal stiffness); beyond the lap end one section carries it all - so the hogging check uses
+   max(M / 2 inside the lap, M beyond the lap end) with the free-flange buckling of the support region (PurlinDesigner.ContinuousCase). The tail of the
+   ending piece carries M_support / 2 at the support and nothing at its end: the lap-end bolts take P = M_support / (2 a) (purlin to purlin, single
+   shear). The pieces (end L + a, interior L + 2a) must come out of the purlin stock length. */
+class PurlinLapDesign {
+ public double Each,Stock,Bolt,Hole,Pitch,FirstBolt,P,Msup,MaxPiece;public int Bolts,Spans;public bool Auto;public string PCase="",Choice="";
+ public readonly List<double[]> Pieces=new List<double[]>();
+ public readonly List<PurlinCleatCheck> Checks=new List<PurlinCleatCheck>();public readonly List<string> Problems=new List<string>();public readonly List<string> Notes=new List<string>();
+ public bool Ok{get{return Problems.Count==0&&Checks.All(c=>c.Ok);}}
+ public double Worst{get{return Problems.Count>0?double.PositiveInfinity:Checks.Count==0?0:Checks.Max(c=>c.Ratio);}}
+ public IEnumerable<string> Failures{get{foreach(var p in Problems)yield return p;foreach(var c in Checks.Where(c=>!c.Ok))yield return c.Name+": "+c.Demand.ToString("0.##",System.Globalization.CultureInfo.InvariantCulture)+" > "+c.Capacity.ToString("0.##",System.Globalization.CultureInfo.InvariantCulture)+" "+c.Unit;}}
+ public string Describe(){var f=System.Globalization.CultureInfo.InvariantCulture;return "laps "+Each.ToString("0",f)+" mm each side of every interior support (total "+(2*Each).ToString("0",f)+" mm), "+Bolts+"-"+PurlinCleat.BoltName(Bolt)+" A307 bolts at each lap end; longest piece "+MaxPiece.ToString("0.###",f)+" m of "+Stock.ToString("0.###",f)+" m stock";}
+}
+static class PurlinLaps {
+ /* lap lengths tried by the automatic design: 7.5 / 10 / 12.5 / 15 % of the span each side, at least 300 mm, rounded up to 50 mm */
+ internal static double[] Candidates(double span){return new[]{.075,.1,.125,.15}.Select(q=>Math.Max(300,Math.Ceiling(q*span*1000/50-1e-9)*50)).Distinct().ToArray();}
+ internal static PurlinLapDesign Design(PurlinDesignInput i,PurlinDesignResult r){int n=i.Spans;double L=i.Span,a=i.LapLength/1000;var lap=new PurlinLapDesign{Each=i.LapLength,Stock=i.StockLength,Spans=n,P=r.LapP,PCase=r.LapPCase,Msup=r.LapMsup};
+  /* pieces along the purlin (4 or more spans: 4 drawn, the interior pieces repeat) */
+  for(int k=0;k<n;k++){double x0=k==0?0:k*L-a,x1=k==n-1?n*L:(k+1)*L+a;lap.Pieces.Add(new[]{x0,x1});}lap.MaxPiece=lap.Pieces.Max(q=>q[1]-q[0]);
+  if(lap.MaxPiece>i.StockLength+1e-9)lap.Problems.Add("purlin pieces of "+N(lap.MaxPiece)+" m (span "+N(L)+" m + "+(n>2?"2 laps":"1 lap")+" of "+N(a)+" m) are longer than the "+N(i.StockLength)+" m stock: order longer purlins, shorten the spans or lap less - otherwise design as simply supported");
+  if(2*a>.5*L+1e-9)lap.Problems.Add("lap "+N(2*a)+" m total is more than half the span");
+  double tp=i.Profile.T,hp=i.Profile.H,fu=i.PurlinFu;
+  var sizes=!i.Welded&&i.CleatBolt>0?new[]{i.CleatBolt}:PurlinCleat.BoltSizes.Where(d=>d>=12).ToArray();var counts=i.LapBolts>0?new[]{i.LapBolts}:new[]{2,3,4};
+  PurlinLapDesign best=null;
+  foreach(var d in sizes)foreach(var nb in counts){var t=Try(lap,d,nb,tp,hp,fu,a);if(t.Ok){best=t;goto done;}if(best==null||t.Worst<best.Worst)best=t;}
+  done:
+  best.Choice=i.LapBolts>0?"":"bolts automatic";
+  best.Notes.Add("Laps centred on every interior support, from "+N(a)+" m before to "+N(a)+" m past it; bolts at both lap ends and at the support through both webs ("+(i.Profile.Name.StartsWith("Z",StringComparison.OrdinalIgnoreCase)?"Z purlins nested":"C purlins lapped back to back, webs together")+").");
+  best.Notes.Add("Inside the lap the two sections share the moment equally (same section, equal stiffness); the analysis keeps a constant EI (the stiffer lap draws a little more support moment - covered by the free-flange check with the full lap length) and neglects the load on the lap.");
+  return best;}
+ static PurlinLapDesign Try(PurlinLapDesign src,double d,int nb,double tp,double hp,double fu,double a){var l=new PurlinLapDesign{Each=src.Each,Stock=src.Stock,Spans=src.Spans,P=src.P,PCase=src.PCase,Msup=src.Msup,MaxPiece=src.MaxPiece,Bolt=d,Bolts=nb};
+  l.Pieces.AddRange(src.Pieces);l.Problems.AddRange(src.Problems);
+  l.Hole=d+2;l.Pitch=PurlinCleat.Up5(3*d);l.FirstBolt=PurlinCleat.Up5(3*tp+d);double top=l.FirstBolt+(nb-1)*l.Pitch,webTop=hp-3*tp-d;
+  if(top>webTop+1e-6)l.Problems.Add(nb+" "+PurlinCleat.BoltName(d)+" lap bolts at "+N(l.Pitch*1)+" mm do not fit in the purlin web (top bolt "+N(top)+" mm > "+N(webTop)+" mm)");
+  double ab=Math.PI*d*d/4,per=l.P/nb;
+  l.Checks.Add(new PurlinCleatCheck{Name="Lap bolt shear (purlin to purlin)",Clause="NSCP 510.3.6 (A307)",Formula="P = M_support / (2 a) = "+N(l.Msup)+" / (2 x "+N(a)+") = "+N(l.P)+" kN ("+l.PCase+"); per bolt P / "+nb+"; Va = Fnv Ab / 2.00 = 188 x "+N(ab)+" / 2.00",Demand=per,Capacity=PurlinCleat.Fnv*ab/PurlinCleat.OmegaBolt/1000,Unit="kN/bolt"});
+  double dt=d/tp,cb=dt<10?3:dt<=22?4-.1*dt:1.8;
+  l.Checks.Add(new PurlinCleatCheck{Name="Lap bolt bearing on the purlin web",Clause="AISI S100 E3.3.1",Formula="C = "+N(cb)+", mf = 1.00; Pa = C mf d t Fu / 2.50 = "+N(cb)+" x "+N(d)+" x "+N(tp)+" x "+N(fu)+" / 2.50",Demand=per,Capacity=cb*d*tp*fu/2.5/1000,Unit="kN/bolt"});
+  return l;}
+ static string N(double v){return v.ToString("0.###",System.Globalization.CultureInfo.InvariantCulture);}
+ /* the purlin pieces and the laps along the roof (to scale along the purlin) */
+ internal static void Draw(System.Drawing.Graphics g,System.Drawing.RectangleF rc,PurlinDesignInput i,PurlinLapDesign lap,float fontSize){g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;g.FillRectangle(System.Drawing.Brushes.White,rc);if(lap==null)return;
+  var ink=System.Drawing.Color.FromArgb(40,52,66);var c1=System.Drawing.Color.FromArgb(39,110,160);var c2=System.Drawing.Color.FromArgb(205,120,20);
+  int n=lap.Spans;double L=i.Span,tot=n*L;float x0=rc.X+20,w=rc.Width-40;Func<double,float> X=x=>x0+(float)(x/tot*w);float yb=rc.Y+rc.Height*0.62f;
+  using(var f=ReportPaperScope.MakeFont(fontSize))using(var br=new System.Drawing.SolidBrush(ink))using(var pen=new System.Drawing.Pen(ink,1f)){
+   g.DrawString("PURLIN PIECES AND LAPS (elevation along the purlin, "+n+(i.Spans==4?" or more":"")+" spans of "+N(L)+" m)",ReportPaperScope.MakeFont(fontSize,System.Drawing.FontStyle.Bold),br,rc.X+4,rc.Y+2);
+   for(int k=0;k<=n;k++){float x=X(k*L);g.FillPolygon(br,new[]{new System.Drawing.PointF(x,yb+4),new System.Drawing.PointF(x-6,yb+14),new System.Drawing.PointF(x+6,yb+14)});var t=k==0||k==n?"end":"S"+k;var sz=g.MeasureString(t,f);g.DrawString(t,f,br,x-sz.Width/2,yb+15);}
+   for(int k=0;k<lap.Pieces.Count;k++){var pc=lap.Pieces[k];float y=yb-(k%2==0?10:20);using(var pp=new System.Drawing.Pen(k%2==0?c1:c2,4f))g.DrawLine(pp,X(pc[0]),y,X(pc[1]),y);var t="piece "+(k+1)+": "+N(pc[1]-pc[0])+" m";var sz=g.MeasureString(t,f);g.DrawString(t,f,br,(X(pc[0])+X(pc[1]))/2-sz.Width/2,y-sz.Height-(k%2==0?2:4)-(k%2==0?0:10));}
+   using(var lb=new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(50,190,45,45)))for(int k=1;k<n;k++){float a=X(k*L-lap.Each/1000),b=X(k*L+lap.Each/1000);g.FillRectangle(lb,a,yb-26,b-a,22);var t="lap "+N(2*lap.Each/1000)+" m";var sz=g.MeasureString(t,f);g.DrawString(t,f,br,(a+b)/2-sz.Width/2,yb+28);}
+   using(var bb=new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(190,45,45)))for(int k=1;k<n;k++)foreach(var x in new[]{k*L-lap.Each/1000,k*L,k*L+lap.Each/1000}){float px=X(x);g.FillEllipse(bb,px-2.5f,yb-17.5f,5,5);}
+   var note="bolts ● at each lap end and at the support; longest piece "+N(lap.MaxPiece)+" m, stock "+N(lap.Stock)+" m";g.DrawString(note,f,br,rc.X+4,rc.Bottom-g.MeasureString(note,f).Height-2);}}
 }
 }

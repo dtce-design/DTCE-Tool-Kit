@@ -1381,3 +1381,9 @@ Done 6 December 2026: v16.3.9 merged to main (PR #72, Windows CI green; GitHub r
 replace_pending_store_submission=true): new User (1152921505702613637; visibility Public) and Admin (1152921505702613232; visibility Private) submissions
 were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.3.10 and later need a
 new explicit request.
+v16.3.10 (owner, 6 December 2026: "If tuloy tuloy dapat chineck mo yung splicing ng purlins at location niya"; "Sure yung angle cleat mo equal angle
+talaga?"; "Ok edi bolt, as standard. Pero lagay mo pa din option?"; "Yung top chord pwedeng rafter or truss"; "Pwedeng double angle bar din ang top chord"):
+continuous purlins are lapped over every interior support (PurlinLaps in src/PurlinContinuous.cs: lap a each side, automatic 7.5-15 % L; hogging = max(M / 2
+inside the lap, M beyond the lap end); lap-end bolts P = M / 2a; pieces L + a / L + 2a against the stock length, 6 m default - never assume full continuity
+without the laps). The cleat is pinned either way: A307 machine bolts (standard default) or fillet welds; unequal angles allowed; seat = rafter, truss top
+chord or double angle top chord (PurlinDesignInput.Connection / SupportMember / ChordAngle / ChordGap). Not uploaded.

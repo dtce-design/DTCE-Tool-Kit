@@ -21,7 +21,7 @@ class PurlinContinuousTests {
   var input=new PurlinDesignInput{Profile=c150,Properties=PurlinProperties.Calculate(c150),Support=PurlinDesignInput.Supports[1],Span=6,Spacing=.6,Angle=10,SagRods=1,Dead=.2,Live=.6,WindPressure=.6,WindSuction=-1.2};
   Check(input.Continuous&&input.Spans==2,"2-span continuous input");
   var r=PurlinDesigner.Calculate(input);Near(r.CposFull,.0703,2e-4,"full load sagging 0.0703 wL²");Near(r.CnegFull,.125,1e-6,"full load support 0.125 wL²");Near(r.RContinuous,.6,1e-12,"R-factor continuous C = 0.60");
-  var dl=r.Cases.Single(c=>c.Name=="D + Lr");var sup=dl.Regions.Single(q=>q.Kind=="support");Check(sup.Lb>.2*6&&sup.Lb<.4*6,"Lb = support to inflection point ("+sup.Lb+")");Check(sup.Cb>=1.6&&sup.Cb<=2.4,"Cb of a moment falling to zero ("+sup.Cb+")");Check(sup.Fc<=248+1e-9&&sup.Fb>0,"LTB stress");
+  var dl=r.Cases.Single(c=>c.Name=="D + Lr");var sup=dl.Regions.Single(q=>q.Kind=="support");Check(sup.Lb>.2*6&&sup.Lb<.6*6,"Lb = support to inflection point, live patterns ("+sup.Lb+")");Check(sup.Cb>=1.6&&sup.Cb<=2.4,"Cb of a moment falling to zero ("+sup.Cb+")");Check(sup.Fc<=248+1e-9&&sup.Fb>0,"LTB stress");
   var span=dl.Regions.Single(q=>q.Kind=="span");Check(span.M>.0703*dl.Normal*36-1e-9,"pattern raises the span moment");
   var up=r.Cases.Single(c=>c.Name=="0.6D + 0.6Ws");Check(up.Regions.Any(q=>q.Kind=="uplift"&&!q.Unchecked),"uplift in the span by the continuous R-factor");
   Check(r.SupportForces.Any(f=>f.Case.Contains("interior"))&&r.SupportForces.Any(f=>f.Case.Contains("end")),"end and interior support forces");
@@ -31,6 +31,19 @@ class PurlinContinuousTests {
   /* automatic cleat */
   Check(r.Cleat!=null&&r.Cleat.Ok,"automatic cleat passes: "+(r.Cleat==null?"":string.Join("; ",r.Cleat.Failures)));Check(r.Cleat.Bolt>=12,"machine bolt M12 or larger by default");Check(r.Cleat.Checks.Count>=8,"all cleat checks listed");
   var text=PurlinDesigner.Report(input,r);Check(text.Contains("SUPPORT CONNECTION - ANGLE CLEAT AND MACHINE BOLTS")&&text.Contains("Hogging at interior support"),"report sections");
+  /* laps (v16.3.10): 6 m spans from 6 m stock cannot be lapped */
+  Check(r.Lap!=null&&r.Lap.Problems.Any(q=>q.Contains("stock")),"6 m spans + lap longer than 6 m stock reported");Check(!r.Passes,"a lap that cannot be cut fails the sheet");Check(sup.Lapped&&-sup.MFull>=-sup.M-1e-9,"lapped support: one section carries at most the full moment");
+  Check(text.Contains("LAPS / SPLICES OF THE CONTINUOUS PURLIN")&&text.Contains("Lap bolt shear"),"lap report section");
+  var lapIn=input.Copy();lapIn.StockLength=7.5;var rl=PurlinDesigner.Calculate(lapIn);Check(rl.Lap!=null&&rl.Lap.Auto&&rl.Lap.Problems.Count==0,"7.5 m stock: automatic lap fits ("+(rl.Lap==null?"":string.Join("; ",rl.Lap.Failures))+")");
+  Check(rl.Lap.Each>=300&&rl.Lap.Pieces.Count==2&&Math.Abs(rl.Lap.MaxPiece-(6+rl.Lap.Each/1000))<1e-9,"2 spans: two pieces of L + a");Near(rl.Lap.P,rl.Lap.Msup/(2*rl.Lap.Each/1000),1e-9,"lap end bolt force P = M / 2a");
+  var fixedLap=input.Copy();fixedLap.StockLength=7.5;fixedLap.LapLength=600;var rf=PurlinDesigner.Calculate(fixedLap);Check(rf.Lap.Each==600&&!rf.Lap.Auto,"chosen lap kept");
+  var three=input.Copy();three.Support=PurlinDesignInput.Supports[2];three.StockLength=12;three.LapLength=500;var r3=PurlinDesigner.Calculate(three);Check(r3.Lap.Pieces.Count==3&&Math.Abs(r3.Lap.MaxPiece-7)<1e-9,"3 spans: interior piece L + 2a");
+  /* weld option, truss top chords */
+  var wi=lapIn.Copy();wi.Connection=PurlinDesignInput.Connections[1];var rw=PurlinDesigner.Calculate(wi);Check(rw.Cleat.Welded&&rw.Cleat.WebWeld>0&&rw.Cleat.Checks.Any(q=>q.Name.ToLowerInvariant().Contains("weld")),"welded purlin web designed");
+  Check(PurlinDesigner.Report(wi,rw).Contains("FILLET WELDS (PINNED)"),"welded connection reported as pinned");
+  var da=lapIn.Copy();da.SupportMember=PurlinDesignInput.SupportMembers[2];da.ChordAngle=SteelCatalog.Profiles.First(q=>q.Kind=="Angle bar"&&q.H>=50).Name;var rd=PurlinDesigner.Calculate(da);Check(rd.Cleat!=null&&rd.Cleat.SupportName.Contains("double"),"double angle top chord seat ("+(rd.Cleat==null?"":rd.Cleat.SupportName)+")");
+  Check(PurlinCleat.Angles().Any(q=>q.H>q.B+1),"unequal angles offered as cleats");
+  using(var bmp=new System.Drawing.Bitmap(800,300))using(var g=System.Drawing.Graphics.FromImage(bmp)){PurlinLaps.Draw(g,new System.Drawing.RectangleF(0,0,800,300),lapIn,rl.Lap,8f);PurlinCleat.Draw(g,new System.Drawing.RectangleF(0,0,800,300),da,rd.Cleat,8f);PurlinCleat.Draw(g,new System.Drawing.RectangleF(0,0,800,300),wi,rw.Cleat,8f);}
   /* user choices are checked as given and the failures say why */
   input.CleatBolt=10;input.CleatBolts=2;input.Dead=2;input.Live=3;var bad=PurlinDesigner.Calculate(input);
   Check(bad.Cleat!=null&&!bad.Cleat.Ok&&bad.Cleat.Failures.Any(),"chosen M10 x 2 under a heavy load fails with reasons");Check(!bad.Passes,"a failing cleat fails the purlin sheet");Check(PurlinDesigner.Disposition(bad).Contains("REVIEW"),"disposition names the review");
