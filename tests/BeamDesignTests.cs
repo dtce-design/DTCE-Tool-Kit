@@ -17,7 +17,7 @@ static class BeamDesignTests {
     anl.Append(first?"   "+m+"   "+c.Key+"   ":"        "+c.Key+"   ").Append(ends[m][0]).Append(" ").Append(Row(0,v[0],0,1.5,0,v[1])).Append("\n");anl.Append("              ").Append(ends[m][1]).Append(" ").Append(Row(0,v[2],0,-1.5,0,v[3])).Append("\n");first=false;}}
   anl.Append("\n ************** END OF LATEST ANALYSIS RESULT **************\n");
   /* the form: open both files, pick the members, design */
-  var form=new BeamDesignForm();form.ReadStaad(std,true);form.ReadStaad(anl.ToString(),false);
+  var form=new BeamDesignForm();{var pg=(TabControl)typeof(DesignSheetForm).GetField("Pages",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(form);form.CreateControl();var names=pg.TabPages.Cast<TabPage>().Select(x=>x.Text).ToList();Check(names.Count>0&&names[0]=="STAAD beams"&&names[names.Count-1]=="Calculation report","the STAAD beams tab is shown first ("+string.Join(" | ",names)+")");}form.ReadStaad(std,true);form.ReadStaad(anl.ToString(),false);
   var bf=BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public;var grid=(DataGridView)typeof(BeamDesignForm).GetField("members",bf).GetValue(form);
   Check(grid.Rows.Count==3,"horizontal and inclined members listed, columns left out ("+grid.Rows.Count+")");
   Check(grid.Rows.Cast<DataGridViewRow>().Any(r=>Convert.ToString(r.Cells[0].Value)=="6"&&double.Parse(Convert.ToString(r.Cells[4].Value),System.Globalization.CultureInfo.InvariantCulture)>9),"the inclined member with its slope");

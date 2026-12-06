@@ -9,7 +9,7 @@ sealed class BeamOffsetPlan:Control {
  internal readonly HashSet<int> Selected=new HashSet<int>();internal event Action SelectionChanged;
  Point? dragFrom;Point dragTo;float scale=1,ox,oy;
  /* zoom and pan (owner, 29 November 2026: "para makita ko sana if tama ang offset"): wheel zooms at the cursor, right / middle drag pans, Fit resets */
- internal float Zoom=1;float panX,panY;Point? panFrom;readonly ToolTip tip=new ToolTip{InitialDelay=300,ReshowDelay=100,AutoPopDelay=20000};int tipBeam=-1;
+ internal float Zoom=1;float panX,panY;Point? panFrom;Point panStart;int panMoved;/* a right click without dragging opens the side menu (owner, 5 December 2026: "hirap abutin sa taas after magselect") */internal event Action<Point> RightClicked;readonly ToolTip tip=new ToolTip{InitialDelay=300,ReshowDelay=100,AutoPopDelay=20000};int tipBeam=-1;
  internal void FitAll(){Zoom=1;panX=panY=0;Invalidate();}
  public BeamOffsetPlan(){DoubleBuffered=true;BackColor=Color.White;ResizeRedraw=true;}
  internal static double P1(StaadModel m,StaadJoint j){return j.X;}
@@ -76,13 +76,13 @@ sealed class BeamOffsetPlan:Control {
  internal OffsetBeam Hit(Point p){if(Model==null)return null;OffsetBeam best=null;double bd=7;foreach(var b in Laid()){PointF n1,n2;var poly=Outline(b,out n1,out n2);
    using(var gp=new GraphicsPath()){gp.AddPolygon(poly);if(gp.IsVisible(p))return b;}double d=Dist(p,new PointF((poly[0].X+poly[3].X)/2,(poly[0].Y+poly[3].Y)/2),new PointF((poly[1].X+poly[2].X)/2,(poly[1].Y+poly[2].Y)/2));if(d<bd){bd=d;best=b;}}return best;}
  static double Dist(Point p,PointF a,PointF b){double dx=b.X-a.X,dy=b.Y-a.Y,l=dx*dx+dy*dy;double t=l<1e-9?0:Math.Max(0,Math.Min(1,((p.X-a.X)*dx+(p.Y-a.Y)*dy)/l));double x=a.X+t*dx-p.X,y=a.Y+t*dy-p.Y;return Math.Sqrt(x*x+y*y);}
- protected override void OnMouseDown(MouseEventArgs e){base.OnMouseDown(e);Focus();if(e.Button==MouseButtons.Right||e.Button==MouseButtons.Middle){panFrom=e.Location;Cursor=Cursors.SizeAll;return;}if(e.Button!=MouseButtons.Left)return;dragFrom=e.Location;dragTo=e.Location;}
- protected override void OnMouseMove(MouseEventArgs e){base.OnMouseMove(e);if(panFrom.HasValue){panX+=e.X-panFrom.Value.X;panY+=e.Y-panFrom.Value.Y;panFrom=e.Location;Invalidate();return;}
+ protected override void OnMouseDown(MouseEventArgs e){base.OnMouseDown(e);Focus();if(e.Button==MouseButtons.Right||e.Button==MouseButtons.Middle){panFrom=e.Location;panStart=e.Location;panMoved=0;Cursor=Cursors.SizeAll;return;}if(e.Button!=MouseButtons.Left)return;dragFrom=e.Location;dragTo=e.Location;}
+ protected override void OnMouseMove(MouseEventArgs e){base.OnMouseMove(e);if(panFrom.HasValue){panMoved=Math.Max(panMoved,Math.Abs(e.X-panStart.X)+Math.Abs(e.Y-panStart.Y));panX+=e.X-panFrom.Value.X;panY+=e.Y-panFrom.Value.Y;panFrom=e.Location;Invalidate();return;}
   if(dragFrom.HasValue){dragTo=e.Location;Invalidate();return;}var b=Hit(e.Location);Cursor=b!=null?Cursors.Hand:Cursors.Default;
   /* the offsets of the beam under the cursor */int no=b==null?-1:b.No;if(no!=tipBeam){tipBeam=no;tip.SetToolTip(this,b==null?"":TipText(b));}}
  internal string TipText(OffsetBeam b){Func<double[],string> f=v=>BeamOffsets.F(v[0])+"  "+BeamOffsets.F(v[1])+"  "+BeamOffsets.F(v[2]);
   return "Beam "+b.No+" ("+b.A+" → "+b.B+")"+(b.HasSection?", b × h "+BeamOffsets.F(b.Zd)+" × "+BeamOffsets.F(b.Yd):"")+"\nSTART offset x y z:  "+f(b.Start)+"\nEND offset x y z:  "+f(b.End)+(b.Note.Length>0?"\n"+b.Note:"");}
- protected override void OnMouseUp(MouseEventArgs e){base.OnMouseUp(e);if(panFrom.HasValue&&(e.Button==MouseButtons.Right||e.Button==MouseButtons.Middle)){panFrom=null;Cursor=Cursors.Default;return;}if(!dragFrom.HasValue)return;var r=Rect(dragFrom.Value,e.Location);dragFrom=null;bool add=(ModifierKeys&(Keys.Control|Keys.Shift))!=0;
+ protected override void OnMouseUp(MouseEventArgs e){base.OnMouseUp(e);if(panFrom.HasValue&&(e.Button==MouseButtons.Right||e.Button==MouseButtons.Middle)){panFrom=null;Cursor=Cursors.Default;if(e.Button==MouseButtons.Right&&panMoved<5){var rc=RightClicked;if(rc!=null)rc(e.Location);}return;}if(!dragFrom.HasValue)return;var r=Rect(dragFrom.Value,e.Location);dragFrom=null;bool add=(ModifierKeys&(Keys.Control|Keys.Shift))!=0;
   if(r.Width<5&&r.Height<5){var b=Hit(e.Location);if(!add)Selected.Clear();if(b!=null){if(add&&Selected.Contains(b.No))Selected.Remove(b.No);else Selected.Add(b.No);}}
   else{if(!add)Selected.Clear();foreach(var b in Laid()){PointF n1,n2;var poly=Outline(b,out n1,out n2);if(Covered(r,poly,n1,n2))Selected.Add(b.No);}}
   Invalidate();var ev=SelectionChanged;if(ev!=null)ev();}

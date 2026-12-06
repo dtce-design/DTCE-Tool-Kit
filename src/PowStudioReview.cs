@@ -30,7 +30,7 @@ sealed partial class PowWorkbookForm {
   var bar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=40,WrapContents=false,BackColor=StudioBack};Action<string,Action> btn=(t,a)=>{var b=new Button{Text=t,AutoSize=true,Height=30,Margin=new Padding(0,0,8,0)};b.Click+=(o,e)=>{try{a();}catch(Exception ex){AppMessage.Show(this,ex.Message,"Program of Works (POW)");}};bar.Controls.Add(b);};
   btn("← Edit quantities",()=>ShowStep(2));btn("Print preview of the sheets",()=>{groups.SelectedIndex=Math.Min(1,groups.TabPages.Count-1);PrintSheets(true);});btn("Print DUPA of items with quantity…",PrintDupas);btn("Goal Seek…",GoalSeekDialog);
   stack.Add(bar);var note=new Label{Dock=DockStyle.Top,Height=22,ForeColor=StudioMuted,Text="The other tabs show each sheet as it prints (Excel page setup). Values come from the same workbook formulas.",UseMnemonic=false};stack.Add(note);
-  for(int i=stack.Count-1;i>=0;i--)scroll.Controls.Add(stack[i]);page.Controls.Add(scroll);groups.TabPages.Insert(0,page);RefreshSummary();}
+  for(int i=stack.Count-1;i>=0;i--)scroll.Controls.Add(stack[i]);page.Controls.Add(scroll);TabOrder.Insert(groups,0,page);RefreshSummary();}
  int CountItems(){var det=book==null?null:book.Sheet("DETAILED");if(det==null)return 0;int n=0;for(int r=1;r<=det.MaxRow;r++){var code=det.Get(r,2);var q=det.Get(r,51);if(code==null||code.Formula==null||q==null||q.Formula==null)continue;if(string.IsNullOrWhiteSpace(Val(det,r,2) as string))continue;var v=Val(det,r,51);if(v is double&&(double)v!=0)n++;}return n;}
  void RefreshSummary(){foreach(var a in summaryRefresh)try{a();}catch(Exception){}}
 }

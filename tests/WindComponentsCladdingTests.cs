@@ -20,7 +20,13 @@ static class WindComponentsCladdingTests {
   Check(s.Rows.Count(r=>r.Element=="Roof sheet")==3&&s.Rows.Where(r=>r.Element=="Roof sheet").All(r=>r.Zone.StartsWith("Roof")),"roof sheet: roof zones 1-3");
   Check(s.Rows.Count(r=>r.Element=="Girt")==2&&s.Rows.Where(r=>r.Element=="Girt").All(r=>r.Zone.StartsWith("Wall")),"girt: wall zones 4-5");
   var corner=s.Rows.First(r=>r.Zone.StartsWith("Roof zone 3"));Near(corner.PNeg,s.Qh*(-2.6-0.18),0.01,"corner uplift p = qh (GCp - GCpi)");Near(corner.PPos,s.Qh*(0.5+0.18),0.01,"positive p = qh (GCp + GCpi)");
-  bool threw=false;try{WindComponentsCladding.Calculate(new WindBuildingInput{Width=20,Length=30,Eave=20,Apex=22,System="MRF Concrete"},rows,"Roof @ 1");}catch(Exception){threw=true;}Check(threw,"h > 18 m is refused (Part 1)");
+  /* h > 18 m: Part 3 (Figure 207E.6-1), no longer refused (owner, 6 December 2026: "bat hindi kasama yung C&C calculations sa report") */
+  Near(WindComponentsCladding.WallNeg3(1.858,5),-1.8,1e-9,"Part 3 wall zone 5 at 20 sf");Near(WindComponentsCladding.WallNeg3(46.4515,4),-0.7,1e-9,"Part 3 wall zone 4 at 500 sf");Near(WindComponentsCladding.WallPos3(46.4515),0.6,1e-9,"Part 3 wall positive at 500 sf");
+  Near(WindComponentsCladding.RoofNeg3(0.93,3),-3.2,1e-3,"Part 3 roof zone 3 at 10 sf");Near(WindComponentsCladding.RoofNeg3(46.4515,1),-0.9,1e-9,"Part 3 roof zone 1 at 500 sf");
+  {var tall=new WindBuildingInput{Width=20,Length=30,Eave=24,Apex=24,System="MRF Concrete",AutoG=false,UserG=0.85};var trows=WindBuildingLoads.Calculate(tall,324.1,dirs);var t=WindComponentsCladding.Calculate(tall,trows,"Roof sheet @ 0.93, Wall panel @ 1.858");
+   Check(t.Part3&&Math.Abs(t.A-2.0)<1e-9,"tall building: Part 3, a = 0.1 x least dimension");var r3=t.Rows.First(r=>r.Zone.StartsWith("Roof zone 3"));Near(r3.GCpNeg,-3.2,1e-3,"tall flat roof corner GCp");Near(r3.PNeg,t.Qh*(-3.2-0.18),0.01,"tall roof corner suction");Check(r3.GCpPos==0,"flat roof: suction only");
+   Near(t.Rows.First(r=>r.Zone.StartsWith("Wall zone 5")).GCpNeg,-1.8,1e-6,"tall wall corner GCp");
+   using(var doc=new CalculationDocument("C&C",true)){WindComponentsCladding.AddPages(doc,tall,t);Check(doc.Sheets.Count>=3,"C&C report pages: basis, table and calculation lines");}}
   /* purlin link: A = span x max(spacing, span / 3), zone 3, signed pressure / suction */
   {double area,gp,gn;var w=new WindLinkData{Qh=4.685,GCpi=0.18,Angle=18.435};var pr=WindLink.PurlinPressures(w,3,5,1,out area,out gp,out gn);Near(area,5*5/3.0,1e-9,"purlin effective area");Near(gn,-2.6+0.6*Math.Log10(area/0.9290304),1e-9,"zone 3 GCp at the purlin area");Near(pr[1],4.685*(gn-0.18),1e-9,"purlin suction");Check(pr[0]>=0.77&&pr[1]<=-0.77,"minimum 0.77 kPa");}
   Console.WriteLine("PASS: "+checks+" components and cladding checks");}

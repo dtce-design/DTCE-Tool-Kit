@@ -1,0 +1,16 @@
+DTCE Tool Kit v16.3.8 - test build notes (6 December 2026)
+
+Owner: "bat hindi kasama yung C&C calculations sa report"
+
+- Cause: C&C was computed by NSCP 2015 207E Part 1 only, which refuses buildings with h > 18.3 m, and the Wind report
+  dropped the C&C pages silently whenever the calculation threw (also for missing spacings / terrain).
+- Buildings with h > 18.3 m now use Part 3 (Figure 207E.6-1): walls zones 4 / 5 and flat-roof (theta <= 10 deg)
+  zones 1-3 by effective area (log interpolation), a = max(0.1 least dimension, 0.9 m), windward walls at qh
+  (conservative). Roofs steeper than 10 deg keep the Part 1 coefficients with qh (noted in the report).
+  Part 3 values entered from the ASCE 7-10 Fig. 30.6-1 figure NSCP adopts - check against the printed NSCP page.
+- The Wind report has "C&C CALCULATION BY ELEMENT AND ZONE": qh, GCpi, then for each element and zone the GCp
+  (area, figure, interpolation), p+ and p- as calculation-sheet lines (6 per page).
+- If C&C still cannot be computed, the report prints the section with the reason instead of leaving it out.
+- Tests: WindComponentsCladdingTests 36 checks PASS (Part 3 coefficients, tall building, report pages).
+  DesignLoadsReportTests ran to the PDF write (qpdf not available on the Linux test machine; Windows CI runs it).
+- Not uploaded to the Microsoft Store.

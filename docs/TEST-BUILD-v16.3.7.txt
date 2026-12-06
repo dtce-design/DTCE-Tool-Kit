@@ -1,0 +1,15 @@
+DTCE Tool Kit v16.3.7 (6 December 2026)
+
+Owner: "Yung L/4 ko sa landing di maayos. Ano ba ang tama"
+
+Rule (unchanged, as v16.3.6): L = clear length of the slab between the support faces, measured along it (landings level,
+flight inclined); the top bars at each support run L/4 from that face along the slab. Over a landing the L/4 is level; it
+only bends into the flight when it is longer than the landing.
+
+Fix (drawing only):
+- The L/4 dimension line now bends exactly where the slab bends in the design (first riser / landing edge) and is level over
+  each landing. Before, its bend sat one tread inside the landing, so the dimension over a landing support looked inclined.
+- The "B" top-bar label is placed above the L/4 dimension instead of across it.
+
+Checks: StaircaseTests 102 PASS (Linux / Mono); renders of a dog-legged stair and a straight flight with both landings,
+with and without LandingBeamAt. Windows CI not run. Not uploaded to the Store.

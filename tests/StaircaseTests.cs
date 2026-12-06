@@ -48,7 +48,7 @@ class StaircaseTests {
    var rs=Staircase.Design(d0);Check(rs.Steel.Any(q=>q[1].StartsWith("Nosing bars"))&&rs.Steel.Any(q=>q[1].StartsWith("Step bars (chair bars)"))&&rs.Steel.Any(q=>q[1].StartsWith("Anchorage of the top bars")&&q[2].Contains("ldh = 275")),"nosing bars, step (chair) bars and anchorage are listed");}
   /* top bars L/4 by default, full length when chosen; flight widths; wall supports (owner, 24 November 2026) */
   {var d0=new StairInput();Check(!d0.TopFull&&new StairInput{TopBars="Full length"}.TopFull,"top bars: L/4 is the default, full length is a choice");
-   var rs=Staircase.Design(d0);double L0=rs.Members[0].Length*1000;Check(rs.Steel.Any(q=>q[0]==rs.Members[0].Name&&q[1].Contains("L/4 = "+Staircase.F(Math.Ceiling(L0/4/25)*25,"0")+" mm")),"top bars cut off at L/4 of the span");
+   var rs=Staircase.Design(d0);double L0=rs.Members[0].Segs.Sum(q=>q.Flight?q.Length/Math.Cos(d0.Theta):q.Length)*1000-rs.Members[0].Face0-rs.Members[0].Face1;Check(rs.Steel.Any(q=>q[0]==rs.Members[0].Name&&q[1].Contains("L/4 = "+Staircase.F(Math.Ceiling(L0/4/25)*25,"0")+" mm along the slab")),"top bars cut off at L/4 of the span (along the slab)");
    Check(rs.Steel.Any(q=>q[1].StartsWith("Main bottom")&&q[2].Contains("bars across 1200 mm")),"bar count across the flight width");
    var fw=new StairInput{Width=1200,Width2=1000,MidLanding=1300};var rf=Staircase.Design(fw);Check(fw.W(1)==1200&&fw.W(2)==1000&&fw.W(3)==1200&&fw.MinFlightWidth==1000,"flight widths, 0 = flight 1");
    Check(rf.Checks.Any(q=>q.Name.StartsWith("Stair width")&&q.Member=="Flight 2"&&!q.Ok),"flight 2 narrower than the 1100 minimum fails");
@@ -86,8 +86,14 @@ class StaircaseTests {
    var e3=new StairInput{Type="Straight flight (waist slab)",N1=9,BottomEnd="Ground (grade beam / footing)",TopEnd="Wall"};var r3=Staircase.Design(e3);Check(r3.Members[0].Support=="Simply supported"&&r3.Ground!=null&&r3.Ground.Kind=='G'&&r3.Ground.B>=450&&r3.Ground.H>=200&&r3.Ground.Spacing%25==0&&r3.Notes.Any(q=>q.StartsWith("Bottom end on the ground")),"ground end: thickened slab designed");
    {var gr=r3.Ground;double qe=100-23.6*gr.H/1000;Check(gr.Rs/(gr.B/1000)<=qe+1e-6&&r3.Checks.Any(q=>q.Name=="Thickened slab - soil bearing"&&q.Ok),"thickened slab: Rs / B within qa - γc h ("+gr.B+")");}
    var e5=new StairInput{Type="Straight flight (waist slab)",N1=9,BottomEnd="Ground - wall on a wall footing",TopEnd="Beam",Qa=80,FootDepth=1000};var r5=Staircase.Design(e5);var g5=r5.Ground;
-   Check(g5!=null&&g5.Kind=='F'&&g5.B>=600&&g5.H>=250&&Math.Abs(g5.WallH-(1000-g5.H))<1e-6&&r5.Checks.Where(q=>q.Member=="Wall footing").All(q=>q.Ok)&&r5.Checks.Count(q=>q.Member=="Wall footing")==4,"wall footing and stem wall designed and passing");
+   Check(g5!=null&&g5.Kind=='F'&&g5.B>=600&&g5.H>=250&&Math.Abs(g5.WallH-(1000-g5.H))<1e-6&&r5.Checks.Where(q=>q.Member=="Wall footing").All(q=>q.Ok)&&r5.Checks.Count(q=>q.Member=="Wall footing")==6&&g5.WallT>=200&&g5.WallT%25==0&&Staircase.GroundBars.Contains(g5.Dia)&&g5.Spacing>=150&&r5.Checks.Any(q=>q.Name=="Stem wall - minimum thickness"&&q.Ok),"wall footing and stem wall designed and passing");
    Check(r5.Members[0].Support=="Simply supported"&&!r5.Members[0].Integral,"a wall on a footing is a wall end");
+   Check(r3.Checks.Any(q=>q.Name=="Thickened slab - hook of the top bars"&&q.Ok)&&r3.Ground.H>=Staircase.HookLength(e3)+75,"thickened slab deep enough for the 90° hook of the top bars ("+r3.Ground.H+")");
+   {var e6=new StairInput{Type="Straight flight (waist slab)",N1=5,BottomEnd="Ground - stair on fill (steps on compacted fill)",TopEnd="Floor slab (continuous over the support)",Waist=100};var r6=Staircase.Design(e6);
+    Check(e6.End(false)=='L'&&r6.Members[0].OnFill&&r6.Ground!=null&&r6.Ground.Kind=='L'&&r6.Steel.Any(q=>q[1].StartsWith("Main bars along the flight (one layer"))&&!r6.Checks.Any(q=>q.Name.StartsWith("Flexure"))&&r6.Checks.Where(q=>q.Member==r6.Members[0].Name).All(q=>q.Ok),"stair on fill: slab on fill, no span design, downturned edge");
+    var e7=new StairInput{Type="Straight flight (waist slab)",N1=5,BottomEnd="Beam",TopEnd="Ground - stair on fill (steps on compacted fill)"};Check(e7.End(true)!='L',"stair on fill is a bottom-end choice only");}
+   /* L/4 of the top bars along the inclined slab (owner, 6 December 2026) */{var mm5=r5.Members[0];double li=mm5.Segs.Sum(q=>q.Flight?q.Length/Math.Cos(e5.Theta):q.Length)-(mm5.Face0+mm5.Face1)/1000,cut=Math.Ceiling(li*1000/4/25)*25;
+    Check(r5.Steel.Any(q=>q[1].Contains("L/4 = "+Staircase.F(cut,"0")+" mm along the slab from each support face")&&q[1].Contains("clear span along the inclined slab"))&&mm5.Face0>200,"top bars L/4 measured along the inclined slab ("+cut+")");}
    {double ww=23.6*0.2*g5.WallH/1000,qe=80-23.6*g5.H/1000-18*g5.WallH/1000;Check(Math.Abs(g5.B-Math.Max(600,Math.Ceiling((g5.Rs+ww)/qe*1000/50)*50))<1e-6,"footing width B = (Rs + Ww) / qe ("+g5.B+")");}
    Check(r5.SupBeam!=null&&r5.SupBeam.Bot>=2&&r5.Checks.Any(q=>q.Name=="Support beam flexure"&&q.Ok)&&r5.SupBeam.Spacing%25==0,"the top support beam designed");
    {var sb=r5.SupBeam;Check(Math.Abs(sb.Mu-sb.Wu*sb.L*sb.L/8)<1e-9&&Math.Abs(sb.L-(1200+250)/1000.0)<1e-9,"support beam wu L² / 8 over the stair width + b");}
@@ -118,5 +124,14 @@ class StaircaseTests {
    Check(sl.Any(q=>Math.Abs((q.X0+q.X1)/2-(2200+900))<0.5),"landing support 900 mm from the flight");
    var ow=new StairInput{Type="Open-well (three flights, two landings)"};var sw=StairPlanView.Supports(ow,Staircase.Design(ow));var boxes=StairPlanView.Plan(ow);var l2=boxes.First(q=>q.Name=="LANDING 2");
    Check(sw.Any(q=>Math.Abs(q.X1-l2.X1)<0.5&&q.X0>l2.X0&&q.Y0>=l2.Y0-0.5),"open-well: landing 2 supported under its far edge, not over flight 3");}
+  /* the section to AutoCAD / DXF (owner, 6 December 2026): recorded in millimetres - bars on DTCE-REBAR at their diameters, texts, the steps to scale */
+  {var ci=new StairInput{Type="Straight flight (waist slab)",BottomEnd=StairInput.EndChoices[4]};var cdr=Staircase.Design(ci);var sv=new StairSectionView{Input=ci,Result=cdr,Size=new System.Drawing.Size(900,600)};var ents=sv.Cad();
+   Check(ents.Any(q=>q.Layer=="DTCE-REBAR"&&q.Kind=='L'&&Math.Abs(q.Width-ci.MainDia)<1),"DXF: main bars as polylines at their diameter");
+   Check(ents.Any(q=>q.Kind=='T'&&q.Text.Contains("Riser"))&&ents.Any(q=>q.Kind=='C'&&q.Layer=="DTCE-REBAR"),"DXF: texts and bar dots recorded");
+   var conc=ents.Where(q=>q.Layer=="DTCE-CONCRETE").SelectMany(q=>q.Pts).ToList();double spanX=conc.Max(p=>p[0])-conc.Min(p=>p[0]),spanY=conc.Max(p=>p[1])-conc.Min(p=>p[1]);
+   Check(spanY>ci.N1*ci.Riser-1&&spanX>(ci.N1-1)*ci.Tread,"DXF: drawn to scale in mm ("+Staircase.F(spanX,"0")+" x "+Staircase.F(spanY,"0")+")");
+   var dxfText=CadExport.Dxf(ents);Check(dxfText.Contains("DTCE-REBAR")&&dxfText.TrimEnd().EndsWith("EOF"),"DXF text written");
+   var dp=Environment.GetEnvironmentVariable("STAIR_DXF");if(dp!=null)System.IO.File.WriteAllText(dp,dxfText);
+   Check(new StairSectionView{Input=new StairInput{Type=StairInput.Types[5]},Result=cdr}.Cad().Count==0,"DXF: cross-section types not exported");}
   Console.WriteLine("PASS: "+checks+" staircase design checks");}
 }

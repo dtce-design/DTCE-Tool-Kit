@@ -25,7 +25,7 @@ sealed class PileCapForm:DesignSheetForm {
   staadNote.Text="Open the STAAD .ANL (SUPPORT REACTIONS of the load combinations) and the .std, then click the support to design. Service combinations (dead load 1.0 / 0.6) give the pile loads, factored ones the cap design.";
   sp.Controls.Add(supports);sp.Controls.Add(staadNote);sp.Controls.Add(bar);foreach(var t in new[]{reactText,coordText,comboText})sp.Controls.Add(t);
   supports.SelectionChanged+=(s,e)=>{if(Restoring||supports.CurrentRow==null)return;Inputs["Node"].Text=Convert.ToString(supports.CurrentRow.Cells[0].Value);};
-  Pages.TabPages.Insert(0,sp);
+  TabOrder.Insert(Pages,0,sp);
   var cap=Section("Column and cap","The node to design, the column on it (from the .std when found), materials and bars. The number of piles, the layout, the cap size and thickness are set by the app.");
   NumberField(cap,"Node","STAAD support node","");NumberField(cap,"ColumnX","Column size along X (mm)","");NumberField(cap,"ColumnZ","Column size along Z (mm)","");
   Choice(cap,"PileDia","Pile diameter",new[]{"Automatic (most economical)"});NumberField(cap,"OffsetX","Eccentric cap: column centre from the cap centre along X (mm), 0 = concentric","0");NumberField(cap,"OffsetZ","Eccentric cap: column centre from the cap centre along Z (mm)","0");Toggle(cap,"ZUp","STAAD model with Z up (SET Z UP)",false);
@@ -37,7 +37,7 @@ sealed class PileCapForm:DesignSheetForm {
   var pp=new TabPage("Piles (from Pile Capacity)"){BackColor=Color.White};foreach(var h in new[]{"Pile Ø (mm)","Length L (m)","Main bars","Spiral","Compression (kN)","Tension (kN)","Shear (kN)"})piles.Columns.Add(h,h);GridAppearance.Apply(piles);
   var pbar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=46,Padding=new Padding(6)};var refresh=new Button{Text="Refresh from Pile Capacity",AutoSize=true};refresh.Click+=(s,e)=>FillPiles();pbar.Controls.Add(refresh);
   pp.Controls.Add(piles);pp.Controls.Add(new Label{Dock=DockStyle.Top,Height=40,Padding=new Padding(8),Text="The pile diameters, lengths and allowable capacities of the Pile Capacity sheet (calculate it first). They are read again on every calculation.",ForeColor=PowTheme.Ink});pp.Controls.Add(pbar);
-  Pages.TabPages.Insert(Pages.TabPages.Count-1,pp);
+  TabOrder.Insert(Pages,Pages.TabPages.Count-1,pp);
   /* result: drawing + checks */
   var rp=new TabPage("Pile cap");var vbar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,Padding=new Padding(6)};foreach(var m in new[]{"3D","Plan","Section","Pile loads"}){var b=new Button{Text=m,AutoSize=true};string mm=m;b.Click+=(s,e)=>{view.Mode=mm;view.Invalidate();};vbar.Controls.Add(b);}
   var split=new SplitContainer{Dock=DockStyle.Fill,Orientation=Orientation.Vertical,SplitterDistance=640};split.Panel1.Controls.Add(view);split.Panel1.Controls.Add(vbar);

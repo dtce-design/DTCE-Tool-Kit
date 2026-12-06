@@ -1,0 +1,10 @@
+DTCE Tool Kit v16.3.1 - test build notes (5 December 2026)
+
+Fix (owner's screenshot of Beam Design (STAAD): no "Open STAAD files" / "From open STAAD" buttons; "may bug din sa foundations"):
+- TabPages.Insert does nothing on Windows before the tab control has its window handle, so these tabs never showed:
+  Beam Design (STAAD) "STAAD beams" (open .std / .ANL, From open STAAD, member list, beams to design),
+  Pile Cap Design "STAAD support" and "Piles (from Pile Capacity)", Pile Capacity "Borehole layers", POW Studio Review.
+- New TabOrder.Insert (src/NavigationTabs.cs) puts the pages back in order with Add only; every Insert call above uses it.
+
+Checks (Linux / Mono): BeamDesignTests 22, PileCapTests 52, PileCapacityTests 49 - each now also checks that its tab is shown.
+The Windows behaviour itself is checked by the Windows CI. Not uploaded to the Store.

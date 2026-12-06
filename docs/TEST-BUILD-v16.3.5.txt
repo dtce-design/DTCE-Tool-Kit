@@ -1,0 +1,20 @@
+DTCE Tool Kit v16.3.5 - test build notes (6 December 2026)
+
+Owner: "hindi ba inclined yung reckoning ng L/4? isama mo i-calculate yung stem wall reinforcement niya, yung wall footing, dimensions and
+reinforcement" (with the DPWH-DepEd 2-storey 10-classroom structural plans, sheets S-4 and S-11, as reference).
+
+Staircase Design
+- Top bars: L/4 is measured along the slab. L = the length of the slab between the supports (landings level, the flight inclined,
+  going / cos theta); the cut-off is L/4 along the slab from each support, rounded up to 25 mm, at least ld past a landing kink.
+  The design steel table and calculation show "L/4 = ... mm along the slab (L = ... mm along the inclined slab)".
+- Section: both L/4 dimensions are drawn parallel to the step nosings (along the incline) with the text turned to the slope; the
+  note above the title gives L and L/4 along the slab. The separate "B: L/4" bar-end labels are dropped (the dimensions mark them).
+- Ground end "thickened slab": drawn as the DPWH main-stair detail (S-11) - the ground slab thickened into a key under the first
+  riser, flat bottom B (designed bearing width), sides 1:1 up to the slab bottom, bars across bent to the key, longitudinal bars at its
+  bottom, slab on 100 mm well-compacted gravel fill on both sides; key dimensioned (side / B / side, h).
+- Ground end "wall on a wall footing": the computed sizes are dimensioned on the section - footing width B, thickness hf, wall
+  thickness t, wall height hw, depth D below the natural grade (grade now at the foot of the stair, z = 0, so D is the input depth);
+  the stem wall vertical / horizontal bars and footing bars across / along stay in the labels and the report Steel table.
+
+Tests: StaircaseTests 94 checks pass (Linux / Mono), including the L/4 along the inclined slab. Windows CI not run (no PR).
+Not uploaded to the Microsoft Store.

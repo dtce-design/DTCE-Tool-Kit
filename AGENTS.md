@@ -1332,3 +1332,48 @@ New owner request (5 December 2026, "isama mo na yung v16.3.0 sa upload"): relea
 STAAD) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the
 standing rule - the v16.2.0 CommitFailed drafts are editable and are updated with v16.3.0; User visibility stays Public; no TestFlight). Later versions again
 need a new explicit request.
+Done 5 December 2026: v16.3.0 merged to main (PR #71, Windows CI green). Store run 47468102549 (first attempt, replace_pending_store_submission=true; it
+also made the GitHub release, the push run 47468103113 was cancelled by it): the v16.2.0 CommitFailed drafts no longer accepted updates and were deleted;
+new User (1152921505702602642; visibility Public) and Admin (1152921505702602662; visibility Private) submissions were created and committed; Partner
+Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.3.1 and later need a new explicit request.
+v16.3.1 (owner's Beam Design screenshot without the STAAD buttons: "asan diyan?"; "may bug din sa foundations"): TabPages.Insert is ignored on Windows
+before the tab control has its handle, so the Beam Design "STAAD beams", Pile Cap "STAAD support" / "Piles", Pile Capacity "Borehole layers" and POW Studio
+Review tabs never showed. TabOrder.Insert (src/NavigationTabs.cs) rebuilds the order with Add only - never call TabPages.Insert directly. Not uploaded.
+v16.3.2 (owner: "magulo ang buttons, saka pwede palapitin yung +/- x side/ z side"; "hirap abutin sa taas after magselect"): Beam Offsets top bar in two
+labelled rows (Model / Settings); the eccentric side is one tight [+X][-X][+Z][-Z][None] group on the Plan layout bar and the Beams tab, and a right-click
+menu on the plan (click without drag; right-drag still pans) and on the Beams rows (BeamOffsetForm.SideGroup / SideMenu). Not uploaded.
+v16.3.3 (owner, 5 December 2026: stair wall footing "Riser flush sa wall face"; "bat ganyan itsura ng thickened slab"; "option first step nakapatong sa
+beam"): the ground stem wall stands wholly under the flight, flush with the first riser; the thickened-slab subgrade follows its underside; Staircase input
+"FirstStep" (bottom end Beam / Floor slab): the first riser over the outer face of the support (StairInput.FirstStepOn, StaircaseViews on0, StairPlanView.Supports).
+Not uploaded.
+v16.3.4 (owner, 5 December 2026: "mali pa din yung thickened slab"; "chair bar at nosing sa pinakataas na step sa landing"; "ilagay yung reckoning ng L/4";
+"yung stem wall 200mm thk talaga?"): stair on fill - the thickened band under the first steps, flush with the first riser, straight sides, slab on grade on
+gravel outside, fill under the steps (DPWH / DepEd plan site blocked here; common detail used); a step bar and nosing bar at the top step; L/4 of the top bars
+dimensioned from each support (L support to support); stem wall minimum thickness check 190 mm (411.3.1.1). Not uploaded.
+v16.3.5 (owner, 6 December 2026: "hindi ba inclined yung reckoning ng L/4?"; "isama mo i-calculate yung stem wall reinforcement niya, yung wall
+footing, dimensions and reinforcement"; DPWH-DepEd plans S-4 / S-11 given as reference, not committed): top bar L/4 is measured along the slab
+(L = landings + going / cos theta between the supports), dimensioned parallel to the nosings; the thickened slab is the DPWH key (flat bottom B,
+1:1 sides, bars bent to the key, 100 mm gravel fill); the stem wall / wall footing section dimensions B, hf, t, hw and D below grade. Not uploaded.
+v16.3.6 (owner, 6 December 2026: "tama ba yung L/4 sa taas? tama ba yung reinforcement anchoring mo"; "automatic mo silang ibibigay based sa
+calculation"; "isama mo na yung stair on fill. ayusin mo din ang detailing. dapat may export to autocad, matic na ilalagay na niya agad sa autocad
+na bukas na drawing"): top bar L/4 from each support face over the clear span along the slab (StairMember.Face0 / Face1, the view the same);
+thickened slab key deep enough for the top bar hook (ldh + 75 + 3 db); stem wall t and bar Ø designed when 0 (default); bottom end "Ground - stair
+on fill" (DPWH S-4 detail 3, kind 'L': slab on gravel fill, one middle layer of S&T bars, first riser turned down 300 below N.G.L.); "Section to
+AutoCAD" inserts the section as a block in the open AutoCAD drawing (COM; AutoCAD LT has none) and "Save section as DXF…" (R12, mm) through
+src/CadExport.cs (CadG records the drawing calls - draw new exportable figures through CadG). COM insertion not tested here. Not uploaded.
+v16.3.7 (owner, 6 December 2026: "Yung L/4 ko sa landing di maayos"): the stair section L/4 dimension bends where the design bends the slab (first
+riser / landing edge), level over the landings; the B label sits above it. L and L/4 unchanged. Not uploaded.
+v16.3.8 (owner, 6 December 2026: "bat hindi kasama yung C&C calculations sa report"): C&C for h > 18.3 m uses NSCP 207E Part 3 (Figure
+207E.6-1, WindComponentsCladding.Part3: walls zones 4 / 5, flat roof zones 1-3; roofs > 10 deg keep Part 1 GCp with qh); the Wind report
+always has the C&C pages with the calculation lines per element and zone, or states why C&C was not computed (never left out silently).
+Part 3 values from ASCE 7-10 Fig. 30.6-1 - not yet compared with the printed NSCP page. Not uploaded.
+v16.3.9 (owner, 6 December 2026: "walang option na continuous yung design ng purlin? ... design ng support niya yung angle cleat at machine bolt";
+"automatic design ... pero pwede paimodify ibigay realtime yung error"): Purlin Design supports Continuous 2 / 3 / 4+ equal spans (src/PurlinContinuous.cs:
+ContinuousBeam three-moment, roof live span patterns, LTB of the free flange at supports AISI C3.1.2.1, R continuous C 0.60 / Z 0.70; input
+SagRodsBraceFreeFlange off by default), shear / bending with shear at supports, and the support connection (src/PurlinCleat.cs: angle cleat welded to the
+rafter, A307 machine bolts; automatic, each choice may be fixed and the failing checks show at once). Purlin Fu default 360 MPa. Never drop the live
+patterns or the free-flange checks to make a purlin pass.
+New owner request (6 December 2026, "upload sa microsoft store pagkatapos"): release v16.3.9 (User and Admin; v16.3.8 C&C Part 3 and C&C calculation lines in
+the Wind report, v16.3.9 continuous purlins and the cleat / machine bolt design) after its Windows CI passes (PR to main for the GitHub release, then
+publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule; User visibility stays Public; no TestFlight). Later versions
+again need a new explicit request.

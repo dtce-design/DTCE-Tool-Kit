@@ -1,0 +1,17 @@
+DTCE Tool Kit v16.3.4 - test build notes (5 December 2026)
+
+Staircase Design:
+- Ground - thickened slab on grade (owner: "mali pa din yung thickened slab"; asked to follow plans on the internet - the DPWH / DepEd standard
+  plan site cannot be opened from the build environment, so the common "stair on fill" detail is used): the thickened band lies under the first
+  steps, its outer face flush with the first riser, straight sides (no 1 : 10 taper); the 100 mm slab on grade continues outside on a 75 mm
+  gravel bed, its mesh running into the band; compacted fill under the steps. Plan / 3D place the band under the flight.
+- Top step at the landing / floor (owner: "chair bar at nosing sa pinakataas na step sa landing"): a step bar down the last riser, lapped
+  along the bottom bars, and along the landing top for the lap length, with a nosing bar in the bend.
+- L/4 reckoning (owner: "ilagay yung reckoning ng L/4"): the cut-off of the top bars B is dimensioned from each support, with
+  L = support to support stated.
+- Stem wall: new check "Stem wall - minimum thickness" (NSCP 2015 411.3.1.1, foundation walls at least 190 mm); the 200 mm thickness is the
+  input default and can be changed.
+- Plan supports: the stem wall (and a first-step beam) now really sit under the flight (v16.3.3 still centred them on the riser in the plan).
+- First step on a beam: kept as drawn in v16.3.3 (owner chose "Outer face sa floor side").
+
+Tests (Linux / Mono): StaircaseTests 93 checks pass; section and plan renders checked. Windows CI not run yet.

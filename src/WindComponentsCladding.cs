@@ -10,7 +10,7 @@ namespace BeamScheduleFormatter {
    Minimum net design pressure 0.77 kPa (16 psf). Effective wind area A = span x the larger of the tributary width and span / 3. */
 sealed class CcElement {public string Name;public double Area;}
 sealed class CcResult {public string Element,Zone;public double Area,GCpPos,GCpNeg,PPos,PNeg;}
-sealed class CcSummary {public double Qh,GCpi,A,Least,Angle,H;public string Exposure,Direction,RoofRange,Note;public List<CcResult> Rows=new List<CcResult>();}
+sealed class CcSummary {public double Qh,GCpi,A,Least,Angle,H;public bool Part3;public string Exposure,Direction,RoofRange,Note;public string Part{get{return Part3?"Part 3 (h > 18 m)":"Part 1 (h <= 18 m)";}}public List<CcResult> Rows=new List<CcResult>();}
 static class WindComponentsCladding {
  static readonly CultureInfo Ci=CultureInfo.InvariantCulture;
  const double A10=0.9290304,A100=9.290304,A500=46.4515;const double MinPressure=0.77;
@@ -24,38 +24,46 @@ static class WindComponentsCladding {
   if(angle<=27)return zone==1?LogInterp(area,A10,-0.9,A100,-0.8):zone==2?LogInterp(area,A10,-1.7,A100,-1.2):LogInterp(area,A10,-2.6,A100,-2.0);
   return zone==1?LogInterp(area,A10,-1.0,A100,-0.8):LogInterp(area,A10,-1.2,A100,-1.0);}
  /* Kz for components and cladding: Exposure B is taken at z of at least 9.144 m (30 ft); C and D as for the MWFRS */
+ /* Part 3, buildings with h > 18 m (owner, 6 December 2026: "bat hindi kasama yung C&C calculations sa report" - tall buildings were left out):
+    Figure 207E.6-1 (ASCE 7-10 Figure 30.6-1), log(A) between 1.86 m² (20 ft², walls) / 0.93 m² (10 ft², roof) and 46.5 m² (500 ft²);
+    walls 4: +0.9..+0.6 / -0.9..-0.7, 5: +0.9..+0.6 / -1.8..-1.0; flat roofs (θ <= 10°) 1: -1.4..-0.9, 2: -2.3..-1.6, 3: -3.2..-2.3; a = 0.1 least
+    dimension >= 0.9 m. Roofs steeper than 10° take the Part 1 roof coefficients with qh (noted in the report). */
+ const double A20=1.858;
+ internal static double WallPos3(double area){return LogInterp(area,A20,0.9,A500,0.6);}
+ internal static double WallNeg3(double area,int zone){return zone==5?LogInterp(area,A20,-1.8,A500,-1.0):LogInterp(area,A20,-0.9,A500,-0.7);}
+ internal static double RoofNeg3(double area,int zone){return zone==1?LogInterp(area,A10,-1.4,A500,-0.9):zone==2?LogInterp(area,A10,-2.3,A500,-1.6):LogInterp(area,A10,-3.2,A500,-2.3);}
  internal static double KzCc(string exposure,double h){return WindBuildingLoads.Kz(exposure,exposure=="B"?Math.Max(h,9.144):h);}
  internal static double EdgeWidth(double least,double h){return Math.Max(Math.Min(0.1*least,0.4*h),Math.Max(0.04*least,0.9));}
  /* "Roof sheet / fastener @ 0.93, Purlin @ 9.3" */
  internal static List<CcElement> ParseElements(string text){var list=new List<CcElement>();foreach(var part in (text??"").Split(new[]{',',';','\n'},StringSplitOptions.RemoveEmptyEntries)){var p=part.Split('@');double a;if(p.Length!=2||!double.TryParse(p[1].Trim(),NumberStyles.Float,Ci,out a)||a<=0)throw new Exception("C&C elements: write each element as name @ effective wind area m², e.g. Roof sheet @ 0.93, Purlin @ 9.3.");list.Add(new CcElement{Name=p[0].Trim(),Area=a});}if(list.Count==0)throw new Exception("Enter at least one C&C element (name @ effective wind area m²).");return list;}
  internal static CcSummary Calculate(WindBuildingInput b,List<WindPressureRow> mwfrsRows,string elements,IList<WindDirection> directions=null,double speed=double.NaN){
   var s=new CcSummary{Angle=b.Angle,H=b.Height,Least=Math.Min(b.Width,b.Length),GCpi=b.Enclosure=="Enclosed"?0.18:0.55};
-  if(b.Height>18.3)throw new Exception("C&C Part 1 is for mean roof heights up to 18 m; this building is "+b.Height.ToString("0.##",Ci)+" m (use Part 3 / an engineer's method).");
-  if(b.Angle>45)throw new Exception("C&C Part 1 gable roofs cover slopes up to 45°.");
+  s.Part3=b.Height>18.3;
+  if(b.Angle>45)throw new Exception("C&C gable roofs are covered up to a 45° slope; this roof is "+b.Angle.ToString("0.#",Ci)+"°.");
   var top=mwfrsRows.OrderByDescending(r=>r.Qh).FirstOrDefault();if(top==null)throw new Exception("Building pressures are needed first (load the site terrain and enter the building).");
   /* C&C in Exposure B: Kz at z = max(h, 9.144 m) (Table 207E.3-1 note, ASCE 7-10 Table 30.3-1: Case 1 for components and cladding); the
      MWFRS qh (z >= 4.57 m) is scaled to it */
   s.Qh=top.Qh*(top.Exposure=="B"?KzCc("B",b.Height)/WindBuildingLoads.Kz("B",b.Height):1);s.Exposure=top.Exposure;s.Direction=top.Direction.Split('/')[0].Trim();
   /* C&C: the exposure giving the highest load of ANY of the eight directions, not only the four principal building axes */
-  if(directions!=null&&WindTin.Finite(speed))foreach(var d in directions){if(d.Exposure!="B"&&d.Exposure!="C"&&d.Exposure!="D")continue;double kzt=WindBuildingLoads.TopographyAt(d,b.Height);if(!WindTin.Finite(kzt))continue;double q=.613*KzCc(d.Exposure,b.Height)*kzt*b.Kd*Math.Pow(speed/3.6,2)/1000;if(q>s.Qh+1e-12){s.Qh=q;s.Exposure=d.Exposure;s.Direction=d.Name;}}s.A=EdgeWidth(s.Least,s.H);s.RoofRange=s.Angle<=7?"θ ≤ 7° (Figure 207E.4-2A)":s.Angle<=27?"7° < θ ≤ 27° (Figure 207E.4-2B)":"27° < θ ≤ 45° (Figure 207E.4-2C)";
+  if(directions!=null&&WindTin.Finite(speed))foreach(var d in directions){if(d.Exposure!="B"&&d.Exposure!="C"&&d.Exposure!="D")continue;double kzt=WindBuildingLoads.TopographyAt(d,b.Height);if(!WindTin.Finite(kzt))continue;double q=.613*KzCc(d.Exposure,b.Height)*kzt*b.Kd*Math.Pow(speed/3.6,2)/1000;if(q>s.Qh+1e-12){s.Qh=q;s.Exposure=d.Exposure;s.Direction=d.Name;}}s.A=s.Part3?Math.Max(0.1*s.Least,0.9):EdgeWidth(s.Least,s.H);s.RoofRange=s.Part3&&s.Angle<=10?"θ ≤ 10° (Figure 207E.6-1)":s.Angle<=7?"θ ≤ 7° (Figure 207E.4-2A)":s.Angle<=27?"7° < θ ≤ 27° (Figure 207E.4-2B)":"27° < θ ≤ 45° (Figure 207E.4-2C)";
   foreach(var e in ParseElements(elements)){
    /* a roof element gets the roof zones, a wall element the wall zones (by its name); anything else both */
    string n=e.Name.ToLowerInvariant();bool wallOnly=System.Text.RegularExpressions.Regex.IsMatch(n,"wall|girt|siding|column"),roofOnly=!wallOnly&&System.Text.RegularExpressions.Regex.IsMatch(n,"roof|purlin|rafter|truss|ridge|gutter|eave");
-   if(!roofOnly)foreach(int zone in new[]{4,5}){double gp=WallPos(e.Area,s.Angle),gn=WallNeg(e.Area,zone,s.Angle);s.Rows.Add(Row(s,e,"Wall zone "+zone+(zone==5?" (corners)":" (interior)"),gp,gn));}
-   if(!wallOnly)foreach(int zone in new[]{1,2,3}){double gp=RoofPos(e.Area,s.Angle),gn=RoofNeg(e.Area,zone,s.Angle);s.Rows.Add(Row(s,e,"Roof zone "+zone+(zone==1?" (interior)":zone==2?" (edges)":" (corners)"),gp,gn));}}
-  s.Note="Wall GCp × 0.9 applies (roof slope ≤ 10°).";if(s.Angle>10)s.Note="";return s;}
+   if(!roofOnly)foreach(int zone in new[]{4,5}){double gp=s.Part3?WallPos3(e.Area):WallPos(e.Area,s.Angle),gn=s.Part3?WallNeg3(e.Area,zone):WallNeg(e.Area,zone,s.Angle);s.Rows.Add(Row(s,e,"Wall zone "+zone+(zone==5?" (corners)":" (interior)"),gp,gn));}
+   if(!wallOnly)foreach(int zone in new[]{1,2,3}){bool flat3=s.Part3&&s.Angle<=10;double gp=flat3?0:RoofPos(e.Area,s.Angle),gn=flat3?RoofNeg3(e.Area,zone):RoofNeg(e.Area,zone,s.Angle);s.Rows.Add(Row(s,e,"Roof zone "+zone+(zone==1?" (interior)":zone==2?" (edges)":" (corners)"),gp,gn));}}
+  s.Note=s.Part3?"Part 3: windward walls taken at qh (qz ≤ qh, conservative); flat roofs have suction only."+(s.Angle>10?" Roof slope over 10°: the Part 3 figure covers θ ≤ 10°, so the roof uses the Part 1 coefficients with qh.":""):"Wall GCp × 0.9 applies (roof slope ≤ 10°).";if(!s.Part3&&s.Angle>10)s.Note="";return s;}
  static CcResult Row(CcSummary s,CcElement e,string zone,double gp,double gn){double pp=s.Qh*(gp+s.GCpi),pn=s.Qh*(gn-s.GCpi);pp=Math.Max(pp,MinPressure);pn=Math.Min(pn,-MinPressure);return new CcResult{Element=e.Name,Zone=zone,Area=e.Area,GCpPos=gp,GCpNeg=gn,PPos=pp,PNeg=pn};}
  static string F(double v,string f="0.00"){return v.ToString(f,Ci);}
  /* report pages */
  internal static void AddPages(CalculationDocument doc,WindBuildingInput b,CcSummary s){
   doc.Sheets.Add(g=>{
-   CalculationDocument.Section(g,"COMPONENTS AND CLADDING (C&C) - SECTION 207E, PART 1",130);
-   CalculationDocument.Text(g,"Pressures for the roof and wall sheets, fasteners, purlins, girts and their connections: p = qh [(GCp) − (GCpi)], qh at the mean roof height with the exposure giving the highest load of any wind direction. GCp by zone and by the element's effective wind area A (span × the larger of the tributary width and span / 3). These values are for components and cladding only; the main frame uses the MWFRS pressures.",CalculationDocument.L,168,CalculationDocument.CW,60,8);
+   CalculationDocument.Section(g,"COMPONENTS AND CLADDING (C&C) - SECTION 207E, PART "+(s.Part3?"3":"1"),130);
+   CalculationDocument.Text(g,"Pressures for the roof and wall sheets, fasteners, purlins, girts and their connections: p = qh [(GCp) − (GCpi)], qh at the mean roof height with the exposure giving the highest load of any wind direction. GCp by zone and by the element's effective wind area A (span × the larger of the tributary width and span / 3). The main frame uses the MWFRS pressures."+(s.Part3?" Part 3 applies because h > 18 m.":""),CalculationDocument.L,168,CalculationDocument.CW,60,8);
    CalculationDocument.Table(g,new[]{"Quantity","Value"},new List<string[]>{
     new[]{"Velocity pressure qh (governing: wind from "+s.Direction+", exposure "+s.Exposure+(s.Exposure=="B"?"; C&C Kz = "+F(KzCc("B",s.H),"0.000")+" at z = max(h, 9.144 m)":"")+")",F(s.Qh,"0.000")+" kPa"},
     new[]{"Mean roof height h / roof slope θ",F(s.H)+" m / "+F(s.Angle,"0.0")+"° - "+s.RoofRange},
     new[]{"Least horizontal dimension",F(s.Least)+" m"},
-    new[]{"Edge / corner width a = min(0.1 × "+F(s.Least)+", 0.4 × "+F(s.H)+") ≥ max(0.04 × "+F(s.Least)+", 0.9)",F(s.A,"0.000")+" m"},
+    new[]{s.Part3?"Edge / corner width a = 0.1 × "+F(s.Least)+" ≥ 0.9":"Edge / corner width a = min(0.1 × "+F(s.Least)+", 0.4 × "+F(s.H)+") ≥ max(0.04 × "+F(s.Least)+", 0.9)",F(s.A,"0.000")+" m"},
     new[]{"Internal pressure coefficient GCpi",(b.Enclosure=="Enclosed"?"±0.18 (enclosed)":"±0.55 (partially enclosed)")},
     new[]{"Minimum net design pressure","±0.77 kPa"}},236,new float[]{340,147},26);
    Zones(g,new RectangleF(CalculationDocument.L,430,CalculationDocument.CW,250),b,s);
@@ -63,7 +71,17 @@ static class WindComponentsCladding {
   var rows=s.Rows;for(int start=0;start<rows.Count;start+=22){var part=rows.Skip(start).Take(22).ToList();doc.Sheets.Add(g=>{
    CalculationDocument.Section(g,"C&C DESIGN PRESSURES BY ELEMENT AND ZONE",130);
    CalculationDocument.Table(g,new[]{"Element","A (m²)","Zone","GCp +","GCp −","p + (kPa)","p − (kPa)"},part.Select(r=>new[]{r.Element,F(r.Area),r.Zone,F(r.GCpPos),F(r.GCpNeg),"+"+F(r.PPos),F(r.PNeg)}).ToList(),170,new float[]{120,48,108,44,44,62,61},22);
-   CalculationDocument.Text(g,"p + = qh (GCp+ + |GCpi|) pushes on the surface; p − = qh (GCp− − |GCpi|) is suction (outward / uplift). Example, first row: p − = "+F(s.Qh,"0.000")+" × ("+F(part[0].GCpNeg)+" − "+F(s.GCpi)+") = "+F(s.Qh*(part[0].GCpNeg-s.GCpi))+" kPa"+(Math.Abs(s.Qh*(part[0].GCpNeg-s.GCpi))<MinPressure?" → minimum −0.77 kPa":"")+". Design each element for both signs in its zone; the corner and edge zones govern near the roof edges and wall corners.",CalculationDocument.L,170+22*(part.Count+1)+10,CalculationDocument.CW,60,8,false,PowTheme.Muted);});}}
+   CalculationDocument.Text(g,"p + = qh (GCp+ + |GCpi|) pushes on the surface; p − = qh (GCp− − |GCpi|) is suction (outward / uplift). Example, first row: p − = "+F(s.Qh,"0.000")+" × ("+F(part[0].GCpNeg)+" − "+F(s.GCpi)+") = "+F(s.Qh*(part[0].GCpNeg-s.GCpi))+" kPa"+(Math.Abs(s.Qh*(part[0].GCpNeg-s.GCpi))<MinPressure?" → minimum −0.77 kPa":"")+". Design each element for both signs in its zone; the corner and edge zones govern near the roof edges and wall corners.",CalculationDocument.L,170+22*(part.Count+1)+10,CalculationDocument.CW,60,8,false,PowTheme.Muted);});}
+  /* the calculation of every row as calculation-sheet lines (owner, 6 December 2026: "bat hindi kasama yung C&C calculations sa report") */
+  for(int start=0;start<rows.Count;start+=6){var part=rows.Skip(start).Take(6).ToList();bool first=start==0;doc.Sheets.Add(g=>{
+   CalculationDocument.Section(g,"C&C CALCULATION BY ELEMENT AND ZONE",130);float y=168;
+   if(first){y=WindAuditPages.CalcLine(g,y,null,"Velocity pressure at the mean roof height","qh (wind from "+s.Direction+", exposure "+s.Exposure+")",F(s.Qh,"0.000")+" kPa");
+    y=WindAuditPages.CalcLine(g,y,null,"Internal pressure coefficient",s.GCpi>0.2?"partially enclosed":"enclosed","± "+F(s.GCpi));y+=6;}
+   foreach(var r in part){bool wall=r.Zone.StartsWith("Wall");string fig=wall?(s.Part3?"Figure 207E.6-1":"Figure 207E.4-1"):(s.Part3&&s.Angle<=10?"Figure 207E.6-1":s.Angle<=7?"Figure 207E.4-2A":s.Angle<=27?"Figure 207E.4-2B":"Figure 207E.4-2C");
+    double pp=s.Qh*(r.GCpPos+s.GCpi),pn=s.Qh*(r.GCpNeg-s.GCpi);
+    y=WindAuditPages.CalcLine(g,y,null,r.Element+" - "+r.Zone,"A = "+F(r.Area)+" m²; GCp from "+fig+" at A (linear in log A between the figure's end areas)"+(wall&&!s.Part3&&s.Angle<=10?", × 0.9 (roof slope ≤ 10°)":""),"GCp = +"+F(r.GCpPos)+" / "+F(r.GCpNeg));
+    y=WindAuditPages.CalcLine(g,y,null,null,"p + = qh (GCp+ + GCpi) = "+F(s.Qh,"0.000")+" × ("+F(r.GCpPos)+" + "+F(s.GCpi)+") = "+F(pp)+" kPa"+(pp<MinPressure?" → minimum 0.77 kPa":""),"+"+F(r.PPos)+" kPa");
+    y=WindAuditPages.CalcLine(g,y,null,null,"p − = qh (GCp− − GCpi) = "+F(s.Qh,"0.000")+" × ("+F(r.GCpNeg)+" − "+F(s.GCpi)+") = "+F(pn)+" kPa"+(pn>-MinPressure?" → minimum −0.77 kPa":""),F(r.PNeg)+" kPa",true);y+=4;}});}}
  /* roof plan with zones 1-3 and the wall zones 4 / 5 along the outline */
  static void Zones(Graphics g,RectangleF rc,WindBuildingInput b,CcSummary s){
   using(var f=ReportPaperScope.MakeFont(ReportPaperScope.Body,FontStyle.Bold,GraphicsUnit.Point))using(var ink=new SolidBrush(PowTheme.Ink)){
