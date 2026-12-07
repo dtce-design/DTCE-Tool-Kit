@@ -80,13 +80,15 @@ static class PurlinChecks {
    float lh=g.MeasureString("Ag",f).Height,lw=rc.Width*.42f;
    g.DrawString("SAG ROD CONNECTION (ALTERNATE HOLES)",fb,br,rc.X+4,rc.Y+2);
    /* elevation of the web (looking at it): two holes staggered along the purlin, one rod piece each */
-   g.DrawString("web elevation at a rod line",f,br,rc.X+4,rc.Y+2+lh*1.1f);
+   g.DrawString("purlin web seen from the side, at the sag rod line",f,br,rc.X+4,rc.Y+2+lh*1.1f);
    float ex=rc.X+14,ey=rc.Y+lh*3.4f,ew=lw-28,eh=(float)Math.Min(rc.Height-lh*9,ew*h/(s.Stagger*3));double esc=Math.Min(ew/(s.Stagger*3),eh/h);eh=(float)(h*esc);
    using(var pp=new System.Drawing.Pen(blue,1.5f)){g.DrawRectangle(pp,ex,ey,ew,eh);}
    float hy=ey+(float)(s.FromTop*esc),cx=ex+ew/2,dx=(float)(s.Stagger*esc/2),hr=Math.Max(2.5f,(float)(s.Hole*esc/2)),wr=Math.Max(hr+2,(float)(s.Washer*esc/2));
    /* the rods pass through the web, so in this view each rod piece is its hole */
    foreach(var x in new[]{cx-dx,cx+dx}){using(var wb=new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(160,160,160)))g.FillEllipse(wb,x-wr,hy-wr,2*wr,2*wr);g.FillEllipse(br,x-hr,hy-hr,2*hr,2*hr);}
-   {var m1=g.MeasureString("piece from below",f);g.DrawString("piece from below",f,br,cx-dx-m1.Width+wr,hy+wr+2);g.DrawString("piece from above",f,br,cx+dx-wr,hy+wr+2+lh);}
+   {string at=s.Rods==1?"midspan of the purlin (L/2)":"third point of the purlin (L/3)";using(var cl=new System.Drawing.Pen(ink,1f){DashStyle=System.Drawing.Drawing2D.DashStyle.DashDot})g.DrawLine(cl,cx,ey-lh*.4f,cx,ey+eh+lh*.4f);
+    var ma=g.MeasureString(at,f);g.DrawString(at,f,br,cx-ma.Width/2,ey-lh*1.4f);
+    string l1="rod to the lower purlin (eave side)",l2="rod to the upper purlin (ridge side)";var m1=g.MeasureString(l1,f);g.DrawString(l1,f,br,Math.Max(ex+2,cx-dx-m1.Width+wr),hy+wr+2);var m2=g.MeasureString(l2,f);g.DrawString(l2,f,br,Math.Min(cx+dx-wr,ex+ew-m2.Width-2),hy+wr+2+lh);}
    var dy=ey+eh+lh*.9f;g.DrawLine(pen,cx-dx,dy,cx+dx,dy);g.DrawLine(pen,cx-dx,dy-3,cx-dx,dy+3);g.DrawLine(pen,cx+dx,dy-3,cx+dx,dy+3);var st=N(s.Stagger)+" stagger";var sz=g.MeasureString(st,f);g.DrawString(st,f,br,cx-sz.Width/2,dy+1);
    var d0=new System.Drawing.PointF(ex-6,ey);var d1=new System.Drawing.PointF(ex-6,hy);g.DrawLine(pen,d0,d1);g.DrawLine(pen,d0.X-3,d0.Y,d0.X+3,d0.Y);g.DrawLine(pen,d1.X-3,d1.Y,d1.X+3,d1.Y);
    g.DrawString(N(s.FromTop)+" from top",f,br,ex+3,(ey+hy)/2-lh/2);

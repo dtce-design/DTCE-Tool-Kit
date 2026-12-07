@@ -1446,3 +1446,6 @@ sa splicing zone kagaya ng beam"): sag rods are separate pieces from purlin to p
 (PurlinSagRod.Stagger), washer + nut both sides at every rod end; web pull-over checked with the ridge piece T = n F (washer sized for it).
 New purlin sheets default to laps / sleeves at the supports again (supersedes the v16.3.21 in-span default; plates in the span stay a choice).
 Not uploaded.
+v16.3.23 (owner: "piece from above piece from below?"; "hindi ba sa gitna nilalagay yung sagrod?"): the sag rod figure marks the purlin midspan
+(L/2) / third point (L/3) with the staggered holes either side, labels "rod to the lower purlin (eave side)" / "rod to the upper purlin (ridge
+side)". Not uploaded.
