@@ -1452,3 +1452,6 @@ side)". Not uploaded.
 v16.3.24 (owner's screenshot of the Structural Report card): the Workspaces card texts are short enough for the card and name what is there -
 Structural Report "Column, beam, slab and foundation reports from RCDC, with drawings and checks."; Design Sheets lists beams, no separate deflection.
 Not uploaded.
+v16.3.25 (owner, 7 December 2026: "Huwag mo gawin default" the lapping at the support, "para maiwasan yung back to back"; supersedes the
+v16.3.22 default): new purlin sheets default to splice plates in the span; laps / sleeves at the supports stay a choice; sheets saved without
+SpliceType keep the laps. Not uploaded.
