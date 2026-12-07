@@ -52,6 +52,10 @@ static class BeamReportTests {
   for(int qd=0;qd<4;qd++)Check(Math.Abs(ss.LambdaBy[qd]-new[]{1.0,1.2,1.4,2.0}[qd]/(1+50*942.48/(350*530)))<1e-12&&Math.Abs(ss.RatioBy[qd]-ss.LongBy[qd]/ss.LimAfter)<1e-12,"every sustained load duration checked ("+qd+")");
   Check(ss.LongBy[3]==ss.LongTerm&&ss.LongBy[0]<ss.LongBy[1]&&ss.LongBy[2]<ss.LongBy[3],"5 years or more governs");
   string why;Check(BeamDeflectionSettings.SustainedFraction("LOADTYPE LIVE TITLE LL3 STORAGE",out why)==1&&BeamDeflectionSettings.SustainedFraction("LOADTYPE ROOF LIVE TITLE LLR",out why)==0&&BeamDeflectionSettings.SustainedFraction("LOADTYPE LIVE TITLE LL",out why)==0.25,"sustained part by live case");
+  /* several live cases: a case that lifts the beam (pattern load on another span) is left out, one that adds is taken */
+  p.Forces["321001|4|1"]=new double[]{0,-5,0,0,0,0};p.Forces["321001|4|2"]=new double[]{0,-5,0,0,0,0};p.Forces["321001|5|1"]=new double[]{0,15,0,0,0,0};p.Forces["321001|5|2"]=new double[]{0,15,0,0,0,0};
+  p.Settings.LiveCases="2, 4, 5";var pr=BeamDeflectionRc.Check(p,x)[0];Check(pr.LiveUsed=="2, 5"&&pr.LiveLeft=="4"&&Math.Abs(pr.Wl-90)<1e-9&&Math.Abs(pr.Mml-67.5)<1e-9,"adverse live cases only: "+pr.LiveUsed+" / "+pr.LiveLeft+" W "+pr.Wl);
+  p.Settings.LiveCases="2";Check(BeamDeflectionRc.Check(p,x)[0].LiveLeft=="","one live case: nothing left out");
   p.Settings.SustainedAuto=false;p.Settings.SustainedLive=0.5;Check(Math.Abs(BeamDeflectionRc.Check(p,x)[0].SusFrac-0.5)<1e-12,"typed sustained % replaces the automatic one");p.Settings.SustainedAuto=true;
   /* automatic limits (owner: "automatic na yung allow deflection"): every beam of this model is at the top level -> roof L/180, L/240 */
   Check(ss.Roof&&ss.RowLive==1&&Math.Abs(ss.LimLive-6000/180.0)<1e-9&&ss.RowAfter==4&&Math.Abs(ss.LimAfter-25)<1e-9,"roof beams: L/180 and L/240");

@@ -1419,3 +1419,6 @@ New owner request (7 December 2026, "upload sa store"): release v16.3.17 (User a
 with splicing plan and one-size recommendation, splice plates in the span, Beams (RCDC) status line, deflection for every sustained duration with automatic
 sustained live) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per
 the standing rule; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+v16.3.18 (owner, 7 December 2026: "pano yun multiple load cases ang liveload ko?"; "kung ano ang tama yun ang gawin"): the beam deflection takes together only
+the live cases that increase that beam's deflection (own Mm - 0.1 (M1 + M2), or the cantilever support moment, positive); relieving cases (patterns on other spans)
+are left out and named in the report.

@@ -1,0 +1,10 @@
+DTCE Tool Kit v16.3.18 - test build notes (7 December 2026)
+
+Owner: "pano yun multiple load cases ang liveload ko?"; "kung ano ang tama yun ang gawin".
+
+Beam deflection check (Structural Report > Beams, Beam Design): with several live load cases, each beam takes together only the live cases
+that increase its deflection (the case's own term Mm - 0.1 (M1 + M2), or the support moment of a cantilever, is positive); cases that reduce it
+(pattern loads on other spans) are left out and named in the report. Occupancy cases on different areas are all taken (as before); pattern
+cases no longer cancel each other. The sustained live fraction is weighted over the cases taken.
+
+Tests (Linux / mono): BeamReportTests 37, StructuralReportTests 62, BeamDesignTests 22 passed.
