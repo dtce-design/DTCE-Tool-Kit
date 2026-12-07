@@ -35,7 +35,7 @@ sealed class RcdcBeam {
 }
 sealed class BeamProject {
  public readonly List<RcdcFile> Files=new List<RcdcFile>();public readonly List<RcdcBeam> Beams=new List<RcdcBeam>();
- public readonly Dictionary<string,string> Header=new Dictionary<string,string>();public readonly List<string[]> CodeRefs=new List<string[]>();
+ public readonly Dictionary<string,string> Header=new Dictionary<string,string>();public readonly List<string[]> CodeRefs=new List<string[]>(),Notation=new List<string[]>();
  public bool Empty{get{return Beams.Count==0;}}
  /* "" = the RCDC design read from its files; "app" = designed by the Beam Design (STAAD) sheet from the STAAD forces */public string Source="";public bool App{get{return Source=="app";}}
  /* STAAD service loads for the deflection check */
@@ -83,19 +83,20 @@ static class RcdcBeams {
    bool startCalc=calc&&r[0]=="Group"&&r.Contains(":");bool startSum=!calc&&r[0]=="Beam No"&&r.Contains(":");
    if(startCalc||startSum){finish(b);b=new RcdcBeam();mode="data";codes=false;}
    if(b==null){/* the file header and the code references */
+    /* RCDC's notation list ("1 | α | = | Angle formed ...") */if(!codes&&f.Count>=4&&Regex.IsMatch(f[0],@"^\d+$")&&f[2]=="="){if(!p.Notation.Any(n=>n[0]==f[1]))p.Notation.Add(new[]{f[1],string.Join(" ",f.Skip(3))});continue;}
     if(codes){if(r.Length>=4&&Regex.IsMatch(r[0],@"^\d+\.$"))p.CodeRefs.Add(new[]{r[1],r[r.Length-1]==""?r[r.Length-2]:r[r.Length-1]});continue;}
     foreach(var kv in Pairs(r))if(!p.Header.ContainsKey(kv.Key))p.Header[kv.Key]=kv.Value;continue;}
-   if(f[0]=="For Longitudinal Reinf"||f[0]=="Flexure Design"){mode="flex";continue;}
-   if(f[0]=="For Transverse Reinf"||f[0]=="Shear Design"){mode="shear";continue;}
+   /* the RCDC tables stay in the calculation where RCDC prints them (owner, 7 December 2026: "isama mo lahat ng nasa rcdc design ng beam") */if(f[0]=="For Longitudinal Reinf"||f[0]=="Flexure Design"){mode="flex";if(calc)b.Steps.Add(new[]{"\u0005FLEX"});continue;}
+   if(f[0]=="For Transverse Reinf"||f[0]=="Shear Design"){mode="shear";if(calc)b.Steps.Add(new[]{"\u0005SHEAR"});continue;}
    /* "Analysis Reference(Member) | 9.6 m | : | 321001,321012" (summary): the level sits before the ":" */
    if(mode=="data"&&r[0].StartsWith("Analysis Reference")&&r.Length>3&&r[2]==":"&&r[1]!=""){b.Members=string.Join(" ",r.Skip(3).Where(c=>c!=""));if(b.Level=="")b.Level=r[1];b.Data.Add(new KeyValuePair<string,string>("Analysis Reference (Member)",b.Members+" ("+r[1]+")"));continue;}
    if(mode=="data"){var kvs=Pairs(r);if(kvs.Count>0){foreach(var kv in kvs){if(kv.Key=="Group No"||kv.Key=="Group")b.Group=kv.Value;else if(kv.Key=="Beam No")b.Beams=kv.Value;else if(kv.Key.StartsWith("Analysis Reference"))b.Members=kv.Value;else if(kv.Key=="Level Designed")b.Level=kv.Value;b.Data.Add(kv);}
      /* the level is the last bracket ("((322041,322040),322044,322043) (9.6 m)": a beam of several members is bracketed) */var lv=Regex.Match(b.Members,@"\(([^()]*)\)\s*$");if(lv.Success&&b.Level=="")b.Level=lv.Groups[1].Value.Trim();continue;}
     /* "Analysis Reference(Member) | 9.6 m | : | 321001,321012" (summary) */
     continue;}
-   if(mode=="flex"){if(r[0]==""){continue;}var vals=r.Skip(1).Where(c=>c!="").ToArray();if(vals.Length>=6&&!f[0].StartsWith("Note")){b.Flexure.Add(new KeyValuePair<string,string[]>(r[0],vals.Take(6).ToArray()));continue;}mode="steps";}
-   if(mode=="shear"){if(r[0]==""){continue;}var vals=r.Skip(1).Where(c=>c!="").ToArray();if(vals.Length>=3&&!r.Contains("=")&&!r.Contains(":")){b.Shear.Add(new KeyValuePair<string,string[]>(r[0],vals.Take(3).ToArray()));continue;}
-    if(r[0]=="For Sway Shear")continue;mode="steps";}
+   if(mode=="flex"){if(r[0]==""){continue;}var vals=r.Skip(1).Where(c=>c!="").ToArray();if(vals.Length>=6&&!f[0].StartsWith("Note")){b.Flexure.Add(new KeyValuePair<string,string[]>(r[0],vals.Take(6).ToArray()));/* a second row printed on the same line ("AstDuctile ... | AstFinal (Max(Ast, AstDuctile)) ...") */var rest=vals.Skip(6).ToArray();if(rest.Length>=2&&Regex.IsMatch(rest[0],@"^[A-Za-z]"))b.Flexure.Add(new KeyValuePair<string,string[]>(rest[0],rest.Skip(1).Concat(Enumerable.Repeat("-",6)).Take(6).ToArray()));continue;}mode="steps";}
+   if(mode=="shear"){if(r[0]==""){continue;}var vals=r.Skip(1).Where(c=>c!="").ToArray();/* every row of RCDC's table, also those with a value missing ("Aoh | 148400 | - 148400") and the sway block */if(vals.Length>=2&&!r.Contains("=")&&!r.Contains(":")){b.Shear.Add(new KeyValuePair<string,string[]>(r[0],vals.Concat(Enumerable.Repeat("-",3)).Take(3).ToArray()));continue;}
+    if(r[0]=="For Sway Shear"){b.Shear.Add(new KeyValuePair<string,string[]>(r[0],new[]{"","",""}));continue;}mode="steps";}
    if(mode=="steps"){if(r[0]=="SFR"&&r.Contains(":")){b.Data.Add(new KeyValuePair<string,string>("SFR",string.Join(" ",r.Skip(2).Where(c=>c!=""))));continue;}b.Steps.Add(r);}}
   finish(b);
   /* the level from the file header when the rows do not name it */
@@ -105,7 +106,7 @@ static class RcdcBeams {
 /* one physical beam (a chain of STAAD members) and its service-load deflections */
 sealed class BeamDeflectionRow {
  public string Beam="",Members="",Note="";public bool Cantilever,Ok,Checked;public double SusFrac;public string SusBasis="",LiveUsed="",LiveLeft="";public double[] LongBy=new double[4],RatioBy=new double[4],LambdaBy=new double[4];public double L,Wd,Wl,M1d,M2d,M1l,M2l,Mmd,Mml,Mcr,Ig,Icr,IeD,IeDL,Ec,DeltaD,DeltaDL,DeltaL,DeltaSus,Lambda,RhoP,LongTerm,LimLive,LimAfter,RatioLive,RatioAfter;
- public double As,AsC,Dt,Dc,Cr;public int RowLive,RowAfter;public bool Roof;
+ public double As,AsC,Dt,Dc,Cr;public int RowLive,RowAfter,MidJoint;public bool Roof;
 }
 static class BeamDeflectionRc {
  static readonly CultureInfo Ci=CultureInfo.InvariantCulture;
@@ -182,16 +183,17 @@ static class BeamDeflectionRc {
      foreach(var lc in cases)foreach(int jt in js){var f=Force(p,mem,lc,jt);if(f==null||f.Length<2){missing=true;continue;}w+=f[1];}}return w;};
    r.Wd=load(dead);r.Wl=load(live);r.M1d=hog(dead,m1,j1,0);r.M2d=hog(dead,m2,j2,0);r.M1l=hog(live,m1,j1,0);r.M2l=hog(live,m2,j2,0);
    if(missing){r.Note="end forces missing for some dead / live cases";rows.Add(r);continue;}
+   /* owner, 7 December 2026 (B7 - B10: a girder of two members carrying beams at the joint between them read 0 mm): with an interior joint at midspan, the midspan moment is the end moment at that joint (a load applied at the joint cancels out of the summed end shears, so W L / k0 missed it) */int jm=-1,km=-1;if(c.Count>1&&p.Model!=null){double mjRun=0,mjBest=double.MaxValue;for(int mk=0;mk<c.Count-1;mk++){mjRun+=Len(p.Model,c[mk]);StaadMember u0,u1;if(!p.Model.Members.TryGetValue(c[mk],out u0)||!p.Model.Members.TryGetValue(c[mk+1],out u1))continue;int sj=u0.A==u1.A||u0.A==u1.B?u0.A:u0.B==u1.A||u0.B==u1.B?u0.B:-1;if(sj<0)continue;double mjD=Math.Abs(mjRun-L/2);if(mjD<mjBest){mjBest=mjD;jm=sj;km=c[mk];}}if(mjBest>0.15*L){jm=-1;km=-1;}}Func<List<string>,double> midM=cases=>{double sum=0;foreach(var lc in cases){var f=Force(p,km,lc,jm);if(f==null||f.Length<6){missing=true;continue;}sum-=Hog(p.Model,km,jm,f[5]);}return sum;};
    /* a cantilever: one end carries no shear and no moment */
    Func<int,int,double> endShear=(mem,jt)=>{double v=0;foreach(var lc in dead.Concat(live)){var f=Force(p,mem,lc,jt);if(f!=null)v+=Math.Abs(f[1])+Math.Abs(f[5]);}return v;};
    double e1=endShear(m1,j1),e2=endShear(m2,j2),tot=e1+e2;bool freeEnd2=tot>0&&e2<0.01*tot,freeEnd1=tot>0&&e1<0.01*tot;r.Cantilever=freeEnd1||freeEnd2;
-   double k0=s.K0;r.Mmd=r.Cantilever?Math.Abs(freeEnd2?r.M1d:r.M2d):r.Wd*L/k0-(r.M1d+r.M2d)/2;r.Mml=r.Cantilever?Math.Abs(freeEnd2?r.M1l:r.M2l):r.Wl*L/k0-(r.M1l+r.M2l)/2;
+   double k0=s.K0;bool atJoint=jm>=0&&!r.Cantilever;r.Mmd=r.Cantilever?Math.Abs(freeEnd2?r.M1d:r.M2d):atJoint?midM(dead):r.Wd*L/k0-(r.M1d+r.M2d)/2;r.Mml=r.Cantilever?Math.Abs(freeEnd2?r.M1l:r.M2l):atJoint?midM(live):r.Wl*L/k0-(r.M1l+r.M2l)/2;r.MidJoint=atJoint?jm:0;
    /* owner (7 December 2026, "pano yun multiple load cases ang liveload ko?"; "kung ano ang tama yun ang gawin"): only the live cases that increase this beam's
       deflection are taken (their own deflection term Mm - 0.1 (M1 + M2), at the support for a cantilever, is positive); a case that lifts it (pattern load on the
       next span) is left out - right for occupancy cases on different areas and for pattern cases alike */
    var liveC=live;{var used=new List<string>();var off=new List<string>();foreach(var lc in live){var one=new List<string>{lc};double w1=load(one),a1=hog(one,m1,j1,0),a2=hog(one,m2,j2,0);
-     double t=r.Cantilever?(freeEnd2?a1:a2):w1*L/k0-(a1+a2)/2-0.1*(a1+a2);if(t>1e-9)used.Add(lc);else off.Add(lc);}
-    if(off.Count>0&&used.Count>0){liveC=used;r.Wl=load(liveC);r.M1l=hog(liveC,m1,j1,0);r.M2l=hog(liveC,m2,j2,0);r.Mml=r.Cantilever?Math.Abs(freeEnd2?r.M1l:r.M2l):r.Wl*L/k0-(r.M1l+r.M2l)/2;}
+     double t=r.Cantilever?(freeEnd2?a1:a2):(atJoint?midM(one):w1*L/k0-(a1+a2)/2)-0.1*(a1+a2);if(t>1e-9)used.Add(lc);else off.Add(lc);}
+    if(off.Count>0&&used.Count>0){liveC=used;r.Wl=load(liveC);r.M1l=hog(liveC,m1,j1,0);r.M2l=hog(liveC,m2,j2,0);r.Mml=r.Cantilever?Math.Abs(freeEnd2?r.M1l:r.M2l):atJoint?midM(liveC):r.Wl*L/k0-(r.M1l+r.M2l)/2;}
     r.LiveUsed=string.Join(", ",liveC);r.LiveLeft=used.Count>0?string.Join(", ",off):"";}
    /* section at midspan (cantilever: at the support, top steel in tension) */
    int ti=r.Cantilever?(freeEnd2?3:5):1,ci2=r.Cantilever?(freeEnd2?0:2):4;r.As=beam.AsPrv(ti);r.AsC=beam.AsPrv(ci2);if(double.IsNaN(r.AsC))r.AsC=0;
@@ -232,6 +234,7 @@ static class BeamReport {
   var basis=new List<string[]>();foreach(var k in new[]{"Project Name","Client Name","Engineer Name","Design File","Analysis File","Analysis Last Modified","Level Designed"}){string v;if(p.Header.TryGetValue(k,out v))basis.Add(new[]{k,v});}
   basis.Add(new[]{"Beam designs",p.Beams.Count.ToString(Ci)});basis.Add(new[]{"Beams",p.Beams.Sum(x=>x.BeamNames().Count).ToString(Ci)});ColumnReport.Pairs(rep,basis);
   if(p.CodeRefs.Count>0)rep.Table(new[]{"Item","NSCP 2015 clause / table"},p.CodeRefs,new float[]{45,55});
+  if(p.Notation.Count>0){rep.Part("Notation (RCDC)");rep.Table(new[]{"Symbol","Definition","Symbol","Definition"},Enumerable.Range(0,(p.Notation.Count+1)/2).Select(i=>new[]{p.Notation[2*i][0],p.Notation[2*i][1],2*i+1<p.Notation.Count?p.Notation[2*i+1][0]:"",2*i+1<p.Notation.Count?p.Notation[2*i+1][1]:""}),new float[]{11,39,11,39});}
   /* 2 summary */
   rep.SideTab("SUMMARY");rep.Heading(++sec+"  SUMMARY OF RESULTS");
   var sum=Ordered(p).Select(x=>{var dl=defl[x].Where(r=>r.Checked).ToList();double dq=dl.Count==0?double.NaN:dl.Max(r=>Math.Max(r.RatioLive,Z(r.RatioAfter)));double hm,ff;string dv0;if(dl.Count==0&&BeamDeflectionRc.MinDepth(x,out hm,out dv0,out ff))dq=hm/x.D;
@@ -240,7 +243,7 @@ static class BeamReport {
   rep.Table(new[]{"Group","Beams","Level","b×h (mm)","L (m)","Bottom mid / top left","Stirrups at supports","Flexure","Shear","Deflection","Status"},sum,new float[]{7,11,7,9,6,18,13,8,7,9,7},x=>x[10]!="OK"?Bad:(Color?)null);
   /* 3 deflection */
   rep.SideTab("DEFLECTION");rep.Heading(++sec+"  DEFLECTION CHECK (NSCP 2015 424.2)");
-  rep.Paragraph("Immediate deflections by NSCP 2015 424.2.3 with the effective moment of inertia Ie of Eq. 424.2.3.5a at midspan (424.2.3.7; at the support for a cantilever), Ec = 4700 √f'c (419.2.2.1), fr = 0.62 λ √f'c (419.2.3.1, λ = 1.0) and the cracked transformed section of the "+(p.App?"designed":"RCDC")+" reinforcement (n = Es / Ec, compression steel (n - 1) As'). Service moments from the STAAD member end forces of the dead and live load cases: total span load W = Σ FY, end moments M1, M2 (hogging positive), midspan moment Mm = W L / "+F(Sx.K0,"0")+" - (M1 + M2) / 2 ("+Sx.Distribution.ToLowerInvariant()+" load), Δ = 5 L² / (48 Ec Ie) [Mm - 0.1 (M1 + M2)]; cantilever Δ = Ms L² / (4 Ec Ie). ΔL = ΔD+L - ΔD. With several live cases, the cases that increase the beam's deflection are taken together (each case's own term Mm - 0.1 (M1 + M2), or the support moment of a cantilever, positive); cases that reduce it (pattern loads on other spans) are left out. Time-dependent deflection by 424.2.4.1: λΔ = ξ / (1 + 50 ρ') for every sustained load duration (3 months ξ = 1.0, 6 months 1.2, 12 months 1.4, 5 years or more 2.0; the 5 years or more governs), on the dead load and the sustained part of the live load ("+(Sx.SustainedAuto?"automatic by live case: storage 100 %, roof live 0 %, other floor live 25 % - an assumption, NSCP 2015 gives no value":F(Sx.SustainedLive*100,"0")+" % of the live load")+"). Allowable deflections of Table 424.2.2, chosen by the beam's level: roof beams (the highest beam level) rows 1 and 4 - ΔL ≤ L/180 and λΔ ΔD + ΔL ≤ L/240; floor beams rows 2 and 3 - ΔL ≤ L/360 and λΔ ΔD + ΔL ≤ L/480 (partitions and finishes taken as likely to be damaged).");
+  rep.Paragraph("Immediate deflections by NSCP 2015 424.2.3 with the effective moment of inertia Ie of Eq. 424.2.3.5a at midspan (424.2.3.7; at the support for a cantilever), Ec = 4700 √f'c (419.2.2.1), fr = 0.62 λ √f'c (419.2.3.1, λ = 1.0) and the cracked transformed section of the "+(p.App?"designed":"RCDC")+" reinforcement (n = Es / Ec, compression steel (n - 1) As'). Service moments from the STAAD member end forces of the dead and live load cases: total span load W = Σ FY, end moments M1, M2 (hogging positive), midspan moment Mm = W L / "+F(Sx.K0,"0")+" - (M1 + M2) / 2 ("+Sx.Distribution.ToLowerInvariant()+" load; for a beam of several members with a joint at midspan, the STAAD end moment at that joint), Δ = 5 L² / (48 Ec Ie) [Mm - 0.1 (M1 + M2)]; cantilever Δ = Ms L² / (4 Ec Ie). ΔL = ΔD+L - ΔD. With several live cases, the cases that increase the beam's deflection are taken together (each case's own term Mm - 0.1 (M1 + M2), or the support moment of a cantilever, positive); cases that reduce it (pattern loads on other spans) are left out. Time-dependent deflection by 424.2.4.1: λΔ = ξ / (1 + 50 ρ') for every sustained load duration (3 months ξ = 1.0, 6 months 1.2, 12 months 1.4, 5 years or more 2.0; the 5 years or more governs), on the dead load and the sustained part of the live load ("+(Sx.SustainedAuto?"automatic by live case: storage 100 %, roof live 0 %, other floor live 25 % - an assumption, NSCP 2015 gives no value":F(Sx.SustainedLive*100,"0")+" % of the live load")+"). Allowable deflections of Table 424.2.2, chosen by the beam's level: roof beams (the highest beam level) rows 1 and 4 - ΔL ≤ L/180 and λΔ ΔD + ΔL ≤ L/240; floor beams rows 2 and 3 - ΔL ≤ L/360 and λΔ ΔD + ΔL ≤ L/480 (partitions and finishes taken as likely to be damaged).");
   /* the allowable deflections (owner, 2 December 2026: "allowable deflection as per NSCP 2015") */
   rep.Paragraph("Maximum permissible computed deflections, NSCP 2015 Table 424.2.2 ",false,true);
   var lim=new List<string[]>{new[]{"1","Flat roofs not supporting or attached to nonstructural elements likely to be damaged by large deflections","Immediate deflection due to Lr, S and R","L / 180","roof beams"},
@@ -269,13 +272,13 @@ static class BeamReport {
   rep.Figure(170,(g,r)=>Draw(g,r,x),"Elevation with the top and bottom bars and the stirrup spacing of each zone, and the sections at the left support, midspan and right support, to scale");
   var fl=new List<string[]>();string[] names={"Bottom, left","Bottom, mid","Bottom, right","Top, left","Top, mid","Top, right"};
   for(int i=0;i<6;i++){double q=x.AsReq(i)/x.AsPrv(i);fl.Add(new[]{names[i],F(x.Mu(i)),F(x.AsReq(i),"0.0"),x.Bars(i),F(x.AsPrv(i),"0.0"),F(q,"0.000"),double.IsNaN(q)?"-":q<=1?"OK":"NOT OK"});}
-  rep.Paragraph("Flexure",false,true).Table(new[]{"Section","Mu (kNm)","As,req (mm²)","Bars","As,prv (mm²)","Ratio","Result"},fl,new float[]{18,12,14,16,14,12,14},r=>r[6]=="NOT OK"?Bad:(Color?)null);
+  rep.Part("Flexure").Table(new[]{"Section","Mu (kNm)","As,req (mm²)","Bars","As,prv (mm²)","Ratio","Result"},fl,new float[]{18,12,14,16,14,12,14},r=>r[6]=="NOT OK"?Bad:(Color?)null);
   var sh=new List<string[]>();string[] zn={"Left","Mid","Right"};for(int i=0;i<3;i++){double q=x.AvReq(i)/x.AvPrv(i);sh.Add(new[]{zn[i],F(x.Vu(i)),F(x.AvReq(i),"0.0"),x.Stirrups(i),F(x.AvPrv(i),"0.0"),F(q,"0.000"),double.IsNaN(q)?"-":q<=1?"OK":"NOT OK"});}
-  rep.Paragraph("Shear and torsion (stirrups)",false,true).Table(new[]{"Zone","Vu (kN)","Av,req (mm²/m)","Stirrups","Av,prv (mm²/m)","Ratio","Result"},sh,new float[]{12,12,16,20,16,12,12},r=>r[6]=="NOT OK"?Bad:(Color?)null);
+  rep.Part("Shear and torsion (stirrups)").Table(new[]{"Zone","Vu (kN)","Av,req (mm²/m)","Stirrups","Av,prv (mm²/m)","Ratio","Result"},sh,new float[]{12,12,16,20,16,12,12},r=>r[6]=="NOT OK"?Bad:(Color?)null);
   Deflection(rep,p,x,defl);
   if(steps)Calculation(rep,x,p.App);}
  /* the deflection of each beam as a calculation sheet */
- static void Deflection(RichReport rep,BeamProject p,RcdcBeam x,List<BeamDeflectionRow> defl){rep.Paragraph("Deflection (NSCP 2015 424.2)",false,true);
+ static void Deflection(RichReport rep,BeamProject p,RcdcBeam x,List<BeamDeflectionRow> defl){rep.Part("Deflection (NSCP 2015 424.2)");
   if(defl.Count==0||defl.All(r=>!r.Checked)){
    /* no computed check (no .ANL, no dead / live cases in it, or none read for this beam): the minimum depth of Table 409.3.1.1 from the data */
    string why=p.Forces==null?"the STAAD analysis output (.ANL) is not open":defl.Count==0?"no dead / live load cases in the analysis output":defl[0].Note;
@@ -292,7 +295,7 @@ static class BeamReport {
     .Calc("","Gross moment of inertia","Ig = b h³ / 12 = "+F(x.B,"0")+" × "+F(x.D,"0")+"³ / 12",F(r.Ig/1e6,"0")+" ×10⁶ mm⁴").Calc("","Cracking moment","Mcr = fr Ig / yt = "+F(BeamDeflectionRc.Fr(fc),"0.00")+" × "+F(r.Ig/1e6,"0")+"×10⁶ / "+F(x.D/2,"0"),F(r.Mcr,"0.0")+" kNm")
     .Calc("","Cracked section ("+(r.Cantilever?"support":"midspan")+")","n = Es / Ec = "+F(BeamDeflectionRc.Es/r.Ec,"0.00")+", As = "+F(r.As,"0")+" mm², As' = "+F(r.AsC,"0")+" mm², d = "+F(r.Dt,"0")+", d' = "+F(r.Dc,"0")+" → c = "+F(r.Cr,"0.0")+" mm",F(r.Icr/1e6,"0")+" ×10⁶ mm⁴")
     .Calc("","Span and service loads","L = "+F(r.L,"0.000")+" m"+(r.Cantilever?" (cantilever)":"")+"; live cases "+(r.LiveUsed==""?"-":r.LiveUsed)+(r.LiveLeft!=""?" (left out, they reduce this beam's deflection: "+r.LiveLeft+")":"")+"; WD = Σ FY = "+F(r.Wd,"0.0")+" kN, WL = "+F(r.Wl,"0.0")+" kN; M1 / M2 (D) = "+F(r.M1d,"0.0")+" / "+F(r.M2d,"0.0")+", (L) = "+F(r.M1l,"0.0")+" / "+F(r.M2l,"0.0")+" kNm","")
-    .Calc("","Service moment "+(r.Cantilever?"at the support":"at midspan"),r.Cantilever?"Ms (D) = "+F(r.Mmd,"0.0")+", Ms (L) = "+F(r.Mml,"0.0"):"Mm = W L / "+F(s.K0,"0")+" - (M1 + M2) / 2: D "+F(r.Mmd,"0.0")+", L "+F(r.Mml,"0.0"),F(r.Mmd+r.Mml,"0.0")+" kNm (D + L)")
+    .Calc("","Service moment "+(r.Cantilever?"at the support":"at midspan"),r.Cantilever?"Ms (D) = "+F(r.Mmd,"0.0")+", Ms (L) = "+F(r.Mml,"0.0"):r.MidJoint>0?"Mm = STAAD end moment at the midspan joint "+r.MidJoint+" (beams framing in there): D "+F(r.Mmd,"0.0")+", L "+F(r.Mml,"0.0"):"Mm = W L / "+F(s.K0,"0")+" - (M1 + M2) / 2: D "+F(r.Mmd,"0.0")+", L "+F(r.Mml,"0.0"),F(r.Mmd+r.Mml,"0.0")+" kNm (D + L)")
     .Calc("","Effective moment of inertia","Ie = (Mcr/Ma)³ Ig + [1 - (Mcr/Ma)³] Icr ≤ Ig: Ie,D = "+F(r.IeD/1e6,"0")+"×10⁶, Ie,D+L",F(r.IeDL/1e6,"0")+" ×10⁶ mm⁴")
     .Calc("","Immediate deflection",(r.Cantilever?"Δ = Ms L² / (4 Ec Ie)":"Δ = 5 L² / (48 Ec Ie) [Mm - 0.1 (M1 + M2)]")+": ΔD = "+F(r.DeltaD,"0.00")+", ΔD+L = "+F(r.DeltaDL,"0.00")+", ΔL = ΔD+L - ΔD",F(r.DeltaL,"0.00")+" mm")
     .Calc("","Live load limit (Table 424.2.2 row "+r.RowLive+")","ΔL ≤ L / "+(r.RowLive==1?"180":"360")+" = "+F(r.LimLive,"0.0")+" mm; ratio "+F(r.RatioLive,"0.000"),r.RatioLive<=1?"OK":"NOT OK",true);
@@ -300,10 +303,11 @@ static class BeamReport {
      .Calc("","Compression steel ratio","ρ' = As' / (b d) = "+F(r.AsC,"0")+" / ("+F(x.B,"0")+" × "+F(r.Dt,"0")+")",F(r.RhoP,"0.0000"));
     for(int q=0;q<4;q++)rep.Calc("","After attachment, "+BeamDeflectionSettings.XiNames[q]+" (row "+r.RowAfter+")","λΔ = "+F(BeamDeflectionSettings.XiAll[q],"0.0")+" / (1 + 50 ρ') = "+F(r.LambdaBy[q],"0.000")+"; λΔ Δsus + ΔL = "+F(r.LongBy[q],"0.00")+" ≤ L / "+(r.RowAfter==3?"480":"240")+" = "+F(r.LimAfter,"0.0")+" mm; ratio "+F(r.RatioBy[q],"0.000"),r.RatioBy[q]<=1?"OK":"NOT OK",q==3);}}}
  /* RCDC's calculation as a calculation sheet: titles as lettered blocks, statements two to a row, grids as tables */
- static void Calculation(RichReport rep,RcdcBeam x,bool app=false){if(x.Steps.Count==0)return;rep.Paragraph(app?"Design calculation":"Design calculation (RCDC)",false,true);var kv=new List<string[]>();string[] half=null;int h1=0,h2=0,h3=0;var grid=new List<string[]>();
+ static void Calculation(RichReport rep,RcdcBeam x,bool app=false){if(x.Steps.Count==0)return;rep.Part(app?"Design calculation":"Design calculation (RCDC)");var kv=new List<string[]>();string[] half=null;int h1=0,h2=0,h3=0;var grid=new List<string[]>();
   Action flushKv=()=>{if(kv.Count>0)rep.Sheet(kv.ToList(),new float[]{30,20,30,20});kv.Clear();half=null;};
-  Action flushGrid=()=>{if(grid.Count>1){int n=grid.Max(r=>r.Length);var head=grid[0].Concat(Enumerable.Repeat("",n)).Take(n).ToArray();rep.Table(head,grid.Skip(1).Select(r=>r.Concat(Enumerable.Repeat("",n)).Take(n).ToArray()),Enumerable.Range(0,n).Select(i=>i==0?2.4f:1f).ToArray());}else if(grid.Count==1)kv.Add(new[]{"\t"+string.Join("  ",grid[0].Where(c=>c!=""))});grid.Clear();};
+  Action flushGrid=()=>{if(grid.Count>1){int n=grid.Max(r=>r.Length);var all=grid.Select(r=>r.Concat(Enumerable.Repeat("",n)).Take(n).ToArray()).ToList();/* RCDC grids (Left / Mid / Right): empty columns out and taller rows (owner, 7 December 2026: "masyadong magkakadikit dikit") */var keep=Enumerable.Range(0,n).Where(i=>i==0||all.Any(r=>r[i].Trim()!="")).ToArray();var rows=all.Select(r=>keep.Select(i=>r[i]).ToArray()).ToList();rep.Table(rows[0],rows.Skip(1),keep.Select(i=>i==0?1.6f:1f).ToArray(),-1,15f,null);}else if(grid.Count==1)kv.Add(new[]{"\t"+string.Join("  ",grid[0].Where(c=>c!=""))});grid.Clear();};
   foreach(var r in x.Steps){var f=r.Where(c=>c!="").ToList();if(f.Count==0)continue;
+   if(f.Count==1&&(f[0]=="\u0005FLEX"||f[0]=="\u0005SHEAR")){flushGrid();flushKv();bool fl=f[0]=="\u0005FLEX";var src=fl?x.Flexure:x.Shear;if(src.Count==0)continue;rep.Paragraph(fl?"For longitudinal reinforcement (RCDC table)":"For transverse reinforcement (RCDC table)",false,true);rep.Table(fl?new[]{"","Bottom left","Bottom mid","Bottom right","Top left","Top mid","Top right"}:new[]{"","Left","Mid","Right"},src.Select(e=>new[]{e.Key}.Concat(e.Value).ToArray()),fl?new float[]{2.6f,1,1,1,1,1,1}:new float[]{2.6f,1,1,1},-1,15f,null);continue;}
    int eq=Array.FindIndex(r,c=>c=="="||c==":");
    if(f.Count==1&&eq<0){flushGrid();string t=f[0];int lv=Level(t);/* forced levels of the app's own steps */if(t.StartsWith("\u0002")){lv=2;t=t.Substring(1);}else if(t.StartsWith("\u0003")){lv=3;t=t.Substring(1);}
     /* RCDC's parts and their sub parts (owner, 2 December 2026: "baka may sub ang D maximum spacing"): Maximum Spacing Criteria > Basic / For Torsion /

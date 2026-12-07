@@ -103,7 +103,7 @@ static class SlabReport {
    rep.Table(new[]{"Term","Meaning","Term","Meaning"},rows,new float[]{10,40,10,40});}
   if(p.CodeReferences.Count>0){rep.Paragraph("1.3  Code references",false,true);rep.Table(new[]{"Item","Clause / table"},p.CodeReferences,new float[]{55,45});}
   /* 2 summary */
-  rep.PageBreak().SideTab("SUMMARY");rep.Heading(++sec+"  SUMMARY OF RESULTS");
+  /* no forced page breaks before the summary and the design calculations: each heading keeps with what follows it (owner, 7 December 2026, "sayang yung space") */rep.SideTab("SUMMARY");rep.Heading(++sec+"  SUMMARY OF RESULTS");
   bool grouped=p.Slabs.Any(x=>x.Group!="");var ordered=SlabGroups.Ordered(p).SelectMany(x=>x.Value).ToList();
   var sum=ordered.Select(s=>{double sr=s.SteelRatio,vr=s.ShearRatio;bool bad=sr>1||vr>1,unread=double.IsNaN(sr)||double.IsNaN(vr);return new[]{s.Group,s.Mark,s.Value("Level"),F(s.Lx,"0.00")+" × "+F(s.Ly,"0.00"),F(s.H,"0"),s.TwoWay?"2-way":"1-way",
     BarsOf(s,"SB"),BarsOf(s,"ST"),s.TwoWay?BarsOf(s,"LB"):"-",s.TwoWay?BarsOf(s,"LT"):"-",BarsOf(s,"D"),F(sr,"0.00"),F(vr,"0.00"),bad?"NOT OK":unread?"not read":"OK"};}).ToList();
@@ -116,7 +116,7 @@ static class SlabReport {
      slabs like 2S-001 tapos iseselect ko lahat ng slabs na under dito"; "iarrange ni app") come group by group, sorted by group name, each slab a numbered
      sub title under its group; slabs not grouped follow, each as its own group */
   bool first=true;int gi=0;foreach(var grp in SlabGroups.Ordered(p)){gi++;var list=grp.Value;string head=grp.Key!=""?grp.Key:list[0].Mark;
-   if(first){rep.PageBreak().SideTab(head).Heading(++sec+"  DESIGN CALCULATIONS");first=false;}else rep.Space().SideTab(head);
+   if(first){rep.SideTab(head).Heading(++sec+"  DESIGN CALCULATIONS");first=false;}else rep.Space().SideTab(head);
    if(grp.Key==""){rep.GroupTitle(sec+"."+gi+"  "+list[0].Mark+"\n"+Describe(list[0]));inGroup=false;Body(rep,list[0]);continue;}
    var gov=SlabGroups.Governing(list);rep.GroupTitle(sec+"."+gi+"  "+grp.Key+"\n"+DescribeGroup(list,gov));
    if(list.Count>1)rep.Table(new[]{"Slab","Level","Lx × Ly (m)","h (mm)","Short bot.","Short top","Long bot.","Long top","Distrib.","As req / prov","Vu / φVc","Note"},
