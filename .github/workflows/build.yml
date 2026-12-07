@@ -75,7 +75,7 @@ jobs:
             $changed=[bool]@($paths | Where-Object {$_ -match '^(src/|store/|scripts/Build-(User|Admin|MSIX)\.ps1$|scripts/submit_store\.py$)'})
             # owner (7 December 2026, "bakit pati yung iphone job e wala naman bago"): the macOS job runs only when the iPhone app, the web
             # generator or the shared access-code crypto changed (or on an iPhone upload / review run)
-            $ios=[bool]@($paths | Where-Object {$_ -match '^(ios/|mobile/|src/(AccessCodes|ProgramAccess|MobileKeyExport)\.cs$|src/AccessPublicKey\.xml$|tests/(MobileInteropTests\.cs|mobile-crypto\.test\.mjs)$|\.github/workflows/build\.yml$)'})
+            $ios=[bool]@($paths | Where-Object {$_ -match '^(ios/|mobile/|src/(AccessCodes|ProgramAccess|MobileKeyExport)\.cs$|src/AccessPublicKey\.xml$|tests/(MobileInteropTests\.cs|mobile-crypto\.test\.mjs)$)'})
           }
           "windows_changed=$($changed.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
           "ios_changed=$($ios.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
