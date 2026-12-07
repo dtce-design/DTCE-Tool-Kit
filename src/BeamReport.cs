@@ -45,6 +45,16 @@ sealed class BeamProject {
 sealed class BeamDeflectionSettings {
  /* NSCP 2015 Table 424.2.2: member type (row 1 flat roof / row 2 floor) and the nonstructural elements (rows 3 / 4, or none attached) */
  public string Member="Floor",Elements="Not likely to be damaged",Distribution="Uniform",DeadCases="",LiveCases="";public double Xi=2.0,SustainedLive=0;
+ /* owner (7 December 2026, "automatic na din yung sustained live load"): the sustained part of each live case from its title - storage 100 %, roof live 0 %,
+    other floor live 25 % (an assumption of the app: NSCP 2015 gives no value); a typed % (SustainedAuto off) replaces it */
+ public bool SustainedAuto=true;
+ internal static readonly string[] SustainedChoices={"Automatic (by live case)","0 %","10 %","25 %","50 %","75 %","100 %"};
+ internal static double SustainedFraction(string title,out string why){string t=(title??"").ToUpperInvariant();
+  if(System.Text.RegularExpressions.Regex.IsMatch(t,@"\b(LL3|STORAGE|WAREHOUSE|STACKS?|ARCHIVES?)\b")){why="storage, 100 %";return 1;}
+  if(System.Text.RegularExpressions.Regex.IsMatch(t,@"\b(LLR|LR|RLL|ROOF)\b|LOADTYPE\s+ROOF")){why="roof live, 0 %";return 0;}
+  why="floor live, 25 %";return 0.25;}
+ /* owner (7 December 2026, "lahat ng sustained load duration icheck or isama"): every duration of 424.2.4.1 is checked; 5 years or more governs */
+ internal static readonly double[] XiAll={1.0,1.2,1.4,2.0};internal static readonly string[] XiNames={"3 months","6 months","12 months","5 years or more"};
  internal static readonly string[] Members={"Floor","Flat roof"},ElementChoices={"Likely to be damaged","Not likely to be damaged","None attached"},Distributions={"Uniform","Triangular / trapezoidal (two-way slab)","Central point load"};
  internal double K0{get{return Distribution.StartsWith("Tri")?6:Distribution.StartsWith("Central")?4:8;}}
 }
@@ -94,7 +104,7 @@ static class RcdcBeams {
 }
 /* one physical beam (a chain of STAAD members) and its service-load deflections */
 sealed class BeamDeflectionRow {
- public string Beam="",Members="",Note="";public bool Cantilever,Ok,Checked;public double L,Wd,Wl,M1d,M2d,M1l,M2l,Mmd,Mml,Mcr,Ig,Icr,IeD,IeDL,Ec,DeltaD,DeltaDL,DeltaL,DeltaSus,Lambda,RhoP,LongTerm,LimLive,LimAfter,RatioLive,RatioAfter;
+ public string Beam="",Members="",Note="";public bool Cantilever,Ok,Checked;public double SusFrac;public string SusBasis="";public double[] LongBy=new double[4],RatioBy=new double[4],LambdaBy=new double[4];public double L,Wd,Wl,M1d,M2d,M1l,M2l,Mmd,Mml,Mcr,Ig,Icr,IeD,IeDL,Ec,DeltaD,DeltaDL,DeltaL,DeltaSus,Lambda,RhoP,LongTerm,LimLive,LimAfter,RatioLive,RatioAfter;
  public double As,AsC,Dt,Dc,Cr;public int RowLive,RowAfter;public bool Roof;
 }
 static class BeamDeflectionRc {
@@ -183,11 +193,17 @@ static class BeamDeflectionRc {
    double mDL=r.Mmd+r.Mml;r.IeD=Ie(r.Mcr,r.Mmd,r.Ig,r.Icr);r.IeDL=Ie(r.Mcr,mDL,r.Ig,r.Icr);double Lmm=L*1000;
    r.DeltaD=Delta(Lmm,r.Ec,r.IeD,r.Mmd,r.Cantilever?0:r.M1d,r.Cantilever?0:r.M2d,r.Cantilever);
    r.DeltaDL=Delta(Lmm,r.Ec,r.IeDL,mDL,r.Cantilever?0:r.M1d+r.M1l,r.Cantilever?0:r.M2d+r.M2l,r.Cantilever);r.DeltaL=Math.Max(0,r.DeltaDL-r.DeltaD);
-   r.RhoP=r.AsC/(b*d);r.Lambda=s.Xi/(1+50*r.RhoP);r.DeltaSus=r.DeltaD+s.SustainedLive*r.DeltaL;r.LongTerm=r.Lambda*r.DeltaSus+r.DeltaL;
+   if(s.SustainedAuto){double num=0,den=0,avg=0;var parts=new List<string>();foreach(var lc in live){string tt;p.Titles.TryGetValue(lc,out tt);string why;double fr=BeamDeflectionSettings.SustainedFraction(tt,out why);avg+=fr;parts.Add(lc+" "+why);
+     var one=new List<string>{lc};double w1=load(one),a1=hog(one,m1,j1,0),a2=hog(one,m2,j2,0);double mm=r.Cantilever?Math.Abs(freeEnd2?a1:a2):w1*L/k0-(a1+a2)/2;mm=Math.Max(0,mm);num+=fr*mm;den+=mm;}
+    r.SusFrac=den>1e-9?num/den:live.Count>0?avg/live.Count:0;r.SusBasis="automatic: "+(parts.Count==0?"no live case":string.Join("; ",parts))+(live.Count>1?" (weighted by the midspan moment of each case)":"");}
+   else{r.SusFrac=s.SustainedLive;r.SusBasis="typed";}
+   r.RhoP=r.AsC/(b*d);r.DeltaSus=r.DeltaD+r.SusFrac*r.DeltaL;
+   for(int q=0;q<4;q++){r.LambdaBy[q]=BeamDeflectionSettings.XiAll[q]/(1+50*r.RhoP);r.LongBy[q]=r.LambdaBy[q]*r.DeltaSus+r.DeltaL;}
+   r.Lambda=r.LambdaBy[3];r.LongTerm=r.LongBy[3];
    /* the allowable deflection is chosen by itself (owner, 2 December 2026: "automatic na yung allow deflection"): a beam at the roof (the highest beam level)
       takes rows 1 and 4 (L/180, L/240); a floor beam rows 2 and 3 (L/360, L/480 - partitions and finishes likely to be damaged, the stricter) */
    bool roof=IsRoof(p,beam,c);r.Roof=roof;r.RowLive=roof?1:2;r.LimLive=Lmm/(roof?180:360);r.RatioLive=r.DeltaL/r.LimLive;
-   r.RowAfter=roof?4:3;r.LimAfter=Lmm/(roof?240:480);r.RatioAfter=r.LongTerm/r.LimAfter;
+   r.RowAfter=roof?4:3;r.LimAfter=Lmm/(roof?240:480);r.RatioAfter=r.LongTerm/r.LimAfter;for(int q=0;q<4;q++)r.RatioBy[q]=r.LongBy[q]/r.LimAfter;
    r.Checked=true;r.Ok=r.RatioLive<=1&&(double.IsNaN(r.RatioAfter)||r.RatioAfter<=1);rows.Add(r);}
   return rows;}
 }
@@ -217,7 +233,7 @@ static class BeamReport {
   rep.Table(new[]{"Group","Beams","Level","b×h (mm)","L (m)","Bottom mid / top left","Stirrups at supports","Flexure","Shear","Deflection","Status"},sum,new float[]{7,11,7,9,6,18,13,8,7,9,7},x=>x[10]!="OK"?Bad:(Color?)null);
   /* 3 deflection */
   rep.SideTab("DEFLECTION");rep.Heading(++sec+"  DEFLECTION CHECK (NSCP 2015 424.2)");
-  rep.Paragraph("Immediate deflections by NSCP 2015 424.2.3 with the effective moment of inertia Ie of Eq. 424.2.3.5a at midspan (424.2.3.7; at the support for a cantilever), Ec = 4700 √f'c (419.2.2.1), fr = 0.62 λ √f'c (419.2.3.1, λ = 1.0) and the cracked transformed section of the "+(p.App?"designed":"RCDC")+" reinforcement (n = Es / Ec, compression steel (n - 1) As'). Service moments from the STAAD member end forces of the dead and live load cases: total span load W = Σ FY, end moments M1, M2 (hogging positive), midspan moment Mm = W L / "+F(Sx.K0,"0")+" - (M1 + M2) / 2 ("+Sx.Distribution.ToLowerInvariant()+" load), Δ = 5 L² / (48 Ec Ie) [Mm - 0.1 (M1 + M2)]; cantilever Δ = Ms L² / (4 Ec Ie). ΔL = ΔD+L - ΔD. Time-dependent deflection by 424.2.4.1: λΔ = ξ / (1 + 50 ρ'), ξ = "+F(Sx.Xi,"0.0")+", on the dead load"+(Sx.SustainedLive>0?" and "+F(Sx.SustainedLive*100,"0")+" % of the live load":"")+". Allowable deflections of Table 424.2.2, chosen by the beam's level: roof beams (the highest beam level) rows 1 and 4 - ΔL ≤ L/180 and λΔ ΔD + ΔL ≤ L/240; floor beams rows 2 and 3 - ΔL ≤ L/360 and λΔ ΔD + ΔL ≤ L/480 (partitions and finishes taken as likely to be damaged).");
+  rep.Paragraph("Immediate deflections by NSCP 2015 424.2.3 with the effective moment of inertia Ie of Eq. 424.2.3.5a at midspan (424.2.3.7; at the support for a cantilever), Ec = 4700 √f'c (419.2.2.1), fr = 0.62 λ √f'c (419.2.3.1, λ = 1.0) and the cracked transformed section of the "+(p.App?"designed":"RCDC")+" reinforcement (n = Es / Ec, compression steel (n - 1) As'). Service moments from the STAAD member end forces of the dead and live load cases: total span load W = Σ FY, end moments M1, M2 (hogging positive), midspan moment Mm = W L / "+F(Sx.K0,"0")+" - (M1 + M2) / 2 ("+Sx.Distribution.ToLowerInvariant()+" load), Δ = 5 L² / (48 Ec Ie) [Mm - 0.1 (M1 + M2)]; cantilever Δ = Ms L² / (4 Ec Ie). ΔL = ΔD+L - ΔD. Time-dependent deflection by 424.2.4.1: λΔ = ξ / (1 + 50 ρ') for every sustained load duration (3 months ξ = 1.0, 6 months 1.2, 12 months 1.4, 5 years or more 2.0; the 5 years or more governs), on the dead load and the sustained part of the live load ("+(Sx.SustainedAuto?"automatic by live case: storage 100 %, roof live 0 %, other floor live 25 % - an assumption, NSCP 2015 gives no value":F(Sx.SustainedLive*100,"0")+" % of the live load")+"). Allowable deflections of Table 424.2.2, chosen by the beam's level: roof beams (the highest beam level) rows 1 and 4 - ΔL ≤ L/180 and λΔ ΔD + ΔL ≤ L/240; floor beams rows 2 and 3 - ΔL ≤ L/360 and λΔ ΔD + ΔL ≤ L/480 (partitions and finishes taken as likely to be damaged).");
   /* the allowable deflections (owner, 2 December 2026: "allowable deflection as per NSCP 2015") */
   rep.Paragraph("Maximum permissible computed deflections, NSCP 2015 Table 424.2.2 ",false,true);
   var lim=new List<string[]>{new[]{"1","Flat roofs not supporting or attached to nonstructural elements likely to be damaged by large deflections","Immediate deflection due to Lr, S and R","L / 180","roof beams"},
@@ -273,8 +289,9 @@ static class BeamReport {
     .Calc("","Effective moment of inertia","Ie = (Mcr/Ma)³ Ig + [1 - (Mcr/Ma)³] Icr ≤ Ig: Ie,D = "+F(r.IeD/1e6,"0")+"×10⁶, Ie,D+L",F(r.IeDL/1e6,"0")+" ×10⁶ mm⁴")
     .Calc("","Immediate deflection",(r.Cantilever?"Δ = Ms L² / (4 Ec Ie)":"Δ = 5 L² / (48 Ec Ie) [Mm - 0.1 (M1 + M2)]")+": ΔD = "+F(r.DeltaD,"0.00")+", ΔD+L = "+F(r.DeltaDL,"0.00")+", ΔL = ΔD+L - ΔD",F(r.DeltaL,"0.00")+" mm")
     .Calc("","Live load limit (Table 424.2.2 row "+r.RowLive+")","ΔL ≤ L / "+(r.RowLive==1?"180":"360")+" = "+F(r.LimLive,"0.0")+" mm; ratio "+F(r.RatioLive,"0.000"),r.RatioLive<=1?"OK":"NOT OK",true);
-   if(r.RowAfter>0)rep.Calc("","Time-dependent factor","ρ' = As' / (b d) = "+F(r.RhoP,"0.0000")+"; λΔ = ξ / (1 + 50 ρ') = "+F(s.Xi,"0.0")+" / (1 + 50 × "+F(r.RhoP,"0.0000")+")",F(r.Lambda,"0.000"))
-    .Calc("","After attachment (row "+r.RowAfter+")","λΔ Δsus + ΔL = "+F(r.Lambda,"0.000")+" × "+F(r.DeltaSus,"0.00")+" + "+F(r.DeltaL,"0.00")+" = "+F(r.LongTerm,"0.00")+" ≤ L / "+(r.RowAfter==3?"480":"240")+" = "+F(r.LimAfter,"0.0")+" mm; ratio "+F(r.RatioAfter,"0.000"),r.RatioAfter<=1?"OK":"NOT OK",true);}}
+   if(r.RowAfter>0){rep.Calc("","Sustained live load ("+r.SusBasis+")","Δsus = ΔD + "+F(r.SusFrac,"0.00")+" ΔL = "+F(r.DeltaD,"0.00")+" + "+F(r.SusFrac,"0.00")+" × "+F(r.DeltaL,"0.00"),F(r.DeltaSus,"0.00")+" mm")
+     .Calc("","Compression steel ratio","ρ' = As' / (b d) = "+F(r.AsC,"0")+" / ("+F(x.B,"0")+" × "+F(r.Dt,"0")+")",F(r.RhoP,"0.0000"));
+    for(int q=0;q<4;q++)rep.Calc("","After attachment, "+BeamDeflectionSettings.XiNames[q]+" (row "+r.RowAfter+")","λΔ = "+F(BeamDeflectionSettings.XiAll[q],"0.0")+" / (1 + 50 ρ') = "+F(r.LambdaBy[q],"0.000")+"; λΔ Δsus + ΔL = "+F(r.LongBy[q],"0.00")+" ≤ L / "+(r.RowAfter==3?"480":"240")+" = "+F(r.LimAfter,"0.0")+" mm; ratio "+F(r.RatioBy[q],"0.000"),r.RatioBy[q]<=1?"OK":"NOT OK",q==3);}}}
  /* RCDC's calculation as a calculation sheet: titles as lettered blocks, statements two to a row, grids as tables */
  static void Calculation(RichReport rep,RcdcBeam x,bool app=false){if(x.Steps.Count==0)return;rep.Paragraph(app?"Design calculation":"Design calculation (RCDC)",false,true);var kv=new List<string[]>();string[] half=null;int h1=0,h2=0,h3=0;var grid=new List<string[]>();
   Action flushKv=()=>{if(kv.Count>0)rep.Sheet(kv.ToList(),new float[]{30,20,30,20});kv.Clear();half=null;};

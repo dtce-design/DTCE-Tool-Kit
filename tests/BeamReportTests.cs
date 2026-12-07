@@ -48,7 +48,11 @@ static class BeamReportTests {
   Check(Math.Abs(ff.DeltaD-w*Math.Pow(L,4)/(384*ec*ff.IeD))<1e-6,"fixed span deflection = wL⁴/384EIe");
   Check(ss.IeD<=ig&&ss.IeD>=ss.Icr&&ss.IeDL<=ss.IeD,"Ie between Icr and Ig, lower under more load");
   Check(Math.Abs(ss.DeltaL-(ss.DeltaDL-ss.DeltaD))<1e-12,"ΔL = ΔD+L - ΔD");
-  Check(Math.Abs(ss.Lambda-2/(1+50*942.48/(350*530)))<1e-12&&Math.Abs(ss.LongTerm-(ss.Lambda*ss.DeltaD+ss.DeltaL))<1e-12,"λΔ and the after-attachment deflection");
+  Check(Math.Abs(ss.Lambda-2/(1+50*942.48/(350*530)))<1e-12&&Math.Abs(ss.SusFrac-0.25)<1e-12&&Math.Abs(ss.LongTerm-(ss.Lambda*(ss.DeltaD+0.25*ss.DeltaL)+ss.DeltaL))<1e-12,"λΔ and the after-attachment deflection (automatic sustained live: floor live 25 %)");
+  for(int qd=0;qd<4;qd++)Check(Math.Abs(ss.LambdaBy[qd]-new[]{1.0,1.2,1.4,2.0}[qd]/(1+50*942.48/(350*530)))<1e-12&&Math.Abs(ss.RatioBy[qd]-ss.LongBy[qd]/ss.LimAfter)<1e-12,"every sustained load duration checked ("+qd+")");
+  Check(ss.LongBy[3]==ss.LongTerm&&ss.LongBy[0]<ss.LongBy[1]&&ss.LongBy[2]<ss.LongBy[3],"5 years or more governs");
+  string why;Check(BeamDeflectionSettings.SustainedFraction("LOADTYPE LIVE TITLE LL3 STORAGE",out why)==1&&BeamDeflectionSettings.SustainedFraction("LOADTYPE ROOF LIVE TITLE LLR",out why)==0&&BeamDeflectionSettings.SustainedFraction("LOADTYPE LIVE TITLE LL",out why)==0.25,"sustained part by live case");
+  p.Settings.SustainedAuto=false;p.Settings.SustainedLive=0.5;Check(Math.Abs(BeamDeflectionRc.Check(p,x)[0].SusFrac-0.5)<1e-12,"typed sustained % replaces the automatic one");p.Settings.SustainedAuto=true;
   /* automatic limits (owner: "automatic na yung allow deflection"): every beam of this model is at the top level -> roof L/180, L/240 */
   Check(ss.Roof&&ss.RowLive==1&&Math.Abs(ss.LimLive-6000/180.0)<1e-9&&ss.RowAfter==4&&Math.Abs(ss.LimAfter-25)<1e-9,"roof beams: L/180 and L/240");
   p.Model.Joints[5]=new StaadJoint{No=5,X=0,Y=12.8,Z=0};p.Model.Joints[6]=new StaadJoint{No=6,X=6,Y=12.8,Z=0};p.Model.Members[999]=new StaadMember{No=999,A=5,B=6};

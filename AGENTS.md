@@ -1411,3 +1411,7 @@ least envelope |M| within 0.1-0.35 L of a support, fewest splices within the sto
 there (never assumed zero moment); report 06B and Figures 6 / 7. Not uploaded.
 v16.3.16 (owner, 7 December 2026: "bat di ba enough yung rcdc file para macheck ang deflection"): the Structural Report Beams (RCDC) status line
 says the RCDC files alone give the Table 409.3.1.1 minimum depth check and the .ANL is optional (only for the computed 424.2 check). Not uploaded.
+v16.3.17 (owner, 7 December 2026: "lahat ng sustained load duration icheck or isama"; "automatic na din yung sustained live load"): the beam deflection check
+(Structural Report Beams, Beam Design) checks and reports every 424.2.4.1 duration (xi 1.0 / 1.2 / 1.4 / 2.0, 5 years governs; no duration picker); the
+sustained live part is automatic by live case title - storage 100 %, roof live 0 %, other floor live 25 % (app assumption, NSCP gives no value; stated in the
+report), moment-weighted; a typed % may replace it. Dead / live cases stay automatic from the STAAD titles. Not uploaded.
