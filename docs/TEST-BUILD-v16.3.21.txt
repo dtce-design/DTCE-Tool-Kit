@@ -1,0 +1,14 @@
+DTCE Tool Kit v16.3.21 (7 December 2026) - not uploaded to the Store
+
+Purlin Design computed from NSCP 2015 Chapter 5 / AISI S100 (owner: "ituloy mo lahat"; "compute mo based sa code hindi based sa excel"):
+- B4 lip: S, Ia, Is, RI, n, k of the compression flange; lip effective ds = ds' RI (used in Se). k no longer fixed at 4.
+- C3.1.4 distortional buckling (simplified method for C / Z): kd, Fd, Mcrd, Mnd, Ma = Mnd / 1.67; braced flange and free flange
+  (supports, and spans where the R-factor method does not apply).
+- C3.4.1 / C3.5.1 web crippling computed; not applicable when the web is bolted / welded to the cleat (stated).
+- Sag rods: F per purlin (1.25 w L/2 or 1.1 w L/3, Z lateral thrust wn Ixy / Ix added), T = n F at the ridge, smallest threaded rod
+  (Ta = 0.75 Fu Ab / 2.00), connection (hole, washers and nuts each side) and web pull-over; Figure 8 drawing. Inputs: purlins on one
+  roof side, rod Fu.
+- "SOURCE / ADJUSTMENTS" (spreadsheet) replaced by "CODE BASIS"; sheet title and text no longer refer to the spreadsheet.
+- Cleat: the lightest angle x length that passes (owner: "yung cleat leg yung lowest kg ang gagamitin"); 40-150 mm legs, t >= 3 mm.
+- New purlin sheets default to splice plates in the span (owner: "kala ko ba ang splicing wala na sa support").
+Tests (Linux/mono): PurlinCodeChecksTests 23, PurlinTests 99, PurlinContinuousTests 166 passed.

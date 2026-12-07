@@ -1435,3 +1435,9 @@ v16.3.20 (owner, 7 December 2026: "masyadong wordy"; "ilagay ang definitions"; "
 beam deflection text cut to short formula lines with definitions; RCDC code reference tables get a Definition column (src/CodeTerms.cs);
 "no STAAD end forces" names the missing cases / members; purlin OverhangAt None (default) / Both ends / One end; splicing plan with legend,
 dimension line and plain notes. Keep report text short. Not uploaded.
+v16.3.21 (owner, 7 December 2026: "ituloy mo lahat"; "huwag mo ibase sa ps structural, compute mo lapa based sa code hindi based sa excel"; "yung cleat leg
+yung lowest kg ang gagamitin"; "kala ko ba ang splicing wala na sa support"): Purlin Design computes B4 lip, C3.1.4 distortional buckling, C3.4 web
+crippling (not applicable to a web-bolted / welded cleat) and the sag rod size, connection and web pull-over (src/PurlinChecks.cs); the report has
+CODE BASIS instead of the spreadsheet source - never base the purlin design on the owner's spreadsheet. Cleat = lightest angle x length that passes.
+New purlin sheets default to splice plates in the span. Not uploaded.
+
