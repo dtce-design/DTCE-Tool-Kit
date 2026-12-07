@@ -2,6 +2,7 @@ using System;using System.Linq;using BeamScheduleFormatter;
 /* Continuous purlins (equal spans, roof live load patterns, lateral-torsional buckling of the free flange at the supports, R-factor for
    continuous spans) and the support connection (angle cleat welded to the rafter, A307 machine bolts) - owner, 6 December 2026. */
 class PurlinContinuousTests {
+ static string Fig(string name){string d=Environment.GetEnvironmentVariable("DTCE_FIG_DIR");if(string.IsNullOrEmpty(d))d=System.IO.Path.Combine(System.IO.Path.GetTempPath(),"dtce-lapfig");System.IO.Directory.CreateDirectory(d);return System.IO.Path.Combine(d,name);}
  static int checks;static void Check(bool ok,string why){checks++;if(!ok)throw new Exception(why);}
  static void Near(double a,double b,double tol,string why){Check(Math.Abs(a-b)<=tol,why+" ("+a+" vs "+b+")");}
  [STAThread]static void Main(){
@@ -74,7 +75,7 @@ class PurlinContinuousTests {
   Check(PurlinDesigner.Report(s,rs).Contains("SPLICES AT THE SUPPORTS (SIMPLE SPANS)"),"simple splice report section");
   var longS=s.Copy();longS.Span=7;var rls=PurlinDesigner.Calculate(longS);Check(rls.Lap.Problems.Any(q=>q.Contains("stock"))&&!rls.Passes,"7 m simple span from 6 m stock: REVIEW, no splice in the span");
   var cant=s.Copy();cant.Support="Cantilever";Check(PurlinDesigner.Calculate(cant).Lap==null,"cantilever: no splice");
-  using(var bmp=new System.Drawing.Bitmap(1000,360))using(var g=System.Drawing.Graphics.FromImage(bmp)){PurlinLaps.DrawDetail(g,new System.Drawing.RectangleF(0,0,1000,360),s,rs.Lap,rs.Cleat,8f);PurlinLaps.Draw(g,new System.Drawing.RectangleF(0,0,1000,360),s,rs.Lap,8f);bmp.Save("/tmp/b/lapfig/simple.png");}
+  using(var bmp=new System.Drawing.Bitmap(1000,360))using(var g=System.Drawing.Graphics.FromImage(bmp)){PurlinLaps.DrawDetail(g,new System.Drawing.RectangleF(0,0,1000,360),s,rs.Lap,rs.Cleat,8f);PurlinLaps.Draw(g,new System.Drawing.RectangleF(0,0,1000,360),s,rs.Lap,8f);bmp.Save(Fig("simple.png"));}
   /* overhangs past the end supports (v16.3.13): simple and continuous purlins */
   var wo=new[]{1.0,1.0,1.0};var mo=ContinuousBeam.SupportMoments(1,6,wo,0.0,1.5,1.5);Near(mo[0],-1.125,1e-12,"overhang end moment -w c²/2");Near(ContinuousBeam.Moment(1,6,wo,mo,3,1.5,1.5),4.5-1.125,1e-12,"midspan wL²/8 - w c²/2");
   var ro=ContinuousBeam.Reactions(1,6,wo,mo,1.5,1.5);Near(ro[0],4.5,1e-12,"reaction w(L/2 + c)");Near(ContinuousBeam.Moment(1,6,wo,mo,-1.5,1.5,1.5),0,1e-12,"free tip M = 0");Near(ContinuousBeam.Shear(1,6,wo,mo,-1e-9,1.5,1.5),-1.5,1e-6,"overhang shear -w c");
@@ -90,7 +91,7 @@ class PurlinContinuousTests {
   Check(rco.Lap.Pieces[0][0]==-.8&&rco.Lap.Pieces.Last()[1]==12,"continuous: first piece starts at the overhang tip");
   Check(rco.LiveDeflection>0&&rco.Cases.Any(c=>c.Regions.Any(q=>q.Overhang)),"continuous with overhang: overhang region and deflection");
   var cantO=so.Copy();cantO.Support="Cantilever";Check(!cantO.BeamModel,"cantilever support ignores the overhang input");
-  using(var bmp=new System.Drawing.Bitmap(900,220))using(var g=System.Drawing.Graphics.FromImage(bmp)){PurlinLaps.Draw(g,new System.Drawing.RectangleF(0,0,900,220),co,rco.Lap,8f);bmp.Save("/tmp/b/lapfig/overhang.png");}
+  using(var bmp=new System.Drawing.Bitmap(900,220))using(var g=System.Drawing.Graphics.FromImage(bmp)){PurlinLaps.Draw(g,new System.Drawing.RectangleF(0,0,900,220),co,rco.Lap,8f);bmp.Save(Fig("overhang.png"));}
   /* purlin line (owner, 6 December 2026: many supports, the app makes the splicing plan; one size and one spacing for the whole line) */
   var ul=BeamLine.FromSpans(new[]{4.0,6.0},0,0);var um=ul.SupportMoments(new[]{1.0,1.0});Near(um[1],-(64+216)/(8.0*10),1e-12,"unequal spans 4 + 6: M1 = -(w L1^3 + w L2^3) / (8 (L1 + L2))");
   var ur=ul.Reactions(new[]{1.0,1.0},um);Near(ur.Sum(),10,1e-12,"unequal spans: reactions add up to the load");
@@ -113,7 +114,7 @@ class PurlinContinuousTests {
   var sw=System.Diagnostics.Stopwatch.StartNew();var reco=PurlinDesigner.Recommend(ln);sw.Stop();Console.WriteLine("recommend "+sw.ElapsedMilliseconds+" ms: "+reco.Text(ln.Spacing));
   var fam=ln.Profile.Name.Substring(0,1);Check(reco.Found&&reco.Profile.Name.StartsWith(fam),"recommendation: same shape as the line ("+fam+", "+reco.Text(ln.Spacing)+")");var rc2=ln.Copy();rc2.CleatAngle="Automatic";rc2.CleatBolt=0;rc2.CleatBolts=0;rc2.CleatLength=0;rc2.LapLength=0;rc2.LapBolts=0;rc2.Profile=reco.Profile;rc2.Properties=PurlinProperties.Calculate(reco.Profile);rc2.Spacing=reco.Spacing;Check(PurlinDesigner.Calculate(rc2).Passes,"recommendation passes");
   var lighter=SteelCatalog.Profiles.Where(q=>q.Kind=="Purlin"&&q.Name.StartsWith(fam)&&q.KgM<reco.Profile.KgM).ToList();foreach(var q in lighter){var t2=rc2.Copy();t2.Profile=q;t2.Properties=PurlinProperties.Calculate(q);Check(!PurlinDesigner.Calculate(t2).Passes,"no lighter size passes ("+q.Name+")");}
-  using(var bmp=new System.Drawing.Bitmap(900,220))using(var g=System.Drawing.Graphics.FromImage(bmp)){PurlinLaps.Draw(g,new System.Drawing.RectangleF(0,0,900,220),ln,rline.Lap,8f);bmp.Save("/tmp/b/lapfig/line.png");}
+  using(var bmp=new System.Drawing.Bitmap(900,220))using(var g=System.Drawing.Graphics.FromImage(bmp)){PurlinLaps.Draw(g,new System.Drawing.RectangleF(0,0,900,220),ln,rline.Lap,8f);bmp.Save(Fig("line.png"));}
   /* splice plates in the span, in the splicing zone near the inflection point (owner, 6 December 2026) */
   var pl=input.Copy();pl.Support=PurlinDesignInput.Supports[5];pl.SpanList="4@4.5";pl.SpliceType=PurlinDesignInput.SpliceTypes[1];pl.Overhang=0;pl.Spacing=.3;pl.CleatAngle="Automatic";pl.CleatBolt=0;pl.CleatBolts=0;pl.CleatLength=0;
   Check(pl.PlateSplice&&!pl.Sleeved&&!pl.LappedSupports().Any(v=>v),"plate splices: no laps / sleeves at the supports");
@@ -126,7 +127,7 @@ class PurlinContinuousTests {
   Check(lp2.PlateT>0&&lp2.Checks.Count>=7&&lp2.Checks.All(k=>k.Ok),"plate and bolts designed and pass ("+string.Join("; ",lp2.Failures)+")");
   Check(lp2.PlateLength>2*(lp2.EndDist+lp2.PlateEnd),"plate length covers both bolt groups");
   var txtP=PurlinDesigner.Detailed(pl,rp);Check(txtP.Contains("SPLICE PLATES IN THE SPAN")&&txtP.Contains("Splice at x ="),"report: splice plate section");
-  using(var bmp=new System.Drawing.Bitmap(900,220))using(var g=System.Drawing.Graphics.FromImage(bmp)){PurlinLaps.Draw(g,new System.Drawing.RectangleF(0,0,900,220),pl,lp2,8f);bmp.Save("/tmp/b/lapfig/plateplan.png");}
-  using(var bmp=new System.Drawing.Bitmap(900,330))using(var g=System.Drawing.Graphics.FromImage(bmp)){PurlinLaps.DrawDetail(g,new System.Drawing.RectangleF(0,0,900,330),pl,lp2,rp.Cleat,8f);bmp.Save("/tmp/b/lapfig/platedetail.png");}
+  using(var bmp=new System.Drawing.Bitmap(900,220))using(var g=System.Drawing.Graphics.FromImage(bmp)){PurlinLaps.Draw(g,new System.Drawing.RectangleF(0,0,900,220),pl,lp2,8f);bmp.Save(Fig("plateplan.png"));}
+  using(var bmp=new System.Drawing.Bitmap(900,330))using(var g=System.Drawing.Graphics.FromImage(bmp)){PurlinLaps.DrawDetail(g,new System.Drawing.RectangleF(0,0,900,330),pl,lp2,rp.Cleat,8f);bmp.Save(Fig("platedetail.png"));}
   Console.WriteLine("PASS: "+checks+" continuous purlin and cleat checks");}
 }
