@@ -1,0 +1,15 @@
+DTCE Tool Kit v16.3.12 - test build notes (6 December 2026)
+
+Owner: "Splice ng simple beam at continuous"; asked about welding purlin to purlin (told: not standard for thin galvanized purlins -
+burn-through, distortion, damaged zinc, field quality; welding stays only for purlin to cleat); "Ok bolted splice for simple span at continuous".
+
+Purlin Design - bolted splices for both support types
+- Simple spans: the standard joint is at the support - the purlins butt over each interior support (10 mm gap), each end with its own line of
+  A307 bolts through the cleat (the cleat bolts, e >= 1.5 d from the purlin end); the two purlins are not joined to each other, so no moment
+  passes (simple spans as designed). Pieces are one span long; a span longer than the stock length is a REVIEW (no splice in the span).
+  Welded cleat: each end welded to the cleat on its own.
+- Continuous: as v16.3.11 (Z lapped / nested, C sleeved, bolted).
+- Report: section 06B "Splices at the supports (simple spans)", Figure 6 pieces and splices, Figure 7 butt joint at an interior support to
+  scale (elevation and section). Stock length input now also used for simple spans; cantilever: no splice.
+
+Tests (Linux / mono): PurlinContinuousTests 70, PurlinTests 97, PurlinWindLinkTests 7. Not uploaded to the Store.

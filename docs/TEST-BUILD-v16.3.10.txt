@@ -1,0 +1,26 @@
+DTCE Tool Kit v16.3.10 - test build notes (6 December 2026)
+
+Owner: "If tuloy tuloy dapat chineck mo yung splicing ng purlins at location niya. Sure yung angle cleat mo equal angle talaga?";
+"Design if bolts or weld lang. Pwede ba weld? Pero pinned connection diba dapat?"; "Yung top chord pwedeng rafter or truss";
+"Ok edi bolt, as standard. Pero lagay mo pa din option?"; "Pwedeng double angle bar din ang top chord".
+
+Purlin Design
+- Laps / splices of a continuous purlin: laps centred on every interior support, a each side (input "Lap each side of a support",
+  Automatic = shortest of 7.5 / 10 / 12.5 / 15 % of the span, at least 300 mm, rounded up to 50 mm, that passes). Inside the lap the
+  two sections share the moment (M / 2 each); beyond the lap end one section carries M - the hogging check uses max(M / 2 inside,
+  M beyond the lap end) with the free-flange buckling of the support region. Lap-end bolts take P = M_support / (2 a) (single shear,
+  purlin to purlin) with web bearing AISI S100 E3.3.1; bolts per lap end Automatic / 2 / 3 / 4 (must fit in the web).
+- Pieces: end L + a, interior L + 2a, checked against the purlin stock length (input, 6 m default). 6 m spans from 6 m stock cannot be
+  lapped: REVIEW with "order longer purlins, shorten the spans or lap less - otherwise design as simply supported". Total lap <= L / 2.
+- Report: section 06B Laps / splices (pieces with their positions, hogging inside / beyond the lap per case, bolt checks), Figure 6
+  pieces and laps along the purlin; summary row "Laps"; the sheet lists the lap checks and the lap status under the connection.
+- Support connection is a pinned (simple) support either way: purlin web to the cleat with A307 machine bolts (standard, default) or
+  fillet welds (AISI S100 E2.4 longitudinal / transverse, weld metal for t > 2.54 mm; demand = resultant of Rn and Rt).
+- Cleat angles include unequal angles (long leg up).
+- The cleat sits on: Rafter (steel beam), Truss top chord (single member) or Truss top chord (double angle bar: chord angle and gap;
+  seat width 2B + gap, end welds on the two legs). Flange / leg width, thickness and Fu of the seat (0 = not given) check the seat weld
+  (base metal 0.6 Fu t / 2.0, NSCP 510.4.2) and the cleat fit. On a truss the note asks to check the chord for a purlin between panel points.
+- Older sheets open with bolts on a rafter, automatic laps and 6 m stock.
+
+Tests (Linux / Mono): PurlinContinuousTests 52 checks, PurlinTests 97 checks, PurlinWindLinkTests 7 checks passed.
+Not run here: Windows-only suites (Windows CI). Not uploaded to the Microsoft Store.

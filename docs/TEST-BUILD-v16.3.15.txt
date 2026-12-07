@@ -1,0 +1,21 @@
+DTCE Tool Kit v16.3.15 - test build notes (6 December 2026)
+
+Owner: "Yung splicing di ba pwedeng steel plate na lang yun?"; "Edi hindi sa support ang splicing"; "Parang sa beam splicing zone?";
+"Sige gawin mo na".
+
+Purlin Design - splice plates in the span (splicing zone near the inflection point), continuous purlins
+- Input "Splice type (continuous)": "Lap / sleeve at the supports (standard)" (default, unchanged) or "Splice plates in the span (splicing
+  zone)". With plates: no laps / sleeves (EI continuous, single section over every support); lap length / bolts / splice-mode inputs locked.
+- src/PurlinPlateSplice.cs: envelope of |M|, |V| and |My| along the purlin from every load case and live load pattern (alternate cases / 1.33);
+  in each span the point of least |M| between 0.1 L and 0.35 L from each support; the fewest splices that keep each piece within the stock.
+- Design for the largest envelope demands at any splice (not zero moment: the inflection point moves with the patterns and wind uplift):
+  flat plate on the web (h = web - 6 t - 6, rounded down to 5 mm; t 3-12 mm, Fy / Fu from the cleat inputs), bolt group 1-2 lines x 2-6
+  A307 bolts each side by the elastic method (V and M + V e). Checks: bolt shear (NSCP 510.3.6), bearing on the purlin web (AISI E3.3.1),
+  purlin tear-out (E3.1, end distance grows), plate bearing / tear-out (NSCP 510.3.10), plate bending both axes, plate shear, plate net
+  section at the inner bolt line, purlin at the splice bolts. Lightest plate, then the fewest / smallest bolts that pass.
+- Report 06B "SPLICING PLAN - SPLICE PLATES IN THE SPAN" (each splice with its position, distance from the support in L, envelope M / V / My
+  and the governing case; plate; pieces; checks; notes incl. plate I as % of the purlin Ix); Figure 6 plan, Figure 7 plate detail to scale.
+- Not the usual cold-formed purlin detail (Z lapped / C sleeved at the supports) - stated in the notes; checked in full.
+
+Tests (Linux / mono): PurlinContinuousTests 166 (splice in the zone, pieces within the stock, splice M well below the support M, envelope at
+the support >= 0.1 w L^2, plate and bolts pass, report text, figures), PurlinTests, PurlinWindLinkTests. Not uploaded to the Store.

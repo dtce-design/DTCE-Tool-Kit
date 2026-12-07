@@ -1377,3 +1377,50 @@ New owner request (6 December 2026, "upload sa microsoft store pagkatapos"): rel
 the Wind report, v16.3.9 continuous purlins and the cleat / machine bolt design) after its Windows CI passes (PR to main for the GitHub release, then
 publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule; User visibility stays Public; no TestFlight). Later versions
 again need a new explicit request.
+Done 6 December 2026: v16.3.9 merged to main (PR #72, Windows CI green; GitHub release v16.3.9-build-556). Store run 47634963854 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702613637; visibility Public) and Admin (1152921505702613232; visibility Private) submissions
+were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.3.10 and later need a
+new explicit request.
+v16.3.10 (owner, 6 December 2026: "If tuloy tuloy dapat chineck mo yung splicing ng purlins at location niya"; "Sure yung angle cleat mo equal angle
+talaga?"; "Ok edi bolt, as standard. Pero lagay mo pa din option?"; "Yung top chord pwedeng rafter or truss"; "Pwedeng double angle bar din ang top chord"):
+continuous purlins are lapped over every interior support (PurlinLaps in src/PurlinContinuous.cs: lap a each side, automatic 7.5-15 % L; hogging = max(M / 2
+inside the lap, M beyond the lap end); lap-end bolts P = M / 2a; pieces L + a / L + 2a against the stock length, 6 m default - never assume full continuity
+without the laps). The cleat is pinned either way: A307 machine bolts (standard default) or fillet welds; unequal angles allowed; seat = rafter, truss top
+chord or double angle top chord (PurlinDesignInput.Connection / SupportMember / ChordAngle / ChordGap). Not uploaded.
+v16.3.11 (owner, 6 December 2026: "Pero yung splice details isama din sa design. Pero yung tama and standard na way"): splices by section -
+Z purlins lapped (nested), C purlins sleeved (butted at the support, sleeve of the same C back to back; PurlinDesignInput.Sleeved). Lapped /
+sleeved support moments with EI doubled over the overlap (ContinuousBeam.SupportMoments lap / inner); one section checked at the lap end / outer
+sleeve bolts (AISI C3.3.1) and the sleeve alone at the butt; end distance / tear-out E3.1; pieces include e; Figure 7 splice detail drawn to
+scale (PurlinLaps.DrawDetail). Never treat a C purlin as nested. Not uploaded.
+v16.3.12 (owner, 6 December 2026: "Splice ng simple beam at continuous"; "Ok bolted splice for simple span at continuous"): simple spans have
+bolted butt joints at the supports (PurlinLaps.Simple: 10 mm gap, each end its own cleat bolt line, no moment passed, pieces one span, span longer
+than the stock = REVIEW); continuous splices stay Z lapped / C sleeved, bolted. Purlin-to-purlin welding is not offered (owner chose bolted);
+welding stays an option only for purlin to cleat. Not uploaded.
+v16.3.13 (owner: "pwede din magka cantilever yung purlins, kasama sa continuous"; "At simple span"): Purlin overhang past the end supports (Overhang,
+OverhangAt Both / One end; PurlinDesignInput.Cl / Cr / BeamModel) for simple and continuous purlins - end moments -w c^2 / 2, overhang LTB Cb = 1,
+tip deflection vs 2c / ratio, end pieces include the overhang. Not uploaded.
+v16.3.14 (owner, 6 December 2026: "section na may maraming support ... ikaw na bahala, gawan mo ng splicing plan"; "ang reco isang size at spacing
+lang ng purlin"): Purlin support "Continuous - purlin line (spans typed)" (SpanList "6, 6, 5.5" / "3@6"; src/PurlinLine.cs BeamLine, unequal
+spans, lapped flexibility exact); splicing plan PurlinLaps.Plan - splices only at supports, fewest within the stock, plus supports whose hogging
+needs the lap (Splices: Automatic / At every interior support); report 06B splicing plan with reasons. One size and one spacing for the whole
+line: PurlinDesigner.Recommend (lightest catalogue size of the same shape passing at the typed spacing, else the largest spacing that passes;
+cleat / splices automatic), button in the sheet, off the window thread. Not uploaded.
+v16.3.15 (owner, 6 December 2026: "steel plate na lang"; "hindi sa support ang splicing"; "parang sa beam splicing zone"): Purlin "Splice type
+(continuous)": standard laps / sleeves at the supports (default) or splice plates in the span (src/PurlinPlateSplice.cs): splice at the point of
+least envelope |M| within 0.1-0.35 L of a support, fewest splices within the stock, plate + A307 bolt group designed for the envelope M / V / My
+there (never assumed zero moment); report 06B and Figures 6 / 7. Not uploaded.
+v16.3.16 (owner, 7 December 2026: "bat di ba enough yung rcdc file para macheck ang deflection"): the Structural Report Beams (RCDC) status line
+says the RCDC files alone give the Table 409.3.1.1 minimum depth check and the .ANL is optional (only for the computed 424.2 check). Not uploaded.
+v16.3.17 (owner, 7 December 2026: "lahat ng sustained load duration icheck or isama"; "automatic na din yung sustained live load"): the beam deflection check
+(Structural Report Beams, Beam Design) checks and reports every 424.2.4.1 duration (xi 1.0 / 1.2 / 1.4 / 2.0, 5 years governs; no duration picker); the
+sustained live part is automatic by live case title - storage 100 %, roof live 0 %, other floor live 25 % (app assumption, NSCP gives no value; stated in the
+report), moment-weighted; a typed % may replace it. Dead / live cases stay automatic from the STAAD titles. Not uploaded.
+New owner request (7 December 2026, "upload sa store"): release v16.3.17 (User and Admin; v16.3.10-v16.3.17: purlin laps / sleeves / simple splices / overhangs, purlin line
+with splicing plan and one-size recommendation, splice plates in the span, Beams (RCDC) status line, deflection for every sustained duration with automatic
+sustained live) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per
+the standing rule; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+v16.3.18 (owner, 7 December 2026: "pano yun multiple load cases ang liveload ko?"; "kung ano ang tama yun ang gawin"): the beam deflection takes together only
+the live cases that increase that beam's deflection (own Mm - 0.1 (M1 + M2), or the cantilever support moment, positive); relieving cases (patterns on other spans)
+are left out and named in the report.
+Owner (7 December 2026, chose "Isama v16.3.18"): the Store release is v16.3.18 (v16.3.17 plus the adverse live cases in the deflection), the same way (PR #73,
+replace_pending_store_submission=true per the standing rule; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.

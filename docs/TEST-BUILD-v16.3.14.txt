@@ -1,0 +1,26 @@
+DTCE Tool Kit v16.3.14 - test build notes (6 December 2026)
+
+Owner: "Gagawa na lang ng section na may maraming support tapos ikaw na bahala, gawan mo ng splicing plan etc.";
+"Pero ang reco isang size at spacing lang ng purlin".
+
+Purlin Design - purlin line over many supports with an automatic splicing plan
+- Support option "Continuous - purlin line (spans typed)": the spans in order, e.g. "6, 6, 5.5" or "3@6, 5.5" (1 to 60 spans, up to 30 m each);
+  overhangs at the ends as before. Span = the longest span (coefficients and deflection limits); each span's deflection is compared with its
+  own length, the overhang tips with 2c.
+- Analysis (src/PurlinLine.cs, BeamLine): three-moment equation for unequal spans; with laps / sleeves the flexibility method with EI doubled
+  over the overlap, integrated exactly (Simpson per constant-EI part). Live load patterns: all patterns up to 5 members, beyond that the
+  patterns that give the extremes (alternate spans, adjacent pairs with alternates beyond, with / without the overhangs).
+- Splicing plan (PurlinLaps.Plan), splices only at supports: the fewest splices that keep every piece within the stock length (each piece as
+  long as the stock allows from the left end), then a splice added at a support whose hogging fails without the lap / sleeve (worst first,
+  analysis repeated). "Splices of the purlin line": Automatic (default) or At every interior support. Unspliced supports: purlin continuous,
+  single section. Report section 06B "SPLICING PLAN OF THE PURLIN LINE" lists each splice with its reason, the supports without a splice and the
+  pieces; Figure 6 draws the plan to scale (spans, laps / sleeves shaded, pieces).
+- Roof live load from Table 205-3 uses the shortest span of the line (smallest area, largest Lr).
+- One size and one spacing for the whole purlin (PurlinDesigner.Recommend): button "Recommend one size and spacing" checks every catalogue size
+  of the same shape (C or Z), lightest first, with the cleat and splices automatic, at the typed spacing; when none passes, the largest spacing
+  (50 mm steps, down to half) at which one does. Runs off the window thread; "Use the recommended size and spacing" applies it.
+  A suggestion only: the sheet always checks the chosen profile.
+
+Tests (Linux / mono): PurlinContinuousTests 154 (unequal three-moment, span text, planner minimal / forced, sleeved pieces, line 6, 6 = 2 equal
+spans, line with overhang, every-support mode, report text, recommendation passes and no lighter size passes), PurlinTests, PurlinWindLinkTests.
+Not uploaded to the Store.

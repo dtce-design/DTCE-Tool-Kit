@@ -1,0 +1,16 @@
+DTCE Tool Kit v16.3.17 - test build notes (7 December 2026)
+
+Owner: "automatic na ba makukuha yung DL at LL, kailangan pa input case no? siguro lahat ng sustained load duration icheck or isama";
+"automatic na din yung sustained live load".
+
+Structural Report > Beams (RCDC) and Beam Design (STAAD) deflection check (NSCP 2015 424.2):
+- Dead / live load cases: still filled by themselves from the STAAD load titles (LOADTYPE DEAD / LIVE / ROOF LIVE, else DL, SDL, LL, LLR ...)
+  when the .std / .ANL is opened; EQ, wind and combinations are left out. Typing them is only needed when the titles are not recognised.
+- Every sustained load duration of 424.2.4.1 is checked and reported: 3 months (xi 1.0), 6 months (1.2), 12 months (1.4), 5 years or more (2.0);
+  the 5 years or more governs the ratio. The duration picker is gone (a note says all are checked).
+- Sustained live load is automatic by live case (title): storage (LL3, STORAGE ...) 100 %, roof live (LLR, LR, ROOF) 0 %, other floor live 25 %;
+  with several live cases the fraction is weighted by each case's midspan moment. 25 % is an assumption of the app - NSCP 2015 gives no value; the
+  report says so. "Sustained live load" choice: Automatic (default) or a typed 0-100 %.
+- Report: sustained live line (with its basis) and one "after attachment" line per duration.
+
+Tests (Linux / mono): BeamReportTests 35, StructuralReportTests 62, BeamDesignTests 22 passed.

@@ -1,0 +1,24 @@
+DTCE Tool Kit v16.3.11 - test build notes (6 December 2026)
+
+Owner: "Pero yung splice details isama din sa design. Pero yung tama and standard na way".
+
+Purlin Design - splice details of a continuous purlin, by section (standard practice: Z purlins lapped and nested, C purlins sleeved -
+C sections cannot nest)
+- Z purlins: lapped over every interior support, nested, webs together. EI doubled over the lap (lapped purlin model, support moments by
+  the flexibility method). Inside the lap the two sections share M and V; at each lap end one section carries M and V (AISI S100 C3.3.1
+  bending with shear checked there). Lap-end bolts P = M_support / (2 a). Pieces: end L + a + e, interior L + 2a + 2e, against the stock.
+- C purlins: butted over every interior support (10 mm gap); a sleeve of the same C section, bolted back to back to both webs, inner
+  bolts e past each purlin end and outer bolts at a from the support; sleeve length 2 (a + e). EI doubled between the inner and outer
+  bolt lines, single over the butt (sleeve alone) and past the sleeve. The sleeve alone carries the full support M and V at the butt; the
+  purlin alone at the outer bolts (C3.3.1). Bolt couple P = M_support / (a - inner) (support moment, conservative). Pieces are one span
+  long (less half the gap), so 6 m spans fit 6 m stock. A bolted cleat is lengthened (automatic) so both purlin ends bolt to it through
+  the inner bolt lines; a typed cleat that is too short is a REVIEW.
+- Both: end distance e >= 1.5 d or the shear tear-out need (AISI S100 E3.1, Pa = t e Fu / 2.00), bolt spacing >= 3 d, holes d + 2,
+  bolt shear (A307) and web bearing (E3.3.1); splices only at supports.
+- Report: Figure 7 splice detail at an interior support drawn to scale (elevation on the web with the pieces / sleeve, bolt lines,
+  dimension chain e / a / inner, cleat; section through the lap or sleeve); section 06B named for laps or sleeves.
+- Inputs renamed: "Lap / sleeve each side of a support to the outer bolts (mm)", "Bolts at each lap end / sleeve bolt line".
+
+Tests (Linux / mono): PurlinContinuousTests 65 checks (sleeve pieces, P = M / (a - inner), e >= 1.5 d, outer-bolt and tear-out checks,
+cleat reach, lapped support moments above wL²/8, Z lap pieces L + a + e), PurlinTests 97, PurlinWindLinkTests 7. SteelFeatureTests needs
+the Admin build (Windows CI). Not uploaded to the Store.
