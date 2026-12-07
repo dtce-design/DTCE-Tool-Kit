@@ -1463,3 +1463,7 @@ standing rule; User visibility stays Public; no TestFlight). Later versions agai
 CI (owner, 7 December 2026, "bakit pati yung iphone job e wala naman bago"): the native-ios (macOS) job runs only when ios/, mobile/, the
 access-code crypto (src/AccessCodes.cs, ProgramAccess.cs, MobileKeyExport.cs, AccessPublicKey.xml) or its interop tests changed, or on a
 publish_ios / submit_ios_review run (build output ios_changed). The Windows build job timeout is 35 min (the suite passed 20 min).
+Done 7 December 2026: v16.3.26 merged to main (PR #75, Windows CI green, native-ios skipped; GitHub release v16.3.26-build-570). Store run
+47870850838 (first attempt, replace_pending_store_submission=true): new User (1152921505702628070; visibility Public) and Admin (1152921505702628019;
+visibility Private) submissions were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not
+guaranteed. v16.3.27 and later need a new explicit request.
