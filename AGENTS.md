@@ -1449,3 +1449,6 @@ Not uploaded.
 v16.3.23 (owner: "piece from above piece from below?"; "hindi ba sa gitna nilalagay yung sagrod?"): the sag rod figure marks the purlin midspan
 (L/2) / third point (L/3) with the staggered holes either side, labels "rod to the lower purlin (eave side)" / "rod to the upper purlin (ridge
 side)". Not uploaded.
+v16.3.24 (owner's screenshot of the Structural Report card): the Workspaces card texts are short enough for the card and name what is there -
+Structural Report "Column, beam, slab and foundation reports from RCDC, with drawings and checks."; Design Sheets lists beams, no separate deflection.
+Not uploaded.
