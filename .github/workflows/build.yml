@@ -68,7 +68,9 @@ jobs:
         id: changes
         shell: pwsh
         run: |
-          $changed=$true;$ios=$true
+          $changed=$true
+          # a manual run (Store upload, status) needs the macOS job only for publish_ios / submit_ios_review (see native-ios)
+          $ios=$env:GITHUB_EVENT_NAME -ne 'workflow_dispatch'
           if($env:GITHUB_EVENT_NAME -in @('push','pull_request')){
             $paths=@(git diff --name-only HEAD^ HEAD)
             if($LASTEXITCODE -ne 0){throw 'Cannot determine changed package inputs'}
