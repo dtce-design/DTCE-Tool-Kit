@@ -168,6 +168,13 @@ static class BeamDeflectionRc {
   if(m!=null&&m.Joints.Count>0){double top=double.MinValue,own=double.NaN;foreach(var x in m.Members.Values){StaadJoint a,b;if(!m.Joints.TryGetValue(x.A,out a)||!m.Joints.TryGetValue(x.B,out b))continue;if(Math.Abs(m.H(a)-m.H(b))>0.01)continue;top=Math.Max(top,m.H(a));if(chain.Contains(x.No))own=m.H(a);}
    if(!double.IsNaN(own))return own>=top-0.05;}
   double lv=Rcdc.Num(beam.Level);var all=p.Beams.Select(x=>Rcdc.Num(x.Level)).Where(v=>!double.IsNaN(v)).ToList();return !double.IsNaN(lv)&&all.Count>0&&lv>=all.Max()-0.01;}
+ /* owner's screenshot (7 December 2026): "end forces missing for some dead / live cases" did not say which - name the cases and what to print in STAAD */
+ internal static string MissingNote(BeamProject p,IEnumerable<string> lost,IList<int> members){var l=lost.Distinct().OrderBy(x=>{double v;return double.TryParse(x,NumberStyles.Float,Ci,out v)?v:1e9;}).ToList();
+  var inFile=new HashSet<string>(p.Forces==null?new string[0]:p.Forces.Keys.Select(k=>k.Split('|')).Where(k=>k.Length==3).Select(k=>k[1]));
+  var none=l.Where(x=>!inFile.Contains(x)).ToList();var some=l.Where(x=>inFile.Contains(x)).ToList();var parts=new List<string>();
+  if(none.Count>0)parts.Add("the .ANL has no MEMBER END FORCES of load case"+(none.Count>1?"s ":" ")+string.Join(", ",none)+" - in STAAD add LOAD LIST "+string.Join(" ",none)+" and PRINT MEMBER FORCES before FINISH, run again and reopen the .ANL");
+  if(some.Count>0)parts.Add("load case"+(some.Count>1?"s ":" ")+string.Join(", ",some)+" printed without member"+(members.Count>1?"s ":" ")+string.Join(", ",members)+" - print the member forces of all members");
+  return parts.Count==0?"end forces missing":string.Join("; ",parts);}
  internal static List<BeamDeflectionRow> Check(BeamProject p,RcdcBeam beam){var rows=new List<BeamDeflectionRow>();var s=p.Settings;var dead=Cases(s.DeadCases);var live=Cases(s.LiveCases);
   if(p.Forces==null||p.Forces.Count==0||dead.Count+live.Count==0)return rows;
   var members=beam.MemberIds();var chains=Chains(p.Model,members);var names=beam.BeamNames();
@@ -177,11 +184,11 @@ static class BeamDeflectionRc {
    if(p.Model==null){var js=JointsOf(p,c[0]);if(js.Length==2){j1=js[0];j2=js[1];}}
    if(j1<0||j2<0){r.Note="no STAAD end forces";rows.Add(r);continue;}
    double L=c.Sum(x=>Len(p.Model,x));if(double.IsNaN(L)||!(L>0))L=beam.Length/1000*(chains.Count==names.Count||chains.Count==1?1:1);r.L=L;if(!(L>0)){r.Note="span not found";rows.Add(r);continue;}
-   bool missing=false;Func<List<string>,int,int,int,double> hog=(cases,mem,jt,_)=>{double sum=0;foreach(var lc in cases){var f=Force(p,mem,lc,jt);if(f==null||f.Length<6){missing=true;continue;}sum+=Hog(p.Model,mem,jt,f[5]);}return sum;};
+   bool missing=false;var lost=new SortedSet<string>(StringComparer.Ordinal);Func<List<string>,int,int,int,double> hog=(cases,mem,jt,_)=>{double sum=0;foreach(var lc in cases){var f=Force(p,mem,lc,jt);if(f==null||f.Length<6){missing=true;lost.Add(lc);continue;}sum+=Hog(p.Model,mem,jt,f[5]);}return sum;};
    Func<List<string>,double> load=cases=>{double w=0;foreach(var mem in c){int[] js;StaadMember x;if(p.Model!=null&&p.Model.Members.TryGetValue(mem,out x))js=new[]{x.A,x.B};else js=JointsOf(p,mem);
-     foreach(var lc in cases)foreach(int jt in js){var f=Force(p,mem,lc,jt);if(f==null||f.Length<2){missing=true;continue;}w+=f[1];}}return w;};
+     foreach(var lc in cases)foreach(int jt in js){var f=Force(p,mem,lc,jt);if(f==null||f.Length<2){missing=true;lost.Add(lc);continue;}w+=f[1];}}return w;};
    r.Wd=load(dead);r.Wl=load(live);r.M1d=hog(dead,m1,j1,0);r.M2d=hog(dead,m2,j2,0);r.M1l=hog(live,m1,j1,0);r.M2l=hog(live,m2,j2,0);
-   if(missing){r.Note="end forces missing for some dead / live cases";rows.Add(r);continue;}
+   if(missing){r.Note=MissingNote(p,lost,c);rows.Add(r);continue;}
    /* a cantilever: one end carries no shear and no moment */
    Func<int,int,double> endShear=(mem,jt)=>{double v=0;foreach(var lc in dead.Concat(live)){var f=Force(p,mem,lc,jt);if(f!=null)v+=Math.Abs(f[1])+Math.Abs(f[5]);}return v;};
    double e1=endShear(m1,j1),e2=endShear(m2,j2),tot=e1+e2;bool freeEnd2=tot>0&&e2<0.01*tot,freeEnd1=tot>0&&e1<0.01*tot;r.Cantilever=freeEnd1||freeEnd2;

@@ -1,0 +1,12 @@
+DTCE Tool Kit v16.3.19 (7 December 2026)
+
+Owner's screenshot (Structural Report > Beams (RCDC) > Deflection: every beam "Not checked: end forces missing for some dead / live cases"):
+- The note now names the missing load cases. When the .ANL has no MEMBER END FORCES for a case, it says which line to add in STAAD
+  (LOAD LIST <cases> / PRINT MEMBER FORCES before FINISH, run again, reopen the .ANL). A case printed without this beam's members is
+  named too (BeamDeflectionRc.MissingNote).
+- A beam whose computed check (424.2) cannot run still gets the Table 409.3.1.1 minimum depth check on the Deflection tab, with the
+  reason (StructuralReportForm.MinDepthRow). With no RCDC beams open, the grid says to open them.
+- The report already used the minimum depth check in this case; it now gives the named cases as the reason.
+
+Tests (Linux / mono): BeamReportTests 37, StructuralReportTests 62 passed. The Windows CI runs scripts/Test.ps1.
+Not uploaded to the Microsoft Store.

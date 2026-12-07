@@ -1424,3 +1424,6 @@ the live cases that increase that beam's deflection (own Mm - 0.1 (M1 + M2), or 
 are left out and named in the report.
 Owner (7 December 2026, chose "Isama v16.3.18"): the Store release is v16.3.18 (v16.3.17 plus the adverse live cases in the deflection), the same way (PR #73,
 replace_pending_store_submission=true per the standing rule; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+v16.3.19 (owner's Deflection screenshot: every beam "end forces missing for some dead / live cases"): the note names the missing load cases and the
+STAAD lines to add (LOAD LIST <cases> / PRINT MEMBER FORCES; BeamDeflectionRc.MissingNote); beams without the computed check get the Table 409.3.1.1 minimum
+depth row with the reason on the Deflection tab (StructuralReportForm.MinDepthRow). Not uploaded.
