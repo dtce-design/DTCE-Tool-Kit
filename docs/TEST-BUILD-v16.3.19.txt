@@ -1,0 +1,18 @@
+DTCE Tool Kit v16.3.19 - test build notes (7 December 2026)
+
+Owner: "sayang yung space, paki check yung mga reports na may ganito"; "ayusin mo din itong table na ito masyadong magkakadikit dikit";
+B7 - B10 of the 12.6 m roof read 0 mm deflection.
+
+Reports (all RichReport reports): a section heading keeps with what follows it even when a side tab or a space comes between - a heading
+followed by a group title needs the group's room on the same page, else both start the next page (the "4 DESIGN CALCULATIONS" heading was
+left alone at the foot of a page). The forced page breaks before the column and slab DESIGN CALCULATIONS and the slab SUMMARY are removed;
+the pages now flow.
+
+Beam report, RCDC calculation grids (Left / Mid / Right): empty columns are dropped and the rows are taller (min 15 pt).
+
+Beam deflection: a beam of several STAAD members with a joint near midspan (a girder carrying beams at that joint) takes the midspan
+moment as the STAAD end moment at that joint, for the dead and each live case. Before, W = sum of the end shears cancelled the load
+applied at the joint, so Mm came out negative and the deflection 0.
+
+Not built or run here (no .NET / mono in this workspace): CI runs scripts/Test.ps1. Check in the app: Structural Report > Beams with the
+Structure 1 roof (B7 - B10 deflection), and the page flow of the beam, column and slab reports.
