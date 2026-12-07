@@ -1455,3 +1455,8 @@ Not uploaded.
 v16.3.25 (owner, 7 December 2026: "Huwag mo gawin default" the lapping at the support, "para maiwasan yung back to back"; supersedes the
 v16.3.22 default): new purlin sheets default to splice plates in the span; laps / sleeves at the supports stay a choice; sheets saved without
 SpliceType keep the laps. Not uploaded.
+v16.3.26: v16.3.25 merged with main's v16.3.19 (PR #74, another session: report page flow, the whole RCDC beam calculation tables and notation,
+girder deflection from the end moment at the midspan joint). Notes in docs/TEST-BUILD-v16.3.26.txt.
+New owner request (7 December 2026, "upload sa store"): release v16.3.26 (User and Admin; v16.3.19-v16.3.26 of this branch plus main's v16.3.19)
+after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the
+standing rule; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
