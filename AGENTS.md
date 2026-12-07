@@ -1460,3 +1460,6 @@ girder deflection from the end moment at the midspan joint). Notes in docs/TEST-
 New owner request (7 December 2026, "upload sa store"): release v16.3.26 (User and Admin; v16.3.19-v16.3.26 of this branch plus main's v16.3.19)
 after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the
 standing rule; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+CI (owner, 7 December 2026, "bakit pati yung iphone job e wala naman bago"): the native-ios (macOS) job runs only when ios/, mobile/, the
+access-code crypto (src/AccessCodes.cs, ProgramAccess.cs, MobileKeyExport.cs, AccessPublicKey.xml) or its interop tests changed, or on a
+publish_ios / submit_ios_review run (build output ios_changed). The Windows build job timeout is 35 min (the suite passed 20 min).
