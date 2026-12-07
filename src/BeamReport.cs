@@ -35,7 +35,7 @@ sealed class RcdcBeam {
 }
 sealed class BeamProject {
  public readonly List<RcdcFile> Files=new List<RcdcFile>();public readonly List<RcdcBeam> Beams=new List<RcdcBeam>();
- public readonly Dictionary<string,string> Header=new Dictionary<string,string>();public readonly List<string[]> CodeRefs=new List<string[]>();
+ public readonly Dictionary<string,string> Header=new Dictionary<string,string>();public readonly List<string[]> CodeRefs=new List<string[]>(),Notation=new List<string[]>();
  public bool Empty{get{return Beams.Count==0;}}
  /* "" = the RCDC design read from its files; "app" = designed by the Beam Design (STAAD) sheet from the STAAD forces */public string Source="";public bool App{get{return Source=="app";}}
  /* STAAD service loads for the deflection check */
@@ -83,19 +83,20 @@ static class RcdcBeams {
    bool startCalc=calc&&r[0]=="Group"&&r.Contains(":");bool startSum=!calc&&r[0]=="Beam No"&&r.Contains(":");
    if(startCalc||startSum){finish(b);b=new RcdcBeam();mode="data";codes=false;}
    if(b==null){/* the file header and the code references */
+    /* RCDC's notation list ("1 | α | = | Angle formed ...") */if(!codes&&f.Count>=4&&Regex.IsMatch(f[0],@"^\d+$")&&f[2]=="="){if(!p.Notation.Any(n=>n[0]==f[1]))p.Notation.Add(new[]{f[1],string.Join(" ",f.Skip(3))});continue;}
     if(codes){if(r.Length>=4&&Regex.IsMatch(r[0],@"^\d+\.$"))p.CodeRefs.Add(new[]{r[1],r[r.Length-1]==""?r[r.Length-2]:r[r.Length-1]});continue;}
     foreach(var kv in Pairs(r))if(!p.Header.ContainsKey(kv.Key))p.Header[kv.Key]=kv.Value;continue;}
-   if(f[0]=="For Longitudinal Reinf"||f[0]=="Flexure Design"){mode="flex";continue;}
-   if(f[0]=="For Transverse Reinf"||f[0]=="Shear Design"){mode="shear";continue;}
+   /* the RCDC tables stay in the calculation where RCDC prints them (owner, 7 December 2026: "isama mo lahat ng nasa rcdc design ng beam") */if(f[0]=="For Longitudinal Reinf"||f[0]=="Flexure Design"){mode="flex";if(calc)b.Steps.Add(new[]{"\u0005FLEX"});continue;}
+   if(f[0]=="For Transverse Reinf"||f[0]=="Shear Design"){mode="shear";if(calc)b.Steps.Add(new[]{"\u0005SHEAR"});continue;}
    /* "Analysis Reference(Member) | 9.6 m | : | 321001,321012" (summary): the level sits before the ":" */
    if(mode=="data"&&r[0].StartsWith("Analysis Reference")&&r.Length>3&&r[2]==":"&&r[1]!=""){b.Members=string.Join(" ",r.Skip(3).Where(c=>c!=""));if(b.Level=="")b.Level=r[1];b.Data.Add(new KeyValuePair<string,string>("Analysis Reference (Member)",b.Members+" ("+r[1]+")"));continue;}
    if(mode=="data"){var kvs=Pairs(r);if(kvs.Count>0){foreach(var kv in kvs){if(kv.Key=="Group No"||kv.Key=="Group")b.Group=kv.Value;else if(kv.Key=="Beam No")b.Beams=kv.Value;else if(kv.Key.StartsWith("Analysis Reference"))b.Members=kv.Value;else if(kv.Key=="Level Designed")b.Level=kv.Value;b.Data.Add(kv);}
      /* the level is the last bracket ("((322041,322040),322044,322043) (9.6 m)": a beam of several members is bracketed) */var lv=Regex.Match(b.Members,@"\(([^()]*)\)\s*$");if(lv.Success&&b.Level=="")b.Level=lv.Groups[1].Value.Trim();continue;}
     /* "Analysis Reference(Member) | 9.6 m | : | 321001,321012" (summary) */
     continue;}
-   if(mode=="flex"){if(r[0]==""){continue;}var vals=r.Skip(1).Where(c=>c!="").ToArray();if(vals.Length>=6&&!f[0].StartsWith("Note")){b.Flexure.Add(new KeyValuePair<string,string[]>(r[0],vals.Take(6).ToArray()));continue;}mode="steps";}
-   if(mode=="shear"){if(r[0]==""){continue;}var vals=r.Skip(1).Where(c=>c!="").ToArray();if(vals.Length>=3&&!r.Contains("=")&&!r.Contains(":")){b.Shear.Add(new KeyValuePair<string,string[]>(r[0],vals.Take(3).ToArray()));continue;}
-    if(r[0]=="For Sway Shear")continue;mode="steps";}
+   if(mode=="flex"){if(r[0]==""){continue;}var vals=r.Skip(1).Where(c=>c!="").ToArray();if(vals.Length>=6&&!f[0].StartsWith("Note")){b.Flexure.Add(new KeyValuePair<string,string[]>(r[0],vals.Take(6).ToArray()));/* a second row printed on the same line ("AstDuctile ... | AstFinal (Max(Ast, AstDuctile)) ...") */var rest=vals.Skip(6).ToArray();if(rest.Length>=2&&Regex.IsMatch(rest[0],@"^[A-Za-z]"))b.Flexure.Add(new KeyValuePair<string,string[]>(rest[0],rest.Skip(1).Concat(Enumerable.Repeat("-",6)).Take(6).ToArray()));continue;}mode="steps";}
+   if(mode=="shear"){if(r[0]==""){continue;}var vals=r.Skip(1).Where(c=>c!="").ToArray();/* every row of RCDC's table, also those with a value missing ("Aoh | 148400 | - 148400") and the sway block */if(vals.Length>=2&&!r.Contains("=")&&!r.Contains(":")){b.Shear.Add(new KeyValuePair<string,string[]>(r[0],vals.Concat(Enumerable.Repeat("-",3)).Take(3).ToArray()));continue;}
+    if(r[0]=="For Sway Shear"){b.Shear.Add(new KeyValuePair<string,string[]>(r[0],new[]{"","",""}));continue;}mode="steps";}
    if(mode=="steps"){if(r[0]=="SFR"&&r.Contains(":")){b.Data.Add(new KeyValuePair<string,string>("SFR",string.Join(" ",r.Skip(2).Where(c=>c!=""))));continue;}b.Steps.Add(r);}}
   finish(b);
   /* the level from the file header when the rows do not name it */
@@ -233,6 +234,7 @@ static class BeamReport {
   var basis=new List<string[]>();foreach(var k in new[]{"Project Name","Client Name","Engineer Name","Design File","Analysis File","Analysis Last Modified","Level Designed"}){string v;if(p.Header.TryGetValue(k,out v))basis.Add(new[]{k,v});}
   basis.Add(new[]{"Beam designs",p.Beams.Count.ToString(Ci)});basis.Add(new[]{"Beams",p.Beams.Sum(x=>x.BeamNames().Count).ToString(Ci)});ColumnReport.Pairs(rep,basis);
   if(p.CodeRefs.Count>0)rep.Table(new[]{"Item","NSCP 2015 clause / table"},p.CodeRefs,new float[]{45,55});
+  if(p.Notation.Count>0){rep.Part("Notation (RCDC)");rep.Table(new[]{"Symbol","Definition","Symbol","Definition"},Enumerable.Range(0,(p.Notation.Count+1)/2).Select(i=>new[]{p.Notation[2*i][0],p.Notation[2*i][1],2*i+1<p.Notation.Count?p.Notation[2*i+1][0]:"",2*i+1<p.Notation.Count?p.Notation[2*i+1][1]:""}),new float[]{11,39,11,39});}
   /* 2 summary */
   rep.SideTab("SUMMARY");rep.Heading(++sec+"  SUMMARY OF RESULTS");
   var sum=Ordered(p).Select(x=>{var dl=defl[x].Where(r=>r.Checked).ToList();double dq=dl.Count==0?double.NaN:dl.Max(r=>Math.Max(r.RatioLive,Z(r.RatioAfter)));double hm,ff;string dv0;if(dl.Count==0&&BeamDeflectionRc.MinDepth(x,out hm,out dv0,out ff))dq=hm/x.D;
@@ -270,13 +272,13 @@ static class BeamReport {
   rep.Figure(170,(g,r)=>Draw(g,r,x),"Elevation with the top and bottom bars and the stirrup spacing of each zone, and the sections at the left support, midspan and right support, to scale");
   var fl=new List<string[]>();string[] names={"Bottom, left","Bottom, mid","Bottom, right","Top, left","Top, mid","Top, right"};
   for(int i=0;i<6;i++){double q=x.AsReq(i)/x.AsPrv(i);fl.Add(new[]{names[i],F(x.Mu(i)),F(x.AsReq(i),"0.0"),x.Bars(i),F(x.AsPrv(i),"0.0"),F(q,"0.000"),double.IsNaN(q)?"-":q<=1?"OK":"NOT OK"});}
-  rep.Paragraph("Flexure",false,true).Table(new[]{"Section","Mu (kNm)","As,req (mm²)","Bars","As,prv (mm²)","Ratio","Result"},fl,new float[]{18,12,14,16,14,12,14},r=>r[6]=="NOT OK"?Bad:(Color?)null);
+  rep.Part("Flexure").Table(new[]{"Section","Mu (kNm)","As,req (mm²)","Bars","As,prv (mm²)","Ratio","Result"},fl,new float[]{18,12,14,16,14,12,14},r=>r[6]=="NOT OK"?Bad:(Color?)null);
   var sh=new List<string[]>();string[] zn={"Left","Mid","Right"};for(int i=0;i<3;i++){double q=x.AvReq(i)/x.AvPrv(i);sh.Add(new[]{zn[i],F(x.Vu(i)),F(x.AvReq(i),"0.0"),x.Stirrups(i),F(x.AvPrv(i),"0.0"),F(q,"0.000"),double.IsNaN(q)?"-":q<=1?"OK":"NOT OK"});}
-  rep.Paragraph("Shear and torsion (stirrups)",false,true).Table(new[]{"Zone","Vu (kN)","Av,req (mm²/m)","Stirrups","Av,prv (mm²/m)","Ratio","Result"},sh,new float[]{12,12,16,20,16,12,12},r=>r[6]=="NOT OK"?Bad:(Color?)null);
+  rep.Part("Shear and torsion (stirrups)").Table(new[]{"Zone","Vu (kN)","Av,req (mm²/m)","Stirrups","Av,prv (mm²/m)","Ratio","Result"},sh,new float[]{12,12,16,20,16,12,12},r=>r[6]=="NOT OK"?Bad:(Color?)null);
   Deflection(rep,p,x,defl);
   if(steps)Calculation(rep,x,p.App);}
  /* the deflection of each beam as a calculation sheet */
- static void Deflection(RichReport rep,BeamProject p,RcdcBeam x,List<BeamDeflectionRow> defl){rep.Paragraph("Deflection (NSCP 2015 424.2)",false,true);
+ static void Deflection(RichReport rep,BeamProject p,RcdcBeam x,List<BeamDeflectionRow> defl){rep.Part("Deflection (NSCP 2015 424.2)");
   if(defl.Count==0||defl.All(r=>!r.Checked)){
    /* no computed check (no .ANL, no dead / live cases in it, or none read for this beam): the minimum depth of Table 409.3.1.1 from the data */
    string why=p.Forces==null?"the STAAD analysis output (.ANL) is not open":defl.Count==0?"no dead / live load cases in the analysis output":defl[0].Note;
@@ -301,10 +303,11 @@ static class BeamReport {
      .Calc("","Compression steel ratio","ρ' = As' / (b d) = "+F(r.AsC,"0")+" / ("+F(x.B,"0")+" × "+F(r.Dt,"0")+")",F(r.RhoP,"0.0000"));
     for(int q=0;q<4;q++)rep.Calc("","After attachment, "+BeamDeflectionSettings.XiNames[q]+" (row "+r.RowAfter+")","λΔ = "+F(BeamDeflectionSettings.XiAll[q],"0.0")+" / (1 + 50 ρ') = "+F(r.LambdaBy[q],"0.000")+"; λΔ Δsus + ΔL = "+F(r.LongBy[q],"0.00")+" ≤ L / "+(r.RowAfter==3?"480":"240")+" = "+F(r.LimAfter,"0.0")+" mm; ratio "+F(r.RatioBy[q],"0.000"),r.RatioBy[q]<=1?"OK":"NOT OK",q==3);}}}
  /* RCDC's calculation as a calculation sheet: titles as lettered blocks, statements two to a row, grids as tables */
- static void Calculation(RichReport rep,RcdcBeam x,bool app=false){if(x.Steps.Count==0)return;rep.Paragraph(app?"Design calculation":"Design calculation (RCDC)",false,true);var kv=new List<string[]>();string[] half=null;int h1=0,h2=0,h3=0;var grid=new List<string[]>();
+ static void Calculation(RichReport rep,RcdcBeam x,bool app=false){if(x.Steps.Count==0)return;rep.Part(app?"Design calculation":"Design calculation (RCDC)");var kv=new List<string[]>();string[] half=null;int h1=0,h2=0,h3=0;var grid=new List<string[]>();
   Action flushKv=()=>{if(kv.Count>0)rep.Sheet(kv.ToList(),new float[]{30,20,30,20});kv.Clear();half=null;};
   Action flushGrid=()=>{if(grid.Count>1){int n=grid.Max(r=>r.Length);var all=grid.Select(r=>r.Concat(Enumerable.Repeat("",n)).Take(n).ToArray()).ToList();/* RCDC grids (Left / Mid / Right): empty columns out and taller rows (owner, 7 December 2026: "masyadong magkakadikit dikit") */var keep=Enumerable.Range(0,n).Where(i=>i==0||all.Any(r=>r[i].Trim()!="")).ToArray();var rows=all.Select(r=>keep.Select(i=>r[i]).ToArray()).ToList();rep.Table(rows[0],rows.Skip(1),keep.Select(i=>i==0?1.6f:1f).ToArray(),-1,15f,null);}else if(grid.Count==1)kv.Add(new[]{"\t"+string.Join("  ",grid[0].Where(c=>c!=""))});grid.Clear();};
   foreach(var r in x.Steps){var f=r.Where(c=>c!="").ToList();if(f.Count==0)continue;
+   if(f.Count==1&&(f[0]=="\u0005FLEX"||f[0]=="\u0005SHEAR")){flushGrid();flushKv();bool fl=f[0]=="\u0005FLEX";var src=fl?x.Flexure:x.Shear;if(src.Count==0)continue;rep.Paragraph(fl?"For longitudinal reinforcement (RCDC table)":"For transverse reinforcement (RCDC table)",false,true);rep.Table(fl?new[]{"","Bottom left","Bottom mid","Bottom right","Top left","Top mid","Top right"}:new[]{"","Left","Mid","Right"},src.Select(kv=>new[]{kv.Key}.Concat(kv.Value).ToArray()),fl?new float[]{2.6f,1,1,1,1,1,1}:new float[]{2.6f,1,1,1},-1,15f,null);continue;}
    int eq=Array.FindIndex(r,c=>c=="="||c==":");
    if(f.Count==1&&eq<0){flushGrid();string t=f[0];int lv=Level(t);/* forced levels of the app's own steps */if(t.StartsWith("\u0002")){lv=2;t=t.Substring(1);}else if(t.StartsWith("\u0003")){lv=3;t=t.Substring(1);}
     /* RCDC's parts and their sub parts (owner, 2 December 2026: "baka may sub ang D maximum spacing"): Maximum Spacing Criteria > Basic / For Torsion /

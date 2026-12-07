@@ -16,3 +16,14 @@ applied at the joint, so Mm came out negative and the deflection 0.
 
 Not built or run here (no .NET / mono in this workspace): CI runs scripts/Test.ps1. Check in the app: Structural Report > Beams with the
 Structure 1 roof (B7 - B10 deflection), and the page flow of the beam, column and slab reports.
+
+Beam report - the whole RCDC beam design calculation (owner: "basta isama mo lahat ng nasa rcdc design ng beam"; "parang umiksi"):
+checked against the owner's UPPER ROOF (12.6 m) RCDC calculation HTML.
+- The "For Longitudinal Reinf" table (Critical L/C, Mu, As (flex), Asc, Tu, Tcr/4, Al min, Al, Al (Dist), Ast, AstDuctile, AstFinal,
+  AstPrv, Reinforcement) and the "For Transverse Reinf" table (Critical L/C, PtPrv, Vu, Mu-Sect, phi Vc, Vs, Aoh, At, Av, Tu, At Torsion,
+  Av Total Reqd, Asv Reqd, the sway block VD+L ... Asv Reqd Final, Legs, Stirrup Rebar, SCalc, SPrv, Av Total Prv) are printed in full in
+  the RCDC calculation, where RCDC has them. Before, only Mu / As / bars / Vu / Av reached the report, and the transverse table stopped
+  at "Aoh" (a row with a value missing), so the rest moved into the steps without its table.
+- RCDC's notation list (symbol = definition) is printed in section 1 after the code references.
+- Part titles inside a design (Flexure, Shear and torsion, Deflection, Design calculation) are a new level: 8.5 pt bold teal over a thin
+  rule, between the beam sub title and the 7 pt body; they keep with what follows them.
