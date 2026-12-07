@@ -1422,3 +1422,5 @@ the standing rule; User visibility stays Public; no TestFlight). Later versions 
 v16.3.18 (owner, 7 December 2026: "pano yun multiple load cases ang liveload ko?"; "kung ano ang tama yun ang gawin"): the beam deflection takes together only
 the live cases that increase that beam's deflection (own Mm - 0.1 (M1 + M2), or the cantilever support moment, positive); relieving cases (patterns on other spans)
 are left out and named in the report.
+Owner (7 December 2026, chose "Isama v16.3.18"): the Store release is v16.3.18 (v16.3.17 plus the adverse live cases in the deflection), the same way (PR #73,
+replace_pending_store_submission=true per the standing rule; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
