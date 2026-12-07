@@ -1427,3 +1427,7 @@ replace_pending_store_submission=true per the standing rule; User visibility sta
 v16.3.19 (owner's Deflection screenshot: every beam "end forces missing for some dead / live cases"): the note names the missing load cases and the
 STAAD lines to add (LOAD LIST <cases> / PRINT MEMBER FORCES; BeamDeflectionRc.MissingNote); beams without the computed check get the Table 409.3.1.1 minimum
 depth row with the reason on the Deflection tab (StructuralReportForm.MinDepthRow). Not uploaded.
+Done 7 December 2026: v16.3.18 merged to main (PR #73; the first Windows CI failed in PurlinContinuousTests on a Linux-only figure path - test fixed, CI
+green; GitHub release v16.3.18-build-561). Store run 47746384146 (first attempt, replace_pending_store_submission=true): new User (1152921505702619770;
+visibility Public) and Admin (1152921505702619912; visibility Private) submissions were created and committed; Partner Center reported "accepted for
+processing" (PreProcessing). Certification is not guaranteed. v16.3.19 and later need a new explicit request.
