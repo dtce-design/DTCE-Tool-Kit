@@ -1415,3 +1415,7 @@ v16.3.17 (owner, 7 December 2026: "lahat ng sustained load duration icheck or is
 (Structural Report Beams, Beam Design) checks and reports every 424.2.4.1 duration (xi 1.0 / 1.2 / 1.4 / 2.0, 5 years governs; no duration picker); the
 sustained live part is automatic by live case title - storage 100 %, roof live 0 %, other floor live 25 % (app assumption, NSCP gives no value; stated in the
 report), moment-weighted; a typed % may replace it. Dead / live cases stay automatic from the STAAD titles. Not uploaded.
+New owner request (7 December 2026, "upload sa store"): release v16.3.17 (User and Admin; v16.3.10-v16.3.17: purlin laps / sleeves / simple splices / overhangs, purlin line
+with splicing plan and one-size recommendation, splice plates in the span, Beams (RCDC) status line, deflection for every sustained duration with automatic
+sustained live) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per
+the standing rule; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
