@@ -1409,3 +1409,5 @@ v16.3.15 (owner, 6 December 2026: "steel plate na lang"; "hindi sa support ang s
 (continuous)": standard laps / sleeves at the supports (default) or splice plates in the span (src/PurlinPlateSplice.cs): splice at the point of
 least envelope |M| within 0.1-0.35 L of a support, fewest splices within the stock, plate + A307 bolt group designed for the envelope M / V / My
 there (never assumed zero moment); report 06B and Figures 6 / 7. Not uploaded.
+v16.3.16 (owner, 7 December 2026: "bat di ba enough yung rcdc file para macheck ang deflection"): the Structural Report Beams (RCDC) status line
+says the RCDC files alone give the Table 409.3.1.1 minimum depth check and the .ANL is optional (only for the computed 424.2 check). Not uploaded.

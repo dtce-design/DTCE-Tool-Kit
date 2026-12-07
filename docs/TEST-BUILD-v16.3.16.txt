@@ -1,0 +1,9 @@
+DTCE Tool Kit v16.3.16 - test build notes (7 December 2026)
+
+Owner: "bat di ba enough yung rcdc file para macheck ang deflection" (Structural Report > Beams (RCDC) status line).
+
+- The Beams (RCDC) status line no longer says the STAAD .ANL is needed. The RCDC files alone give the deflection check by the
+  minimum depth of NSCP 2015 Table 409.3.1.1 (since v16.1.8); the .ANL (with the .std) is optional and only adds the computed
+  deflection of 424.2 (immediate + long-term), which needs the service moments of the dead and live load cases separately -
+  RCDC reports only the factored design moments.
+- Text change only; no calculation changed.
