@@ -37,10 +37,13 @@ class PurlinDesignInput {
  internal PurlinDesignInput Copy(){return (PurlinDesignInput)MemberwiseClone();}
  /* sag rods (or bridging) fixed so that they also hold the bottom (free) flange laterally: brace points for the free flange in compression */
  public bool SagRodsBraceFreeFlange;
+ /* sag rod design (owner, 7 December 2026: "may design ka din ba ng size ng sagrod? tapos detail connection niya?"): purlins on one roof side served by
+    one rod line, rod steel */
+ public int SagRodPurlins=8;public double SagRodFy=248,SagRodFu=400;
  /* overhang (cantilever) past the end support of a simple or continuous purlin (m, 0 = none), at both ends or one end (owner, 6 December 2026:
     "pwede din magka cantilever yung purlins, kasama sa continuous ... at simple span") */
- public double Overhang;public string OverhangAt="Both ends";internal static readonly string[] OverhangSides={"Both ends","One end"};
- public double Cl{get{return Support!="Cantilever"&&Overhang>0?Overhang:0;}}public double Cr{get{return OverhangAt==OverhangSides[0]?Cl:0;}}
+ public double Overhang;public string OverhangAt="Both ends";internal static readonly string[] OverhangSides={"None","Both ends","One end"};
+ public double Cl{get{return Support!="Cantilever"&&OverhangAt!=OverhangSides[0]&&Overhang>0?Overhang:0;}}public double Cr{get{return OverhangAt==OverhangSides[1]?Cl:0;}}
  /* analysed as a beam over its supports (continuous spans or a span with overhangs) */
  public bool BeamModel{get{return Continuous||Cl>0;}}
  internal static readonly string[] Supports={"Simply supported","Continuous - 2 equal spans","Continuous - 3 equal spans","Continuous - 4 or more equal spans","Cantilever","Continuous - purlin line (spans typed)"};
@@ -85,6 +88,8 @@ class PurlinDesignResult {
  /* forces at the supports: per purlin end (bolts) and per cleat (cleat leg, weld) of every load case */
  public readonly List<PurlinSupportForce> SupportForces=new List<PurlinSupportForce>(),CleatForces=new List<PurlinSupportForce>();
  public PurlinCleatDesign Cleat;
+ /* B4 lip, C3.1.4 distortional buckling, C3.4 web crippling, sag rods (PurlinChecks) */
+ public PurlinLipCheck Lip;public PurlinDistortional Dist;public PurlinCrippling Crip;public PurlinSagRod Rod;
  /* laps of a continuous purlin: lap-end bolt force (ASD, already divided by the 1/3 increase where it applies), governing support moment */
  public double[] SupportRatio=new double[0];public PurlinLapDesign Lap;public double LapP,LapMsup,LapEndM,LapEndV,LapEndRatio;public string LapPCase="",LapEndCase="";
  public bool ShearOk{get{return ShearRatio<=1+1e-9&&CombinedRatio<=1+1e-9;}}
@@ -93,7 +98,7 @@ class PurlinDesignResult {
  /* every load case had a flexural strength the sheet can compute (no unbraced compression flange outside the R-factor method) */
  public bool FlexureComplete{get{return Cases.All(c=>!c.Unchecked);}}
  /* what may be shown as a pass (on screen and in the report): listed checks within their limits AND every case's flexure computed */
- public bool Passes{get{return WithinWorkbookChecks&&FlexureComplete&&ShearOk&&(Cleat==null||Cleat.Ok)&&(Lap==null||Lap.Ok);}}
+ public bool Passes{get{return WithinWorkbookChecks&&FlexureComplete&&ShearOk&&(Cleat==null||Cleat.Ok)&&(Lap==null||Lap.Ok)&&(Dist==null||Dist.Ok)&&(Rod==null||Rod.Ok)&&(Crip==null||!Crip.Applies||Crip.RatioEnd<=1+1e-9&&Crip.RatioInt<=1+1e-9&&Crip.Combined<=1+1e-9);}}
 }
 class PurlinRecommendation {public SteelProfile Profile;public double Spacing;public bool Found,Reduced;
  public string Text(double typed){if(!Found)return "No "+(typed>0?"catalogue size passes even at half the spacing: add supports or shorten the spans":"size passes");
@@ -153,8 +158,8 @@ static class PurlinDesigner {
      spans, 0.1 w(L/3)^2 = wL^2/90.
      cantilever - the tip is FREE tangentially (nothing at the tip holds the purlin along the slope), so the last segment cantilevers past the
      outer sag rod: 0 rods wL^2/2; 1 rod at L/2: w(L/2)^2/2 = wL^2/8 = 0.125; 2 rods at L/3, 2L/3: w(L/3)^2/2 = wL^2/18 = 0.0556 (these govern
-     over the fixed-end and inner-rod moments - checked with a beam model). The workbook values 0.028544 / 0.014288 need a tip restrained along
-     the slope (eave strut / tie to the next purlin) and are not used. */
+     over the fixed-end and inner-rod moments - checked with a beam model). Coefficients for a tip restrained along
+     the slope (eave strut / tie to the next purlin) are not used. */
   r.Cy=input.BeamModel?0:(cant?new[]{.5,.125,1.0/18}:new[]{.125,.03125,1.0/90})[input.SagRods];
   /* AISI S100 C3.1.1 (ASD): Ma = Se Fy / Omega_b, Omega_b = 1.67, for a compression flange braced by the through-fastened sheeting; Se from the
      effective widths of the compression flange and the web (B2.1, B2.3, B3.1; EffectiveSection), applied as Se / S on the strong axis */
@@ -206,11 +211,10 @@ static class PurlinDesigner {
   Supports(input,r);if(input.DesignCleat)r.Cleat=PurlinCleat.Design(input,r);if(input.Continuous)r.Lap=input.PlateSplice?PurlinPlateSplice.Design(input,r):PurlinLaps.Design(input,r);else if(input.Support==PurlinDesignInput.Supports[0])r.Lap=PurlinLaps.Simple(input,r);
   var unchecked2=r.Cases.Where(c=>c.Unchecked).Select(c=>c.Name).ToList();
   if(unchecked2.Count>0)r.NotChecked.Add("Flexure with the unbraced (free) flange in compression for "+string.Join(", ",unchecked2)+" - lateral-torsional / distortional buckling (AISI S100 C3.1.2, C3.1.4); the R-factor method does not apply ("+string.Join("; ",r.RLimits)+")");
-  r.NotChecked.Add("Edge stiffener (lip) adequacy and lip local buckling (AISI S100 B4, B3.2): the flange effective width uses k = "+N(r.FlangeK)+(r.FlangeStiffened?" (upper bound for an edge-stiffened flange, adequate lip assumed)":" (unstiffened flange)")+"; the weak axis uses the gross Sy");
-  r.NotChecked.Add("Distortional buckling of the braced flange (C3.1.4)");
-  r.NotChecked.Add("Web crippling at the supports (C3.4, C3.5): the reaction is taken by the web bolts to the cleat; a purlin bearing on its flange needs this check");
-  if(input.Continuous)r.NotChecked.Add("Distortional buckling of the free flange at the supports; deflection taken with a constant EI (the stiffer laps reduce it)");
-  r.NotChecked.Add("Sag rods"+(input.DesignCleat?"":", cleats and connections")+" and the restraint forces of the sheeting (D6.3)");
+  r.Dist=PurlinChecks.Distortional(input,r);r.Crip=PurlinChecks.Crippling(input,r);r.Rod=PurlinChecks.SagRod(input,r);
+  if(r.Dist==null)r.NotChecked.Add("Distortional buckling (C3.1.4): flanges without lips - not covered by the simplified method");
+  if(input.SagRods==0)r.NotChecked.Add("Sag rods: none (0 effective sag rods) - the purlin spans the full length along the slope");
+  if(input.Continuous)r.NotChecked.Add("Deflection taken with a constant EI (the stiffer laps / splices reduce it)");
   return r;}
  /* continuous purlin (equal spans): every roof live load pattern; sagging regions with the braced (top) flange in compression; hogging over an
     interior support = the free (bottom) flange in compression between the support and the inflection point (lateral-torsional buckling,
@@ -299,10 +303,12 @@ static class PurlinDesigner {
  /* the effective section at the compression flange stress fy (Fy for strength); returns Ie / Ig */
  static double EffectiveAt(PurlinDesignInput input,PurlinDesignResult r,double fy){var pr=input.Profile;double h=pr.H,b=pr.B,t=pr.T,e=input.E;
   var g=PurlinProperties.Calculate(pr);double ag=g.Area,yg=g.Ybar,ig=g.Ix,sg=ig/Math.Max(yg,h-yg);
-  r.FlangeStiffened=pr.Lip>t;r.FlangeK=r.FlangeStiffened?4:.43;r.FlangeW=r.FlangeStiffened?b-2*t:b-t;
+  r.FlangeStiffened=pr.Lip>t;var lip=PurlinChecks.Lip(pr,fy,e);r.Lip=lip;r.FlangeK=r.FlangeStiffened?lip.K:.43;r.FlangeW=r.FlangeStiffened?b-2*t:b-t;
   r.FlangeLambda=Lambda(r.FlangeK,r.FlangeW,t,fy,e);r.FlangeRho=Rho(r.FlangeLambda);
   var strips=new List<double[]>();/* removed strips: area, centroid y, own inertia */
   if(r.FlangeRho<1){double lost=(1-r.FlangeRho)*r.FlangeW;strips.Add(new[]{lost*t,h-t/2,lost*t*t*t/12});}
+  /* B4 / B3.2: the compression lip counts with ds = ds' RI only - the tip part removed */
+  if(r.FlangeStiffened){double dl=pr.Lip-t,gone=Math.Max(0,dl-lip.Ds);if(gone>1e-9)strips.Add(new[]{gone*t,h-pr.Lip+gone/2,t*gone*gone*gone/12});}
   r.WebW=h-2*t;double comp=h-t-yg;/* compression part of the web flat, from the gross neutral axis */
   r.WebF=fy*comp/(h-yg);r.WebK=24;r.WebLambda=Lambda(r.WebK,r.WebW,t,r.WebF,e);r.WebRho=Rho(r.WebLambda);
   if(r.WebRho<1&&comp>0){const double psi=1;double be=r.WebRho*r.WebW;r.WebBe1=be/(3+psi);r.WebBe2=h/b<=4?(psi>.236?be/(1+psi):be/2):be/(1+psi)-r.WebBe1;
@@ -319,7 +325,7 @@ static class PurlinDesigner {
   double x=(ix*tangential*ft-ixy*normal*fn)/determinant,y=(p.Iy*normal*fn-ixy*tangential*ft)/determinant;return Math.Sqrt(x*x+y*y);}
  public static string Report(PurlinDesignInput input,PurlinDesignResult r){return Detailed(input,r);}
  /* what the listed checks may be called: never "satisfied" while limit states are not computed */
- internal static string Disposition(PurlinDesignResult r){if(!r.WithinWorkbookChecks)return "REVIEW: a listed flexure or deflection check is exceeded.";if(!r.ShearOk)return "REVIEW: the shear or bending with shear at a support is exceeded.";if(r.Cleat!=null&&!r.Cleat.Ok)return "REVIEW: the support connection does not pass ("+string.Join("; ",r.Cleat.Failures.Take(3))+").";if(r.Lap!=null&&!r.Lap.Ok)return "REVIEW: the laps of the continuous purlin do not pass ("+string.Join("; ",r.Lap.Failures.Take(3))+").";if(!r.FlexureComplete)return "NOT VERIFIED: the flexure of the cases with the unbraced flange in compression is not checked; the listed checks are within their limits.";return "Listed flexure and deflection checks within their limits; NOT a complete member design - the limit states listed as not checked remain to be verified.";}
+ internal static string Disposition(PurlinDesignResult r){if(!r.WithinWorkbookChecks)return "REVIEW: a listed flexure or deflection check is exceeded.";if(!r.ShearOk)return "REVIEW: the shear or bending with shear at a support is exceeded.";if(r.Cleat!=null&&!r.Cleat.Ok)return "REVIEW: the support connection does not pass ("+string.Join("; ",r.Cleat.Failures.Take(3))+").";if(r.Lap!=null&&!r.Lap.Ok)return "REVIEW: the laps of the continuous purlin do not pass ("+string.Join("; ",r.Lap.Failures.Take(3))+").";if(r.Dist!=null&&!r.Dist.Ok)return "REVIEW: distortional buckling (C3.1.4) is exceeded.";if(r.Rod!=null&&!r.Rod.Ok)return "REVIEW: the sag rod or its connection is exceeded.";if(r.Crip!=null&&r.Crip.Applies&&(r.Crip.RatioEnd>1+1e-9||r.Crip.RatioInt>1+1e-9||r.Crip.Combined>1+1e-9))return "REVIEW: web crippling at a support is exceeded.";if(!r.FlexureComplete)return "NOT VERIFIED: the flexure of the cases with the unbraced flange in compression is not checked; the listed checks are within their limits.";return r.NotChecked.Count==0?"All checks of this report are within their limits.":"Checks of this report within their limits; the items listed below are not covered.";}
  static void Heading(StringBuilder b,string title){b.AppendLine();b.AppendLine("## "+title);b.AppendLine(new string('-',Math.Min(96,title.Length)));}
  static void Line(StringBuilder b,string label,string formula){b.AppendLine(label);b.AppendLine("  "+formula);}
  static string Status(bool pass){return pass?"PASS (listed check)":"REVIEW / EXCEEDED";}
@@ -339,7 +345,7 @@ static class PurlinDesigner {
   Heading(b,"03  ALLOWABLE MOMENTS (AISI S100 ASD) AND MOMENT COEFFICIENTS");
   b.AppendLine("NSCP 2015 Chapter 5 / AISI S100 C3.1.1: Ma = Se Fy / Omega_b, Omega_b = 1.67.");
   b.AppendLine("Effective section (AISI S100 B2.1 / B2.3"+(r.FlangeStiffened?"":" / B3.1")+"), compression flange at f = Fy; lambda = (1.052 / sqrt k)(w / t) sqrt(f / E), rho = (1 - 0.22 / lambda) / lambda when lambda > 0.673:");
-  Line(b,"Compression flange ("+(r.FlangeStiffened?"edge-stiffened, k = 4 upper bound":"unstiffened, k = 0.43")+")","w = "+N6(r.FlangeW)+" mm; w / t = "+N6(r.FlangeW/i.Profile.T)+"; lambda = "+N6(r.FlangeLambda)+"; rho = "+N6(r.FlangeRho)+"; b = rho w = "+N6(r.FlangeRho*r.FlangeW)+" mm.");
+  Line(b,"Compression flange ("+(r.FlangeStiffened?"edge-stiffened, k = "+N6(r.FlangeK)+" from B4":"unstiffened, k = 0.43")+")","w = "+N6(r.FlangeW)+" mm; w / t = "+N6(r.FlangeW/i.Profile.T)+"; lambda = "+N6(r.FlangeLambda)+"; rho = "+N6(r.FlangeRho)+"; b = rho w = "+N6(r.FlangeRho*r.FlangeW)+" mm.");
   Line(b,"Web (k = 24, bending psi = 1)","w = "+N6(r.WebW)+" mm; w / t = "+N6(r.WebW/i.Profile.T)+"; f1 = "+N6(r.WebF)+" MPa; lambda = "+N6(r.WebLambda)+"; rho = "+N6(r.WebRho)+(r.WebRho<1?"; be1 = "+N6(r.WebBe1)+", be2 = "+N6(r.WebBe2)+" mm; ineffective "+N6(r.WebIneffective)+" mm":"")+".");
   Line(b,"Effective section modulus (approximate: ineffective strips removed, neutral axis found again)","Se = "+N6(r.Se)+" mm3; Se / Sx = "+N6(r.SeRatio)+(r.SeRatio<1?" (applied to the strong-axis allowable moment)":" (fully effective)")+".");
   b.AppendLine("ASSUMPTION: the top flange is fully braced by through-fastened roof sheeting (no lateral-torsional buckling under gravity on a simple span).");
@@ -374,6 +380,7 @@ static class PurlinDesigner {
   Line(b,"Web shear, unreinforced web kv = 5.34, h = d - 2t = "+N6(i.Profile.H-2*i.Profile.T)+" mm",r.ShearDetail+" = "+N6(r.Vn)+" kN; Va = Vn / 1.60 = "+N6(r.Va)+" kN.");
   Line(b,"Largest support shear V = "+N6(r.V)+" kN ("+r.ShearCase+")","V / Va = "+N6(r.ShearRatio)+" : "+Status(r.ShearRatio<=1));
   Line(b,"Bending with shear: sqrt((M / Ma)^2 + (V / Va)^2), Ma = Se Fy / 1.67 = "+N6(r.Se*i.Fy/Omega/1e6)+" kN.m","M = "+N6(r.CombinedM)+" kN.m, V = "+N6(r.CombinedV)+" kN ("+r.CombinedCase+"): "+N6(r.CombinedRatio)+" : "+Status(r.CombinedRatio<=1));
+  Checks(b,i,r);
   Heading(b,"06  SERVICEABILITY / VECTOR DEFLECTION (NSCP 2015 TABLE 107-1)");
   if(i.BeamModel)b.AppendLine((i.Cl>0?"Overhang tips: deflection x L / (2 c) is compared with the span limit (cantilever limit 2 c / ratio). ":"")+"Continuous spans: Kn = max deflection x E I / (w L^4) over the live patterns - live "+N6(r.KnLive)+", D + Lr "+N6(r.KnTotal)+", wind "+N6(r.KnWind)+"; along the slope Kt over the sag-rod segments - live "+N6(r.KtLive)+", D + Lr "+N6(r.KtTotal)+".");
   else b.AppendLine("Normal to the roof: Kn = "+N6(r.Kn)+" over the full span "+N6(l)+" mm. Along the slope: Kt = "+N6(r.Kt)+" over the span between the sag rods "+N6(r.TangentialSpan*1000)+" mm"+(i.SagRods==0?" (no sag rods).":(i.Support=="Cantilever"?" (tip segment past the outer rod, with the rotation at the rod).":(i.SagRods==1?" (two-span continuous, 1/185).":" (three-span continuous, 0.0069)."))));
@@ -383,7 +390,7 @@ static class PurlinDesigner {
    string name=k==0?"Roof live Lr only":k==1?"D + Lr":"Wind W = 0.42 x C&C, normal to the roof ("+N6(WindDeflectionFactor)+" * "+N6(Math.Max(Math.Abs(r.Wp),Math.Abs(r.Ws)))+" kN/m)";
    b.AppendLine(name+": Ie / Ix = "+N6(ie)+"; resultant="+N6(value)+" mm.");b.AppendLine("  Limit = "+N6(l)+" / "+N6(limit>0?l/limit:0)+" = "+N6(limit)+" mm; DCR="+N6(limit>0?value/limit:0)+" : "+Status(value<=limit));}
   if(r.Cleat!=null)Connection(b,i,r);if(r.Lap!=null)Laps(b,i,r);
-  Heading(b,"07  DESIGN DISPOSITION AND LIMIT STATES NOT CHECKED");b.AppendLine(Disposition(r));foreach(var n in r.NotChecked)b.AppendLine("NOT CHECKED: "+n+".");
+  Heading(b,"07  DESIGN DISPOSITION");b.AppendLine(Disposition(r));foreach(var n in r.NotChecked)b.AppendLine("NOT COVERED: "+n+".");
   Heading(b,"APPENDIX  INPUT AUDIT, METHOD SCOPE AND SOURCE ADJUSTMENTS");b.Append(ReferenceSummary(i,r));return b.ToString();}
  static void Connection(StringBuilder b,PurlinDesignInput i,PurlinDesignResult r){var c=r.Cleat;Heading(b,"06A  SUPPORT CONNECTION - ANGLE CLEAT AND "+(c.Welded?"FILLET WELDS":"MACHINE BOLTS")+" (PINNED)");
   Line(b,"Connection ("+c.Choice+")",c.Describe()+(c.Welded?"":"; bolts in one line, pitch "+N6(c.Pitch)+" mm, first bolt "+N6(c.FirstBolt)+" mm above the seat")+"; support member: "+c.SupportName+". The cleat is a simple (pinned) support either way; the continuity comes from the laps.");
@@ -410,6 +417,38 @@ static class PurlinDesigner {
   foreach(var c in r.Cases)foreach(var g in c.Regions.Where(q=>q.Kind=="support"&&q.Lapped))Line(b,"Hogging at S"+g.Support+", "+c.Name,"M support = "+N6(-g.MFull)+" kN.m; "+(i.Sleeved?"the sleeve alone at the butt, purlin + sleeve between the bolt lines (M / 2), the purlin alone past the sleeve: governing ":"one section carries max(M / 2 inside the lap, M beyond the lap end) = ")+N6(-g.M)+" kN.m.");
   foreach(var k in l.Checks)Line(b,k.Name+" ("+k.Clause+")",k.Formula+" = "+N6(k.Capacity)+" "+k.Unit+"; demand "+N6(k.Demand)+" "+k.Unit+"; ratio "+N6(k.Ratio)+" : "+Status(k.Ok));
   foreach(var pr in l.Problems)b.AppendLine("REVIEW: "+pr+".");foreach(var n in l.Notes)b.AppendLine("NOTE: "+n);}
+ /* B4 lip, C3.1.4 distortional, C3.4 web crippling, sag rods - computed from the code (v16.3.21) */
+ static void Checks(StringBuilder b,PurlinDesignInput i,PurlinDesignResult r){var l=r.Lip;double t=i.Profile.T;
+  if(l!=null&&r.FlangeStiffened){Heading(b,"05B  EDGE STIFFENER (LIP) OF THE COMPRESSION FLANGE (AISI S100 B4, B3.2)");
+   Line(b,"S = 1.28 sqrt(E / f)","1.28 sqrt("+N6(i.E)+" / "+N6(i.Fy)+") = "+N6(l.S)+"; w / t = "+N6(l.WOverT)+"; 0.328 S = "+N6(.328*l.S)+".");
+   if(l.Full)Line(b,"w / t <= 0.328 S","flange fully effective without a lip check; k = 4.");
+   else{Line(b,"Ia = 399 t^4 ((w/t)/S - 0.328)^3 <= t^4 (115 (w/t)/S + 5)","Ia = "+N6(l.Ia)+" mm4.");Line(b,"Is = d^3 t / 12 (lip flat d = "+N6(i.Profile.Lip-t)+" mm)","Is = "+N6(l.Is)+" mm4.");
+    Line(b,"RI = Is / Ia <= 1","RI = "+N6(l.RI)+(l.RI<1?" (lip smaller than needed: k and the lip are reduced)":" (lip adequate)")+".");
+    Line(b,"n = 0.582 - (w/t) / (4 S) >= 1/3","n = "+N6(l.N)+"; D / w = "+N6(l.Dw)+".");
+    Line(b,l.Dw<=.25?"k = 3.57 RI^n + 0.43 <= 4":"k = (4.82 - 5 D/w) RI^n + 0.43 <= 4","k = "+N6(l.K)+(l.InRange?"":" (D / w > 0.8: outside B4, taken at 0.8)")+".");}
+   Line(b,"Lip effective width (B3.2, k = 0.43): ds' ; ds = ds' RI","ds' = "+N6(l.DsPrime)+" mm; ds = "+N6(l.Ds)+" mm (used in Se).");}
+  var d=r.Dist;if(d!=null){Heading(b,"05C  DISTORTIONAL BUCKLING (AISI S100 C3.1.4, SIMPLIFIED METHOD FOR C AND Z)");
+   Line(b,"kd = 0.6 (bo D / (ho t))^0.7, 0.5 <= kd <= 8","bo = "+N6(d.Bo)+", D = "+N6(d.D)+", ho = "+N6(d.Ho)+" mm; kd = "+N6(d.Kd)+".");
+   Line(b,"Fd = beta kd pi^2 E / (12 (1 - mu^2)) (t / bo)^2, beta = 1","Fd = "+N6(d.Fd)+" MPa.");
+   Line(b,"My = Sf Fy; Mcrd = Sf Fd","Sf = "+N6(d.Sf)+" mm3; My = "+N6(d.My)+" kN.m; Mcrd = "+N6(d.Mcrd)+" kN.m.");
+   Line(b,"lambda_d = sqrt(My / Mcrd)","lambda_d = "+N6(d.LambdaD)+(d.LambdaD<=.673?" <= 0.673: Mnd = My":" > 0.673: Mnd = (1 - 0.22 (Mcrd/My)^0.5)(Mcrd/My)^0.5 My")+" = "+N6(d.Mnd)+" kN.m.");
+   Line(b,"Ma = Mnd / 1.67","Ma = "+N6(d.Ma)+" kN.m (x 4/3 for the alternate wind cases).");
+   Line(b,"Braced (top) flange in compression","M = "+N6(d.Mbraced)+" kN.m ("+(d.CaseBraced==""?"-":d.CaseBraced)+"); ratio "+N6(d.RatioBraced)+" : "+Status(d.RatioBraced<=1));
+   Line(b,"Free (bottom) flange in compression"+(r.RApplies?" (spans under uplift by the R-factor method)":""),d.CaseFree==""?"none":"M = "+N6(d.Mfree)+" kN.m ("+d.CaseFree+"); ratio "+N6(d.RatioFree)+" : "+Status(d.RatioFree<=1));
+   if(d.Range.Count>0)b.AppendLine("NOTE: outside the range of the simplified method ("+string.Join("; ",d.Range)+"); the formula is applied as given.");
+   b.AppendLine("NOTE: no rotational restraint from the sheeting is taken (k_phi = 0, conservative).");}
+  var c=r.Crip;if(c!=null){Heading(b,"05D  WEB CRIPPLING AT THE SUPPORTS (AISI S100 C3.4.1, C3.5.1)");b.AppendLine((c.Applies?"":"NOT APPLICABLE: ")+c.Why);
+   Line(b,"Pn = C t^2 Fy (1 - CR sqrt(R/t))(1 + CN sqrt(N/t))(1 - Ch sqrt(h/t))","R = "+N6(c.R)+", N = "+N6(c.N)+", h = "+N6(c.H)+" mm; end (C 4, CR 0.14, CN 0.35, Ch 0.02): Pn = "+N6(c.PnEnd)+" kN, Pa = Pn / 1.75 = "+N6(c.PaEnd)+" kN; interior (C 13, CR 0.23, CN 0.14, Ch 0.01): Pn = "+N6(c.PnInt)+" kN, Pa = Pn / 1.65 = "+N6(c.PaInt)+" kN.");
+   if(c.Pend>0)Line(b,"End reaction","P = "+N6(c.Pend)+" kN; ratio "+N6(c.RatioEnd)+(c.Applies?" : "+Status(c.RatioEnd<=1):""));
+   if(c.Pint>0){Line(b,"Interior reaction","P = "+N6(c.Pint)+" kN; ratio "+N6(c.RatioInt)+(c.Applies?" : "+Status(c.RatioInt<=1):""));Line(b,"C3.5.1: (0.91 P / Pn + M / Mnlo) / (1.33 / 1.70)","= "+N6(c.Combined)+(c.Applies?" : "+Status(c.Combined<=1):""));}}
+  var s=r.Rod;if(s!=null&&s.Rods>0){Heading(b,"06C  SAG RODS AND SHEETING RESTRAINT (ROD SIZE AND CONNECTION)");
+   Line(b,"Slope component per purlin, governing case","wt = "+N6(s.Wt)+(s.Wlat>0?" + Z lateral thrust wn Ixy / Ix "+N6(s.Wlat):"")+" kN/m ("+s.Case+").");
+   Line(b,"Force into one rod per purlin, F = "+(s.Rods==1?"1.25 wt (L/2)":"1.1 wt (L/3)"),"F = "+N6(s.Coef)+" x "+N6(s.Wt+s.Wlat)+" x "+N6(i.Span)+" = "+N6(s.F)+" kN.");
+   Line(b,"Rod tension at the ridge, T = n F","n = "+s.Purlins+" purlins on one roof side; T = "+N6(s.T)+" kN (rods tied across the ridge; both sides balance).");
+   Line(b,"Threaded rod: Ta = 0.75 Fu Ab / 2.00 (NSCP 510.3.6)","rod "+N6(s.Dia)+" mm, Ab = "+N6(s.Ab)+" mm2, Fu = "+N6(s.Fu)+" MPa: Ta = "+N6(s.Ta)+" kN; ratio "+N6(s.Ratio)+" : "+Status(s.Ratio<=1));
+   Line(b,"Connection","separate rod pieces from purlin to purlin, each in its own "+N6(s.Hole)+" mm hole "+N6(s.FromTop)+" mm below the top flange; the holes of the pieces from below and from above are staggered "+N6(s.Stagger)+" mm along the purlin (never one hole); washer "+N6(s.Washer)+" mm and nut on both sides of the web at every rod end.");
+   Line(b,"Rod piece forces","piece below purlin k: (k - 1) F, above: k F; most loaded piece (ridge tie) T = "+N6(s.T)+" kN.");
+   Line(b,"Web pull-over at the washer: Pa = 1.5 t dw Fu / 3.0","1.5 x "+N6(t)+" x "+N6(s.Washer)+" x "+N6(i.PurlinFu)+" / 3.0 = "+N6(s.Pova)+" kN >= T "+N6(s.T)+" kN (ridge piece); ratio "+N6(s.PovRatio)+" : "+Status(s.PovRatio<=1));}}
  internal static string ReferenceSummary(PurlinDesignInput input,PurlinDesignResult r){var b=new StringBuilder();b.AppendLine("PURLIN DESIGN | AISI S100 ASD FLEXURE & DEFLECTION");b.AppendLine(input.Name+" | "+input.Profile.Name+" | "+input.Support);b.AppendLine(input.Profile.Source);
   b.AppendLine("METHOD SCOPE: flexure Ma = Se Fy / 1.67 with an approximate effective Se (compression flange and web effective widths), uplift by the R-factor method where it applies, and deflection. Not checked: "+string.Join("; ",r.NotChecked)+".");
   b.AppendLine("Section properties: "+(input.Properties.Verified?"user-supplied verified inputs":"calculated nonoverlapping rectangular plates; bends/radii neglected, NOT manufacturer-certified"));
@@ -423,10 +462,9 @@ static class PurlinDesigner {
   b.AppendLine("Allowable stress increase: none for the basic combinations (NSCP 2015 203.4.1); "+(input.AlternateIncrease?"4/3 only for the alternate basic combinations with wind (203.4.2)":"not used for the alternate combinations"));
   b.AppendLine(string.Format(CultureInfo.InvariantCulture,"Live deflection={0:0.###}mm / limit {1:0.###}mm; D+L deflection={2:0.###}mm / limit {3:0.###}mm; wind deflection={4:0.###}mm / limit {5:0.###}mm",r.LiveDeflection,r.LiveLimit,r.TotalDeflection,r.TotalLimit,r.WindDeflection,r.WindLimit));
   b.AppendLine(Disposition(r));
-  b.AppendLine("SOURCE / ADJUSTMENTS");
-  b.AppendLine("PS Design of Purlin.xlsm: Y101:Y155 (combinations, interaction, ceiling limits). Its AISC ASD-89 allowable stresses (0.66 / 0.60 Fy), the 4/3 increase on basic combinations and the cantilever tangential coefficients 0.028544 / 0.014288 (tip restrained along the slope) are replaced: AISI S100 Omega_b = 1.67, no increase on basic combinations, free-tip coefficients 1/8 and 1/18. No macros or license/project metadata are included.");
-  b.AppendLine("Normal-axis Cx uses 1/8 for simply supported and 1/2 for cantilever. Sag rods do not reduce the normal-axis span.");
-  b.AppendLine("Deflection: normal to the roof full-span 5wL^4/(384EIe) (simply supported) or wL^4/(8EIe) (cantilever); along the slope over the spans between the sag rods; effective Ie at the service stress; wind deflection at 0.42 x C&C. Nonzero Ixy uses coupled unsymmetric bending for Z sections.");
+  b.AppendLine("CODE BASIS");
+  b.AppendLine("NSCP 2015 Chapter 5 (AISI S100, ASD): flexure C3.1.1 with the effective section (B2.1, B2.3, B3.2, B4), distortional buckling C3.1.4, uplift R-factor D6.1.1, shear C3.2.1, bending and shear C3.3.1, web crippling C3.4.1 / C3.5.1; bolts and rods NSCP 510.3; load combinations NSCP 2015 203.4; deflection limits Table 107-1 (wind at 0.42 x C&C).");
+  b.AppendLine("Mechanics: normal-axis Cx 1/8 (simple), 1/2 (cantilever), beam analysis for continuous spans and overhangs; along the slope the purlin spans between the sag rods (free tip of a cantilever). Z sections: unsymmetric bending with Ixy.");
   return b.ToString();}
 }
 }

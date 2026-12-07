@@ -1,0 +1,10 @@
+DTCE Tool Kit v16.3.20 (7 December 2026) - not uploaded to the Store
+
+- Beam report deflection section shortened (owner: "masyadong wordy"): short formula lines, a definitions line,
+  compact Table 424.2.2 rows and a one-line minimum depth note.
+- Code reference tables (Beams / Foundations RCDC) have a Definition column (owner: "ilagay ang definitions").
+- Deflection "no STAAD end forces" now names the load cases / members missing from the .ANL and what to print in STAAD.
+- Purlin overhang: "Overhang past the end support" None (default) / Both ends / One end; length locked when None.
+- Purlin splicing plan figure redrawn: legend, supports S0.., dimension line of spans / overhangs, piece lengths and
+  splice locations in plain notes.
+Tests (Linux/mono): PurlinContinuousTests 166, BeamReportTests 37, StructuralReportTests 62 passed.

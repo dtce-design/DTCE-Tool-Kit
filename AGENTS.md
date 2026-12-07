@@ -1424,3 +1424,42 @@ the live cases that increase that beam's deflection (own Mm - 0.1 (M1 + M2), or 
 are left out and named in the report.
 Owner (7 December 2026, chose "Isama v16.3.18"): the Store release is v16.3.18 (v16.3.17 plus the adverse live cases in the deflection), the same way (PR #73,
 replace_pending_store_submission=true per the standing rule; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+v16.3.19 (owner's Deflection screenshot: every beam "end forces missing for some dead / live cases"): the note names the missing load cases and the
+STAAD lines to add (LOAD LIST <cases> / PRINT MEMBER FORCES; BeamDeflectionRc.MissingNote); beams without the computed check get the Table 409.3.1.1 minimum
+depth row with the reason on the Deflection tab (StructuralReportForm.MinDepthRow). Not uploaded.
+Done 7 December 2026: v16.3.18 merged to main (PR #73; the first Windows CI failed in PurlinContinuousTests on a Linux-only figure path - test fixed, CI
+green; GitHub release v16.3.18-build-561). Store run 47746384146 (first attempt, replace_pending_store_submission=true): new User (1152921505702619770;
+visibility Public) and Admin (1152921505702619912; visibility Private) submissions were created and committed; Partner Center reported "accepted for
+processing" (PreProcessing). Certification is not guaranteed. v16.3.19 and later need a new explicit request.
+v16.3.20 (owner, 7 December 2026: "masyadong wordy"; "ilagay ang definitions"; "purlin overhang pwedeng wala"; splicing plan "hindi ko gets ito"):
+beam deflection text cut to short formula lines with definitions; RCDC code reference tables get a Definition column (src/CodeTerms.cs);
+"no STAAD end forces" names the missing cases / members; purlin OverhangAt None (default) / Both ends / One end; splicing plan with legend,
+dimension line and plain notes. Keep report text short. Not uploaded.
+v16.3.21 (owner, 7 December 2026: "ituloy mo lahat"; "huwag mo ibase sa ps structural, compute mo lapa based sa code hindi based sa excel"; "yung cleat leg
+yung lowest kg ang gagamitin"; "kala ko ba ang splicing wala na sa support"): Purlin Design computes B4 lip, C3.1.4 distortional buckling, C3.4 web
+crippling (not applicable to a web-bolted / welded cleat) and the sag rod size, connection and web pull-over (src/PurlinChecks.cs); the report has
+CODE BASIS instead of the spreadsheet source - never base the purlin design on the owner's spreadsheet. Cleat = lightest angle x length that passes.
+New purlin sheets default to splice plates in the span. Not uploaded.
+
+v16.3.22 (owner, 7 December 2026: "hindi ba alternate yung connection ng sagrod, hindi sa iisang butas lang"; "yung splicing sa support pa din hindi
+sa splicing zone kagaya ng beam"): sag rods are separate pieces from purlin to purlin, each in its own hole, holes staggered along the purlin
+(PurlinSagRod.Stagger), washer + nut both sides at every rod end; web pull-over checked with the ridge piece T = n F (washer sized for it).
+New purlin sheets default to laps / sleeves at the supports again (supersedes the v16.3.21 in-span default; plates in the span stay a choice).
+Not uploaded.
+v16.3.23 (owner: "piece from above piece from below?"; "hindi ba sa gitna nilalagay yung sagrod?"): the sag rod figure marks the purlin midspan
+(L/2) / third point (L/3) with the staggered holes either side, labels "rod to the lower purlin (eave side)" / "rod to the upper purlin (ridge
+side)". Not uploaded.
+v16.3.24 (owner's screenshot of the Structural Report card): the Workspaces card texts are short enough for the card and name what is there -
+Structural Report "Column, beam, slab and foundation reports from RCDC, with drawings and checks."; Design Sheets lists beams, no separate deflection.
+Not uploaded.
+v16.3.25 (owner, 7 December 2026: "Huwag mo gawin default" the lapping at the support, "para maiwasan yung back to back"; supersedes the
+v16.3.22 default): new purlin sheets default to splice plates in the span; laps / sleeves at the supports stay a choice; sheets saved without
+SpliceType keep the laps. Not uploaded.
+v16.3.26: v16.3.25 merged with main's v16.3.19 (PR #74, another session: report page flow, the whole RCDC beam calculation tables and notation,
+girder deflection from the end moment at the midspan joint). Notes in docs/TEST-BUILD-v16.3.26.txt.
+New owner request (7 December 2026, "upload sa store"): release v16.3.26 (User and Admin; v16.3.19-v16.3.26 of this branch plus main's v16.3.19)
+after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the
+standing rule; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+CI (owner, 7 December 2026, "bakit pati yung iphone job e wala naman bago"): the native-ios (macOS) job runs only when ios/, mobile/, the
+access-code crypto (src/AccessCodes.cs, ProgramAccess.cs, MobileKeyExport.cs, AccessPublicKey.xml) or its interop tests changed, or on a
+publish_ios / submit_ios_review run (build output ios_changed). The Windows build job timeout is 35 min (the suite passed 20 min).

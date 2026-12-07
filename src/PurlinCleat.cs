@@ -29,8 +29,8 @@ static class PurlinCleat {
  internal static readonly double[] BoltSizes={10,12,16,20};internal static readonly double[] Lengths={75,100,125,150,200};
 
  /* equal and unequal angles (owner: "Sure yung angle cleat mo equal angle talaga?" - no: unequal angles stand with the LONG leg up for the web
-    bolts / welds and the short leg on the rafter or the top chord); 50 to 150 mm legs, t >= 4 mm */
- internal static IEnumerable<SteelProfile> Angles(){return SteelCatalog.Profiles.Where(p=>p.Kind=="Angle bar"&&p.H>=p.B-.01&&p.B>=50&&p.H<=150&&p.T>=4).OrderBy(p=>p.KgM);}
+    bolts / welds and the short leg on the rafter or the top chord); 40 to 150 mm legs, t >= 3 mm; the lightest that passes */
+ internal static IEnumerable<SteelProfile> Angles(){return SteelCatalog.Profiles.Where(p=>p.Kind=="Angle bar"&&p.H>=p.B-.01&&p.B>=40&&p.H<=150&&p.T>=3).OrderBy(p=>p.KgM).ThenBy(p=>p.H);}
  internal static string BoltName(double d){return "M"+d.ToString("0",CultureInfo.InvariantCulture);}
  internal static double Edge(double d){return d<=10?16:d<=12?18:d<=16?22:d<=20?26:1.5*d;}
  internal static double Up5(double v){return Math.Ceiling(v/5-1e-9)*5;}
@@ -41,8 +41,13 @@ static class PurlinCleat {
   var angles=i.CleatAngle=="Automatic"||string.IsNullOrEmpty(i.CleatAngle)?Angles().ToList():new List<SteelProfile>{SteelCatalog.Find(i.CleatAngle)};
   var bolts=weld?new[]{0.0}:i.CleatBolt>0?new[]{i.CleatBolt}:BoltSizes.Where(d=>d>=12).ToArray();var counts=weld?new[]{0}:i.CleatBolts>0?new[]{i.CleatBolts}:new[]{2,3,4};var lengths=i.CleatLength>0?new[]{i.CleatLength}:Lengths;
   bool auto=(i.CleatAngle=="Automatic"||string.IsNullOrEmpty(i.CleatAngle))&&(weld||i.CleatBolt<=0&&i.CleatBolts<=0)&&i.CleatLength<=0;
-  foreach(var a in angles)foreach(var len in lengths)foreach(var d in bolts)foreach(var n in counts){var c=Check(i,r,a,len,d,n);c.Automatic=auto;
-   if(c.Ok){c.Choice=Choice(i);return c;}if(best==null||c.Worst<best.Worst)best=c;}
+  /* the lightest cleat that passes (owner, 7 December 2026: "yung cleat leg yung lowest kg ang gagamitin"): least steel weight kg/m x length,
+     then the smaller bolts / fewer bolts */
+  PurlinCleatDesign light=null;double lightKg=double.MaxValue;
+  double minLen=lengths.Min();
+  foreach(var a in angles){if(light!=null&&a.KgM*minLen/1000>=lightKg-1e-9)break;foreach(var len in lengths){if(light!=null&&a.KgM*len/1000>=lightKg-1e-9)continue;bool found=false;foreach(var d in bolts){foreach(var n in counts){var c=Check(i,r,a,len,d,n);c.Automatic=auto;
+   if(c.Ok){found=true;double kg=a.KgM*len/1000;if(kg<lightKg-1e-9){light=c;lightKg=kg;}break;}if(best==null||c.Worst<best.Worst)best=c;}if(found)break;}}}
+  if(light!=null){light.Choice=Choice(i);return light;}
   if(best!=null){best.Choice=Choice(i);best.Problems.Insert(0,"No "+(auto?"":"chosen ")+"combination passes; the closest is shown.");}return best;}
  static string Choice(PurlinDesignInput i){var s=new List<string>();if(i.CleatAngle!="Automatic"&&!string.IsNullOrEmpty(i.CleatAngle))s.Add("angle");if(!i.Welded&&i.CleatBolt>0)s.Add("bolt size");if(!i.Welded&&i.CleatBolts>0)s.Add("number of bolts");if(i.CleatLength>0)s.Add("cleat length");return s.Count==0?"all automatic":"chosen: "+string.Join(", ",s)+"; the rest automatic";}
  internal static PurlinCleatCheck Add(PurlinCleatDesign c,string name,string clause,string formula,double demand,double capacity,string unit){var k=new PurlinCleatCheck{Name=name,Clause=clause,Formula=formula,Demand=demand,Capacity=capacity,Unit=unit};c.Checks.Add(k);return k;}

@@ -1,0 +1,9 @@
+DTCE Tool Kit v16.3.25 (7 December 2026)
+
+Purlin Design - splice type of continuous purlins (owner: "Huwag mo gawin default" the lapping at the support, "para maiwasan yung
+back to back"):
+- New purlin sheets default to "Splice plates in the span (splicing zone)" - no lap and no back-to-back sleeve at the supports.
+- "Lap / sleeve at the supports (standard)" stays a choice.
+- Sheets saved before the splice type choice (no SpliceType input) still open with laps / sleeves; sheets that saved a choice keep it.
+
+Tests (Linux / Mono): PurlinTests 101, PurlinCodeChecksTests 28 passed. Not uploaded to the Microsoft Store.

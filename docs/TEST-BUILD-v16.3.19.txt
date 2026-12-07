@@ -1,29 +1,12 @@
-DTCE Tool Kit v16.3.19 - test build notes (7 December 2026)
+DTCE Tool Kit v16.3.19 (7 December 2026)
 
-Owner: "sayang yung space, paki check yung mga reports na may ganito"; "ayusin mo din itong table na ito masyadong magkakadikit dikit";
-B7 - B10 of the 12.6 m roof read 0 mm deflection.
+Owner's screenshot (Structural Report > Beams (RCDC) > Deflection: every beam "Not checked: end forces missing for some dead / live cases"):
+- The note now names the missing load cases. When the .ANL has no MEMBER END FORCES for a case, it says which line to add in STAAD
+  (LOAD LIST <cases> / PRINT MEMBER FORCES before FINISH, run again, reopen the .ANL). A case printed without this beam's members is
+  named too (BeamDeflectionRc.MissingNote).
+- A beam whose computed check (424.2) cannot run still gets the Table 409.3.1.1 minimum depth check on the Deflection tab, with the
+  reason (StructuralReportForm.MinDepthRow). With no RCDC beams open, the grid says to open them.
+- The report already used the minimum depth check in this case; it now gives the named cases as the reason.
 
-Reports (all RichReport reports): a section heading keeps with what follows it even when a side tab or a space comes between - a heading
-followed by a group title needs the group's room on the same page, else both start the next page (the "4 DESIGN CALCULATIONS" heading was
-left alone at the foot of a page). The forced page breaks before the column and slab DESIGN CALCULATIONS and the slab SUMMARY are removed;
-the pages now flow.
-
-Beam report, RCDC calculation grids (Left / Mid / Right): empty columns are dropped and the rows are taller (min 15 pt).
-
-Beam deflection: a beam of several STAAD members with a joint near midspan (a girder carrying beams at that joint) takes the midspan
-moment as the STAAD end moment at that joint, for the dead and each live case. Before, W = sum of the end shears cancelled the load
-applied at the joint, so Mm came out negative and the deflection 0.
-
-Not built or run here (no .NET / mono in this workspace): CI runs scripts/Test.ps1. Check in the app: Structural Report > Beams with the
-Structure 1 roof (B7 - B10 deflection), and the page flow of the beam, column and slab reports.
-
-Beam report - the whole RCDC beam design calculation (owner: "basta isama mo lahat ng nasa rcdc design ng beam"; "parang umiksi"):
-checked against the owner's UPPER ROOF (12.6 m) RCDC calculation HTML.
-- The "For Longitudinal Reinf" table (Critical L/C, Mu, As (flex), Asc, Tu, Tcr/4, Al min, Al, Al (Dist), Ast, AstDuctile, AstFinal,
-  AstPrv, Reinforcement) and the "For Transverse Reinf" table (Critical L/C, PtPrv, Vu, Mu-Sect, phi Vc, Vs, Aoh, At, Av, Tu, At Torsion,
-  Av Total Reqd, Asv Reqd, the sway block VD+L ... Asv Reqd Final, Legs, Stirrup Rebar, SCalc, SPrv, Av Total Prv) are printed in full in
-  the RCDC calculation, where RCDC has them. Before, only Mu / As / bars / Vu / Av reached the report, and the transverse table stopped
-  at "Aoh" (a row with a value missing), so the rest moved into the steps without its table.
-- RCDC's notation list (symbol = definition) is printed in section 1 after the code references.
-- Part titles inside a design (Flexure, Shear and torsion, Deflection, Design calculation) are a new level: 8.5 pt bold teal over a thin
-  rule, between the beam sub title and the 7 pt body; they keep with what follows them.
+Tests (Linux / mono): BeamReportTests 37, StructuralReportTests 62 passed. The Windows CI runs scripts/Test.ps1.
+Not uploaded to the Microsoft Store.

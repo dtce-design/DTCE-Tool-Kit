@@ -41,7 +41,7 @@ class PurlinTests {
   Check(!cr.RApplies&&cr.RLimits.Any(x=>x.Contains("cantilever")),"no R-factor method for a cantilever");
   Check(cr.Cases.Single(x=>x.Name=="D + Lr").Unchecked&&!cr.FlexureComplete,"cantilever gravity: unbraced compression flange not checked");
   Check(PurlinDesigner.Disposition(cr).StartsWith("NOT VERIFIED")||PurlinDesigner.Disposition(cr).StartsWith("REVIEW"),"cantilever disposition is not a pass");Check(!cr.Passes,"cantilever: the on-screen verdict is not a pass");
-  string ct=PurlinDesigner.Detailed(input,cr);Check(ct.Contains("NOT CHECKED (unbraced compression flange)")&&ct.Contains("NOT CHECKED: Flexure with the unbraced (free) flange"),"cantilever report lists the unchecked flexure");
+  string ct=PurlinDesigner.Detailed(input,cr);Check(ct.Contains("NOT CHECKED (unbraced compression flange)")&&ct.Contains("NOT COVERED: Flexure with the unbraced (free) flange"),"cantilever report lists the unchecked flexure");
   input.Support="Simply supported";input.SagRods=2;
   /* outside the R-factor limits (d/t > 170): uplift flexure is not checked */
   var thin=new SteelProfile{Name="C thin fixture",Kind="Purlin",H=200,B=60,Lip=20,T=1.0,KgM=3};var ti=new PurlinDesignInput{Profile=thin,Properties=PurlinProperties.Calculate(thin),Span=5,WindSuction=-3};var tr=PurlinDesigner.Calculate(ti);
@@ -50,8 +50,8 @@ class PurlinTests {
   /* Z section: R by depth from the table */
   var z=SteelCatalog.Profiles.First(x=>x.Kind=="Purlin"&&x.Name.StartsWith("Z"));Near(PurlinDesigner.Calculate(new PurlinDesignInput{Profile=z,Properties=PurlinProperties.Calculate(z),WindSuction=-1}).R,PurlinDesigner.SimpleSpanR(z.H,true),1e-12,"simple span Z: R from Table D6.1.1-1");
   /* effective section (AISI S100 B2.1 / B2.3): the 150 x 50 x 2 fixture is fully effective; the 200 x 60 x 1 fixture is not */
-  Near(r.FlangeLambda,1.052/2*23*Math.Sqrt(248/200000.0),1e-9,"flange lambda (k = 4, w = b - 2t)");Check(r.FlangeRho==1&&r.WebRho==1&&r.SeRatio==1&&Math.Abs(r.Se-input.Properties.Sx)<1e-9,"compact fixture: Se = S");
-  Near(tr.FlangeLambda,1.052/2*58*Math.Sqrt(248/200000.0),1e-9,"thin flange lambda");Near(tr.FlangeRho,(1-.22/tr.FlangeLambda)/tr.FlangeLambda,1e-12,"thin flange rho = (1 - 0.22/lambda)/lambda");
+  Near(r.FlangeK,r.Lip.K,1e-12,"flange k from B4");Near(r.FlangeLambda,1.052/Math.Sqrt(r.FlangeK)*23*Math.Sqrt(248/200000.0),1e-9,"flange lambda (k from B4, w = b - 2t)");Check(r.FlangeRho==1&&r.WebRho==1&&r.SeRatio<=1&&r.Se<=input.Properties.Sx+1e-9,"compact fixture: flange and web effective; Se <= S (lip ds = ds' RI)");
+  Near(tr.FlangeLambda,1.052/Math.Sqrt(tr.FlangeK)*58*Math.Sqrt(248/200000.0),1e-9,"thin flange lambda");Check(tr.FlangeK<4,"thin flange: B4 k below 4 (lip short for w/t 58)");Near(tr.FlangeRho,(1-.22/tr.FlangeLambda)/tr.FlangeLambda,1e-12,"thin flange rho = (1 - 0.22/lambda)/lambda");
   double f1=248*99.0/100;Near(tr.WebF,f1,1e-9,"web f1 at the flat edge");Near(tr.WebLambda,1.052/Math.Sqrt(24)*198*Math.Sqrt(f1/200000),1e-9,"web lambda (k = 24, w = d - 2t)");double be=tr.WebRho*198;Near(tr.WebBe1,be/4,1e-9,"be1 = be / (3 + psi)");Near(tr.WebBe2,be/2,1e-9,"be2 = be / (1 + psi), ho/bo <= 4");Near(tr.WebIneffective,99-be/4-be/2,1e-9,"web ineffective length");
   Check(tr.SeRatio<1&&tr.SeRatio>.5&&Math.Abs(tr.Se-ti.Properties.Sx*tr.SeRatio)<1e-6,"thin fixture: Se < S ("+tr.SeRatio+")");
   var tg=tr.Cases.Single(x=>x.Name=="D + Lr");Near(tg.Fbx,248/1.67*tr.SeRatio,1e-9,"Ma = Se Fy / Omega_b on the strong axis");Near(tg.Ratio,Math.Abs(tg.Mx)*1e6/(ti.Properties.Sx*tr.SeRatio*248/1.67)+Math.Abs(tg.My)*1e6/(ti.Properties.Sy*248/1.67),1e-9,"interaction with Se");
@@ -59,10 +59,10 @@ class PurlinTests {
   /* the report never calls the member satisfied and lists what is not checked */
   string text=PurlinDesigner.Report(input,r);
   Check(!text.ToUpperInvariant().Contains("SATISFIED"),"no 'satisfied' in the report");
-  Check(text.Contains("Omega_b = 1.67")&&text.Contains("Effective section (AISI S100 B2.1 / B2.3")&&text.Contains("NOT CHECKED: Edge stiffener")&&text.Contains("NOT CHECKED: Web crippling")&&text.Contains("SHEAR AND BENDING WITH SHEAR"),"assumptions and unchecked limit states are stated");
+  Check(text.Contains("Omega_b = 1.67")&&text.Contains("Effective section (AISI S100 B2.1 / B2.3")&&text.Contains("05B  EDGE STIFFENER")&&text.Contains("05D  WEB CRIPPLING")&&text.Contains("SHEAR AND BENDING WITH SHEAR"),"assumptions and unchecked limit states are stated");
   Check(text.Contains("R-factor method (AISI S100 D6.1.1)")&&text.Contains("Basic ASD combinations NSCP 2015 203.4.1: no allowable stress increase."),"R factor and the no-increase basis are written");
   Check(r.Cases.All(x=>x.Name!="D + 0.75(Lr + 0.6Wp)"||!x.Alternate),"workbook basic combinations carry no increase");
-  Check(PurlinDesigner.Disposition(r).Contains("NOT a complete member design")||PurlinDesigner.Disposition(r).StartsWith("REVIEW"),"disposition wording");
+  Check(PurlinDesigner.Disposition(r).Contains("within their limits")||PurlinDesigner.Disposition(r).StartsWith("REVIEW"),"disposition wording");
   var doc=PurlinReport.Build(input,r);Check(doc!=null,"illustrated purlin report builds");Check(PurlinReport.Build(ti,tr)!=null,"report with an effective section builds");
   /* on-screen verdict follows the disposition; ThroughFastened is a saved input, older sheets open with it checked */
   AccessCodes.Granted=true;var fl=System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance;
@@ -75,6 +75,7 @@ class PurlinTests {
    tf.Checked=false;eval();agree("not through-fastened");Check(!res().FlexureComplete&&!form.VerdictText.Contains("Passes"),"not through-fastened: uplift flexure not checked, never a pass ("+form.VerdictText+")");
    string saved=form.Snapshot();Check(saved.Contains("key=\"ThroughFastened\">False<"),"ThroughFastened saved");tf.Checked=true;form.Restore(saved);Check(!tf.Checked,"ThroughFastened restored");
    form.Restore(System.Text.RegularExpressions.Regex.Replace(saved,"<Input key=\"ThroughFastened\">[^<]*</Input>",""));Check(tf.Checked,"older sheet without the key opens through-fastened");
+   {var sp=ins["SpliceType"];form.Restore(saved);Check(sp.Text==PurlinDesignInput.SpliceTypes[1],"new / saved sheets: splice plates in the span (owner: no lapping at the support by default)");form.Restore(System.Text.RegularExpressions.Regex.Replace(saved,"<Input key=\"SpliceType\">[^<]*</Input>",""));Check(sp.Text==PurlinDesignInput.SpliceTypes[0],"older sheet without SpliceType keeps the laps");}
    ((System.Windows.Forms.ComboBox)ins["Support"]).SelectedItem="Cantilever";eval();agree("cantilever");Check(!form.VerdictText.Contains("Passes"),"cantilever never shows a pass ("+form.VerdictText+")");}
   /* v16.1.20 (owner, 4 December 2026: "parang OA yung nacocompute"; "Fix the unsafe ones"; "Lr on horizontal projection"; "Lr from Table 205-3") */
   {var b=new PurlinDesignInput{Profile=c150,Properties=PurlinProperties.Calculate(c150),Angle=20,Span=5,Spacing=1,SagRods=1,WindPressure=1,WindSuction=1.5};var q=PurlinDesigner.Calculate(b);double th=20*Math.PI/180;

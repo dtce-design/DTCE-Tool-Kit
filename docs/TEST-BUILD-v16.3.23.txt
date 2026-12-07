@@ -1,0 +1,9 @@
+DTCE Tool Kit v16.3.23 (test build notes, 7 December 2026)
+
+Purlin Design, sag rod figure (owner: "piece from above piece from below?"; "hindi ba sa gitna nilalagay yung sagrod?"):
+- The web view shows the purlin midspan (L/2, one rod line) or third point (L/3, two lines) as a centre line; the two staggered
+  holes sit either side of it.
+- Labels say "rod to the lower purlin (eave side)" and "rod to the upper purlin (ridge side)".
+- No change to the calculation.
+
+Tests: PurlinCodeChecksTests 28 passed (Linux / Mono). Not uploaded to the Microsoft Store.

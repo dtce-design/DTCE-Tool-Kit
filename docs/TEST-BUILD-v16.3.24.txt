@@ -1,0 +1,9 @@
+DTCE Tool Kit v16.3.24 (7 December 2026)
+
+Workspaces cards (owner's screenshot of the Structural Report card):
+- Structural Report: "Column, beam, slab and foundation reports from RCDC, with drawings and checks."
+  Shorter (fits the card) and names the Foundations (RCDC) tab.
+- Design Sheets: "Design loads, beams, foundations and piles, rebar, purlins, trusses, stairs."
+  (the Beam Deflection Check sheet is part of Beam Design since v16.1.9).
+
+Text only; no calculation changed. Not uploaded to the Microsoft Store.

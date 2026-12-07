@@ -1,0 +1,14 @@
+DTCE Tool Kit v16.3.22 (test build notes, 7 December 2026)
+
+Purlin Design
+- Sag rods (owner: "hindi ba alternate yung connection ng sagrod, hindi sa iisang butas lang"): the rod line is separate rod pieces from
+  purlin to purlin, each in its own hole; the holes of the piece from below and the piece from above are staggered along the purlin
+  (max(3 x hole, 50 mm), 5 mm steps), washer + nut on both sides of the web at every rod end. Piece forces (k - 1) F / k F; the web
+  pull-over is checked with the most loaded piece (ridge tie, T = n F), no longer F, and the washer is sized for it (capped by the
+  distance to the flange; a ratio over 1 still fails). Figure 8 shows the web elevation with the two staggered holes and the rod
+  line in pieces.
+- Splices (owner: "yung splicing sa support pa din hindi sa splicing zone kagaya ng beam"; supersedes the v16.3.21 default): new
+  purlin sheets default to laps / sleeves at the supports again; splice plates in the span stay a choice.
+
+Tests: PurlinCodeChecksTests 28, PurlinTests 99, PurlinContinuousTests 166 passed (Linux / Mono).
+Not uploaded to the Microsoft Store.
