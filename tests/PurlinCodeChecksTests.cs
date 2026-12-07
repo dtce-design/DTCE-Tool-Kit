@@ -21,7 +21,11 @@ class PurlinCodeChecksTests {
   /* sag rod: F = 1.25 wt L/2 per purlin, T = 8 F, smallest rod passing */
   var s=r.Rod;Check(s.Rods==1&&s.F>0&&Math.Abs(s.T-8*s.F)<1e-9,"rod tension n F");Check(s.Ta>=s.T,"rod size passes ("+s.Dia+")");
   Check(PurlinChecks.RodSizes.Where(q=>q<s.Dia).All(q=>.75*400*Math.PI*q*q/4/2/1000<s.T),"smallest rod that passes");
-  var rep=PurlinDesigner.Report(input,r);foreach(var h in new[]{"05B  EDGE STIFFENER","05C  DISTORTIONAL","05D  WEB CRIPPLING","06C  SAG RODS","CODE BASIS"})Check(rep.Contains(h),"report has "+h);
+  /* alternate holes: one rod piece per hole, staggered >= 3 holes / 50 mm; web pull-over for the ridge piece T, not F */
+  Check(s.Stagger>=Math.Max(3*s.Hole,50)-1e-9,"holes staggered ("+s.Stagger+" mm)");Check(Math.Abs(s.PovRatio-s.T/s.Pova)<1e-9,"pull-over checked with T");
+  Check(s.Pova>=s.T||s.Washer>=Math.Max(25,2*s.FromTop-10)-1e-9,"washer sized for the ridge piece");
+  Check(new PurlinDesignInput().SpliceType==PurlinDesignInput.SpliceTypes[0],"splices at the supports by default");
+  var rep=PurlinDesigner.Report(input,r);Check(rep.Contains("staggered")&&rep.Contains("never one hole"),"report: alternate holes");foreach(var h in new[]{"05B  EDGE STIFFENER","05C  DISTORTIONAL","05D  WEB CRIPPLING","06C  SAG RODS","CODE BASIS"})Check(rep.Contains(h),"report has "+h);
   Check(!rep.Contains("xlsm")&&!rep.Contains("SOURCE / ADJUSTMENTS")&&!rep.Contains("workbook"),"no spreadsheet basis in the report");
   /* no sag rods: none designed, listed */
   var n0=input.Copy();n0.SagRods=0;var r0=PurlinDesigner.Calculate(n0);Check(r0.Rod.Rods==0&&r0.NotChecked.Any(q=>q.StartsWith("Sag rods")),"no sag rods listed");

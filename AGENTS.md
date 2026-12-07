@@ -1441,3 +1441,8 @@ crippling (not applicable to a web-bolted / welded cleat) and the sag rod size, 
 CODE BASIS instead of the spreadsheet source - never base the purlin design on the owner's spreadsheet. Cleat = lightest angle x length that passes.
 New purlin sheets default to splice plates in the span. Not uploaded.
 
+v16.3.22 (owner, 7 December 2026: "hindi ba alternate yung connection ng sagrod, hindi sa iisang butas lang"; "yung splicing sa support pa din hindi
+sa splicing zone kagaya ng beam"): sag rods are separate pieces from purlin to purlin, each in its own hole, holes staggered along the purlin
+(PurlinSagRod.Stagger), washer + nut both sides at every rod end; web pull-over checked with the ridge piece T = n F (washer sized for it).
+New purlin sheets default to laps / sleeves at the supports again (supersedes the v16.3.21 in-span default; plates in the span stay a choice).
+Not uploaded.
