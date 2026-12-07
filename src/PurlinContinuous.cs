@@ -256,25 +256,37 @@ static class PurlinLaps {
  internal static void Draw(System.Drawing.Graphics g,System.Drawing.RectangleF rc,PurlinDesignInput i,PurlinLapDesign lap,float fontSize){g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;g.FillRectangle(System.Drawing.Brushes.White,rc);if(lap==null)return;
   var ink=System.Drawing.Color.FromArgb(40,52,66);var c1=System.Drawing.Color.FromArgb(39,110,160);var c2=System.Drawing.Color.FromArgb(205,120,20);
   double L=i.Span;var xs=lap.X??Enumerable.Range(0,(lap.Simple?3:lap.Spans)+1).Select(k=>k*L).ToArray();int n=xs.Length-1;var at=lap.At??Enumerable.Range(0,n+1).Select(k=>k>0&&k<n).ToArray();
-  double tot=xs[n]+lap.Cl+lap.Cr;float x0=rc.X+20,w=rc.Width-40;Func<double,float> X=x=>x0+(float)((x+lap.Cl)/tot*w);float yb=rc.Y+rc.Height*0.62f;
+  double tot=xs[n]+lap.Cl+lap.Cr;float x0=rc.X+20,w=rc.Width-40;Func<double,float> X=x=>x0+(float)((x+lap.Cl)/tot*w);
   using(var f=ReportPaperScope.MakeFont(fontSize))using(var fb=ReportPaperScope.MakeFont(fontSize,System.Drawing.FontStyle.Bold))using(var br=new System.Drawing.SolidBrush(ink))using(var pen=new System.Drawing.Pen(ink,1f)){
-   string spans=lap.Line?SpanText(xs):n+(i.Spans==4&&!lap.Simple?" or more":"")+" spans of "+N(L)+" m";
-   g.DrawString(lap.Simple?"PURLIN PIECES AND SPLICES (simple spans, 3 shown of "+N(L)+" m)":lap.Plate?"SPLICING PLAN - SPLICE PLATES IN THE SPAN ("+(lap.Line?spans:n+" spans of "+N(L)+" m")+")":(lap.Line?"SPLICING PLAN OF THE PURLIN LINE (":lap.Sleeved?"PURLIN PIECES AND SLEEVES (":"PURLIN PIECES AND LAPS (")+spans+")",fb,br,rc.X+4,rc.Y+2);
-   foreach(var oh in new[]{new[]{-lap.Cl,lap.Cl},new[]{xs[n],lap.Cr}})if(oh[1]>0){var t="overhang "+N(oh[1])+" m";var sz=g.MeasureString(t,f);var tx=(X(oh[0])+X(oh[0]+oh[1]))/2-sz.Width/2;tx=Math.Max(rc.Left+2,Math.Min(tx,rc.Right-sz.Width-2));g.DrawString(t,f,br,tx,yb+30);}
+   string spans=lap.Line?SpanText(xs):n+(i.Spans==4&&!lap.Simple?" or more":"")+" spans of "+N(L)+" m";float lh=g.MeasureString("Ag",f).Height;
+   g.DrawString(lap.Simple?"PURLIN PIECES (simple spans, 3 of "+N(L)+" m shown)":"SPLICING PLAN ("+spans+")",fb,br,rc.X+4,rc.Y+2);
+   /* legend (owner, 7 December 2026: "hindi ko gets ito") */
+   float lx=rc.X+4,ly=rc.Y+4+lh*1.3f;Action<System.Drawing.Color,string,int> leg=(col,t,kind)=>{using(var lb=new System.Drawing.SolidBrush(col))using(var lp=new System.Drawing.Pen(col,4f)){if(kind==0)g.DrawLine(lp,lx,ly+lh/2,lx+18,ly+lh/2);else if(kind==1)g.FillRectangle(lb,lx,ly+1,18,lh-2);else if(kind==2)g.FillEllipse(lb,lx+6,ly+lh/2-3,6,6);else g.FillPolygon(lb,new[]{new System.Drawing.PointF(lx+9,ly+1),new System.Drawing.PointF(lx+3,ly+lh-1),new System.Drawing.PointF(lx+15,ly+lh-1)});}
+    g.DrawString(t,f,br,lx+21,ly);lx+=21+g.MeasureString(t,f).Width+12;};
+   leg(c1,"purlin pieces P1, P2 ... (alternate colours)",0);if(!lap.Simple)leg(lap.Plate?System.Drawing.Color.FromArgb(120,205,120,20):System.Drawing.Color.FromArgb(90,190,45,45),lap.Plate?"splice plate":lap.Sleeved?"sleeve (splice)":"lap (splice)",1);if(!(lap.Simple&&lap.Bolt<=0))leg(System.Drawing.Color.FromArgb(190,45,45),"bolt",2);leg(ink,"support (S0, S1 ...)",3);
+   float yb=Math.Max(ly+lh*3.2f,rc.Y+rc.Height*0.48f),yd=yb+16+lh*1.6f;
+   using(var gp=new System.Drawing.Pen(System.Drawing.Color.FromArgb(180,188,196),1f))g.DrawLine(gp,X(-lap.Cl),yb,X(xs[n]+lap.Cr),yb);
+   /* pieces: alternate rows so the joints show */
+   for(int k=0;k<lap.Pieces.Count;k++){var pc=lap.Pieces[k];float y=yb-(k%2==0?6:14);using(var pp=new System.Drawing.Pen(k%2==0?c1:c2,4f))g.DrawLine(pp,X(pc[0]),y,X(pc[1]),y);
+    var t="P"+(k+1);var sz=g.MeasureString(t,f);g.DrawString(t,f,br,(X(pc[0])+X(pc[1]))/2-sz.Width/2,yb-14-sz.Height-(k%2==0?2:lh));}
+   using(var lb=new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(50,190,45,45)))for(int k=1;k<n&&!lap.Simple&&!lap.Plate;k++)if(at[k]){float a=X(xs[k]-lap.Each/1000),b=X(xs[k]+lap.Each/1000);g.FillRectangle(lb,a,yb-20,b-a,22);}
+   using(var bb=new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(190,45,45)))for(int k=1;k<n;k++)if(lap.Simple||at[k]&&!lap.Plate){double xk=xs[k];foreach(var x in lap.Simple?(lap.Bolt>0?new[]{xk-lap.Inner,xk+lap.Inner}:new double[0]):lap.Sleeved?new[]{xk-lap.Each/1000,xk-lap.Inner,xk+lap.Inner,xk+lap.Each/1000}:new[]{xk-lap.Each/1000,xk,xk+lap.Each/1000}){float px=X(x);g.FillEllipse(bb,px-2.5f,yb-12.5f,5,5);}}
+   if(lap.Plate)using(var pb=new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(70,205,120,20)))using(var bb=new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(190,45,45)))foreach(var sx in lap.SpliceX){float a=X(sx-lap.PlateLength/2000),b=X(sx+lap.PlateLength/2000);if(b-a<6){a-=3;b+=3;}g.FillRectangle(pb,a,yb-20,b-a,22);g.FillEllipse(bb,X(sx)-2.5f,yb-12.5f,5,5);}
    float lastLabel=-1e9f;
-   for(int k=0;k<=n;k++){float x=X(xs[k]);g.FillPolygon(br,new[]{new System.Drawing.PointF(x,yb+4),new System.Drawing.PointF(x-6,yb+14),new System.Drawing.PointF(x+6,yb+14)});var t=k==0||k==n?(lap.Line?"S"+k:"end"):"S"+k;var sz=g.MeasureString(t,f);if(x-sz.Width/2>lastLabel+2||k==n){g.DrawString(t,f,br,x-sz.Width/2,yb+15);lastLabel=x+sz.Width/2;}}
-   /* span lengths of a purlin line */
-   if(lap.Line){float lastS=-1e9f;for(int k=0;k<n;k++){var t=N(xs[k+1]-xs[k]);var sz=g.MeasureString(t,f);float cx=(X(xs[k])+X(xs[k+1]))/2;if(cx-sz.Width/2>lastS+2){g.DrawString(t,f,br,cx-sz.Width/2,yb+42);lastS=cx+sz.Width/2;}}}
-   for(int k=0;k<lap.Pieces.Count;k++){var pc=lap.Pieces[k];float y=yb-(k%2==0?10:20);using(var pp=new System.Drawing.Pen(k%2==0?c1:c2,4f))g.DrawLine(pp,X(pc[0]),y,X(pc[1]),y);
-    var t="piece "+(k+1)+": "+N(pc[1]-pc[0])+" m";var sz=g.MeasureString(t,f);if(sz.Width>X(pc[1])-X(pc[0])+20){t="P"+(k+1);sz=g.MeasureString(t,f);}g.DrawString(t,f,br,(X(pc[0])+X(pc[1]))/2-sz.Width/2,y-sz.Height-(k%2==0?2:4)-(k%2==0?0:10));}
-   using(var lb=new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(50,190,45,45)))for(int k=1;k<n&&!lap.Simple;k++)if(at[k]){float a=X(xs[k]-lap.Each/1000),b=X(xs[k]+lap.Each/1000);g.FillRectangle(lb,a,yb-26,b-a,22);if(!lap.Line){var t=(lap.Sleeved?"sleeve ":"lap ")+N(lap.Sleeved?lap.SleeveLength/1000:2*lap.Each/1000)+" m";var sz=g.MeasureString(t,f);g.DrawString(t,f,br,(a+b)/2-sz.Width/2,yb+28);}}
-   using(var bb=new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(190,45,45)))for(int k=1;k<n;k++)if(lap.Simple||at[k]){double xk=xs[k];foreach(var x in lap.Simple?(lap.Bolt>0?new[]{xk-lap.Inner,xk+lap.Inner}:new double[0]):lap.Sleeved?new[]{xk-lap.Each/1000,xk-lap.Inner,xk+lap.Inner,xk+lap.Each/1000}:new[]{xk-lap.Each/1000,xk,xk+lap.Each/1000}){float px=X(x);g.FillEllipse(bb,px-2.5f,yb-17.5f,5,5);}}
-   if(lap.Plate)using(var pb=new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(70,205,120,20)))using(var bb=new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(190,45,45))){float lastT=-1e9f;foreach(var sx in lap.SpliceX){float a=X(sx-lap.PlateLength/2000),b=X(sx+lap.PlateLength/2000);if(b-a<6){a-=3;b+=3;}g.FillRectangle(pb,a,yb-26,b-a,22);g.FillEllipse(bb,X(sx)-2.5f,yb-17.5f,5,5);
-     var row=lap.Rows.FirstOrDefault(q=>Math.Abs(q.X-sx)<1e-9);var t=row!=null?N(row.Dist)+" m from "+row.From:"";var sz=g.MeasureString(t,f);float tx=(a+b)/2-sz.Width/2;if(tx>lastT+2){g.DrawString(t,f,br,tx,yb+28);lastT=tx+sz.Width;}}}
-   var note=(lap.Simple?"butt joints at the supports, each end bolted to the cleat;":lap.Sleeved?"bolts ● at the inner and outer sleeve bolt lines;":"bolts ● at each lap end and at the support;");
-   if(lap.Plate)note=(lap.SpliceX.Length>0?"splice plates (shaded) in the span at the points of least moment; the purlin runs continuous over every support;":"one piece, no splice;");
-   else if(lap.Line)note=(lap.Spliced.Any()?(lap.Sleeved?"sleeves":"laps")+" (shaded) at "+string.Join(", ",lap.Spliced.Select(q=>"S"+q))+"; no splice elsewhere, the purlin runs continuous over those supports;":"one piece, no splice;");
-   note+=" longest piece "+N(lap.MaxPiece)+" m, stock "+N(lap.Stock)+" m";g.DrawString(note,f,br,rc.X+4,rc.Bottom-g.MeasureString(note,f).Height-2);}}
+   for(int k=0;k<=n;k++){float x=X(xs[k]);g.FillPolygon(br,new[]{new System.Drawing.PointF(x,yb+3),new System.Drawing.PointF(x-5,yb+12),new System.Drawing.PointF(x+5,yb+12)});var t="S"+k;var sz=g.MeasureString(t,f);if(x-sz.Width/2>lastLabel+2||k==n){g.DrawString(t,f,br,x-sz.Width/2,yb+13);lastLabel=x+sz.Width/2;}}
+   /* dimension line: spans and overhangs (m) */
+   var marks=new List<double>();if(lap.Cl>0)marks.Add(-lap.Cl);marks.AddRange(xs);if(lap.Cr>0)marks.Add(xs[n]+lap.Cr);
+   g.DrawLine(pen,X(marks[0]),yd,X(marks[marks.Count-1]),yd);float lastS=-1e9f;
+   for(int k=0;k<marks.Count;k++){float x=X(marks[k]);g.DrawLine(pen,x-3,yd+3,x+3,yd-3);g.DrawLine(pen,x,yd-4,x,yd+4);
+    if(k+1<marks.Count){var t=N(marks[k+1]-marks[k]);var sz=g.MeasureString(t,f);float cx=(x+X(marks[k+1]))/2;if(cx-sz.Width/2>lastS+2&&sz.Width<X(marks[k+1])-x+8){g.DrawString(t,f,br,cx-sz.Width/2,yd-sz.Height-1);lastS=cx+sz.Width/2;}}}
+   /* plain notes */
+   var lines=new List<string>();
+   lines.Add("Pieces (m): "+string.Join(",  ",lap.Pieces.Select((pc,k)=>"P"+(k+1)+" "+N(pc[1]-pc[0])))+"   (stock "+N(lap.Stock)+" m)");
+   if(lap.Simple)lines.Add("Each piece spans one bay; the ends meet at the support, each bolted to its own cleat.");
+   else if(lap.Plate)lines.Add(lap.SpliceX.Length>0?"Splice plates at "+string.Join(", ",lap.Rows.Select(q=>N(q.Dist)+" m from "+q.From))+"; the purlin is continuous over all supports.":"One piece, no splice.");
+   else{var sp=lap.Line?lap.Spliced.Select(q=>"S"+q).ToList():Enumerable.Range(1,Math.Max(n-1,0)).Where(k=>at[k]).Select(k=>"S"+k).ToList();
+    lines.Add(sp.Count>0?(lap.Sleeved?"Sleeve ":"Lap ")+N(lap.Sleeved?lap.SleeveLength/1000:2*lap.Each/1000)+" m centred on "+string.Join(", ",sp)+"; continuous over the other supports.":"One piece, no splice.");}
+   float ny=rc.Bottom-2-lines.Count*lh;foreach(var t in lines){g.DrawString(t,f,br,new System.Drawing.RectangleF(rc.X+4,ny,rc.Width-8,lh*1.2f));ny+=lh;}}}
  internal static string SpanText(double[] xs){var parts=new List<string>();int k=0,n=xs.Length-1;while(k<n){double l=xs[k+1]-xs[k];int c=1;while(k+c<n&&Math.Abs(xs[k+c+1]-xs[k+c]-l)<1e-9)c++;parts.Add(c>1?c+"@"+N(l):N(l));k+=c;}return "spans "+string.Join(", ",parts)+" m";}
 }
 }

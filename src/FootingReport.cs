@@ -127,7 +127,7 @@ static class FootingReport {
   var basis=new List<string[]>();foreach(var k in new[]{"Project Name","Client Name","Engineer Name","Design File","Analysis File","Analysis Last Modified"}){string v;if(p.Header.TryGetValue(k,out v))basis.Add(new[]{k,v});}basis.Add(new[]{"Footings",list.Count.ToString(Ci)});ColumnReport.Pairs(rep,basis);
   var first=list.FirstOrDefault(x=>x.Data.Count>0);if(first!=null){var soil=new List<string[]>();foreach(var k in new[]{"Dfd","Dw","Density of Soil","Soil Bearing Capacity","Permissible SBC Increase for EQ","Permissible SBC Increase for Wind","Live Load Reduction","Permissible area of loss of contact","Clear Cover","Design cross section by"}){var v=first.Value(k);if(v!="")soil.Add(new[]{k,v});}
    if(soil.Count>0){rep.Paragraph("Soil and design data (as in RCDC)",false,true);ColumnReport.Pairs(rep,soil);}}
-  if(p.CodeRefs.Count>0)rep.Table(new[]{"Item","NSCP 2015 clause / table"},p.CodeRefs,new float[]{45,55});
+  if(p.CodeRefs.Count>0)rep.Table(new[]{"Item","Definition","NSCP 2015 clause / table"},CodeTerms.Rows(p.CodeRefs),new float[]{28,42,30});
   rep.SideTab("SUMMARY");rep.Heading(++sec+"  SUMMARY OF RESULTS");
   rep.Table(new[]{"Footing","Columns","Size L×B×D (mm)","Bottom along L","Bottom along B","Top L / B","Governing check","Ratio","Status"},list.Select(f=>{var ck=Checks(f).Where(c=>!double.IsNaN(c.Ratio)).OrderByDescending(c=>c.Ratio).FirstOrDefault();
     return new[]{f.Mark,f.Columns,F(f.L,"0")+"×"+F(f.B,"0")+"×"+F(f.D,"0"),Bar(f,"Bot @ L","Bottom Reinforcement Along L"),Bar(f,"Bot @ B","Bottom Reinforcement Along B"),Bar(f,"Top @ L","Top Steel Along L")+" / "+Bar(f,"Top @ B","Top Steel Along B"),ck==null?"-":ck.Name,ck==null?"-":F(ck.Ratio,"0.000"),Status(f)};}),

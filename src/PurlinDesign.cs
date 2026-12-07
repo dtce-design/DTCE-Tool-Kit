@@ -39,8 +39,8 @@ class PurlinDesignInput {
  public bool SagRodsBraceFreeFlange;
  /* overhang (cantilever) past the end support of a simple or continuous purlin (m, 0 = none), at both ends or one end (owner, 6 December 2026:
     "pwede din magka cantilever yung purlins, kasama sa continuous ... at simple span") */
- public double Overhang;public string OverhangAt="Both ends";internal static readonly string[] OverhangSides={"Both ends","One end"};
- public double Cl{get{return Support!="Cantilever"&&Overhang>0?Overhang:0;}}public double Cr{get{return OverhangAt==OverhangSides[0]?Cl:0;}}
+ public double Overhang;public string OverhangAt="Both ends";internal static readonly string[] OverhangSides={"None","Both ends","One end"};
+ public double Cl{get{return Support!="Cantilever"&&OverhangAt!=OverhangSides[0]&&Overhang>0?Overhang:0;}}public double Cr{get{return OverhangAt==OverhangSides[1]?Cl:0;}}
  /* analysed as a beam over its supports (continuous spans or a span with overhangs) */
  public bool BeamModel{get{return Continuous||Cl>0;}}
  internal static readonly string[] Supports={"Simply supported","Continuous - 2 equal spans","Continuous - 3 equal spans","Continuous - 4 or more equal spans","Cantilever","Continuous - purlin line (spans typed)"};

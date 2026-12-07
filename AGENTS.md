@@ -1431,3 +1431,7 @@ Done 7 December 2026: v16.3.18 merged to main (PR #73; the first Windows CI fail
 green; GitHub release v16.3.18-build-561). Store run 47746384146 (first attempt, replace_pending_store_submission=true): new User (1152921505702619770;
 visibility Public) and Admin (1152921505702619912; visibility Private) submissions were created and committed; Partner Center reported "accepted for
 processing" (PreProcessing). Certification is not guaranteed. v16.3.19 and later need a new explicit request.
+v16.3.20 (owner, 7 December 2026: "masyadong wordy"; "ilagay ang definitions"; "purlin overhang pwedeng wala"; splicing plan "hindi ko gets ito"):
+beam deflection text cut to short formula lines with definitions; RCDC code reference tables get a Definition column (src/CodeTerms.cs);
+"no STAAD end forces" names the missing cases / members; purlin OverhangAt None (default) / Both ends / One end; splicing plan with legend,
+dimension line and plain notes. Keep report text short. Not uploaded.
