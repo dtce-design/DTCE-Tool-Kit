@@ -8,13 +8,22 @@ static class PremiumControls {
  internal static Color Header {get{return DesktopAppearance.Palette.Header;}}
  internal static readonly Font TitleFont=new Font("Segoe UI Semibold",UiScale.Heading,FontStyle.Regular);
  static readonly ConditionalWeakTable<Button,object> styledButtons=new ConditionalWeakTable<Button,object>();
+ internal const int CommandHeight=36;
+ /* the width the painter needs: 16 px padding each side, 16 px icon + 8 px gap, caption, 8 px gap + 8 px arrow for a "▾" menu button */
+ internal static int CaptionWidth(Button button){string caption=(button.Text??"").TrimEnd();bool menu=caption.EndsWith("▾")||caption.EndsWith("▼");if(menu)caption=caption.Substring(0,caption.Length-1).TrimEnd();
+  int tw=caption.Length==0?0:TextRenderer.MeasureText(caption,button.Font,Size.Empty,TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix|TextFormatFlags.NoPadding).Width;int w=32+tw;if(button.Image!=null)w+=16+(tw>0?8:0);if(menu)w+=16;return w;}
  internal static void StyleButton(Button button){
   object marker;if(button==null||button.IsDisposed||styledButtons.TryGetValue(button,out marker))return;styledButtons.Add(button,new object());ButtonFocusChrome.Attach(button);
   bool primary=ModernUi.Primary(button.Text),pressed=false;bool chrome=object.Equals(button.Tag,"workspace-back");/* icon-only buttons keep their own image and size (owner, 3 December 2026: the Workspaces icons showed blank) */bool icon=object.Equals(button.Tag,"icon");
   button.Font=ModernUi.Body;if(!icon)button.Image=CommandIcons.For(button.Text);button.TextImageRelation=TextImageRelation.ImageBeforeText;button.FlatStyle=FlatStyle.Flat;button.FlatAppearance.BorderSize=0;
   button.UseVisualStyleBackColor=false;button.BackColor=chrome?DesktopAppearance.Palette.ChromeButton:primary?Accent:ModernUi.Surface;button.ForeColor=primary?Color.White:PowTheme.Ink;button.Cursor=Cursors.Hand;
-  bool sizingCaption=false;Action fitCaption=()=>{if(sizingCaption||button.IsDisposed||icon)return;sizingCaption=true;try{primary=ModernUi.Primary(button.Text);button.Image=CommandIcons.For(button.Text);int labelWidth=TextRenderer.MeasureText(button.Text??"",button.Font,Size.Empty,TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix).Width+28+(button.Image==null?0:22);button.MinimumSize=new Size(labelWidth,Math.Max(38,button.Font.Height+14));button.Invalidate();}finally{sizingCaption=false;}};fitCaption();button.TextChanged+=(s,e)=>fitCaption();button.FontChanged+=(s,e)=>fitCaption();button.AutoEllipsis=false;if(!icon){button.Padding=new Padding(12,5,12,5);button.Margin=new Padding(0,2,7,2);}
-  if(button.Parent is FlowLayoutPanel&&!icon){button.AutoSize=true;button.AutoSizeMode=AutoSizeMode.GrowAndShrink;}
+  bool sizingCaption=false;Action fitCaption=()=>{if(sizingCaption||button.IsDisposed||icon)return;sizingCaption=true;try{primary=ModernUi.Primary(button.Text);button.Image=CommandIcons.For(button.Text);int labelWidth=CaptionWidth(button);int high=Math.Max(CommandHeight,button.Font.Height+12);button.MinimumSize=new Size(labelWidth,high);
+   /* one size rule for every command button (owner, 8 December 2026: "iba iba sila ng laki"): 36 px high, as wide as icon + caption + arrow
+      with 16 px each side; buttons that a layout stretches (docked or anchored left and right) keep the layout's width */
+   bool stretched=button.Dock==DockStyle.Fill||button.Dock==DockStyle.Top||button.Dock==DockStyle.Bottom||(button.Dock==DockStyle.None&&(button.Anchor&(AnchorStyles.Left|AnchorStyles.Right))==(AnchorStyles.Left|AnchorStyles.Right));
+   bool tall=button.Dock==DockStyle.Fill||button.Dock==DockStyle.Left||button.Dock==DockStyle.Right||(button.Dock==DockStyle.None&&(button.Anchor&(AnchorStyles.Top|AnchorStyles.Bottom))==(AnchorStyles.Top|AnchorStyles.Bottom));
+   button.AutoSize=false;button.Size=new Size(stretched?button.Width:labelWidth,tall?button.Height:high);button.Invalidate();}finally{sizingCaption=false;}};fitCaption();button.TextChanged+=(s,e)=>fitCaption();button.FontChanged+=(s,e)=>fitCaption();button.AutoEllipsis=false;if(!icon){button.Padding=new Padding(12,5,12,5);button.Margin=new Padding(0,2,7,2);}
+  button.DockChanged+=(s,e)=>fitCaption();button.ParentChanged+=(s,e)=>fitCaption();
   button.MouseDown+=(s,e)=>{pressed=true;button.Invalidate();};button.MouseUp+=(s,e)=>{pressed=false;button.Invalidate();};
   button.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Space){pressed=true;button.Invalidate();}};button.KeyUp+=(s,e)=>{pressed=false;button.Invalidate();};
   button.MouseEnter+=(s,e)=>button.Invalidate();button.MouseLeave+=(s,e)=>{pressed=false;button.Invalidate();};button.GotFocus+=(s,e)=>button.Invalidate();button.LostFocus+=(s,e)=>button.Invalidate();
@@ -30,8 +39,17 @@ static class PremiumControls {
    }
    var text=Rectangle.Inflate(button.ClientRectangle,-9,-3);
    if(icon){if(button.Image!=null)g.DrawImage(button.Image,(button.Width-button.Image.Width)/2,(button.Height-button.Image.Height)/2,button.Image.Width,button.Image.Height);if(button.Focused)FocusHighlight.Draw(g,Rectangle.Inflate(button.ClientRectangle,-3,-3),WorksheetColors.Focus);return;}
-   if(button.Image!=null){g.DrawImage(button.Image,9,(button.Height-16)/2,16,16);text.X+=22;text.Width-=22;}
-   TextRenderer.DrawText(g,button.Text,button.Font,text,!button.Enabled?PowTheme.Muted:primary?Color.White:PowTheme.Ink,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix);
+   /* icon, caption and drop-down arrow are one group centred in the button, the same gaps in every button; the arrow is drawn,
+      not a "▾" character, so it sits on the caption's centre line (owner, 8 December 2026: "yung buttons or drop down di talaga
+      magkapantay ng mga text") */
+   string caption=button.Text??"";bool menu=false;string trimmed=caption.TrimEnd();if(trimmed.EndsWith("▾")||trimmed.EndsWith("▼")){menu=true;caption=trimmed.Substring(0,trimmed.Length-1).TrimEnd();}
+   const TextFormatFlags flags=TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix|TextFormatFlags.NoPadding|TextFormatFlags.VerticalCenter|TextFormatFlags.Left|TextFormatFlags.EndEllipsis;
+   int tw=caption.Length==0?0:TextRenderer.MeasureText(g,caption,button.Font,Size.Empty,flags).Width,iw=button.Image==null?0:16,gap=8,aw=menu?8:0;
+   int group=iw+(iw>0&&tw>0?gap:0)+tw+(menu?(tw>0||iw>0?gap:0)+aw:0);int x=text.X+Math.Max(0,(text.Width-group)/2),mid=button.Height/2;
+   Color ink=!button.Enabled?PowTheme.Muted:primary?Color.White:PowTheme.Ink;
+   if(iw>0){g.DrawImage(button.Image,x,mid-8,16,16);x+=iw+(tw>0?gap:0);}
+   if(tw>0){int room=Math.Max(1,Math.Min(tw,text.Right-x-(menu?gap+aw:0)));TextRenderer.DrawText(g,caption,button.Font,new Rectangle(x,0,room,button.Height),ink,flags);x+=room+(menu?gap:0);}
+   if(menu)using(var b=new SolidBrush(ink))g.FillPolygon(b,new[]{new PointF(x,mid-2f),new PointF(x+aw,mid-2f),new PointF(x+aw/2f,mid+2.5f)});
    if(button.Focused)FocusHighlight.Draw(g,Rectangle.Inflate(button.ClientRectangle,-3,-3),primary?Color.White:WorksheetColors.Focus);
   };
  }
