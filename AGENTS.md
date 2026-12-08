@@ -1496,3 +1496,7 @@ New owner request (8 December 2026, "Paki upload after"): release v16.3.31 (User
 soft rounded fields, spacing scale, one Save / Print row with separate files) after its Windows CI passes (PR to main for the GitHub release, then
 publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule; User visibility stays Public; no TestFlight). Later
 versions again need a new explicit request.
+Done 8 December 2026: v16.3.31 merged to main (PR #76, Windows CI green; GitHub release v16.3.31-build-573). Store run 47974760858 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702632759; visibility Public) and Admin (1152921505702633131; visibility Private) submissions
+were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.3.32 and later need a
+new explicit request.
