@@ -61,7 +61,7 @@ class LauncherForm:Form {
   AddCard(cards,"Access Code Generator","Manage program access and generate activation codes.",()=>UseTool(ref generator,()=>new CodeGeneratorForm(),"Access Code Generator",null,8));
   #endif
   /* owner (19 November 2026, "hindi pantay yung edge niya sa right"): the last card of each row ends on the same right edge as the header and Workspace settings *//* fixed cards; columns follow the window width (owner: "pwedeng magdagdag ng column or rows pero hindi pwedeng magkascroll"),
-     the window height follows the rows, never a scroll bar */const int cardW=359,cardH=86,gap=14,rowGap=12;bool fitting=false;
+     the window height follows the rows, never a scroll bar *//* gaps on the 8 / 16 / 32 scale (owner, 8 December 2026) */const int cardW=359,cardH=86,gap=UiScale.Default,rowGap=UiScale.Default;bool fitting=false;
   Action layoutCards=()=>{if(fitting)return;fitting=true;try{int avail=Math.Max(cardW,ClientSize.Width-home.Padding.Horizontal);int cols=Math.Max(1,(avail+gap)/(cardW+gap));int n=cards.Controls.Count;cols=Math.Min(cols,Math.Max(1,n));
     for(int i=0;i<n;i++){var item=cards.Controls[i];item.Size=new Size(cardW,cardH);bool last=i%cols==cols-1;item.Margin=new Padding(0,0,last?0:gap,rowGap);cards.SetFlowBreak(item,last);}
     int rows=(n+cols-1)/cols;/* the rows of the dashboard as laid out (the actions row is 100 px, not 58: the last card was cut, owner 30 November 2026) */int needed=home.Padding.Top+(int)dashboard.RowStyles[0].Height+(int)dashboard.RowStyles[1].Height+rows*(cardH+rowGap)+cards.Padding.Bottom+(int)dashboard.RowStyles[3].Height;

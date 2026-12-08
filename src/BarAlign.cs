@@ -1,4 +1,4 @@
-using System;using System.Linq;using System.Runtime.CompilerServices;using System.Windows.Forms;
+﻿using System;using System.Linq;using System.Runtime.CompilerServices;using System.Windows.Forms;
 namespace BeamScheduleFormatter {
 /* Toolbars and input rows (FlowLayoutPanel with buttons, labels, text boxes, check boxes, dropdowns) keep their controls centred on one
    line (owner, 26 November 2026: "paki check yung alignment ng buttons, pati na rin sa iba, always laging ganyan ang problem"): a
@@ -15,6 +15,10 @@ static class BarAlign {
  internal static void Align(FlowLayoutPanel flow){if(!IsBar(flow))return;foreach(var inner in flow.Controls.OfType<FlowLayoutPanel>())Attach(inner);var items=flow.Controls.Cast<Control>().ToList();int row=items.Max(c=>c.Height);
   foreach(var c in items){var l=c as Label;if(l!=null&&l.AutoSize&&(l.Padding.Top!=0||l.Padding.Bottom!=0))l.Padding=new Padding(l.Padding.Left,0,l.Padding.Right,0);if(l!=null)l.TextAlign=System.Drawing.ContentAlignment.MiddleLeft;}
   if(items.Any(c=>c is Button&&c.Height>=PremiumControls.CommandHeight))foreach(var c in items.OfType<ComboBox>())DropdownChrome.Tall(c,PremiumControls.CommandHeight);
-  row=items.Max(c=>c.Height);foreach(var c in items){int top=Math.Max(0,(row-c.Height)/2),bottom=Math.Max(0,row-c.Height-top);var m=c.Margin;if(m.Top!=top||m.Bottom!=bottom)c.Margin=new Padding(m.Left,top,m.Right,bottom);}}
+  /* one spacing scale (owner, 8 December 2026, spacing video; "Yes gawin mo sa app"): 8 px between the controls of a bar, 4 px from a label to its
+     box, and a control that was set apart (left margin 8 or more) starts a new group 16 px from the one before */
+  row=items.Max(c=>c.Height);for(int i=0;i<items.Count;i++){var c=items[i];int top=Math.Max(0,(row-c.Height)/2),bottom=Math.Max(0,row-c.Height-top);var m=c.Margin;
+   int left=i==0?m.Left:m.Left>=UiScale.Tight?UiScale.Default-UiScale.Tight:0,right=i==items.Count-1?m.Right:c is Label?4:UiScale.Tight;
+   if(m.Top!=top||m.Bottom!=bottom||m.Left!=left||m.Right!=right)c.Margin=new Padding(left,top,right,bottom);}}
 }
 }

@@ -1481,3 +1481,8 @@ check box rows 36 px on the row centre line. Not uploaded.
 v16.3.29 (owner: "Ang pangit ba din. Iredesign mo"; chose "C Soft rounded" from three mock-ups): fields 6 px rounded with the soft palette Field fill, no border
 until focused (accent outline), dropdowns painted whole with a thin chevron, secondary buttons 8 px rounded soft fill without a border, check boxes 18 px
 (src/ControlChrome.cs, DropdownChrome.DrawField, PremiumControls). Keep this style for new controls. Not uploaded.
+v16.3.30 (owner, 8 December 2026, spacing video "One scale / Group with space / Three values"; "Sundan din itong spacing sa reports"; "Yes gawin mo sa
+app"; "ok na siguro ang 6/12/24 sa report"): windows use three gaps, 8 tight (inside a group) / 16 default / 32 section (between groups), 1-4 only for borders
+(UiScale.Tight / Default / Section; design sheet group titles 32 above and 8 to their fields; toolbars 8 between controls, 4 label to box); reports use
+6 / 12 / 24 pt (RichReport.Tight / Default / Section: 6 after blocks, 12 above part / level titles, 24 above section headings and groups; dropped at a page
+top). Keep new layouts on these values. Not uploaded.
