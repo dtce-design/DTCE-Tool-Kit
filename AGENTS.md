@@ -1474,3 +1474,7 @@ ito"). The earlier colours are kept (owner: "pati yung color parang di na magand
 centred as one group, never cut (PremiumControls.CaptionWidth). App font Bahnschrift (owner chose it; Segoe UI where missing): create window fonts
 with UiScale.Regular / Semibold, never a fixed family. Dropdowns in button bars are as tall as the buttons, all on one centre line (owner: "Check
 boxes, drop down, texts, buttons di maganda ang alignment"). Not uploaded.
+v16.3.28 (owner, 8 December 2026: "Ang pangit ng design ng checkbox, dropdown, arrows text"; "huwag mo na palitan yun UI" - no theme system,
+colours and layout stay; theme previews were screenshots only): check boxes / radio buttons, dropdown and spinner arrows and field borders are drawn by
+src/ControlChrome.cs (rounded accent box with a white tick, thin chevrons, 1 px palette borders, accent on focus) through PowTheme.Apply; design sheet
+check box rows 36 px on the row centre line. Not uploaded.

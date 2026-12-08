@@ -50,7 +50,7 @@ static class PremiumControls {
    Color ink=!button.Enabled?PowTheme.Muted:primary?Color.White:PowTheme.Ink;
    if(iw>0){g.DrawImage(button.Image,x,mid-8,16,16);x+=iw+(tw>0?gap:0);}
    if(tw>0){int room=Math.Max(1,Math.Min(tw,text.Right-x-(menu?gap+aw:0)));TextRenderer.DrawText(g,caption,button.Font,new Rectangle(x,0,room,button.Height),ink,flags);x+=room+(menu?gap:0);}
-   if(menu)using(var b=new SolidBrush(ink))g.FillPolygon(b,new[]{new PointF(x,mid-2f),new PointF(x+aw,mid-2f),new PointF(x+aw/2f,mid+2.5f)});
+   if(menu)ControlChrome.Chevron(g,x+aw/2f,mid+0.5f,aw/2f,false,ink,1.5f);
    if(button.Focused)FocusHighlight.Draw(g,Rectangle.Inflate(button.ClientRectangle,-3,-3),primary?Color.White:WorksheetColors.Focus);
   };
  }
