@@ -1500,3 +1500,7 @@ Done 8 December 2026: v16.3.31 merged to main (PR #76, Windows CI green; GitHub 
 replace_pending_store_submission=true): new User (1152921505702632759; visibility Public) and Admin (1152921505702633131; visibility Private) submissions
 were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.3.32 and later need a
 new explicit request.
+v16.3.32 (owner, 8 December 2026: Admin Password screenshot "O..." / "C...", "lahat ng buttons may ....", "yung corners ng text box"; "mahirap basahin
+... high quality yung text"): command button captions are measured in full (no EndEllipsis with an empty size); the rounded text box border repaints
+its frame when attached / resized; src/app.manifest turns on gdiScaling so GDI text is sharp on 125 % / 150 % displays (the app stays DPI unaware -
+do not switch to DPI aware without reworking the fixed pixel layouts). Not uploaded.

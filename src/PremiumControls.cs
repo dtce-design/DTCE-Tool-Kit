@@ -45,7 +45,7 @@ static class PremiumControls {
       magkapantay ng mga text") */
    string caption=button.Text??"";bool menu=false;string trimmed=caption.TrimEnd();if(trimmed.EndsWith("▾")||trimmed.EndsWith("▼")){menu=true;caption=trimmed.Substring(0,trimmed.Length-1).TrimEnd();}
    const TextFormatFlags flags=TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix|TextFormatFlags.NoPadding|TextFormatFlags.VerticalCenter|TextFormatFlags.Left|TextFormatFlags.EndEllipsis;
-   int tw=caption.Length==0?0:TextRenderer.MeasureText(g,caption,button.Font,Size.Empty,flags).Width,iw=button.Image==null?0:16,gap=8,aw=menu?8:0;
+   /* measured without EndEllipsis: with an empty proposed size Windows measures the ellipsis alone (owner's Admin Password screenshot: "O..." / "C...") */int tw=caption.Length==0?0:TextRenderer.MeasureText(g,caption,button.Font,new Size(int.MaxValue,int.MaxValue),flags&~TextFormatFlags.EndEllipsis).Width,iw=button.Image==null?0:16,gap=8,aw=menu?8:0;
    int group=iw+(iw>0&&tw>0?gap:0)+tw+(menu?(tw>0||iw>0?gap:0)+aw:0);int x=text.X+Math.Max(0,(text.Width-group)/2),mid=button.Height/2;
    Color ink=!button.Enabled?PowTheme.Muted:primary?Color.White:PowTheme.Ink;
    if(iw>0){g.DrawImage(button.Image,x,mid-8,16,16);x+=iw+(tw>0?gap:0);}
