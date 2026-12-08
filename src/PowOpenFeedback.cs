@@ -12,7 +12,7 @@ sealed class PowBusyIndicator:IDisposable {
    window.Location=new Point(bounds.Left+Math.Max(0,(bounds.Width-window.Width)/2),bounds.Top+Math.Max(0,(bounds.Height-window.Height)/2));
    var logo=new PictureBox{Location=new Point(18,26),Size=new Size(74,74),SizeMode=PictureBoxSizeMode.Zoom};
    using(var input=Assembly.GetExecutingAssembly().GetManifestResourceStream("DtceLogo.png"))if(input!=null)using(var image=Image.FromStream(input))logo.Image=new Bitmap(image);
-   state=new Label{Location=new Point(110,27),Size=new Size(360,30),Text=text,Font=new Font("Segoe UI Semibold",12)};
+   state=new Label{Location=new Point(110,27),Size=new Size(360,30),Text=text,Font=UiScale.Semibold(12)};
    var progress=new ProgressBar{Location=new Point(110,75),Size=new Size(350,15),Style=ProgressBarStyle.Marquee,MarqueeAnimationSpeed=25};
    window.Controls.Add(logo);window.Controls.Add(state);window.Controls.Add(progress);
    window.Shown+=(s,e)=>{ready.Set();if(closed)window.Close();};window.FormClosed+=(s,e)=>{if(logo.Image!=null)logo.Image.Dispose();};

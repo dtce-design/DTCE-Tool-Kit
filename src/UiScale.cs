@@ -19,13 +19,27 @@ static class UiScale {
  internal static int Space(int v){if(v<=0||v>48)return v;int r=0;foreach(var s in steps)if(s<=v)r=s;return r;}
  internal static Padding Space(Padding p){var q=new Padding(Space(p.Left),Space(p.Top),Space(p.Right),Space(p.Bottom));return q;}
  static bool Fixed(Font f){string n=f.FontFamily.Name;return n.IndexOf("Consolas",StringComparison.OrdinalIgnoreCase)>=0||n.IndexOf("Courier",StringComparison.OrdinalIgnoreCase)>=0||n.IndexOf("Mono",StringComparison.OrdinalIgnoreCase)>=0||n.IndexOf("Lucida Console",StringComparison.OrdinalIgnoreCase)>=0;}
- internal static Font Snap(Font f){if(f==null||f.Unit!=GraphicsUnit.Point||Fixed(f))return f;float n=Font(f.SizeInPoints);return Math.Abs(n-f.SizeInPoints)<0.01f?f:new Font(f.FontFamily,n,f.Style,GraphicsUnit.Point);}
+ /* the app font (owner, 8 December 2026: "Palitan mo yung App font", chose Bahnschrift; Segoe UI where it is missing) */
+ internal static string Family{get{return ReportPaperScope.UiFamily;}}
+ internal static Font Regular(float size,FontStyle style=FontStyle.Regular){return new Font(ReportPaperScope.UiFamily,size,style,GraphicsUnit.Point);}
+ internal static Font Semibold(float size,FontStyle style=FontStyle.Regular){return new Font(ReportPaperScope.UiSemibold,size,style,GraphicsUnit.Point);}
+ static string Mapped(string name){
+  if(ReportPaperScope.Active)return name;
+  if(name=="Segoe UI Semibold"||name=="Segoe UI Bold")return ReportPaperScope.UiSemibold;
+  if(name=="Segoe UI"||name=="Microsoft Sans Serif"||name=="Tahoma"||name=="Arial"||name=="Segoe UI Variable")return ReportPaperScope.UiFamily;
+  return name;}
+ internal static Font Snap(Font f){if(f==null||f.Unit!=GraphicsUnit.Point||Fixed(f))return f;float n=Font(f.SizeInPoints);string fam=Mapped(f.FontFamily.Name);
+  if(Math.Abs(n-f.SizeInPoints)<0.01f&&fam==f.FontFamily.Name)return f;
+  try{return new Font(fam,n,f.Style,GraphicsUnit.Point);}catch(ArgumentException){return new Font(f.FontFamily,n,f.Style,GraphicsUnit.Point);}}
  internal static void Apply(Control c){
   if(c==null||c.IsDisposed)return;
   /* a container that rescales its children by its font keeps its own font */
   var cc=c as ContainerControl;bool scales=cc!=null&&cc.AutoScaleMode==AutoScaleMode.Font;
   var f=c.Font;var parent=c.Parent;
-  if(!scales&&f!=null&&(parent==null||!f.Equals(parent.Font))){var n=Snap(f);if(!ReferenceEquals(n,f))c.Font=n;}
+  if(f!=null&&(parent==null||!f.Equals(parent.Font))){
+   if(scales){/* keep its size (no rescale of the layout); only the family follows the app font */
+    string fam=Mapped(f.FontFamily.Name);if(f.Unit==GraphicsUnit.Point&&!Fixed(f)&&fam!=f.FontFamily.Name){try{var nf=new Font(fam,f.SizeInPoints,f.Style,GraphicsUnit.Point);cc.AutoScaleMode=AutoScaleMode.None;c.Font=nf;}catch(ArgumentException){}}}
+   else{var n=Snap(f);if(!ReferenceEquals(n,f))c.Font=n;}}
   var grid=c as DataGridView;
   if(grid!=null){grid.DefaultCellStyle.Font=Snap(grid.DefaultCellStyle.Font);grid.ColumnHeadersDefaultCellStyle.Font=Snap(grid.ColumnHeadersDefaultCellStyle.Font);
    grid.DefaultCellStyle.Padding=Space(grid.DefaultCellStyle.Padding);grid.ColumnHeadersDefaultCellStyle.Padding=Space(grid.ColumnHeadersDefaultCellStyle.Padding);

@@ -14,6 +14,7 @@ static class BarAlign {
  static bool IsBar(FlowLayoutPanel flow){var items=flow.Controls.Cast<Control>().ToList();return items.Count>1&&items.All(Item);}
  internal static void Align(FlowLayoutPanel flow){if(!IsBar(flow))return;foreach(var inner in flow.Controls.OfType<FlowLayoutPanel>())Attach(inner);var items=flow.Controls.Cast<Control>().ToList();int row=items.Max(c=>c.Height);
   foreach(var c in items){var l=c as Label;if(l!=null&&l.AutoSize&&(l.Padding.Top!=0||l.Padding.Bottom!=0))l.Padding=new Padding(l.Padding.Left,0,l.Padding.Right,0);if(l!=null)l.TextAlign=System.Drawing.ContentAlignment.MiddleLeft;}
+  if(items.Any(c=>c is Button&&c.Height>=PremiumControls.CommandHeight))foreach(var c in items.OfType<ComboBox>())DropdownChrome.Tall(c,PremiumControls.CommandHeight);
   row=items.Max(c=>c.Height);foreach(var c in items){int top=Math.Max(0,(row-c.Height)/2),bottom=Math.Max(0,row-c.Height-top);var m=c.Margin;if(m.Top!=top||m.Bottom!=bottom)c.Margin=new Padding(m.Left,top,m.Right,bottom);}}
 }
 }

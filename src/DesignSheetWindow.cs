@@ -190,7 +190,7 @@ class PurlinDesignForm:DesignSheetForm {
     (label and unit beside each input, in four groups), and on the right the section, its computed properties and the results of
     the workbook checks, recalculated as the inputs change. The full calculation stays in the Calculation report tab. */
  static readonly Color Back=Color.FromArgb(242,244,246),Card=Color.White,Line=Color.FromArgb(222,227,232),Pass=Color.FromArgb(28,122,84),Fail=Color.FromArgb(190,45,45);
- readonly ComboBox profiles;readonly Label verdict=new Label{Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft,Font=new Font("Segoe UI Semibold",12f),UseMnemonic=false,Padding=new Padding(14,0,0,0)};
+ readonly ComboBox profiles;readonly Label verdict=new Label{Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft,Font=UiScale.Semibold(12f),UseMnemonic=false,Padding=new Padding(14,0,0,0)};
  readonly Label verdictNote=new Label{Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleRight,ForeColor=PowTheme.Muted,UseMnemonic=false,Padding=new Padding(0,0,14,0)};
  readonly SummaryTable props=Table(new[]{"Property","Value"}),checks=Table(new[]{"Check","Actual","Allowed","Ratio","Result"});readonly Timer live=new Timer{Interval=350};
  public PurlinDesignForm():base("Purlin Design | AISI S100 ASD (NSCP 2015 Ch. 5)","Purlin-Design"){
@@ -245,8 +245,8 @@ class PurlinDesignForm:DesignSheetForm {
  void Changed(){if(Restoring)return;if(recoUse!=null&&!recoBusy&&recoUse.Text==RecoApply){recoUse.Text=RecoAsk;recoInfo.ForeColor=PowTheme.Muted;recoInfo.Text+=" (inputs changed: recommend again)";}live.Stop();live.Start();}
  static void Border(Control c){c.Paint+=(s,e)=>{using(var p=new Pen(Line))e.Graphics.DrawRectangle(p,0,0,c.Width-1,c.Height-1);};}
  static SummaryTable Table(string[] heads){var t=new SummaryTable{Columns=heads,Weights=heads.Length>2?new[]{3.2f,1.3f,1.3f,.9f,.8f}:new[]{1f,1.4f}};return t;}
- static Panel CardOf(string title,Control body,Padding margin){var card=new Panel{Dock=DockStyle.Fill,BackColor=Card,Padding=new Padding(14,40,14,12),Margin=margin};Border(card);card.Paint+=(s,e)=>{using(var f=new Font("Segoe UI Semibold",10f))using(var b=new SolidBrush(PowTheme.Ink))e.Graphics.DrawString(title,f,b,12,12);};body.Dock=DockStyle.Fill;card.Controls.Add(body);return card;}
- static void Heading(TableLayoutPanel form,string text){var l=new Label{Text=text.ToUpperInvariant(),AutoSize=true,Font=new Font("Segoe UI Semibold",8.5f),ForeColor=PowTheme.Teal,Margin=new Padding(0,14,0,4),UseMnemonic=false};form.Controls.Add(l);form.SetColumnSpan(l,2);}
+ static Panel CardOf(string title,Control body,Padding margin){var card=new Panel{Dock=DockStyle.Fill,BackColor=Card,Padding=new Padding(14,40,14,12),Margin=margin};Border(card);card.Paint+=(s,e)=>{using(var f=UiScale.Semibold(10f))using(var b=new SolidBrush(PowTheme.Ink))e.Graphics.DrawString(title,f,b,12,12);};body.Dock=DockStyle.Fill;card.Controls.Add(body);return card;}
+ static void Heading(TableLayoutPanel form,string text){var l=new Label{Text=text.ToUpperInvariant(),AutoSize=true,Font=UiScale.Semibold(8.5f),ForeColor=PowTheme.Teal,Margin=new Padding(0,14,0,4),UseMnemonic=false};form.Controls.Add(l);form.SetColumnSpan(l,2);}
  void Row(TableLayoutPanel form,string key,string label,Control input){var l=new Label{Text=label,AutoSize=false,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft,ForeColor=PowTheme.Ink,Margin=new Padding(0,3,8,3),UseMnemonic=false,Height=30};input.Dock=DockStyle.Fill;input.Margin=new Padding(0,3,0,3);form.Controls.Add(l);form.Controls.Add(input);Inputs.Add(key,input);}
  void Text(TableLayoutPanel form,string key,string label,string value){Row(form,key,label,new TextBox{Text=value,BorderStyle=BorderStyle.FixedSingle,TextAlign=HorizontalAlignment.Right});}
  ComboBox Pick(TableLayoutPanel form,string key,string label,string[] values){var c=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,DropDownWidth=320,FlatStyle=FlatStyle.Flat};c.Items.AddRange(values);if(values.Length>0)c.SelectedIndex=0;Row(form,key,label,c);return c;}
@@ -310,7 +310,7 @@ sealed class SummaryTable:Control {
  public void Add(string[] row,Color? last=null){rows.Add(row);status.Add(last??Color.Empty);Invalidate();}
  internal int Count{get{return rows.Count;}}internal string Cell(int r,int c){return rows[r][c];}
  protected override void OnPaint(PaintEventArgs e){base.OnPaint(e);var g=e.Graphics;int n=Columns.Length;if(n==0)return;var w=Weights??Enumerable.Repeat(1f,n).ToArray();float total=w.Sum();float[] xs=new float[n+1];for(int i=0;i<n;i++)xs[i+1]=xs[i]+Width*w[i]/total;
-  int rowH=Math.Max(26,Font.Height+12),y=0;using(var head=new Font("Segoe UI Semibold",8.5f))using(var bold=new Font(Font,FontStyle.Bold))using(var line=new Pen(Color.FromArgb(226,230,235))){
+  int rowH=Math.Max(26,Font.Height+12),y=0;using(var head=UiScale.Semibold(8.5f))using(var bold=new Font(Font,FontStyle.Bold))using(var line=new Pen(Color.FromArgb(226,230,235))){
    for(int i=0;i<n;i++)TextRenderer.DrawText(g,Columns[i].ToUpperInvariant(),head,new Rectangle((int)xs[i]+6,y,(int)(xs[i+1]-xs[i])-12,rowH),PowTheme.Muted,(i>0&&n>2&&i<n-1?TextFormatFlags.Right:TextFormatFlags.Left)|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);
    y+=rowH;g.DrawLine(line,0,y-1,Width,y-1);
    for(int r=0;r<rows.Count;r++){for(int i=0;i<n&&i<rows[r].Length;i++){bool st=i==n-1&&status[r]!=Color.Empty;TextRenderer.DrawText(g,rows[r][i]??"",st?bold:Font,new Rectangle((int)xs[i]+6,y,(int)(xs[i+1]-xs[i])-12,rowH),st?status[r]:PowTheme.Ink,(i>0&&n>2&&i<n-1?TextFormatFlags.Right:TextFormatFlags.Left)|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);}

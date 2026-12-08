@@ -6,7 +6,7 @@ class StaircaseForm:DesignSheetForm {
  static readonly CultureInfo Inv=CultureInfo.InvariantCulture;
  readonly StairSectionView section=new StairSectionView();readonly StairPlanView plan=new StairPlanView();readonly Stair3DView model=new Stair3DView();readonly StairDiagramView diagram=new StairDiagramView();
  readonly ComboBox member=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Width=320};
- readonly Label verdict=new Label{Dock=DockStyle.Top,Height=46,Font=new Font("Segoe UI Semibold",11.5f),TextAlign=ContentAlignment.MiddleLeft,Padding=new Padding(14,0,0,0),BackColor=Color.White,UseMnemonic=false,Text="Enter the stair inputs."};
+ readonly Label verdict=new Label{Dock=DockStyle.Top,Height=46,Font=UiScale.Semibold(11.5f),TextAlign=ContentAlignment.MiddleLeft,Padding=new Padding(14,0,0,0),BackColor=Color.White,UseMnemonic=false,Text="Enter the stair inputs."};
  readonly DataGridView checks=Grid(),steel=Grid();readonly Timer settle=new Timer{Interval=200};
  static DataGridView Grid(){var g=new DataGridView{Dock=DockStyle.Fill,ReadOnly=true,AllowUserToAddRows=false,AllowUserToDeleteRows=false,RowHeadersVisible=false,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill,ColumnHeadersHeightSizeMode=DataGridViewColumnHeadersHeightSizeMode.AutoSize};g.ColumnHeadersDefaultCellStyle.WrapMode=DataGridViewTriState.True;g.DefaultCellStyle.WrapMode=DataGridViewTriState.True;g.AutoSizeRowsMode=DataGridViewAutoSizeRowsMode.AllCells;GridAppearance.Apply(g);return g;}
  public StaircaseForm():base("Staircase Design | NSCP 2015 (ACI 318-14) - every stair type, interactive model","Staircase-Design"){

@@ -1469,5 +1469,8 @@ visibility Private) submissions were created and committed; Partner Center repor
 guaranteed. v16.3.27 and later need a new explicit request.
 v16.3.27 (owner, 8 December 2026, /ux-audit "Ayusin"): window text uses one type scale - Small 8, Body 9, Heading 13.5, Title 20 pt
 (src/UiScale.cs via PowTheme.Apply; report paper, drawings and monospace excluded) - and spacing steps 1, 2, 4, 6, 8, 12, 16, 24, 32, 48 px;
-grays at least 15 lightness apart (DesktopPalette); the Workspaces icons carry their names. Use UiScale sizes for new window fonts. The tab rows
-that swap when a tab is chosen stay (owner: "Ok lang ito"). Not uploaded.
+the Workspaces icons carry their names. Use UiScale sizes for new window fonts. The tab rows that swap when a tab is chosen stay (owner: "Ok lang
+ito"). The earlier colours are kept (owner: "pati yung color parang di na maganda"). Command buttons are one size, 36 px high, icon / caption / arrow
+centred as one group, never cut (PremiumControls.CaptionWidth). App font Bahnschrift (owner chose it; Segoe UI where missing): create window fonts
+with UiScale.Regular / Semibold, never a fixed family. Dropdowns in button bars are as tall as the buttons, all on one centre line (owner: "Check
+boxes, drop down, texts, buttons di maganda ang alignment"). Not uploaded.

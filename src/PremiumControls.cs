@@ -6,12 +6,13 @@ static class PremiumControls {
  internal static Color AccentHover {get{return DesktopAppearance.Palette.AccentHover;}}
  internal static Color AccentSoft {get{return DesktopAppearance.Palette.Selected;}}
  internal static Color Header {get{return DesktopAppearance.Palette.Header;}}
- internal static readonly Font TitleFont=new Font("Segoe UI Semibold",UiScale.Heading,FontStyle.Regular);
+ internal static readonly Font TitleFont=UiScale.Semibold(UiScale.Heading,FontStyle.Regular);
  static readonly ConditionalWeakTable<Button,object> styledButtons=new ConditionalWeakTable<Button,object>();
  internal const int CommandHeight=36;
  /* the width the painter needs: 16 px padding each side, 16 px icon + 8 px gap, caption, 8 px gap + 8 px arrow for a "▾" menu button */
  internal static int CaptionWidth(Button button){string caption=(button.Text??"").TrimEnd();bool menu=caption.EndsWith("▾")||caption.EndsWith("▼");if(menu)caption=caption.Substring(0,caption.Length-1).TrimEnd();
-  int tw=caption.Length==0?0:TextRenderer.MeasureText(caption,button.Font,Size.Empty,TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix|TextFormatFlags.NoPadding).Width;int w=32+tw;if(button.Image!=null)w+=16+(tw>0?8:0);if(menu)w+=16;return w;}
+  /* 24 px each side of the caption as measured with its usual padding, so the caption is never cut */
+  int tw=caption.Length==0?0:TextRenderer.MeasureText(caption,button.Font,Size.Empty,TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix).Width;int w=(tw>0?50:32)+tw;if(button.Image!=null)w+=16+(tw>0?8:0);if(menu)w+=16;return w;}
  internal static void StyleButton(Button button){
   object marker;if(button==null||button.IsDisposed||styledButtons.TryGetValue(button,out marker))return;styledButtons.Add(button,new object());ButtonFocusChrome.Attach(button);
   bool primary=ModernUi.Primary(button.Text),pressed=false;bool chrome=object.Equals(button.Tag,"workspace-back");/* icon-only buttons keep their own image and size (owner, 3 December 2026: the Workspaces icons showed blank) */bool icon=object.Equals(button.Tag,"icon");
@@ -56,7 +57,7 @@ static class PremiumControls {
  internal static Panel WorkspaceHeader(Label title,Action back){
   var panel=new Panel{Dock=DockStyle.Top,Height=66,Padding=new Padding(20,13,20,13),BackColor=DesktopAppearance.Palette.Chrome,ForeColor=PowTheme.Ink,Tag="appearance-header"};
   /* No "Workspaces" back button: each workspace is its own window (owner, 19 November 2026). */
-  title.AutoSize=false;title.Dock=DockStyle.Fill;title.TextAlign=ContentAlignment.MiddleLeft;title.Padding=new Padding(0,0,0,0);title.Font=new Font("Segoe UI Semibold",UiScale.Heading,FontStyle.Regular);title.ForeColor=Color.White;title.Tag="appearance-header-title";
+  title.AutoSize=false;title.Dock=DockStyle.Fill;title.TextAlign=ContentAlignment.MiddleLeft;title.Padding=new Padding(0,0,0,0);title.Font=UiScale.Semibold(UiScale.Heading,FontStyle.Regular);title.ForeColor=Color.White;title.Tag="appearance-header-title";
   /* the window's info icon replaces the "DTCE / ENGINEERING" caption (owner, 20 November 2026) */var info=InfoButton.Icon();info.Dock=DockStyle.Right;info.ForeColor=Color.White;
   panel.Controls.Add(title);panel.Controls.Add(info);return panel;
  }

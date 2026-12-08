@@ -7,7 +7,7 @@ class WorksheetHeading:Control {
  Button guide;
  /* the guide is shown by the one info icon at the upper right of the window, for the tab that is open (owner, 21 November 2026: "diba yung guide dapat nasa upper right na?") - no second icon in the heading */
  public void SetGuide(string text){if(string.IsNullOrWhiteSpace(text))return;GuideText=text;InfoButton.Register(this,Text,text);}
-static readonly Font Heading=new Font("Segoe UI Semibold",15,FontStyle.Regular);
+static readonly Font Heading=UiScale.Semibold(15,FontStyle.Regular);
  public WorksheetHeading(){SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer,true);Dock=DockStyle.Top;Height=62;BackColor=PowTheme.Background;AccessibleRole=AccessibleRole.StaticText;}
  protected override void OnPaint(PaintEventArgs e){base.OnPaint(e);var bounds=new Rectangle(2,2,Math.Max(1,Width-(guide==null?4:50)),WrapTitle?56:28);TextRenderer.DrawText(e.Graphics,Text,Heading,bounds,PowTheme.Ink,TextFormatFlags.NoPrefix|TextFormatFlags.VerticalCenter|(WrapTitle?TextFormatFlags.WordBreak:TextFormatFlags.SingleLine));TextRenderer.DrawText(e.Graphics,Subtitle??"",ModernUi.Body,new Rectangle(3,WrapTitle?62:34,Math.Max(1,Width-6),22),PowTheme.Muted,TextFormatFlags.NoPrefix|TextFormatFlags.SingleLine);}
 }
