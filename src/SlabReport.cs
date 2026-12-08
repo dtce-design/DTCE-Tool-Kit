@@ -101,7 +101,7 @@ static class SlabReport {
   if(p.Notes.Count>0){rep.Paragraph("1.1  Notes",false,true);rep.Table(new[]{"No.","Note"},p.Notes.Select((n,i)=>new[]{(i+1).ToString(Ci),n}),new float[]{6,94});}
   if(p.Terms.Count>0){rep.Paragraph("1.2  Definitions of terms",false,true);var rows=new List<string[]>();for(int i=0;i<p.Terms.Count;i+=2)rows.Add(new[]{p.Terms[i][0],p.Terms[i][1],i+1<p.Terms.Count?p.Terms[i+1][0]:"",i+1<p.Terms.Count?p.Terms[i+1][1]:""});
    rep.Table(new[]{"Term","Meaning","Term","Meaning"},rows,new float[]{10,40,10,40});}
-  if(p.CodeReferences.Count>0){rep.Paragraph("1.3  Code references",false,true);rep.Table(new[]{"Item","Clause / table"},p.CodeReferences,new float[]{55,45});}
+  if(p.CodeReferences.Count>0){rep.Paragraph("1.3  Code references",false,true);rep.Table(new[]{"Item","Definition","NSCP 2015 clause / table"},CodeTerms.Rows(p.CodeReferences),new float[]{38,44,18});}
   /* 2 summary */
   /* no forced page breaks before the summary and the design calculations: each heading keeps with what follows it (owner, 7 December 2026, "sayang yung space") */rep.SideTab("SUMMARY");rep.Heading(++sec+"  SUMMARY OF RESULTS");
   bool grouped=p.Slabs.Any(x=>x.Group!="");var ordered=SlabGroups.Ordered(p).SelectMany(x=>x.Value).ToList();
@@ -110,7 +110,10 @@ static class SlabReport {
   var heads=new[]{"Group","Slab","Level","Lx × Ly (m)","h (mm)","Span","Short bot.","Short top","Long bot.","Long top","Distrib.","As req / prov","Vu / φVc","Status"};var ws=new float[]{8,6,8,10,6,6,9,9,9,9,9,7,7,6};
   if(!grouped){sum=sum.Select(x=>x.Skip(1).ToArray()).ToList();heads=heads.Skip(1).ToArray();ws=ws.Skip(1).ToArray();}
   rep.Table(heads,sum,ws,x=>x[x.Length-1]!="OK"?Bad:(Color?)null);
-  rep.Figure(Math.Max(90,30+p.Slabs.Count*9f),(g,r)=>DrawOverview(g,r,p.Slabs),"Largest As required / As provided and Vu / φVc of each slab (1.00 = capacity)");
+  /* 11 pt a slab so the marks never touch, in parts of up to 50 slabs so a figure never runs past the page footer (owner, 8 December 2026:
+     "paki check lahat ng reports if may ganiyan cases") */
+  {const int per=50;int parts=(p.Slabs.Count+per-1)/per;for(int pi=0;pi<parts;pi++){var part=p.Slabs.Skip(pi*per).Take(per).ToList();
+    rep.Figure(Math.Max(90,30+part.Count*11f),(g,r)=>DrawOverview(g,r,part),"Largest As required / As provided and Vu / φVc of each slab (1.00 = capacity)"+(parts>1?" ("+(pi+1)+" of "+parts+")":""));}}
   /* 3 design: the section on a new page, then the groups run on with a clear space before each (owner, 30 November 2026: "huwag mong istart sa new
      page per group ... lagyan mo ng enough space"); a title with too little room left starts the next page. Slabs the owner grouped (owner: "i group yung
      slabs like 2S-001 tapos iseselect ko lahat ng slabs na under dito"; "iarrange ni app") come group by group, sorted by group name, each slab a numbered
@@ -157,7 +160,7 @@ static class SlabReport {
   foreach(var b in s.Shear){double vu=RcdcSlab.Vu(b),pv=RcdcSlab.PhiVc(b);double q=vu/pv;rows.Add(new[]{"One-way shear"+(b.Title!=""&&b.Title!="Shear check"?", "+b.Title.ToLowerInvariant():""),F(vu,"0.00")+" kN",F(pv,"0.00")+" kN",F(q,"0.000"),q<=1?"OK":"NOT OK"});}
   if(rows.Count>0){PartTitle(rep,"Checks");rep.Table(new[]{"Check","Demand","Capacity","Ratio","Result"},rows,new float[]{46,14,14,12,14},x=>x[4]!="OK"?Bad:(Color?)null);}}
  /* summary bars: largest steel and shear ratios of each slab */
- static void DrawOverview(Graphics g,RectangleF r,List<RcdcSlab> slabs){if(slabs.Count==0)return;float row=Math.Min(11,(r.Height-24)/slabs.Count),x0=r.X+40,w=(r.Width-90)/2-10;
+ static void DrawOverview(Graphics g,RectangleF r,List<RcdcSlab> slabs){if(slabs.Count==0)return;float row=Math.Min(11,(r.Height-20)/slabs.Count),x0=r.X+40,w=(r.Width-90)/2-10;
   T(g,"As required / As provided",x0,r.Y,w,10,7,true,Ink);T(g,"Vu / φVc",x0+w+30,r.Y,w,10,7,true,Ink);
   for(int i=0;i<slabs.Count;i++){var s=slabs[i];float y=r.Y+14+i*row;T(g,s.Mark,r.X,y-1,38,row,7,false,Ink);
    foreach(var part in new[]{0,1}){double v=part==0?s.SteelRatio:s.ShearRatio;float bx=x0+part*(w+30);using(var bg=new SolidBrush(Color.FromArgb(234,237,241)))g.FillRectangle(bg,bx,y+1,w,row-3);

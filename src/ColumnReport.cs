@@ -14,12 +14,12 @@ static class ColumnReport {
  static void T(Graphics g,string s,float x,float y,float w,float h,float size=7,bool bold=false,Color? c=null){CalculationDocument.Text(g,s,x,y,w,h,size,bold,c);}
  internal static RichReport Build(RcdcProject p,ColumnReportOptions o){
   MakeMarks(p);var rep=new RichReport("COLUMN DESIGN REPORT (STAAD / RCDC)"){Compact=true};int sec=0;
-  /* report flow (owner, 30 November 2026: "MASMAGANDANG PRESENTATION, AT AYUSIN MO YUNG FLOW NG REPORT"): basis, summary of results, design criteria,
+  /* report flow (owner, 30 November 2026: "MASMAGANDANG PRESENTATION, AT AYUSIN MO YUNG FLOW NG REPORT"): basis, design criteria, summary of results,
      schedule, design by group and level, joints, then the appendices (load combinations, governing cases) */
   bool hasCrit=p.CodeReferences.Count>0||p.Sway.Count>0,hasSched=p.Groups.Count>0,hasDes=p.Designs.Count>0,hasJ=p.Joints.Count>0,hasA=p.Combos.Count>0,hasB=o.Governing&&p.CombSets.Count>0;
   var contents=new List<string[]>();int cn=0;Action<string,string> toc=(t,what)=>contents.Add(new[]{(++cn).ToString(Ci),t,what});
-  toc("Project and basis","design code, sources, method");toc("Summary of results","every column group and wall: governing ratio and status; joints");
-  if(hasCrit)toc("Design criteria","code references, materials, sway condition (stability index)");if(hasSched)toc("Column and wall schedule","sections and reinforcement by level range");
+  toc("Project and basis","design code, sources, method");
+  if(hasCrit)toc("Design criteria","code references with definitions, materials, sway condition (stability index)");toc("Summary of results","every column group and wall: governing ratio and status; joints");if(hasSched)toc("Column and wall schedule","sections and reinforcement by level range");
   if(hasDes)toc("Design calculations","by column group, then by level: data, checks, P-M diagrams, RCDC steps");if(hasJ)toc("Beam-column joints","strong column - weak beam and joint shear");
   if(hasA)contents.Add(new[]{"A","Load combinations","the factored combinations used"});if(hasB)contents.Add(new[]{"B","Governing cases of all load combinations","largest ratios per group and level"});
   rep.Table(new[]{"No.","Contents","Covers"},contents,new float[]{6,34,60});
@@ -30,7 +30,18 @@ static class ColumnReport {
   basis.Add(new[]{"Column groups / walls",p.Groups.Count.ToString(Ci)});basis.Add(new[]{"Designs by level",p.Designs.Count.ToString(Ci)});basis.Add(new[]{"Beam-column joints",p.Joints.Count.ToString(Ci)});
   basis.Add(new[]{"Load combinations",p.Combos.Count.ToString(Ci)});Pairs(rep,basis);
   rep.Paragraph("Method: strength design (NSCP 2015 Chapter 4). Each column group is designed for the critical combination of axial force and biaxial bending at each level (interaction, discrete action), with the slenderness of 406.6, the special confinement of 418.7.5 for special moment frames, and the joints of 418.7.3 / 418.8.",true);
-  /* 2 summary of results */
+  /* 2 design criteria, before the summary (owner, 8 December 2026: "mas mauna yung design criteria kesa sa summary of results") */
+  if(hasCrit){rep.SideTab("CRITERIA");rep.Heading(++sec+"  DESIGN CRITERIA");
+   var mats=p.Designs.Select(d=>(d.Value("Grade Of Concrete (f'c)")+" / "+d.Value("Grade Of Steel (Main)")+" / "+d.Value("Grade Of Steel (Shear)")).Trim(' ','/')).Where(x=>x!="").Distinct().ToList();
+   if(mats.Count>0)rep.Paragraph("Materials (f'c / fy main / fy shear, N/mm²): "+string.Join("; ",mats)+". Clear cover: "+string.Join(", ",p.Designs.Select(d=>d.Value("Clear Cover, Cc")!=""?d.Value("Clear Cover, Cc"):d.Value("Clear Cover")).Where(x=>x!="").Distinct())+".",true);
+   if(p.CodeReferences.Count>0)rep.Paragraph(sec+".1  Code references",false,true).Table(new[]{"Element","Definition","NSCP 2015 clause / table"},CodeTerms.Rows(p.CodeReferences),new float[]{38,44,18});
+   if(p.Sway.Count>0){rep.Paragraph(sec+".2  Sway condition - stability index",false,true).Paragraph("NSCP 2015 406.6.4.4: a storey is non-sway when Q = ΣPu Δo / (Vus lc) ≤ 0.05.",true).Table(new[]{"Term","Definition"},new[]{new[]{"ΣPu","Total factored vertical load on the storey (kN)"},new[]{"Δo","First-order relative lateral drift between the top and bottom of the storey (mm)"},new[]{"Vus","Factored storey shear (kN)"},new[]{"lc","Storey height, centre to centre of the floors (m)"},new[]{"Q","Stability index; above 0.05 the storey is sway and the column moments are magnified"}},new float[]{18,82});
+    foreach(var sw in p.Sway)rep.Table(new[]{sw.Direction+": storey","Comb.","h (m)","ΣP (kN)","Δo (mm)","V (kN)","Q","Condition"},sw.Rows.Select(r=>r.Take(8).ToArray()),new float[]{22,8,8,13,10,12,9,16});
+    /* at most SwayRows storeys per figure, so a tall building never runs a figure past the page footer (owner's screenshot: the
+       0.05 line and label over the footer); every part keeps the same scale */
+    int rows=p.Sway.Max(sw=>sw.Rows.Count),parts=(rows+SwayRows-1)/SwayRows;for(int part=0;part<parts;part++){int from=part*SwayRows,n=Math.Min(SwayRows,rows-from);
+     rep.Figure(Math.Max(110,40+n*22),(g,r)=>DrawSway(g,r,p.Sway,from,n),"Stability index Q of each storey and direction against the 0.05 non-sway limit"+(parts>1?" ("+(part+1)+" of "+parts+")":"")+".");}}}
+  /* 3 summary of results */
   rep.SideTab("SUMMARY");rep.Heading(++sec+"  SUMMARY OF RESULTS");
   if(p.Groups.Count>0){var sum=p.Groups.Select(g=>{var top=g.Rows.OrderByDescending(x=>x.Ratio).FirstOrDefault();double mx=top==null?double.NaN:top.Ratio;return new[]{Mark(g.Wall,g.Columns),g.Wall!=""?"wall "+g.Wall+", element "+g.Columns:g.Columns.Replace(",",", "),g.FrameType,string.Join(", ",g.Rows.Select(x=>x.Size).Distinct()),string.Join(", ",g.Rows.Select(x=>x.Main).Distinct()),string.Join(", ",g.Rows.Select(x=>x.Links).Distinct()),top==null?"-":top.Level,F(mx,"0.00"),GroupStatus(g)};}).ToList();
    rep.Table(new[]{"Mark","Column no.","Frame","Size (mm)","Main bars","Links","Governing level","Max ratio","Status"},sum,new float[]{8,22,8,9,13,13,10,8,8},x=>x[8]!="OK"?Color.FromArgb(255,230,226):(Color?)null);
@@ -40,17 +51,6 @@ static class ColumnReport {
   if(hasJ){double minR=p.Joints.Select(j=>Math.Min(MinRatio(j,true),MinRatio(j,false))).Where(x=>!double.IsNaN(x)).DefaultIfEmpty(double.NaN).Min(),maxV=p.Joints.SelectMany(j=>j.Shear).Where(x=>x.PhiVn>0).Select(x=>x.Vj/x.PhiVn).DefaultIfEmpty(double.NaN).Max();
    int bad=p.Joints.Count(j=>MinRatio(j,true)<1.2||MinRatio(j,false)<1.2||j.Shear.Any(x=>x.PhiVn>0&&x.Vj>x.PhiVn));
    rep.Paragraph("Beam-column joints: "+p.Joints.Count+" joints; smallest ΣMnc / ΣMnb = "+F(minR)+" (≥ 1.2 required); largest Vj / φVn = "+F(maxV,"0.00")+" (≤ 1.0); "+(bad==0?"all joints satisfy both checks.":bad+" joint(s) need attention (shaded in section "+(3+(hasCrit?1:0)+(hasSched?1:0)+(hasDes?1:0))+")."),false,true);}
-  /* 3 design criteria */
-  if(hasCrit){rep.SideTab("CRITERIA");rep.Heading(++sec+"  DESIGN CRITERIA");
-   var mats=p.Designs.Select(d=>(d.Value("Grade Of Concrete (f'c)")+" / "+d.Value("Grade Of Steel (Main)")+" / "+d.Value("Grade Of Steel (Shear)")).Trim(' ','/')).Where(x=>x!="").Distinct().ToList();
-   if(mats.Count>0)rep.Paragraph("Materials (f'c / fy main / fy shear, N/mm²): "+string.Join("; ",mats)+". Clear cover: "+string.Join(", ",p.Designs.Select(d=>d.Value("Clear Cover, Cc")!=""?d.Value("Clear Cover, Cc"):d.Value("Clear Cover")).Where(x=>x!="").Distinct())+".",true);
-   if(p.CodeReferences.Count>0)rep.Paragraph(sec+".1  Code references",false,true).Table(new[]{"Element","Clause / table"},p.CodeReferences,new float[]{70,30});
-   if(p.Sway.Count>0){rep.Paragraph(sec+".2  Sway condition - stability index",false,true).Paragraph("NSCP 2015 406.6.4.4: a storey is non-sway when Q = ΣPu Δo / (Vus lc) ≤ 0.05.",true);
-    foreach(var sw in p.Sway)rep.Table(new[]{sw.Direction+": storey","Comb.","h (m)","ΣP (kN)","Δo (mm)","V (kN)","Q","Condition"},sw.Rows.Select(r=>r.Take(8).ToArray()),new float[]{22,8,8,13,10,12,9,16});
-    /* at most SwayRows storeys per figure, so a tall building never runs a figure past the page footer (owner's screenshot: the
-       0.05 line and label over the footer); every part keeps the same scale */
-    int rows=p.Sway.Max(sw=>sw.Rows.Count),parts=(rows+SwayRows-1)/SwayRows;for(int part=0;part<parts;part++){int from=part*SwayRows,n=Math.Min(SwayRows,rows-from);
-     rep.Figure(Math.Max(110,40+n*22),(g,r)=>DrawSway(g,r,p.Sway,from,n),"Stability index Q of each storey and direction against the 0.05 non-sway limit"+(parts>1?" ("+(part+1)+" of "+parts+")":"")+".");}}}
   /* schedule */
   if(p.Groups.Count>0){rep.SideTab("SCHEDULE");rep.Heading(++sec+"  COLUMN AND WALL SCHEDULE").Paragraph("Each column group (and each element of a combined wall) with its section, reinforcement and governing design values per level range (RCDC design summary). The section drawings are to scale within each figure.");
    int gi=0;foreach(var g0 in p.Groups){gi++;var grp=g0;var first=grp.Rows.FirstOrDefault();var design=p.Designs.FirstOrDefault(d=>Rcdc.Ids(d.Columns).SetEquals(Rcdc.Ids(grp.Columns)));

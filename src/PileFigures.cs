@@ -25,8 +25,9 @@ static class PileFigures {
   using(var font=ReportPaperScope.MakeFont(fs))using(var small=ReportPaperScope.MakeFont(fs*0.9f))using(var bold=ReportPaperScope.MakeFont(fs,FontStyle.Bold))using(var ink=new SolidBrush(Color.FromArgb(32,40,48)))using(var pen=new Pen(Color.FromArgb(90,90,90),1f)){
    float top=r.Top+fs*3.6f,h=r.Bottom-top-fs*1.8f,left=r.Left+fs*4.5f,colW=r.Width*0.40f;Func<double,float> y=z=>top+(float)(z/bottom)*h;
    g.DrawString("Soil profile and pile (not to horizontal scale)",bold,ink,r.Left,r.Top);g.DrawString("Depth (m)",small,ink,r.Left,r.Top+fs*1.8f);
-   for(int i=0;i<inp.Layers.Count;i++){var l=inp.Layers[i];var band=new RectangleF(left,y(l.Top),colW,y(l.Bottom)-y(l.Top));using(var b=new SolidBrush(SoilColor(l,i)))g.FillRectangle(b,band);g.DrawRectangle(pen,band.X,band.Y,band.Width,band.Height);
-    string txt=l.Name+"  N = "+F(l.N)+"  γ = "+F(l.Gamma)+(l.Clay?"  cu = "+F(PileCapacity.CuOf(l))+" kPa":(double.IsNaN(l.Phi)?"":"  φ = "+F(l.Phi)+"°"));g.DrawString(txt,small,ink,left+colW+fs,band.Top+Math.Max(0,band.Height/2-fs));}
+   /* thin layers: a label is left out when it would touch the one above (owner, 8 December 2026) */
+   float lastTxt=float.MinValue;for(int i=0;i<inp.Layers.Count;i++){var l=inp.Layers[i];var band=new RectangleF(left,y(l.Top),colW,y(l.Bottom)-y(l.Top));using(var b=new SolidBrush(SoilColor(l,i)))g.FillRectangle(b,band);g.DrawRectangle(pen,band.X,band.Y,band.Width,band.Height);
+    string txt=l.Name+"  N = "+F(l.N)+"  γ = "+F(l.Gamma)+(l.Clay?"  cu = "+F(PileCapacity.CuOf(l))+" kPa":(double.IsNaN(l.Phi)?"":"  φ = "+F(l.Phi)+"°"));float ty=band.Top+Math.Max(0,band.Height/2-fs);if(ty-lastTxt>=fs*1.3f){g.DrawString(txt,small,ink,left+colW+fs,ty);lastTxt=ty;}}
    /* depth ticks */
    double step=bottom<=12?1:bottom<=30?2:5;for(double z=0;z<=bottom+1e-9;z+=step){float yy=y(z);g.DrawLine(pen,left-fs*0.6f,yy,left,yy);var s=F(z);var sz=g.MeasureString(s,small);g.DrawString(s,small,ink,left-fs*0.8f-sz.Width,yy-sz.Height/2);}
    /* ground water */
@@ -56,12 +57,12 @@ static class PileFigures {
    float L0=r.Left+fs*4.5f,T0=r.Top+fs*2.2f,W=r.Width*0.5f,H=r.Bottom-T0-fs*4.4f;Func<double,float> x=q=>L0+(float)(q/fmax)*W;Func<double,float> y=z=>T0+(float)((z-top)/Math.Max(1e-6,bot-top))*H;
    g.DrawString("Ø "+F(res.D)+" mm: unit skin friction fs (kPa) along the pile and the end bearing",bold,ink,L0,r.Top);
    for(int i=0;i<=4;i++){double q=fmax*i/4;g.DrawLine(grid,x(q),T0,x(q),T0+H);var s=F(q);var sz=g.MeasureString(s,small);g.DrawString(s,small,ink,x(q)-sz.Width/2,T0+H+fs*0.2f);}
-   foreach(var l in res.Layers){var b=new RectangleF(L0,y(l.From),x(l.Fs)-L0,y(l.To)-y(l.From));
+   float lastL=float.MinValue,lastD=float.MinValue;foreach(var l in res.Layers){var b=new RectangleF(L0,y(l.From),x(l.Fs)-L0,y(l.To)-y(l.From));
     /* fs only over the length that carries it (bored clay: not the top 1.5 m / bottom 1 D); the rest of the layer drawn as an outline */
     var eff=l.Effective>0?new RectangleF(L0,y(l.EffFrom),b.Width,y(l.EffTo)-y(l.EffFrom)):RectangleF.Empty;
     if(eff.Height>0)using(var br=new SolidBrush(l.Layer.Clay?Color.FromArgb(200,172,140):Color.FromArgb(232,214,150)))g.FillRectangle(br,eff);
     using(var dash=new Pen(Color.FromArgb(150,150,150),1f){DashStyle=DashStyle.Dot})g.DrawRectangle(dash,b.X,b.Y,Math.Max(1,b.Width),b.Height);if(eff.Height>0)g.DrawRectangle(axis,eff.X,eff.Y,Math.Max(1,eff.Width),eff.Height);
-    bool part=l.Effective<l.To-l.From-1e-9;g.DrawString(F(l.Fs)+" kPa"+(part?" over "+F(l.Effective)+" m":"")+", Qs = "+F(l.Qs)+" kN ("+l.Layer.Name+")",small,ink,x(l.Fs)+fs*0.4f,(b.Top+b.Bottom)/2-fs*0.6f);var d=F(l.From);var sz=g.MeasureString(d,small);g.DrawString(d,small,ink,L0-sz.Width-fs*0.3f,b.Top-sz.Height/2);}
+    bool part=l.Effective<l.To-l.From-1e-9;float ly=(b.Top+b.Bottom)/2-fs*0.6f;if(ly-lastL>=fs*1.3f){g.DrawString(F(l.Fs)+" kPa"+(part?" over "+F(l.Effective)+" m":"")+", Qs = "+F(l.Qs)+" kN ("+l.Layer.Name+")",small,ink,x(l.Fs)+fs*0.4f,ly);lastL=ly;}if(b.Top-lastD>=fs*1.2f&&T0+H-b.Top>=fs*1.2f){var d=F(l.From);var sz=g.MeasureString(d,small);g.DrawString(d,small,ink,L0-sz.Width-fs*0.3f,b.Top-sz.Height/2);lastD=b.Top;}}
    {var d=F(bot);var sz=g.MeasureString(d,small);g.DrawString(d,small,ink,L0-sz.Width-fs*0.3f,T0+H-sz.Height/2);}
    g.DrawRectangle(axis,L0,T0,W,H);{var lbl="fs (kPa)";var lsz=g.MeasureString(lbl,small);g.DrawString(lbl,small,ink,L0+W-lsz.Width,T0+H+fs*1.25f);}
    using(var ep=new Pen(Color.FromArgb(150,30,30),2f)){float xm=L0+W*0.15f,yb=T0+H+fs*1.2f;g.DrawLine(ep,xm,yb+fs*2.4f,xm,yb+fs*0.4f);g.DrawLine(ep,xm-fs*0.4f,yb+fs*1.0f,xm,yb+fs*0.4f);g.DrawLine(ep,xm+fs*0.4f,yb+fs*1.0f,xm,yb+fs*0.4f);}

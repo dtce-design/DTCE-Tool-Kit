@@ -1510,3 +1510,8 @@ Print ▾; ScopeBar.Save puts the Open ▾ button right after Save ▾. Not uplo
 v16.3.34 (owner's column report screenshots): the stability index Q figure is split into parts of 24 storeys (never past the page footer), scale
 capped at 0.15 with an arrow for larger Q; the interaction ratio by level figure grows with the levels (13 pt each, 30 per column, then columns).
 Not uploaded.
+v16.3.35 (owner's video: two "Fit page" boxes while scrolling): the report zoom box is its own small window over the view (CalculationReportView.ZoomChip),
+never painted in the scrolled view. ("design criteria isama yung definition explanation?") column / slab code references have a Definition column (CodeTerms)
+and the stability index terms are defined; ("mas mauna yung design criteria kesa sa summary of results") the column report puts the design criteria before
+the summary. Report figures with one row / label per item grow, split, thin their labels or scale down to the page (slab overview, soft storey, vertical
+geometry, storey forces, BBS legend, pile figures, deflection nodes, wind case figures). Not uploaded.

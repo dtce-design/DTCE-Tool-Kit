@@ -52,8 +52,14 @@ partial class WindDesignForm {
   var cur=new List<Tuple<Action<Graphics,RectangleF>,RectangleF,string>>();float y=top;bool first=true;
   Action flush=()=>{if(cur.Count==0)return;var parts=cur.ToList();bool f1=first;first=false;doc.Sheets.Add(g=>{CalculationDocument.Section(g,f1?"WIND LOAD CASES (NSCP 2015 FIG. 207B.4-8)":"WIND LOAD CASES (CONTINUED)",130);
    foreach(var q in parts){RichReport.Raster(q.Item1)(g,q.Item2);if(q.Item3!="")CalculationDocument.Text(g,q.Item3,CalculationDocument.L,q.Item2.Bottom+2,CalculationDocument.CW,20);}});cur.Clear();y=top;};
-  foreach(var it in items){float w=CalculationDocument.CW,h=it.H(w);while(h>bottom-top-30&&w>240){w*=0.92f;h=it.H(w);}if(y+h>bottom)flush();
-   cur.Add(Tuple.Create(it.Draw,new RectangleF(CalculationDocument.L+(CalculationDocument.CW-w)/2,y,w,h),it.Caption));y+=h+(it.Caption!=""?24:14);}flush();
+  /* a figure still taller than the page once narrowed (many levels in the legend) is drawn smaller as a whole, never past the page footer
+     (owner, 8 December 2026: "paki check lahat ng reports if may ganiyan cases"); narrowing stops at 60 % of the width, where the legend rows
+     start to wrap and grow the figure instead */
+  float room=bottom-top-30;
+  foreach(var it in items){float w=CalculationDocument.CW,h=it.H(w);while(h>room&&w>CalculationDocument.CW*0.6f){float w2=w*0.92f,h2=it.H(w2);if(h2>=h)break;w=w2;h=h2;}
+   var draw=it.Draw;if(h>room){float k=room/h,fw=w,fh=h;var inner=it.Draw;draw=(g,r)=>{var st=g.Save();g.TranslateTransform(r.X,r.Y);g.ScaleTransform(r.Width/fw,r.Height/fh);inner(g,new RectangleF(0,0,fw,fh));g.Restore(st);};w*=k;h=room;}
+   if(y+h>bottom)flush();
+   cur.Add(Tuple.Create(draw,new RectangleF(CalculationDocument.L+(CalculationDocument.CW-w)/2,y,w,h),it.Caption));y+=h+(it.Caption!=""?24:14);}flush();
   for(int k=0;k<caseTorsion.Count;k+=18){var rows=caseTorsion.Skip(k).Take(18).ToList();doc.Sheets.Add(g=>{CalculationDocument.Section(g,"WIND LOAD CASES - TORSION OF EACH LEVEL (CASES 2 AND 4)",130);
    CalculationDocument.Table(g,new[]{"Case","Level m","h m","MT = f (PW + PL) B h × 0.15 B (kN·m)","MT kN·m","Joints (F = MT r / Σr²)"},rows,172,new float[]{55,38,28,262,58,80},30);});}
   AddOverhangPages(doc);}
