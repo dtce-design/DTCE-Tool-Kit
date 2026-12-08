@@ -1542,3 +1542,6 @@ v16.4.3 (owner, 8 December 2026, Purlin screenshot: "di pa din maayos yung text 
 kapag bagong open niloload na niya lahat"): text boxes have no native border (WS_BORDER / WS_EX_CLIENTEDGE removed and kept off; ControlChrome
 BorderWindow insets the client with its own frame and paints it); grid cell editors and spinner text parts are not themed as fields; dropdown /
 spinner / menu chevrons larger and darker; src/Preload.cs compiles the app's methods on a background thread at start (off under CI). Not uploaded.
+New owner request (8 December 2026, "push at upload sa store"): release v16.4.3 (User and Admin; text boxes without the native border, dropdown
+chevrons, background preload) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with
+replace_pending_store_submission=true per the standing rule; User visibility stays Public; no TestFlight). Later versions again need a new request.
