@@ -1549,3 +1549,6 @@ Done 8 December 2026: v16.4.3 merged to main (PR #78, Windows CI green; GitHub r
 replace_pending_store_submission=true): new User (1152921505702636765; visibility Public) and Admin (1152921505702636438; visibility Private) submissions
 were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.4.4 and later need a
 new explicit request.
+v16.4.4 (owner, 8 December 2026: "mas okay if may border yung dropdown at yung isa"): dropdowns, text boxes and spinners always have a thin rounded
+border (line / muted blend), accent while focused (ControlChrome.FieldBorder, DropdownChrome.DrawField); supersedes "no visible border until focused"
+of v16.3.29. Not uploaded.

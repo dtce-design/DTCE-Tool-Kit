@@ -17,7 +17,11 @@ static class DropdownChrome {
    TextRenderer.DrawText(g,c.Text,c.Font,new Rectangle(r.X+8,r.Y,Math.Max(0,r.Width-arrow-8),r.Height),en?c.ForeColor:p.Muted,TextFormatFlags.Left|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);}
   else{using(var b=new SolidBrush(fill))g.FillRectangle(b,new Rectangle(r.Right-arrow,r.Y,arrow,r.Height));using(var pen=new Pen(fill,2))g.DrawRectangle(pen,r.X+1,r.Y+1,r.Width-2,r.Height-2);}
   ControlChrome.Chevron(g,r.Right-arrow/2f,r.Y+r.Height/2f+0.5f,4.5f*Math.Max(1f,scale),false,en?ControlChrome.Blend(p.Ink,p.Muted):p.Line,1.7f*Math.Max(1f,scale));
-  if(c.ContainsFocus&&en){g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;using(var pen=new Pen(p.Accent,1.6f))using(var path=ControlChrome.Round(new RectangleF(0.8f,0.8f,r.Width-1.6f,r.Height-1.6f),ControlChrome.Radius-0.5f))g.DrawPath(pen,path);}}
+  /* a visible 1 px border always, accent while focused (owner, 8 December 2026: "mas okay if may border yung dropdown") */
+  {bool focus=c.ContainsFocus&&en;g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;float pw=(focus?1.6f:1f)*Math.Max(1f,scale);
+   Color line=!en?p.Line:focus?p.Accent:ControlChrome.Blend(p.Line,p.Muted);
+   using(var pen=new Pen(line,pw))using(var path=ControlChrome.Round(new RectangleF(pw/2f,pw/2f,r.Width-pw,r.Height-pw),DisplayScale.Px((float)ControlChrome.Radius)-pw/2f))g.DrawPath(pen,path);
+   g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.Default;}}
  /* flat field: 1 px border (accent while focused), no arrow box, a thin chevron (owner, 8 December 2026: "Ang pangit ng design ng
     checkbox, dropdown, arrows") */
  static void Draw(Graphics graphics,Rectangle bounds,bool focused,bool enabled,float scale){if(bounds.Width<26||bounds.Height<14)return;var p=DesktopAppearance.Palette;int arrow=Math.Max(20,(int)(22*scale));var button=new Rectangle(bounds.Right-arrow,bounds.Top+1,arrow-1,bounds.Height-2);using(var fill=new SolidBrush(enabled?p.Input:p.Soft))graphics.FillRectangle(fill,button);Color border=!enabled?p.Line:focused?p.Accent:ControlChrome.Blend(p.Line,p.Muted);using(var pen=new Pen(border))graphics.DrawRectangle(pen,bounds.Left,bounds.Top,bounds.Width-1,bounds.Height-1);ControlChrome.Chevron(graphics,button.Left+button.Width/2f,button.Top+button.Height/2f+0.5f,4.5f*Math.Max(1f,scale),false,enabled?ControlChrome.Blend(p.Ink,p.Muted):p.Line,1.7f*Math.Max(1f,scale));}

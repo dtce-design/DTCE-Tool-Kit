@@ -85,7 +85,8 @@ static class ControlChrome {
  internal static void Border(Control field){if(!Mark(field))return;EventHandler shape=(s,e)=>Rounded(field,DisplayScale.Px(Radius));field.SizeChanged+=shape;field.HandleCreated+=shape;shape(null,null);
   if(!noNative&&Environment.OSVersion.Platform==PlatformID.Win32NT)new BorderWindow(field);}
  internal static Color FieldBorder(Control c){var pal=DesktopAppearance.Palette;var tb=c as TextBoxBase;bool readOnly=tb!=null&&tb.ReadOnly;
-  return !c.Enabled?pal.Line:c.ContainsFocus&&!readOnly?pal.Accent:readOnly?pal.Line:c.BackColor;}
+  /* a visible 1 px border always (owner, 8 December 2026: "mas okay if may border yung dropdown at yung isa"); accent while focused */
+  return !c.Enabled||readOnly?pal.Line:c.ContainsFocus?pal.Accent:Blend(pal.Line,pal.Muted);}
  /* The native border is taken off the window (owner's Purlin screenshot, 8 December 2026: "di pa din maayos yung text box" - the
     Windows 1 px border still showed as dark lines and a bar at each side, cut by the rounded corners). WS_BORDER / WS_EX_CLIENTEDGE are
     removed and kept off (WM_STYLECHANGING), the client area is inset by our own frame (WM_NCCALCSIZE: side padding, single-line text

@@ -1,0 +1,9 @@
+DTCE Tool Kit v16.4.4 (8 December 2026) - PATCH
+
+Owner: "mas okay if may border yung dropdown at yung isa".
+
+Dropdowns, text boxes and number spinners always show a thin 1 px rounded border (a soft line / muted blend); it turns to the
+accent colour (1.6 px) while the field has the focus. Read-only and disabled fields keep the plain line colour.
+(src/ControlChrome.cs FieldBorder, src/DropdownChrome.cs DrawField.)
+
+Not verified on Windows by hand here. Not uploaded to the Store.
