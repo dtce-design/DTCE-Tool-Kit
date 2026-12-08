@@ -18,7 +18,9 @@ static class SiteSheets {
  /* the crew sheets; in the combined BBS document the placing drawings are those of section 3 */
  internal static void AddCrew(RichReport rep,CutResult r,CutSettings s,BbsInfo info,bool placing){float width=RichReport.ContentWidth(true);var shown=r.Pieces.Where(p=>p.PerLine>0).ToList();
   /* how to read */
-  rep.Heading("HOW TO READ").Figure(150,(g,rect)=>{using(var big=F(11,true))using(var f=F(8.5f))using(var b=F(8.5f,true))using(var ink=new SolidBrush(PowTheme.Ink))using(var muted=new SolidBrush(PowTheme.Muted)){
+  /* the colour list grows the box: every bar size has its own row above the note (owner, 8 December 2026: overlapping labels) */
+  int sizes=shown.Select(p=>p.Diameter).Distinct().Count();
+  rep.Heading("HOW TO READ").Figure(Math.Max(150,48+sizes*18+26),(g,rect)=>{using(var big=F(11,true))using(var f=F(8.5f))using(var b=F(8.5f,true))using(var ink=new SolidBrush(PowTheme.Ink))using(var muted=new SolidBrush(PowTheme.Muted)){
     g.DrawString("All sizes in millimetres (mm)   BBS "+info.Number+" rev. "+info.Revision+" - "+info.Status,big,ink,rect.Left+10,rect.Top+8);
     string[] steps={"1  CUTTING - each line is one commercial bar. Cut at the marks; the number in the box is how many bars to cut that way. Tick a box for every bar done. Keep offcuts marked (keep).","2  BENDING - one card per bar mark. Bend to the drawn shape; the numbers on the shape are the outside lengths of each leg. Hooks of hoops are 135°, other hooks 90°.","3  PLACING - the elevation shows where each bar mark goes and where the laps are; the sections show the bars across the beam."};
     float y=rect.Top+30;foreach(var t in steps){g.DrawString(t,f,ink,new RectangleF(rect.Left+10,y,rect.Width*.62f,40));y+=g.MeasureString(t,f,(int)(rect.Width*.62f)).Height+6;}

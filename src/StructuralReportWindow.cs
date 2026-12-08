@@ -9,7 +9,7 @@ sealed partial class StructuralReportForm:Form,IProjectWorkspace {
  readonly DataGridView files=Grid(),groups=Grid(),designs=Grid(),joints=Grid();
  readonly Label status=new Label{Dock=DockStyle.Top,Height=54,Padding=new Padding(10,8,10,4),ForeColor=PowTheme.Ink,Text="Open the RCDC column reports (HTML): Design Summary, Design Calculations, Column Beam Joint Checks, Joint Flexure Check for all combinations and Design for all load combinations (every part). Each file is recognised by its title."};
  readonly CalculationReportView view=new CalculationReportView{Dock=DockStyle.Fill};
- readonly CheckBox steps=new CheckBox{Text="Every RCDC calculation step",Checked=true,AutoSize=true},jointDetails=new CheckBox{Text="Each joint in detail",Checked=true,AutoSize=true},
+ readonly CheckBox jointDetails=new CheckBox{Text="Each joint in detail",Checked=true,AutoSize=true},
   jointCombos=new CheckBox{Text="Joint flexure for every combination",Checked=true,AutoSize=true},governing=new CheckBox{Text="Governing cases of all combinations",Checked=true,AutoSize=true};
  readonly NumericUpDown governingRows=new NumericUpDown{Minimum=1,Maximum=50,Value=6,Width=50};
  readonly List<Button> busyButtons=new List<Button>();bool built;
@@ -19,13 +19,13 @@ sealed partial class StructuralReportForm:Form,IProjectWorkspace {
  readonly Label slabStatus=new Label{Dock=DockStyle.Top,Height=40,Padding=new Padding(10,8,10,4),ForeColor=PowTheme.Ink,Text="Open the RCDC slab design calculations (HTML), or drop them on this window."};
  /* main tab Beams (RCDC) with the deflection check (owner, 2 December 2026) */
  BeamProject beams=new BeamProject();readonly NavigationTabs beamSub=new NavigationTabs{Dock=DockStyle.Fill};readonly DataGridView beamFiles=Grid(),beamGrid=Grid(),deflGrid=Grid();
- readonly CalculationReportView beamView=new CalculationReportView{Dock=DockStyle.Fill};bool beamBuilt;readonly CheckBox beamSteps=new CheckBox{Text="Every RCDC calculation step",Checked=true,AutoSize=true};
+ readonly CalculationReportView beamView=new CalculationReportView{Dock=DockStyle.Fill};bool beamBuilt;
  readonly Label beamStatus=new Label{Dock=DockStyle.Top,Height=54,Padding=new Padding(10,8,10,4),ForeColor=PowTheme.Ink,Text="Open the RCDC beam design calculations (HTML) of every floor. Deflection: the RCDC files alone give the minimum depth check (Table 409.3.1.1); add the STAAD .ANL (with the .std) only for the computed check (424.2)."};
  readonly ComboBox dMember=Pick(BeamDeflectionSettings.Members),dElements=Pick(BeamDeflectionSettings.ElementChoices),dDist=Pick(BeamDeflectionSettings.Distributions),dXi=Pick(BeamDeflection.Durations),dSus=Pick(BeamDeflectionSettings.SustainedChoices);
  readonly TextBox dDead=new TextBox{Width=180},dLive=new TextBox{Width=180};
  /* main tab Foundations (RCDC) (owner, 2 December 2026: "isama din ito sa foundation RCDC") */
  FootingProject footings=new FootingProject();readonly NavigationTabs footSub=new NavigationTabs{Dock=DockStyle.Fill};readonly DataGridView footFiles=Grid(),footGrid=Grid();
- readonly CalculationReportView footView=new CalculationReportView{Dock=DockStyle.Fill};bool footBuilt;readonly CheckBox footSteps=new CheckBox{Text="Every RCDC calculation step",Checked=true,AutoSize=true};
+ readonly CalculationReportView footView=new CalculationReportView{Dock=DockStyle.Fill};bool footBuilt;
  readonly NumericUpDown footRows=new NumericUpDown{Minimum=1,Maximum=50,Value=5,Width=50};
  readonly Label footStatus=new Label{Dock=DockStyle.Top,Height=40,Padding=new Padding(10,8,10,4),ForeColor=PowTheme.Ink,Text="Open the RCDC footing reports (HTML): Footing Design Summary, Footing Design Calculations and Pressure Check for all load combinations."};
  static ComboBox Pick(string[] items){var c=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Width=230};c.Items.AddRange(items);c.SelectedIndex=0;return c;}
@@ -35,7 +35,7 @@ sealed partial class StructuralReportForm:Form,IProjectWorkspace {
  public StructuralReportForm(){AppBrand.Apply(this);Text="Structural Report";ClientSize=new Size(1320,860);
   var colsPage=new TabPage("Columns (RCDC)"){BackColor=Color.White};colsPage.Controls.Add(sub);main.TabPages.Add(colsPage);Controls.Add(main);
   var p1=new TabPage("RCDC files"){BackColor=Color.White};var bar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,Padding=new Padding(6)};
-  Command(bar,"Open RCDC HTML files…",OpenFiles);Command(bar,"Open folder…",OpenFolder);Command(bar,"Clear",()=>{project=new RcdcProject();Refill();});
+  Command(bar,"Open RCDC HTML files…",OpenFiles);Command(bar,"Open folder…",OpenFolder);Command(bar,"Remove selected files",()=>RemoveFiles(files));Command(bar,"Clear",()=>{project=new RcdcProject();Refill();});
   Columns(files,"File","Contents","Tables","Size (MB)","Folder");p1.Controls.Add(files);p1.Controls.Add(status);p1.Controls.Add(bar);
   var p2=new TabPage("Column schedule"){BackColor=Color.White};var gbar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,Padding=new Padding(6)};
   /* owner, 30 November 2026: "iallow palitan yung column group name" */Command(gbar,"Rename group…",RenameColumnGroup);Command(gbar,"Automatic name",()=>{foreach(var k in SelectedKeys())project.Names.Remove(k);Refill();});
@@ -47,13 +47,13 @@ sealed partial class StructuralReportForm:Form,IProjectWorkspace {
      ibang reports print/save pdf") */
   Command(rbar,"Build report",BuildReport);
   ExportMenu(rbar,()=>{if(!built)BuildReport();return view.Document;},"Column-Design-Report.pdf",status);
-  foreach(Control c in new Control[]{steps,jointDetails,jointCombos,governing})rbar.Controls.Add(c);rbar.Controls.Add(new Label{Text="rows per level:",AutoSize=true,Padding=new Padding(0,6,0,0)});rbar.Controls.Add(governingRows);
-  foreach(var c in new[]{steps,jointDetails,jointCombos,governing})c.CheckedChanged+=(s,e)=>built=false;governingRows.ValueChanged+=(s,e)=>built=false;
+  foreach(Control c in new Control[]{jointDetails,jointCombos,governing})rbar.Controls.Add(c);rbar.Controls.Add(new Label{Text="rows per level:",AutoSize=true,Padding=new Padding(0,6,0,0)});rbar.Controls.Add(governingRows);
+  foreach(var c in new[]{jointDetails,jointCombos,governing})c.CheckedChanged+=(s,e)=>built=false;governingRows.ValueChanged+=(s,e)=>built=false;
   p5.Controls.Add(view);p5.Controls.Add(rbar);p5.VisibleChanged+=(s,e)=>{if(p5.Visible&&!built&&!project.Empty)BuildReport();};
   foreach(var p in new[]{p1,p2,p3,p4,p5})sub.TabPages.Add(p);
   var slabPage=new TabPage("Slabs (RCDC)"){BackColor=Color.White};slabPage.Controls.Add(slabSub);main.TabPages.Add(slabPage);
   var q1=new TabPage("RCDC files"){BackColor=Color.White};var qbar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,Padding=new Padding(6)};
-  Command(qbar,"Open RCDC HTML files…",OpenFiles);Command(qbar,"Clear",()=>{slabs=new SlabProject();Refill();});
+  Command(qbar,"Open RCDC HTML files…",OpenFiles);Command(qbar,"Remove selected files",()=>RemoveFiles(slabFiles));Command(qbar,"Clear",()=>{slabs=new SlabProject();Refill();});
   Columns(slabFiles,"File","Contents","Slabs","Size (MB)","Folder");q1.Controls.Add(slabFiles);q1.Controls.Add(slabStatus);q1.Controls.Add(qbar);
   var q2=new TabPage("Slab schedule"){BackColor=Color.White};var sbar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,Padding=new Padding(6)};
   /* slab groups (owner, 30 November 2026: "i group yung slabs like 2S-001 tapos iseselect ko lahat ng slabs na under dito"; "iarrange ni app"): select the
@@ -69,7 +69,7 @@ sealed partial class StructuralReportForm:Form,IProjectWorkspace {
   foreach(var q in new[]{q1,q2,q3})slabSub.TabPages.Add(q);
   var beamPage=new TabPage("Beams (RCDC)"){BackColor=Color.White};beamPage.Controls.Add(beamSub);main.TabPages.Add(beamPage);
   var b1=new TabPage("RCDC and STAAD files"){BackColor=Color.White};var bbar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,Padding=new Padding(6)};
-  Command(bbar,"Open RCDC HTML files…",OpenFiles);Command(bbar,"Open STAAD files (.std / .ANL)…",OpenStaad);Command(bbar,OpenStaadLink.Command,FromStaad);Command(bbar,"Clear",()=>{beams=new BeamProject();FillDeflectionInputs();Refill();});
+  Command(bbar,"Open RCDC HTML files…",OpenFiles);Command(bbar,"Open STAAD files (.std / .ANL)…",OpenStaad);Command(bbar,OpenStaadLink.Command,FromStaad);Command(bbar,"Remove selected files",()=>RemoveFiles(beamFiles));Command(bbar,"Clear",()=>{beams=new BeamProject();FillDeflectionInputs();Refill();});
   Columns(beamFiles,"File","Contents","Designs","Size (MB)","Folder");b1.Controls.Add(beamFiles);b1.Controls.Add(beamStatus);b1.Controls.Add(bbar);
   var b2=new TabPage("Beam schedule"){BackColor=Color.White};Columns(beamGrid,"Level","Group","Beams","Members","b × h (mm)","L (m)","Bottom mid","Top left","Top right","Stirrups (support)","Flexure ratio","Shear ratio","Deflection ratio","Status");b2.Controls.Add(beamGrid);
   var b3=new TabPage("Deflection"){BackColor=Color.White};var dbar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=92,Padding=new Padding(6),WrapContents=true};
@@ -80,18 +80,18 @@ sealed partial class StructuralReportForm:Form,IProjectWorkspace {
   Columns(deflGrid,"Level","Group","Beam","Members","L (m)","Mm D / L (kNm)","Mcr (kNm)","ΔL (mm)","Limit (mm)","λΔ ΔD + ΔL (mm)","Limit (mm)","Ratio","Result");b3.Controls.Add(deflGrid);b3.Controls.Add(dbar);
   var b4=new TabPage("Calculation report"){BackColor=Color.White};var br=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,Padding=new Padding(6)};
   Command(br,"Build report",BuildBeamReport);
-  ExportMenu(br,()=>{if(!beamBuilt)BuildBeamReport();return beamView.Document;},"Beam-Design-Report.pdf",beamStatus);br.Controls.Add(beamSteps);beamSteps.CheckedChanged+=(s5,e5)=>beamBuilt=false;
+  ExportMenu(br,()=>{if(!beamBuilt)BuildBeamReport();return beamView.Document;},"Beam-Design-Report.pdf",beamStatus);
   b4.Controls.Add(beamView);b4.Controls.Add(br);b4.VisibleChanged+=(s2,e2)=>{if(b4.Visible&&!beamBuilt&&!beams.Empty)BuildBeamReport();};
   foreach(var q in new[]{b1,b2,b3,b4})beamSub.TabPages.Add(q);
   var footPage=new TabPage("Foundations (RCDC)"){BackColor=Color.White};footPage.Controls.Add(footSub);main.TabPages.Add(footPage);
   var f1=new TabPage("RCDC files"){BackColor=Color.White};var fbar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,Padding=new Padding(6)};
-  Command(fbar,"Open RCDC HTML files…",OpenFiles);Command(fbar,"Clear",()=>{footings=new FootingProject();Refill();});
+  Command(fbar,"Open RCDC HTML files…",OpenFiles);Command(fbar,"Remove selected files",()=>RemoveFiles(footFiles));Command(fbar,"Clear",()=>{footings=new FootingProject();Refill();});
   Columns(footFiles,"File","Contents","Footings","Size (MB)","Folder");f1.Controls.Add(footFiles);f1.Controls.Add(footStatus);f1.Controls.Add(fbar);
   var f2=new TabPage("Footing schedule"){BackColor=Color.White};Columns(footGrid,"Footing","Columns","Type","L × B × D (mm)","Bottom along L","Bottom along B","Top along L","Top along B","Combinations","Governing ratio","Status");f2.Controls.Add(footGrid);
   var f3=new TabPage("Calculation report"){BackColor=Color.White};var fr=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,Padding=new Padding(6)};
   Command(fr,"Build report",BuildFootingReport);
-  ExportMenu(fr,()=>{if(!footBuilt)BuildFootingReport();return footView.Document;},"Footing-Design-Report.pdf",footStatus);fr.Controls.Add(footSteps);fr.Controls.Add(new Label{Text="pressure rows per footing:",AutoSize=true,Padding=new Padding(0,6,0,0)});fr.Controls.Add(footRows);
-  footSteps.CheckedChanged+=(s6,e6)=>footBuilt=false;footRows.ValueChanged+=(s7,e7)=>footBuilt=false;
+  ExportMenu(fr,()=>{if(!footBuilt)BuildFootingReport();return footView.Document;},"Footing-Design-Report.pdf",footStatus);fr.Controls.Add(new Label{Text="pressure rows per footing:",AutoSize=true,Padding=new Padding(0,6,0,0)});fr.Controls.Add(footRows);
+  footRows.ValueChanged+=(s7,e7)=>footBuilt=false;
   f3.Controls.Add(footView);f3.Controls.Add(fr);f3.VisibleChanged+=(s8,e8)=>{if(f3.Visible&&!footBuilt&&!footings.Empty)BuildFootingReport();};
   foreach(var q in new[]{f1,f2,f3})footSub.TabPages.Add(q);
   Commands();AllowDrop=true;DragEnter+=(s,e)=>{if(e.Data.GetDataPresent(DataFormats.FileDrop))e.Effect=DragDropEffects.Copy;};DragDrop+=(s,e)=>{var paths=e.Data.GetData(DataFormats.FileDrop) as string[];if(paths!=null)OpenPaths(paths.SelectMany(Expand).ToArray());};}
@@ -125,22 +125,33 @@ sealed partial class StructuralReportForm:Form,IProjectWorkspace {
      Table 409.3.1.1 with the reason the computed check could not run */
   if(beams.Empty){int e=deflGrid.Rows.Add("","","","","","","","","","","","","Open the RCDC beam design calculations (HTML) on the RCDC and STAAD files tab");deflGrid.Rows[e].DefaultCellStyle.BackColor=Color.FromArgb(255,243,205);return;}
   string why=beams.Forces==null||beams.Forces.Count==0?"no MEMBER END FORCES read from the .ANL":beams.Settings.DeadCases.Trim()==""&&beams.Settings.LiveCases.Trim()==""?"no dead / live load cases":"";
-  foreach(var x in BeamReport.Ordered(beams)){var rs=BeamDeflectionRc.Check(beams,x);if(rs.Count>0){foreach(var r in rs){int i=r.Checked?deflGrid.Rows.Add(x.Level,x.Group,r.Beam,r.Members,F(r.L),F(r.Mmd,"0.0")+" / "+F(r.Mml,"0.0"),F(r.Mcr,"0.0"),F(r.DeltaL,"0.00"),F(r.LimLive,"0.0"),r.RowAfter==0?"-":F(r.LongTerm,"0.00"),r.RowAfter==0?"-":F(r.LimAfter,"0.0"),F(Math.Max(r.RatioLive,double.IsNaN(r.RatioAfter)?0:r.RatioAfter),"0.000"),r.Ok?"OK":"NOT OK")
+  foreach(var x in BeamReport.Ordered(beams)){if(BeamDeflectionRc.Exempt(x)){MinDepthRow(x,x.Beams,"","");continue;}var rs=BeamDeflectionRc.Check(beams,x);if(rs.Count>0){foreach(var r in rs){int i=r.Checked?deflGrid.Rows.Add(x.Level,x.Group,r.Beam,r.Members,F(r.L),F(r.Mmd,"0.0")+" / "+F(r.Mml,"0.0"),F(r.Mcr,"0.0"),F(r.DeltaL,"0.00"),F(r.LimLive,"0.0"),r.RowAfter==0?"-":F(r.LongTerm,"0.00"),r.RowAfter==0?"-":F(r.LimAfter,"0.0"),F(Math.Max(r.RatioLive,double.IsNaN(r.RatioAfter)?0:r.RatioAfter),"0.000"),r.Ok?"OK":"NOT OK")
    :MinDepthRow(x,r.Beam,r.Members,"computed check not run: "+r.Note);if(r.Checked&&!r.Ok)deflGrid.Rows[i].DefaultCellStyle.BackColor=Color.FromArgb(255,230,226);}continue;}
    MinDepthRow(x,x.Beams,"",why!=""?why:"section (b, h, d, f'c) not read from the RCDC file");}
 }
  /* without the computed 424.2 check a beam still gets the Table 409.3.1.1 minimum depth, with the reason */
  int MinDepthRow(RcdcBeam x,string beam,string members,string reason){double hmin,fyf;string dv;bool ok=BeamDeflectionRc.MinDepth(x,out hmin,out dv,out fyf);
-  int k=ok?deflGrid.Rows.Add(x.Level,x.Group,beam,members,F(x.Length/1000,"0.00"),"","","","hmin = L / "+dv+(fyf!=1?" × "+F(fyf,"0.000"):"")+" = "+F(hmin,"0")+" mm","h = "+F(x.D,"0")+" mm","",F(hmin/x.D,"0.000"),(x.D>=hmin?"OK by minimum depth (409.3.1.1)":"h < hmin - computed check needed")+"; "+reason)
+  int k=ok?deflGrid.Rows.Add(x.Level,x.Group,beam,members,F(x.Length/1000,"0.00"),"","","","hmin = L / "+dv+(fyf!=1?" × "+F(fyf,"0.000"):"")+" = "+F(hmin,"0")+" mm","h = "+F(x.D,"0")+" mm","",F(hmin/x.D,"0.000"),(x.D>=hmin?"OK by minimum depth (409.3.1.1)":"h < hmin - computed check needed")+(reason==""?"; deflection need not be computed":"; "+reason))
     :deflGrid.Rows.Add(x.Level,x.Group,beam,members,"","","","","","","","","Not checked: "+reason+"; span or depth not read");
   deflGrid.Rows[k].DefaultCellStyle.BackColor=!ok||x.D<hmin?Color.FromArgb(255,230,226):Color.FromArgb(255,248,225);return k;}
  void BuildBeamReport(){if(beams.Empty){AppMessage.Show(this,"Open the RCDC beam design calculations first (RCDC and STAAD files tab).","Structural Report");return;}ReadDeflectionInputs();
-  Cursor=Cursors.WaitCursor;try{beamView.SetDocument(BeamReport.Build(beams,beamSteps.Checked).Build());beamBuilt=true;}catch(Exception ex){AppMessage.Show(this,ex.Message,"Structural Report");}finally{Cursor=Cursors.Default;}}
+  Cursor=Cursors.WaitCursor;try{beamView.SetDocument(BeamReport.Build(beams,true).Build());beamBuilt=true;}catch(Exception ex){AppMessage.Show(this,ex.Message,"Structural Report");}finally{Cursor=Cursors.Default;}}
  static bool IsSlabFile(string path){try{using(var r=new StreamReader(path)){var buf=new char[200000];int n=r.Read(buf,0,buf.Length);return RcdcSlabs.IsSlab(new string(buf,0,n));}}catch(Exception){return false;}}
  void BuildSlabReport(){if(slabs.Empty){AppMessage.Show(this,"Open the RCDC slab design calculations first (RCDC files tab).","Structural Report");return;}
   Cursor=Cursors.WaitCursor;try{slabView.SetDocument(SlabReport.Build(slabs).Build());slabBuilt=true;}catch(Exception ex){AppMessage.Show(this,ex.Message,"Structural Report");}finally{Cursor=Cursors.Default;}}
  void Ui(Action a){try{if(IsHandleCreated&&!IsDisposed)BeginInvoke(a);}catch(Exception){}}
  static string F(double v,string fmt="0.##"){return double.IsNaN(v)?"-":v.ToString(fmt,System.Globalization.CultureInfo.InvariantCulture);}
+ /* remove opened files from the report (owner, 8 December 2026: "allow mag delete ng inuplaod na file sa structural report"): the files on disk are kept;
+    the member type is read again from the files that stay, with the column group names and the deflection settings kept */
+ void RemoveFiles(DataGridView grid){var picked=new HashSet<string>(StringComparer.OrdinalIgnoreCase);foreach(DataGridViewRow r in grid.SelectedRows){var name=Convert.ToString(r.Cells[0].Value);var dir=Convert.ToString(r.Cells[4].Value);if(name!="")picked.Add(Path.Combine(dir,name));}
+  if(picked.Count==0){AppMessage.Show(this,"Select the file rows to remove first.","Structural Report");return;}
+  if(AppMessage.Show(this,"Remove "+picked.Count+" file(s) from the report? The files on disk are not deleted.","Structural Report",MessageBoxButtons.OKCancel)!=DialogResult.OK)return;
+  var keep=new List<string>();
+  if(grid==files){keep.AddRange(project.Files.Select(f=>f.Path).Where(x=>!picked.Contains(x)));var names=new Dictionary<string,string>(project.Names);project=new RcdcProject();foreach(var kv in names)project.Names[kv.Key]=kv.Value;built=false;}
+  else if(grid==slabFiles){keep.AddRange(slabs.Files.Select(f=>f.Path).Where(x=>!picked.Contains(x)));slabs=new SlabProject();slabBuilt=false;}
+  else if(grid==beamFiles){keep.AddRange(beams.Files.Select(f=>f.Path).Concat(beams.StaadFiles).Where(x=>!picked.Contains(x)));var st=beams.Settings;beams=new BeamProject();beams.Settings=st;beamBuilt=false;}
+  else if(grid==footFiles){keep.AddRange(footings.Files.Select(f=>f.Path).Where(x=>!picked.Contains(x)));footings=new FootingProject();footBuilt=false;}
+  Refill();if(keep.Count>0)OpenPaths(keep.Where(File.Exists).ToArray());}
  void Refill(){RefillBeams();RefillFootings();RefillRest();}
  void RefillFootings(){footFiles.Rows.Clear();footGrid.Rows.Clear();footBuilt=false;footView.SetDocument(null);
   foreach(var f in footings.Files)footFiles.Rows.Add(f.Name,f.Title,footings.Footings.Count,(f.Size/1048576.0).ToString("0.0"),Path.GetDirectoryName(f.Path));
@@ -148,7 +159,7 @@ sealed partial class StructuralReportForm:Form,IProjectWorkspace {
    int i=footGrid.Rows.Add(f.Mark,f.Columns,f.Type,F(f.L,"0")+" × "+F(f.B,"0")+" × "+F(f.D,"0"),bar("Bot @ L"),bar("Bot @ B"),bar("Top @ L"),bar("Top @ B"),f.Pressures.Count,F(FootingReport.Governing(f),"0.000"),st);if(st!="OK")footGrid.Rows[i].DefaultCellStyle.BackColor=Color.FromArgb(255,230,226);}
   footStatus.Text=footings.Empty?"Open the RCDC footing reports (HTML): Footing Design Summary, Footing Design Calculations and Pressure Check for all load combinations.":footings.Footings.Count+" footings from "+footings.Files.Count+" file(s); "+footings.Footings.Count(f=>f.Steps.Count>0)+" with calculations, "+footings.Footings.Count(f=>f.Pressures.Count>0)+" with the pressure check, "+footings.Combos.Count+" load combinations.";}
  void BuildFootingReport(){if(footings.Empty){AppMessage.Show(this,"Open the RCDC footing reports first (RCDC files tab).","Structural Report");return;}
-  Cursor=Cursors.WaitCursor;try{footView.SetDocument(FootingReport.Build(footings,footSteps.Checked,(int)footRows.Value).Build());footBuilt=true;}catch(Exception ex){AppMessage.Show(this,ex.Message,"Structural Report");}finally{Cursor=Cursors.Default;}}
+  Cursor=Cursors.WaitCursor;try{footView.SetDocument(FootingReport.Build(footings,true,(int)footRows.Value).Build());footBuilt=true;}catch(Exception ex){AppMessage.Show(this,ex.Message,"Structural Report");}finally{Cursor=Cursors.Default;}}
  void RefillBeams(){beamFiles.Rows.Clear();beamGrid.Rows.Clear();beamBuilt=false;beamView.SetDocument(null);
   foreach(var f in beams.Files)beamFiles.Rows.Add(f.Name,f.Title,"",(f.Size/1048576.0).ToString("0.0"),Path.GetDirectoryName(f.Path));
   foreach(var f in beams.StaadFiles){long n=0;try{n=new FileInfo(f).Length;}catch(Exception){}beamFiles.Rows.Add(Path.GetFileName(f),Path.GetExtension(f).ToLowerInvariant()==".std"?"STAAD input (model, load titles)":"STAAD output (member end forces)","",(n/1048576.0).ToString("0.0"),Path.GetDirectoryName(f));}
@@ -173,7 +184,7 @@ sealed partial class StructuralReportForm:Form,IProjectWorkspace {
   status.Text=project.Files.Count==0?"Open the RCDC column reports (HTML) - Design Summary, Design Calculations, Column Beam Joint Checks, Joint Flexure Check and Design for all load combinations (every part); or drop them on this window.":
    "Summary "+has(RcdcKind.Summary)+"   Calculations "+has(RcdcKind.Calculations)+"   Joint checks "+has(RcdcKind.JointChecks)+"   Joint flexure "+has(RcdcKind.JointFlexure)+"   All combinations "+(kinds.ContainsKey(RcdcKind.AllCombinations)?kinds[RcdcKind.AllCombinations]+" part(s)":"—")+
    "\n"+project.Groups.Count+" column groups, "+project.Designs.Count+" designs by level, "+project.Joints.Count+" joints, "+project.Combos.Count+" load combinations, "+project.CombSets.Sum(s=>s.Rows.Count)+" all-combination rows.";}
- internal ColumnReportOptions Options(){return new ColumnReportOptions{Steps=steps.Checked,Joints=jointDetails.Checked,JointCombos=jointCombos.Checked,Governing=governing.Checked,GoverningRows=(int)governingRows.Value};}
+ internal ColumnReportOptions Options(){return new ColumnReportOptions{Steps=true,Joints=jointDetails.Checked,JointCombos=jointCombos.Checked,Governing=governing.Checked,GoverningRows=(int)governingRows.Value};}
  void BuildReport(){if(project.Empty){AppMessage.Show(this,"Open the RCDC column reports first (RCDC files tab).","Structural Report");return;}
   Cursor=Cursors.WaitCursor;try{view.SetDocument(ColumnReport.Build(project,Options()).Build());built=true;}catch(Exception ex){AppMessage.Show(this,ex.Message,"Structural Report");}finally{Cursor=Cursors.Default;}}
  internal RcdcProject Project{get{return project;}}

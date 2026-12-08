@@ -39,7 +39,7 @@ static class PowPrintSetupTests {
   Check(WbPrintJob.Sections("&P+1",page,"X")['C'][0].Text=="4","&P+1");
   /* the window: sheets with their tabs, the header buttons kept */
   using(var f=new PowWorkbookForm()){Func<Control,IEnumerable<Control>> all=null;all=c=>c.Controls.Cast<Control>().SelectMany(k=>new[]{k}.Concat(all(k)));var ctl=all(f).ToList();
-   var texts=ctl.OfType<Button>().Select(x=>x.Text).ToList();foreach(var t in new[]{"New project","Save  ▾","Print  ▾","More  ▾"})Check(texts.Contains(t),"header button "+t);
+   var texts=ctl.OfType<Button>().Select(x=>x.Text).ToList();foreach(var t in new[]{"New project","Save  ▾","Open  ▾","Print  ▾","More  ▾"})Check(texts.Contains(t),"header button "+t);
    Check(ctl.OfType<NavigationTabs>().Any(),"the sheets are shown in tabs");Check(ctl.OfType<Label>().Any(x=>x.Text=="YOUR WORKFLOW"),"POW Studio workflow sidebar (owner, 4 December 2026: layout of before)");
    Check(ctl.OfType<StudioStep>().Count()==4,"four workflow steps");Check(ctl.OfType<DataGridView>().Any(),"pay items table step");Check(texts.Contains("Update from Bill of Quantities"),"quantities from the Bill of Quantities button");Check(texts.Contains("Goal Seek…"),"Goal Seek button");}
   Console.WriteLine("PowPrintSetupTests: "+checks+" checks passed");return 0;}

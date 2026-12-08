@@ -1,0 +1,21 @@
+DTCE Tool Kit v16.4.0 (8 December 2026) - test build notes
+
+Owner requests:
+- "sa lahat ng scale gawin UHD"; "hindi basta readable yung text sa kahit anong screen monitor scale": display scaling
+  "Sharp" (default). src/DisplayScale.cs makes the process system DPI aware in Main, before the first window, so Windows
+  no longer stretches a 96 DPI bitmap: text, report pages and drawings are drawn at the screen's real resolution (125 %,
+  150 %, 4K). Fonts are in points and grow by themselves; pixel layouts are multiplied by the scale factor once per
+  control on the idle pass (Control.Scale: location, size, margin, padding; plus grid columns / rows / headers,
+  TableLayoutPanel absolute styles, tab strips, split containers, ToolStrip images, list view columns, label maximum
+  sizes). Controls added later are scaled on the next idle pass. Windows are kept inside the screen. At 100 % nothing
+  changes. Workspace settings > Display scaling > "Compatible (stretched)" goes back to the earlier stretched view (with
+  GDI scaling) after the app is opened again.
+- "ihiwalay mo yung deflection check ibang Chapter": the beam report is 1 basis, 2 summary, 3 design calculations
+  (flexure, shear, steps), 4 deflection check - limits, table of every beam, then the calculation sheet of each beam by
+  group (no longer inside each beam's design).
+
+Checked: Linux / Mono with DTCE_UI_SCALE=1.5 (layout scaled; Mono draws fonts at 96 DPI, so text size at 150 % was
+not seen); BeamReport 37, BeamDesign 22, BeamMinDepth 4, AppearanceUi 28, StructuralReport 62 passed.
+NOT checked on Windows at 125 % / 150 %: custom-drawn parts with fixed pixel sizes (icons, check boxes) stay at their
+100 % size, and a window that computes its own pixel layout may look tight. Use "Compatible" if a window looks wrong
+and report it. Not uploaded to the Store.

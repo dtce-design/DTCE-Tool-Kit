@@ -1,0 +1,11 @@
+DTCE Tool Kit v16.3.33 - Open ▾ is its own button
+
+Owner, 8 December 2026: "save ang nakalagy sa button pero may open na kasama ano kaya yon"; chose option 1 (two buttons).
+
+- Every workspace command row has Save ▾, Open ▾ and Print ▾ (src/ScopeBar.cs). Save ▾ = Save project (Ctrl+S), Save project as… (Ctrl+Shift+S),
+  this part only as a separate file. Open ▾ = Open project… (Ctrl+O), open a separate file of this part. ScopeBar.Save adds the Open ▾ button
+  right after Save ▾ on the same bar, so the BOQ, POW (Studio and sheet view), BBS, design sheets, Splice / Development, STAAD and Structural
+  Report all get it. Shortcuts unchanged.
+
+Checks on Linux (Mono, xvfb): PowPrintSetupTests 171, PowStudioNameTests 14, FloorDiaphragmTests 45, AppearanceUiTests 28. Not checked on
+Windows; not uploaded to the Store.

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Runtime.CompilerServices;
@@ -18,6 +18,11 @@ static class ControlChrome {
  internal static void Check(ButtonBase control){var check=control as CheckBox;var radio=control as RadioButton;
   if(check==null&&radio==null)return;if(check!=null&&check.Appearance!=Appearance.Normal||radio!=null&&radio.Appearance!=Appearance.Normal)return;
   if(!Mark(control))return;
+  /* flat: Windows animates the themed glyph on hover straight to the screen, outside Paint, so the native box showed beside ours (owner's
+     screenshot, 8 December 2026: "bat ganon yung check box"); flat boxes are drawn only in OnPaint, which ours covers. The control is at least
+     as tall as our box, never clipped */
+  if(control.FlatStyle!=FlatStyle.Flat)control.FlatStyle=FlatStyle.Flat;control.FlatAppearance.BorderSize=0;
+  if(control.MinimumSize.Height<Box+4)control.MinimumSize=new Size(control.MinimumSize.Width,Box+4);
   /* room for the larger box: the native glyph is 13 px, ours 16 px plus a 6 px gap */
   var p=control.Padding;control.Padding=new Padding(Math.Max(p.Left,10),p.Top,p.Right,p.Bottom);
   bool hover=false;control.MouseEnter+=(s,e)=>{hover=true;control.Invalidate();};control.MouseLeave+=(s,e)=>{hover=false;control.Invalidate();};
@@ -73,6 +78,7 @@ static class ControlChrome {
     boxes keep a thin line border on the surface colour ---- */
  [DllImport("user32.dll")]static extern IntPtr GetWindowDC(IntPtr hwnd);
  [DllImport("user32.dll")]static extern int ReleaseDC(IntPtr hwnd,IntPtr hdc);
+ [DllImport("user32.dll")]static extern bool RedrawWindow(IntPtr hwnd,IntPtr rect,IntPtr region,uint flags);
  static bool noNative;
  internal static void Rounded(Control c,int radius){if(c.Width<2*radius+2||c.Height<2*radius+2){c.Region=null;return;}
   using(var path=Round(new RectangleF(0,0,c.Width,c.Height),radius)){var old=c.Region;c.Region=new Region(path);if(old!=null)old.Dispose();}}
@@ -83,12 +89,15 @@ static class ControlChrome {
  sealed class BorderWindow:NativeWindow {
   readonly Control owner;
   internal BorderWindow(Control c){owner=c;c.HandleCreated+=(s,e)=>AssignHandle(owner.Handle);c.HandleDestroyed+=(s,e)=>ReleaseHandle();if(c.IsHandleCreated)AssignHandle(c.Handle);
+   /* repaint the frame once attached and on resize, or the system border stays under the rounded region (owner's Admin Password screenshot: cut corners) */
+   c.HandleCreated+=(s,e)=>Frame();c.SizeChanged+=(s,e)=>Frame();Frame();
    EventHandler redraw=(s,e)=>Paint();c.GotFocus+=redraw;c.LostFocus+=redraw;c.EnabledChanged+=redraw;c.BackColorChanged+=redraw;foreach(Control inner in c.Controls){inner.GotFocus+=redraw;inner.LostFocus+=redraw;}}
+  void Frame(){if(noNative||owner.IsDisposed||!owner.IsHandleCreated)return;try{RedrawWindow(owner.Handle,IntPtr.Zero,IntPtr.Zero,0x0400|0x0001|0x0100);}catch(DllNotFoundException){noNative=true;}catch(EntryPointNotFoundException){noNative=true;}}
   protected override void WndProc(ref Message m){base.WndProc(ref m);if(m.Msg==0x85||m.Msg==0x0F&&owner is NumericUpDown)Paint();}
   void Paint(){if(noNative||owner.IsDisposed||!owner.IsHandleCreated)return;var tb=owner as TextBox;var nu=owner as NumericUpDown;
    if(tb!=null&&tb.BorderStyle!=BorderStyle.FixedSingle||nu!=null&&nu.BorderStyle!=BorderStyle.FixedSingle)return;
    try{IntPtr dc=GetWindowDC(owner.Handle);if(dc==IntPtr.Zero)return;try{using(var g=Graphics.FromHdc(dc)){var color=FieldBorder(owner);
-     g.SmoothingMode=SmoothingMode.AntiAlias;using(var pen=new Pen(color,color==DesktopAppearance.Palette.Accent?1.6f:1f))using(var path=Round(new RectangleF(0.5f,0.5f,owner.Width-1,owner.Height-1),Radius))g.DrawPath(pen,path);}}finally{ReleaseDC(owner.Handle,dc);}}
+     using(var band=new Pen(owner.BackColor,2f))g.DrawRectangle(band,1,1,owner.Width-2,owner.Height-2);g.SmoothingMode=SmoothingMode.AntiAlias;using(var pen=new Pen(color,color==DesktopAppearance.Palette.Accent?1.6f:1f))using(var path=Round(new RectangleF(0.5f,0.5f,owner.Width-1,owner.Height-1),Radius))g.DrawPath(pen,path);}}finally{ReleaseDC(owner.Handle,dc);}}
    catch(DllNotFoundException){noNative=true;}catch(EntryPointNotFoundException){noNative=true;}}
  }
  internal static Color Blend(Color a,Color b){return Color.FromArgb((a.R+b.R)/2,(a.G+b.G)/2,(a.B+b.B)/2);}

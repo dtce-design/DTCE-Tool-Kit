@@ -5,4 +5,11 @@
     <security><requestedPrivileges><requestedExecutionLevel level="asInvoker" uiAccess="false" /></requestedPrivileges></security>
   </trustInfo>
   <compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1"><application><supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}" /></application></compatibility>
+  <application xmlns="urn:schemas-microsoft-com:asm.v3">
+    <windowsSettings>
+      <!-- the app is not DPI aware (fixed pixel layouts); GDI scaling draws its GDI text at the real display scale so it stays sharp
+           on 125 % / 150 % displays instead of a stretched bitmap (owner, 8 December 2026: "mahirap basahin ... high quality yung text") -->
+      <gdiScaling xmlns="http://schemas.microsoft.com/SMI/2017/WindowsSettings">true</gdiScaling>
+    </windowsSettings>
+  </application>
 </assembly>

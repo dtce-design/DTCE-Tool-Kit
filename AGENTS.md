@@ -1496,3 +1496,41 @@ New owner request (8 December 2026, "Paki upload after"): release v16.3.31 (User
 soft rounded fields, spacing scale, one Save / Print row with separate files) after its Windows CI passes (PR to main for the GitHub release, then
 publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule; User visibility stays Public; no TestFlight). Later
 versions again need a new explicit request.
+Done 8 December 2026: v16.3.31 merged to main (PR #76, Windows CI green; GitHub release v16.3.31-build-573). Store run 47974760858 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702632759; visibility Public) and Admin (1152921505702633131; visibility Private) submissions
+were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.3.32 and later need a
+new explicit request.
+v16.3.32 (owner, 8 December 2026: Admin Password screenshot "O..." / "C...", "lahat ng buttons may ....", "yung corners ng text box"; "mahirap basahin
+... high quality yung text"): command button captions are measured in full (no EndEllipsis with an empty size); the rounded text box border repaints
+its frame when attached / resized; src/app.manifest turns on gdiScaling so GDI text is sharp on 125 % / 150 % displays (the app stays DPI unaware -
+do not switch to DPI aware without reworking the fixed pixel layouts). Not uploaded.
+v16.3.33 (owner, 8 December 2026: "save ang nakalagay sa button pero may open na kasama"; chose two buttons; supersedes the open items in Save ▾ of
+v16.3.31): every workspace row is Save ▾ (project, save as, this part as a separate file), Open ▾ (open project, open a separate file of this part) and
+Print ▾; ScopeBar.Save puts the Open ▾ button right after Save ▾. Not uploaded.
+v16.3.34 (owner's column report screenshots): the stability index Q figure is split into parts of 24 storeys (never past the page footer), scale
+capped at 0.15 with an arrow for larger Q; the interaction ratio by level figure grows with the levels (13 pt each, 30 per column, then columns).
+Not uploaded.
+v16.3.35 (owner's video: two "Fit page" boxes while scrolling): the report zoom box is its own small window over the view (CalculationReportView.ZoomChip),
+never painted in the scrolled view. ("design criteria isama yung definition explanation?") column / slab code references have a Definition column (CodeTerms)
+and the stability index terms are defined; ("mas mauna yung design criteria kesa sa summary of results") the column report puts the design criteria before
+the summary. Report figures with one row / label per item grow, split, thin their labels or scale down to the page (slab overview, soft storey, vertical
+geometry, storey forces, BBS legend, pile figures, deflection nodes, wind case figures). Not uploaded.
+v16.4.0 (owner, 8 December 2026: "sa lahat ng scale gawin UHD"; "hindi basta readable yung text sa kahit anong screen monitor scale"; supersedes the
+"stays DPI unaware" note of v16.3.32): the process is system DPI aware (src/DisplayScale.cs, DisplayScale.Init first in Main) and pixel layouts are
+scaled once per control on the idle pass (DisplayScale.Window / Flush from ModernUi.Install); Workspace settings "Display scaling" Sharp (default) /
+Compatible (stretched, attribute compatibleScaling). New pixel constants drawn inside custom controls should use DisplayScale.Px. Not verified on
+Windows at 125 % / 150 % yet. ("ihiwalay mo yung deflection check ibang Chapter") the beam report puts the deflection check in its own chapter 4 after the
+design calculations, with the calculation sheet of each beam there. Not uploaded.
+New owner request (8 December 2026, "push at upload sa store"): release v16.4.0 (User and Admin; v16.3.32-v16.4.0: button captions, text box corners, separate
+Open ▾, column report charts, zoom box overlay, criteria definitions / order, report figure fixes, sharp display scaling, beam deflection chapter) after its
+Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule; User
+visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+v16.4.1 (owner: "allow mag delete ng inuplaod na file sa structural report"): Structural Report files tabs have "Remove selected files" (StructuralReportForm.RemoveFiles:
+files on disk kept, the member type read again from the files that stay). (owner's check box screenshot) ControlChrome.Check makes check boxes / radio buttons
+FlatStyle.Flat (the themed hover animation drew the native glyph outside Paint) and at least Box + 4 px tall.
+Owner (8 December 2026, chose "Isama sa upload"): the release and Store upload are v16.4.1 (v16.4.0 plus the file removal and the check box fix), the same way
+(PR #77, replace_pending_store_submission=true per the standing rule; User visibility stays Public; no TestFlight). Later versions again need a new request.
+v16.4.2 (owner: "'Every RCDC calculation step' alisin mo na ito fll calc lagi"; "lahat ba kailangan ilagay ng computation sa deflection?"): the Structural
+Report steps check boxes are gone (full calculation always); the beam deflection chapter checks the Table 409.3.1.1 minimum depth of every beam first and
+computes 424.2 (table and calculation sheet) only for beams with h < hmin (BeamDeflectionRc.Exempt). The release and Store upload are v16.4.2 (v16.4.1 plus
+these), the same way (PR #77, replace_pending_store_submission=true; User visibility stays Public; no TestFlight).

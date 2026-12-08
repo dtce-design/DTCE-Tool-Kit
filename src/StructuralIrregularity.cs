@@ -256,10 +256,13 @@ static class StructuralIrregularity {
      bars.Add(Tuple.Create(p.Axis,st,k[i][4],bad));}}
    soft.Caption="Storey stiffness k per direction (bars to scale within each direction; red = soft storey). V = sum of the column / brace shears along the load direction cut at mid-storey (kN), drift = mean displacement of the column / wall joints of the floor above minus the floor below (units of the STAAD output).";
    if(m.Plates)soft.Calcs.Add(new[]{"Note","the model has plate (wall) elements: their shear is not in the member end forces, so V and k here are of the columns and braces only","compare with STAAD CHECK SOFT STORY"});
-   if(bars.Count>0){var b=bars;soft.FigureH=40+18*b.Count;soft.Figure=(g,rc)=>{var axes=b.Select(x=>x.Item1).Distinct().ToList();float y=rc.Top+4;using(var f=ReportPaperScope.MakeFont(7f))using(var fb=ReportPaperScope.MakeFont(7f,FontStyle.Bold)){
-     foreach(var a in axes){var part=b.Where(x=>x.Item1==a).ToList();double max=part.Max(x=>x.Item3);g.DrawString("Direction "+a,fb,Brushes.Black,rc.Left,y);y+=14;
-      foreach(var x in part.AsEnumerable().Reverse()){float w=(float)((rc.Width-200)*x.Item3/max);using(var br=new SolidBrush(x.Item4?Color.FromArgb(214,80,72):Color.FromArgb(70,140,150))){g.FillRectangle(br,rc.Left+110,y,Math.Max(1,w),11);}
-       g.DrawString(x.Item2+" m",f,Brushes.Black,rc.Left,y-1);g.DrawString(F(x.Item3,"0.#"),f,Brushes.Black,rc.Left+114+w,y-1);y+=16;}y+=4;}}};}}
+   if(bars.Count>0){var b=bars;
+    /* tall buildings: the directions side by side, so the figure never runs past the page footer (owner, 8 December 2026) */
+    var axes0=b.Select(x=>x.Item1).Distinct().ToList();bool side=axes0.Count>1&&b.Count>36;int perAxis=axes0.Max(a=>b.Count(x=>x.Item1==a));
+    soft.FigureH=side?40+18*perAxis:40+18*b.Count;soft.Figure=(g,rc)=>{var axes=axes0;float y0=rc.Top+4,y=y0;float colW=side?rc.Width/axes.Count:rc.Width;int ci=0;using(var f=ReportPaperScope.MakeFont(7f))using(var fb=ReportPaperScope.MakeFont(7f,FontStyle.Bold)){
+     foreach(var a in axes){float left=rc.Left+(side?ci*colW:0);if(side)y=y0;ci++;var part=b.Where(x=>x.Item1==a).ToList();double max=part.Max(x=>x.Item3);g.DrawString("Direction "+a,fb,Brushes.Black,left,y);y+=14;
+      foreach(var x in part.AsEnumerable().Reverse()){float w=(float)((colW-(side?150:200))*x.Item3/max);using(var br=new SolidBrush(x.Item4?Color.FromArgb(214,80,72):Color.FromArgb(70,140,150))){g.FillRectangle(br,left+(side?70:110),y,Math.Max(1,w),11);}
+       g.DrawString(x.Item2+" m",f,Brushes.Black,left,y-1);g.DrawString(F(x.Item3,"0.#"),f,Brushes.Black,left+(side?74:114)+w,y-1);y+=16;}y+=4;}}};}}
   /* 208-9 type 2: weights */
   var wt=row("2 Weight");if(wt!=null){var w=inp.Weights.Replace("\r","").Split('\n').Select(l=>l.Split(new[]{';',',','\t',' '},StringSplitOptions.RemoveEmptyEntries)).Where(t=>t.Length>=2).Select(t=>{double h,v;return double.TryParse(t[0],NumberStyles.Float,Ci,out h)&&double.TryParse(t[1],NumberStyles.Float,Ci,out v)?new[]{h,v}:null;}).Where(x=>x!=null).OrderBy(x=>x[0]).ToList();
    if(w.Count>=2){wt.Head=new[]{"Level (m)","Weight (kN)","Ratio to the storey below","Ratio to the storey above"};wt.Widths=new float[]{18,20,31,31};
@@ -269,7 +272,7 @@ static class StructuralIrregularity {
   var vg=row("3 Vertical geometric");if(vg!=null&&m!=null){var d=PlanDimensions(m);if(d.Count>0){vg.Head=new[]{"Storey from (m)","X (m)","Z (m)","X / X below","Z / Z below"};vg.Widths=new float[]{20,20,20,20,20};
     for(int i=0;i<d.Count;i++)vg.Rows.Add(new[]{F(d[i][0],"0.##"),F(d[i][1],"0.##"),F(d[i][2],"0.##"),i>0&&d[i-1][1]>0?F(d[i][1]/d[i-1][1]*100,"0")+" %":"-",i>0&&d[i-1][2]>0?F(d[i][2]/d[i-1][2]*100,"0")+" %":"-"});
     for(int i=0;i+1<d.Count;i++)foreach(int c in new[]{1,2}){double hi=Math.Max(d[i][c],d[i+1][c]),lo=Math.Min(d[i][c],d[i+1][c]);if(lo<=0)continue;vg.Calcs.Add(new[]{(c==1?"X":"Z")+", storeys at "+F(d[i][0],"0.##")+" / "+F(d[i+1][0],"0.##")+" m","larger / smaller = "+F(hi,"0.##")+" / "+F(lo,"0.##"),F(hi/lo*100,"0")+" %"+(hi>1.3*lo?" > 130 %":" ≤ 130 %")});}
-    var dd=d;vg.FigureH=150;vg.Caption="Elevation: plan dimension X of the lateral system per storey (to scale).";
+    var dd=d;vg.FigureH=Math.Max(150,30+dd.Count*13);vg.Caption="Elevation: plan dimension X of the lateral system per storey (to scale).";
     vg.Figure=(g,rc)=>{double mx=dd.Max(x=>x[1]);float h=(rc.Height-20)/dd.Count;using(var f=ReportPaperScope.MakeFont(7f))for(int i=0;i<dd.Count;i++){float w=(float)((rc.Width-120)*dd[i][1]/mx);float y=rc.Bottom-10-(i+1)*h;var r=new RectangleF(rc.Left+100+(rc.Width-120-w)/2,y,w,h-3);using(var br=new SolidBrush(Color.FromArgb(225,235,236)))g.FillRectangle(br,r);g.DrawRectangle(Pens.SlateGray,r.X,r.Y,r.Width,r.Height);g.DrawString(F(dd[i][0],"0.##")+" m: "+F(dd[i][1],"0.##")+" m",f,Brushes.Black,rc.Left,y+h/2-6);}};}}
   /* 208-10 type 1: storey drifts at the two ends per storey */
   var tor=row("1 Torsional");if(tor!=null&&ax!=null&&ax.Count>0){tor.Head=new[]{"Load case","Storey to (m)","drift end 1","drift end 2","drift max","drift avg","max / avg","Result"};tor.Widths=new float[]{20,10,11,11,11,11,12,14};

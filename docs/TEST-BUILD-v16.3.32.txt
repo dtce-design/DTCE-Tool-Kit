@@ -1,0 +1,14 @@
+DTCE Tool Kit v16.3.32 - sharp text, Admin Password dialog
+
+Owner, 8 December 2026 (Admin Password screenshot: "O..." / "C..." buttons, "yung corners ng text box"; Workspaces screenshot: "mahirap basahin,
+parang di high quality yung text").
+
+- Sharp text: the app is not DPI aware (fixed pixel layouts), so on 125 % / 150 % displays Windows stretched each window as a bitmap. src/app.manifest
+  now turns on GDI scaling (gdiScaling, Windows 10 1703 or later): text drawn through GDI / TextRenderer is drawn at the real display scale, the
+  layout stays as it was. Drawings painted with GDI+ (Graphics.DrawString, figures) may still be stretched on scaled displays.
+- Command buttons: the caption was measured with EndEllipsis and an empty size, which on Windows measures only the ellipsis, so "Open Admin" /
+  "Cancel" were drawn as "O..." / "C...". Captions are measured in full (PremiumControls.StyleButton).
+- Text boxes: the rounded field border repaints the frame once it is attached and on resize (RedrawWindow RDW_FRAME), and covers the system border
+  band first, so no straight system border or cut corner is left (ControlChrome.BorderWindow).
+
+Checked on Linux (Mono): build. Not checked on a Windows display at 125 % / 150 %; not uploaded to the Store.

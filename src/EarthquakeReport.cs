@@ -108,7 +108,7 @@ partial class RsaCurveForm {
   var rows=new List<string[]>();for(int k=s.Levels.Count-1;k>=0;k--){var l=s.Levels[k];rows.Add(new[]{l.Name,F(l.H,"0.###"),F(l.W,"0.##"),F(l.WH,"0.##"),F(l.F,"0.00")+(k==s.Levels.Count-1&&s.Ft>0?" + Ft "+F(s.Ft,"0.00"):""),F(l.Shear,"0.00"),F(l.Moment,"0.00")});}
   rows.Add(new[]{"TOTAL / base","0",F(s.W,"0.##"),F(s.SumWH,"0.##"),F(s.Levels.Sum(l=>l.F)+s.Ft,"0.00"),F(s.V,"0.00"),F(s.Overturning,"0.00")});
   rep.Table(new[]{"Level","hx (m)","wx (kN)","wx hx (kN·m)","Fx (kN)","Storey shear Vx (kN)","Overturning Mx (kN·m)"},rows,new[]{1.1f,.8f,1f,1.1f,1.4f,1.2f,1.3f},row=>row[0].StartsWith("TOTAL")?(Color?)Color.FromArgb(232,242,236):null);
-  var levels=s.Levels;double ft=s.Ft,hn=s.Hn,vBase=s.V;rep.Figure(210,RichReport.Raster((g,rc)=>StoreyForces(g,rc,levels,ft,hn,vBase)),"Figure 5 - storey forces Fx (with Ft at the top) and the storey shear Vx along the height; V = "+F(s.V,"0.00")+" kN at the base");
+  var levels=s.Levels;double ft=s.Ft,hn=s.Hn,vBase=s.V;rep.Figure(Math.Min(660,Math.Max(210,60+levels.Count*13f)),RichReport.Raster((g,rc)=>StoreyForces(g,rc,levels,ft,hn,vBase)),"Figure 5 - storey forces Fx (with Ft at the top) and the storey shear Vx along the height; V = "+F(s.V,"0.00")+" kN at the base");
   rep.SubTitle("6.4  Earthquake load in the load combinations (Section 208.5.1.1)");
   rep.Calc("11","Horizontal earthquake load","Eh = V (distributed as Fx above)",kN(s.V));
   rep.Calc("12","Vertical earthquake load","Ev = 0.5 Ca I D = 0.5 × "+F(s.Ca,"0.####")+" × "+F(s.I,"0.00")+" × D",F(0.5*s.Ca*s.I,"0.####")+" D");
@@ -124,12 +124,13 @@ partial class RsaCurveForm {
    float top=rc.Top+14,bottom=rc.Bottom-16;Func<double,float> Y=h=>bottom-(float)(h/Math.Max(hn,1e-9))*(bottom-top);
    /* left: building line with force arrows */
    float bx=rc.Left+70,maxLen=rc.Width*.32f;double fmax=Math.Max(1e-9,levels.Max(l=>l.F)+ft);g.DrawLine(axis,bx,Y(0),bx,Y(hn));g.DrawLine(axis,bx-30,Y(0),bx+30,Y(0));
-   for(int k=0;k<levels.Count;k++){var l=levels[k];double fx=l.F+(k==levels.Count-1?ft:0);float y=Y(l.H),len=(float)(fx/fmax)*maxLen;g.DrawLine(grid,bx-30,y,bx+8,y);g.DrawLine(force,bx-len,y,bx,y);g.DrawLine(force,bx-6,y-3,bx,y);g.DrawLine(force,bx-6,y+3,bx,y);
-    g.DrawString(l.Name+" ("+F(l.H,"0.##")+" m)",f,ink,rc.Left,y-12);g.DrawString(F(fx,"0.0")+" kN",f,ink,bx+6,y-5);}
+   float lastLabel=float.MaxValue;for(int k=0;k<levels.Count;k++){var l=levels[k];double fx=l.F+(k==levels.Count-1?ft:0);float y=Y(l.H),len=(float)(fx/fmax)*maxLen;g.DrawLine(grid,bx-30,y,bx+8,y);g.DrawLine(force,bx-len,y,bx,y);g.DrawLine(force,bx-6,y-3,bx,y);g.DrawLine(force,bx-6,y+3,bx,y);
+    /* labels of levels closer than 9 pt are left out, never drawn over each other (the arrows stay) */
+    if(k==levels.Count-1||lastLabel-y>=9){g.DrawString(l.Name+" ("+F(l.H,"0.##")+" m)",f,ink,rc.Left,y-12);g.DrawString(F(fx,"0.0")+" kN",f,ink,bx+6,y-5);lastLabel=y;}}
    g.DrawString("Storey forces Fx (kN)",f,ink,bx+60,rc.Top);
    /* right: storey shear step diagram */
    float sx=rc.Left+rc.Width*.55f,sw=rc.Width*.38f;g.DrawLine(axis,sx,Y(0),sx,Y(hn));g.DrawLine(axis,sx,Y(0),sx+sw,Y(0));Func<double,float> X=s=>sx+(float)(s/Math.Max(v,1e-9))*sw;
-   var pts=new List<PointF>();double below=0;for(int k=0;k<levels.Count;k++){double vx=levels[k].Shear;float y0=Y(below),y1=Y(levels[k].H);pts.Add(new PointF(X(vx),y0));pts.Add(new PointF(X(vx),y1));g.DrawString(F(vx,"0.0"),f,ink,X(vx)+3,(y0+y1)/2-5);below=levels[k].H;}
+   var pts=new List<PointF>();double below=0;for(int k=0;k<levels.Count;k++){double vx=levels[k].Shear;float y0=Y(below),y1=Y(levels[k].H);pts.Add(new PointF(X(vx),y0));pts.Add(new PointF(X(vx),y1));if(y0-y1>=9||k==levels.Count-1)g.DrawString(F(vx,"0.0"),f,ink,X(vx)+3,(y0+y1)/2-5);below=levels[k].H;}
    if(pts.Count>1){g.DrawLines(shear,pts.ToArray());g.DrawLine(shear,sx,pts[pts.Count-1].Y,pts[pts.Count-1].X,pts[pts.Count-1].Y);}
    g.DrawString("Storey shear Vx (kN)",f,ink,sx+sw/2-40,rc.Bottom-12);}}
  static string Interp(string name,string source,double km,double value,bool na){double[] at=na?new double[]{2,5,10}:new double[]{2,5,10,15};Func<double,double> f=d=>na?NscpSpectrum.Na(source,d):NscpSpectrum.Nv(source,d);

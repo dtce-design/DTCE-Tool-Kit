@@ -1,0 +1,22 @@
+DTCE Tool Kit v16.3.35 (8 December 2026) - test build notes
+
+Owner requests:
+- Video of the report view: two "Fit page" boxes while scrolling. The zoom box is now its own small window over
+  the view (CalculationReportView.ZoomChip), so Windows no longer scrolls a painted copy of it with the pages.
+- "design criteria isama yung definition explanation?": the column and slab Design criteria code reference tables
+  have a Definition column (CodeTerms, with column / wall / slab terms added); the stability index has a table of
+  its terms (ΣPu, Δo, Vus, lc, Q).
+- "mas mauna yung design criteria kesa sa summary of results": the column report order is basis, design criteria,
+  summary of results, schedule, design, joints (slab, beam and foundation reports already had their criteria first).
+- "paki check lahat ng reports if may ganiyan cases" (figure audit):
+  - Slab overview: 11 pt per slab, parts of 50 slabs.
+  - Soft storey: tall buildings draw the two directions side by side; vertical geometry grows with the storeys.
+  - Earthquake storey forces: taller figure for many levels; labels closer than 9 pt are left out.
+  - Bar bending "How to read": the box grows with the number of bar sizes.
+  - Pile soil profile / skin friction: labels of thin layers that would touch are left out.
+  - Beam deflection (Svg): node numbers at least 34 px apart.
+  - Wind load case figures still taller than the page once narrowed are drawn smaller to fit (never past the footer).
+
+Tests run on Linux / Mono: SlabReport 23, StructuralReport 62, StructuralIrregularity 30, BeamDeflection 102,
+PileCapacity 49, MemberBbs 16, WindCasesTab 53, EarthquakeSite 26, RoofLiveReportTab 3 - all passed.
+Not checked on Windows. Not uploaded to the Store.
