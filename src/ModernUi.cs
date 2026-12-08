@@ -8,9 +8,9 @@ using System.Windows.Forms;
 namespace BeamScheduleFormatter {
 // Shared desktop presentation only. No calculation, persistence or access decisions.
 static class ModernUi {
- /* one step smaller everywhere (owner, 20 November 2026: "bawasan mo yung font sizes ... para sa lahat") */internal static readonly Font Body = ReportPaperScope.MakeFont( 9.25f);
- internal static readonly Font Strong = ReportPaperScope.MakeFont( 9.25f, FontStyle.Bold);
- internal static readonly Font Heading = ReportPaperScope.MakeFont( 18f, FontStyle.Bold);
+ /* one step smaller everywhere (owner, 20 November 2026: "bawasan mo yung font sizes ... para sa lahat") */internal static readonly Font Body = ReportPaperScope.MakeFont(UiScale.Body);
+ internal static readonly Font Strong = ReportPaperScope.MakeFont(UiScale.Body, FontStyle.Bold);
+ internal static readonly Font Heading = ReportPaperScope.MakeFont(UiScale.Title, FontStyle.Bold);
  internal static Color Surface {get{return DesktopAppearance.Palette.Surface;}}
  internal static Color Input {get{return DesktopAppearance.Palette.Input;}}
  internal static Color Selection {get{return DesktopAppearance.Palette.Selected;}}

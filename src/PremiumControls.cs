@@ -6,7 +6,7 @@ static class PremiumControls {
  internal static Color AccentHover {get{return DesktopAppearance.Palette.AccentHover;}}
  internal static Color AccentSoft {get{return DesktopAppearance.Palette.Selected;}}
  internal static Color Header {get{return DesktopAppearance.Palette.Header;}}
- internal static readonly Font TitleFont=new Font("Segoe UI Semibold",15,FontStyle.Regular);
+ internal static readonly Font TitleFont=new Font("Segoe UI Semibold",UiScale.Heading,FontStyle.Regular);
  static readonly ConditionalWeakTable<Button,object> styledButtons=new ConditionalWeakTable<Button,object>();
  internal static void StyleButton(Button button){
   object marker;if(button==null||button.IsDisposed||styledButtons.TryGetValue(button,out marker))return;styledButtons.Add(button,new object());ButtonFocusChrome.Attach(button);
@@ -38,7 +38,7 @@ static class PremiumControls {
  internal static Panel WorkspaceHeader(Label title,Action back){
   var panel=new Panel{Dock=DockStyle.Top,Height=66,Padding=new Padding(20,13,20,13),BackColor=DesktopAppearance.Palette.Chrome,ForeColor=PowTheme.Ink,Tag="appearance-header"};
   /* No "Workspaces" back button: each workspace is its own window (owner, 19 November 2026). */
-  title.AutoSize=false;title.Dock=DockStyle.Fill;title.TextAlign=ContentAlignment.MiddleLeft;title.Padding=new Padding(0,0,0,0);title.Font=new Font("Segoe UI Semibold",12.5f,FontStyle.Regular);title.ForeColor=Color.White;title.Tag="appearance-header-title";
+  title.AutoSize=false;title.Dock=DockStyle.Fill;title.TextAlign=ContentAlignment.MiddleLeft;title.Padding=new Padding(0,0,0,0);title.Font=new Font("Segoe UI Semibold",UiScale.Heading,FontStyle.Regular);title.ForeColor=Color.White;title.Tag="appearance-header-title";
   /* the window's info icon replaces the "DTCE / ENGINEERING" caption (owner, 20 November 2026) */var info=InfoButton.Icon();info.Dock=DockStyle.Right;info.ForeColor=Color.White;
   panel.Controls.Add(title);panel.Controls.Add(info);return panel;
  }

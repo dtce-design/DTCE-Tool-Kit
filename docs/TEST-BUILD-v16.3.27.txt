@@ -1,0 +1,19 @@
+DTCE Tool Kit v16.3.27 - test build notes (8 December 2026)
+
+Owner: /ux-audit, then "Ayusin" (the five type / spacing / gray rules of the UX video); "sa dalawang hanay ng tabs, napupunta
+sa itaas ang ibang hanay kapag pumili ka ng tab ... Ok lang ito" - the tab-row behaviour stays as it is.
+
+- One type scale for the windows (src/UiScale.cs, applied by PowTheme.Apply): Small 8, Body 9, Heading 13.5, Title 20 pt.
+  Window fonts are snapped to the nearest level (9.25 / 9.5 / 10 / 10.5 -> 9, 12 / 12.5 / 13 / 15 -> 13.5). Report paper,
+  drawings and monospace text keep their sizes.
+- Spacing scale 1, 2, 4, 6, 8, 12, 16, 24, 32, 48 px: padding / margins snapped down (never larger than before); grid
+  cell padding 8 x 4, header padding 8.
+- Grays at least 15 lightness apart: light workspace background / soft band (211,221,215) against white surfaces, inputs
+  and headers; dark background (20,22,24) against surfaces (56,60,65). Design sheet panes and Splice / Development use the
+  palette background.
+- Workspaces window: names under the project icons (Open, Save, Save as, Details, Settings); clicking the name clicks the
+  icon. Card titles at body size, bold; "Your workspaces" heading 13.5.
+
+Checked on Linux / Mono: Workspaces, Bill of Quantities, Structural Report and STAAD windows (screenshots), AppearanceUiTests
+and NativeControlStabilityTests pass. ModernUiTests / WorkspaceInputsUiTests / PowPolishUiTests stop on the same Mono-only
+DataGridView dispose error with and without this change. The Windows look (Segoe UI, ClearType) is checked by the Windows CI only.

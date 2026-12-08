@@ -1467,3 +1467,7 @@ Done 7 December 2026: v16.3.26 merged to main (PR #75, Windows CI green, native-
 47870850838 (first attempt, replace_pending_store_submission=true): new User (1152921505702628070; visibility Public) and Admin (1152921505702628019;
 visibility Private) submissions were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not
 guaranteed. v16.3.27 and later need a new explicit request.
+v16.3.27 (owner, 8 December 2026, /ux-audit "Ayusin"): window text uses one type scale - Small 8, Body 9, Heading 13.5, Title 20 pt
+(src/UiScale.cs via PowTheme.Apply; report paper, drawings and monospace excluded) - and spacing steps 1, 2, 4, 6, 8, 12, 16, 24, 32, 48 px;
+grays at least 15 lightness apart (DesktopPalette); the Workspaces icons carry their names. Use UiScale sizes for new window fonts. The tab rows
+that swap when a tab is chosen stay (owner: "Ok lang ito"). Not uploaded.

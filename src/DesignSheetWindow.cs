@@ -25,7 +25,7 @@ abstract class DesignSheetForm:Form,IProjectWorkspace {
   var output=Pages.TabPages[Pages.TabPages.Count-1];Pages.TabPages.Remove(output);Pages.TabPages.Add(page);Pages.TabPages.Add(output);Pages.SelectedIndex=0;return flow;}
  /* a page that lays itself out takes its input flow back from the standard two panes */
  protected TabPage Detach(FlowLayoutPanel flow){var root=flow.Parent;var page=(TabPage)root.Parent;root.Controls.Remove(flow);page.Controls.Remove(root);root.Dispose();flow.Tag=null;flow.Visible=true;flow.Margin=Padding.Empty;return page;}
- internal static readonly Color PaneBack=Color.FromArgb(244,247,245);
+ internal static Color PaneBack{get{return DesktopAppearance.Palette.Background;}}
  /* live calculation report for pages without wide blocks */
  readonly Dictionary<TabPage,CalculationReportView> liveViews=new Dictionary<TabPage,CalculationReportView>();readonly Timer liveTimer=new Timer{Interval=700};bool liveHooked;
  void LiveRefresh(TabPage page){if(Restoring||!liveHooked||!IsHandleCreated||!liveViews.ContainsKey(page)||!page.Visible)return;try{liveViews[page].SetDocument(BuildDocument());status.ForeColor=PowTheme.Teal;status.Text="Report updated from the inputs.";}catch(Exception ex){status.ForeColor=Color.Firebrick;status.Text=ex.Message;}}
