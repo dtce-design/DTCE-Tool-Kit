@@ -26,8 +26,8 @@ static class ModernUi {
    if(System.Threading.Thread.CurrentThread.ManagedThreadId!=ownerThread||applying)return; applying=true;
    try { foreach(Form form in Application.OpenForms) {
     UserCapturePolicy.Attach(form);object seen; if(windows.TryGetValue(form,out seen))continue;
-    windows.Add(form,new object()); PowTheme.Apply(form);
-   }} finally { applying=false; }
+    windows.Add(form,new object()); PowTheme.Apply(form); DisplayScale.Window(form);
+   } DisplayScale.Flush(); } finally { applying=false; }
   };
  }
  internal static GraphicsPath Rounded(RectangleF bounds, float radius) {

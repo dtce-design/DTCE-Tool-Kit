@@ -1515,3 +1515,9 @@ never painted in the scrolled view. ("design criteria isama yung definition expl
 and the stability index terms are defined; ("mas mauna yung design criteria kesa sa summary of results") the column report puts the design criteria before
 the summary. Report figures with one row / label per item grow, split, thin their labels or scale down to the page (slab overview, soft storey, vertical
 geometry, storey forces, BBS legend, pile figures, deflection nodes, wind case figures). Not uploaded.
+v16.4.0 (owner, 8 December 2026: "sa lahat ng scale gawin UHD"; "hindi basta readable yung text sa kahit anong screen monitor scale"; supersedes the
+"stays DPI unaware" note of v16.3.32): the process is system DPI aware (src/DisplayScale.cs, DisplayScale.Init first in Main) and pixel layouts are
+scaled once per control on the idle pass (DisplayScale.Window / Flush from ModernUi.Install); Workspace settings "Display scaling" Sharp (default) /
+Compatible (stretched, attribute compatibleScaling). New pixel constants drawn inside custom controls should use DisplayScale.Px. Not verified on
+Windows at 125 % / 150 % yet. ("ihiwalay mo yung deflection check ibang Chapter") the beam report puts the deflection check in its own chapter 4 after the
+design calculations, with the calculation sheet of each beam there. Not uploaded.

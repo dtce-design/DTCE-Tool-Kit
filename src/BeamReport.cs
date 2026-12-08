@@ -234,10 +234,10 @@ static class BeamReport {
  internal static RichReport Build(BeamProject p,bool steps){var rep=new RichReport(p.App?"BEAM DESIGN REPORT (STAAD / NSCP 2015)":"BEAM DESIGN REPORT (STAAD / RCDC)"){Compact=true,GroupRoom=320};int sec=0;var Sx=p.Settings;
   var defl=p.Beams.ToDictionary(x=>x,x=>BeamDeflectionRc.Check(p,x));bool hasDefl=defl.Values.Any(l=>l.Count>0);
   var contents=new List<string[]>{new[]{"1","Project and basis","design code, sources, method"},new[]{"2","Summary of results","every beam design: flexure, shear and deflection ratios"},
-   new[]{"3","Deflection check (NSCP 2015 424.2)","service-load deflections of every beam from the STAAD analysis"},new[]{"4","Design calculations","by group, then beam: data, elevation and sections, flexure, shear, deflection"+(steps?(p.App?", calculation steps":", RCDC steps"):"")}};
+   new[]{"3","Design calculations","by group, then beam: data, elevation and sections, flexure, shear"+(steps?(p.App?", calculation steps":", RCDC steps"):"")},new[]{"4","Deflection check (NSCP 2015 424.2)","limits, service-load deflections of every beam from the STAAD analysis, calculation of each beam"}};
   rep.Table(new[]{"No.","Contents","Covers"},contents,new float[]{6,34,60});
-  rep.SideTab("BASIS");if(p.App)rep.Heading(++sec+"  PROJECT AND BASIS").Paragraph("This report sets out the design of reinforced concrete beams from the STAAD.Pro analysis to NSCP 2015 (ACI 318-14). The forces are the STAAD member end forces of the design load combinations (.ANL), taken in each member's own axes, so inclined beams are designed the same way; between the end forces the load on each member is taken as uniform. Each beam is split into spans at the columns and designed at the left face, midspan and right face for flexure, by zone for shear (capacity design of 418.6.5 for a special moment frame) and for torsion; the deflection check of section 3 uses the STAAD service load cases (NSCP 2015 424.2).");
-  else rep.Heading(++sec+"  PROJECT AND BASIS").Paragraph("This report sets out the design of the reinforced concrete beams of the structure from the STAAD.Pro analysis and the RCDC beam design to NSCP 2015. Every moment, area of steel and shear value of the design is the value RCDC reported in its beam design calculations. RCDC does not check deflection: the deflection check of section 3 is computed here from the STAAD service load cases (NSCP 2015 424.2), with the section and reinforcement of the RCDC design.");
+  rep.SideTab("BASIS");if(p.App)rep.Heading(++sec+"  PROJECT AND BASIS").Paragraph("This report sets out the design of reinforced concrete beams from the STAAD.Pro analysis to NSCP 2015 (ACI 318-14). The forces are the STAAD member end forces of the design load combinations (.ANL), taken in each member's own axes, so inclined beams are designed the same way; between the end forces the load on each member is taken as uniform. Each beam is split into spans at the columns and designed at the left face, midspan and right face for flexure, by zone for shear (capacity design of 418.6.5 for a special moment frame) and for torsion; the deflection check of section 4 uses the STAAD service load cases (NSCP 2015 424.2).");
+  else rep.Heading(++sec+"  PROJECT AND BASIS").Paragraph("This report sets out the design of the reinforced concrete beams of the structure from the STAAD.Pro analysis and the RCDC beam design to NSCP 2015. Every moment, area of steel and shear value of the design is the value RCDC reported in its beam design calculations. RCDC does not check deflection: the deflection check of section 4 is computed here from the STAAD service load cases (NSCP 2015 424.2), with the section and reinforcement of the RCDC design.");
   var basis=new List<string[]>();foreach(var k in new[]{"Project Name","Client Name","Engineer Name","Design File","Analysis File","Analysis Last Modified","Level Designed"}){string v;if(p.Header.TryGetValue(k,out v))basis.Add(new[]{k,v});}
   basis.Add(new[]{"Beam designs",p.Beams.Count.ToString(Ci)});basis.Add(new[]{"Beams",p.Beams.Sum(x=>x.BeamNames().Count).ToString(Ci)});ColumnReport.Pairs(rep,basis);
   if(p.CodeRefs.Count>0)rep.Table(new[]{"Item","Definition","NSCP 2015 clause / table"},CodeTerms.Rows(p.CodeRefs),new float[]{28,42,30});
@@ -248,7 +248,12 @@ static class BeamReport {
    return new[]{x.Group,x.Beams,x.Level,F(x.B,"0")+"×"+F(x.D,"0"),F(x.Length/1000,"0.00"),x.Bars(1)+" / "+x.Bars(3),x.Stirrups(0),F(x.FlexRatio,"0.000"),F(x.ShearRatio,"0.000"),F(dq,"0.000"),Status(x,defl[x])};}).ToList();
   rep.Paragraph("Ratios: As,req / As,prv, Av,req / Av,prv, δ / δallow (or hmin / h).",true);
   rep.Table(new[]{"Group","Beams","Level","b×h (mm)","L (m)","Bottom mid / top left","Stirrups at supports","Flexure","Shear","Deflection","Status"},sum,new float[]{7,11,7,9,6,18,13,8,7,9,7},x=>x[10]!="OK"?Bad:(Color?)null);
-  /* 3 deflection */
+  /* 3 design (the deflection has its own chapter after it: owner, 8 December 2026, "ihiwalay mo yung deflection check ibang Chapter") */
+  rep.SideTab("DESIGN");rep.Heading(++sec+"  DESIGN CALCULATIONS");
+  int gi=0;foreach(var grp in p.Beams.GroupBy(x=>new{x.Level,x.Group}).OrderBy(g=>Rcdc.Num(g.Key.Level)).ThenBy(g=>SlabGroups.SortKey(g.Key.Group))){gi++;var list=grp.ToList();if(gi>1)rep.Space();string gname=(grp.Key.Group==""?"Beams":"Group "+grp.Key.Group)+(grp.Key.Level!=""?"  ·  level "+grp.Key.Level:"");rep.SideTab((grp.Key.Group==""?"BEAMS":grp.Key.Group)+(grp.Key.Level!=""?" "+grp.Key.Level:""));
+   rep.GroupTitle(sec+"."+gi+"  "+gname).Paragraph(list.Count+" design(s): "+string.Join("; ",list.Select(x=>x.Beams)),true);
+   int bi=0;foreach(var x in list){bi++;if(bi>1)rep.Space(14);rep.SubTitle(sec+"."+gi+"."+bi+"  "+Describe(x));Body(rep,p,x,defl[x],steps);}}
+  /* 4 deflection: limits, the table of every beam, then the calculation sheet of each beam by group */
   rep.SideTab("DEFLECTION");rep.Heading(++sec+"  DEFLECTION CHECK (NSCP 2015 424.2)");
   rep.Paragraph("Ie = Eq. 424.2.3.5a at midspan (support for a cantilever); Ec = 4700 √f'c; fr = 0.62 √f'c; cracked section of the "+(p.App?"designed":"RCDC")+" bars.",true);
   rep.Paragraph("Mm = W L / "+F(Sx.K0,"0")+" - (M1 + M2) / 2 (girder of several members: STAAD end moment at the midspan joint);  Δ = 5 L² / (48 Ec Ie) [Mm - 0.1 (M1 + M2)];  cantilever Δ = Ms L² / (4 Ec Ie).",true);
@@ -269,11 +274,9 @@ static class BeamReport {
   else if(!hasDefl)rep.Paragraph(p.Forces==null?"Not checked: open the STAAD analysis output (.ANL with MEMBER END FORCES of the dead and live load cases, and the .std) "+(p.App?"":" on the RCDC files tab")+".":"Not checked: name the dead and live service load cases on the Deflection tab.",false,true);
   else{var drows=new List<string[]>();foreach(var x in Ordered(p))foreach(var r in defl[x])drows.Add(r.Checked?new[]{x.Group,x.Level,r.Beam,r.Members,F(r.L,"0.00")+(r.Cantilever?" (cant.)":""),F(r.Mmd,"0.0")+" / "+F(r.Mml,"0.0"),F(r.Mcr,"0.0"),F(r.DeltaL,"0.00")+" ≤ "+F(r.LimLive,"0.0"),r.RowAfter==0?"-":F(r.LongTerm,"0.00")+" ≤ "+F(r.LimAfter,"0.0"),F(Math.Max(r.RatioLive,Z(r.RatioAfter)),"0.000"),r.Ok?"OK":"NOT OK"}:new[]{x.Group,x.Level,r.Beam,r.Members,"-","-","-","-","-","-","not checked: "+r.Note});
    rep.Table(new[]{"Group","Level","Beam","Members","L (m)","Mm D / L (kNm)","Mcr (kNm)","ΔL (mm)","λΔ ΔD + ΔL (mm)","Ratio","Result"},drows,new float[]{8,7,7,10,6,11,7,11,13,7,13},x=>x[10]!="OK"?Bad:(Color?)null);}
-  /* 4 design */
-  rep.SideTab("DESIGN");rep.Heading(++sec+"  DESIGN CALCULATIONS");
-  int gi=0;foreach(var grp in p.Beams.GroupBy(x=>new{x.Level,x.Group}).OrderBy(g=>Rcdc.Num(g.Key.Level)).ThenBy(g=>SlabGroups.SortKey(g.Key.Group))){gi++;var list=grp.ToList();if(gi>1)rep.Space();string gname=(grp.Key.Group==""?"Beams":"Group "+grp.Key.Group)+(grp.Key.Level!=""?"  ·  level "+grp.Key.Level:"");rep.SideTab((grp.Key.Group==""?"BEAMS":grp.Key.Group)+(grp.Key.Level!=""?" "+grp.Key.Level:""));
-   rep.GroupTitle(sec+"."+gi+"  "+gname).Paragraph(list.Count+" design(s): "+string.Join("; ",list.Select(x=>x.Beams)),true);
-   int bi=0;foreach(var x in list){bi++;if(bi>1)rep.Space(14);rep.SubTitle(sec+"."+gi+"."+bi+"  "+Describe(x));Body(rep,p,x,defl[x],steps);}}
+  if(hasDefl||!anyChecked){rep.Part("Calculation of each beam");int dg=0;foreach(var grp in p.Beams.GroupBy(x=>new{x.Level,x.Group}).OrderBy(g=>Rcdc.Num(g.Key.Level)).ThenBy(g=>SlabGroups.SortKey(g.Key.Group))){dg++;if(dg>1)rep.Space();
+    rep.GroupTitle(sec+"."+dg+"  "+(grp.Key.Group==""?"Beams":"Group "+grp.Key.Group)+(grp.Key.Level!=""?"  ·  level "+grp.Key.Level:""));
+    int db=0;foreach(var x in grp){db++;if(db>1)rep.Space(14);rep.SubTitle(sec+"."+dg+"."+db+"  "+Describe(x));Deflection(rep,p,x,defl[x]);}}}
   return rep;}
  internal static List<RcdcBeam> Ordered(BeamProject p){return p.Beams.OrderBy(x=>{double v=Rcdc.Num(x.Level);return double.IsNaN(v)?0:v;}).ThenBy(x=>SlabGroups.SortKey(x.Group)).ThenBy(x=>SlabGroups.SortKey(x.Beams)).ToList();}
  static string Titles(BeamProject p,string cases){var l=(cases??"").Split(new[]{',',';',' ','+'},StringSplitOptions.RemoveEmptyEntries).Select(t=>{string v;var id=Regex.Match(t,@"^\d+").Value;return p.Titles.TryGetValue(id,out v)?id+" "+Regex.Replace(Regex.Replace(v,@"LOADTYPE\s+\S+(\s+REDUCIBLE)?\s*","",RegexOptions.IgnoreCase),@"^TITLE\s+","",RegexOptions.IgnoreCase).Trim():"";}).Where(t=>t!="").ToList();return l.Count==0?"":" ("+string.Join("; ",l)+")";}
@@ -285,10 +288,9 @@ static class BeamReport {
   rep.Part("Flexure").Table(new[]{"Section","Mu (kNm)","As,req (mm²)","Bars","As,prv (mm²)","Ratio","Result"},fl,new float[]{18,12,14,16,14,12,14},r=>r[6]=="NOT OK"?Bad:(Color?)null);
   var sh=new List<string[]>();string[] zn={"Left","Mid","Right"};for(int i=0;i<3;i++){double q=x.AvReq(i)/x.AvPrv(i);sh.Add(new[]{zn[i],F(x.Vu(i)),F(x.AvReq(i),"0.0"),x.Stirrups(i),F(x.AvPrv(i),"0.0"),F(q,"0.000"),double.IsNaN(q)?"-":q<=1?"OK":"NOT OK"});}
   rep.Part("Shear and torsion (stirrups)").Table(new[]{"Zone","Vu (kN)","Av,req (mm²/m)","Stirrups","Av,prv (mm²/m)","Ratio","Result"},sh,new float[]{12,12,16,20,16,12,12},r=>r[6]=="NOT OK"?Bad:(Color?)null);
-  Deflection(rep,p,x,defl);
   if(steps)Calculation(rep,x,p.App);}
  /* the deflection of each beam as a calculation sheet */
- static void Deflection(RichReport rep,BeamProject p,RcdcBeam x,List<BeamDeflectionRow> defl){rep.Part("Deflection (NSCP 2015 424.2)");
+ static void Deflection(RichReport rep,BeamProject p,RcdcBeam x,List<BeamDeflectionRow> defl){
   if(defl.Count==0||defl.All(r=>!r.Checked)){
    /* no computed check (no .ANL, no dead / live cases in it, or none read for this beam): the minimum depth of Table 409.3.1.1 from the data */
    string why=p.Forces==null?"the STAAD analysis output (.ANL) is not open":defl.Count==0?"no dead / live load cases in the analysis output":defl[0].Note;
