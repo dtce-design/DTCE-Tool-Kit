@@ -1492,3 +1492,7 @@ command row at the top of its window (TopTabLayout.Register / WorkspaceWindow.Sh
 the whole project (Ctrl+S / Ctrl+Shift+S / Ctrl+O) and this part only as a separate file / open one; Print ▾ = this part, all of it, and some pages
 through the Print dialog page range. STAAD (*.staad.xml, project.staad.xml) and Structural Report (*.structural.xml, project.structural.xml - RCDC files
 by path, never copied) have their own files and are parts of the project file. Build new workspace commands with ScopeBar.Save / Print. Not uploaded.
+New owner request (8 December 2026, "Paki upload after"): release v16.3.31 (User and Admin; v16.3.27-v16.3.31: type scale and Bahnschrift, control chrome,
+soft rounded fields, spacing scale, one Save / Print row with separate files) after its Windows CI passes (PR to main for the GitHub release, then
+publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule; User visibility stays Public; no TestFlight). Later
+versions again need a new explicit request.
