@@ -1534,3 +1534,7 @@ v16.4.2 (owner: "'Every RCDC calculation step' alisin mo na ito fll calc lagi"; 
 Report steps check boxes are gone (full calculation always); the beam deflection chapter checks the Table 409.3.1.1 minimum depth of every beam first and
 computes 424.2 (table and calculation sheet) only for beams with h < hmin (BeamDeflectionRc.Exempt). The release and Store upload are v16.4.2 (v16.4.1 plus
 these), the same way (PR #77, replace_pending_store_submission=true; User visibility stays Public; no TestFlight).
+Done 8 December 2026: v16.4.2 merged to main (PR #77; the first Windows CI failed in SlabReportTests on the removed steps option - test fixed, CI green;
+GitHub release v16.4.2-build-579). Store run 47992987508 (first attempt, replace_pending_store_submission=true): new User (1152921505702633662; visibility
+Public) and Admin (1152921505702633727; visibility Private) submissions were created and committed; Partner Center reported "accepted for processing"
+(PreProcessing). Certification is not guaranteed. v16.4.3 and later need a new explicit request.
