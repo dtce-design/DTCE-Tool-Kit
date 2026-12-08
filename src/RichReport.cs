@@ -9,7 +9,7 @@ sealed class RichReport {
  static float Left=CalculationDocument.L,Width=CalculationDocument.CW,Top=128,Bottom=792;readonly bool a3;
  static void Frame(bool a3){Left=CalculationDocument.L;Top=128;Width=a3?1190.55f-CalculationDocument.L-36:CalculationDocument.CW;Bottom=a3?841.89f-50:792;}
  public static float ContentWidth(bool a3){return a3?1190.55f-CalculationDocument.L-36:CalculationDocument.CW;}
- abstract class Block {/* laid out on an A3 landscape page in an A4 report (owner, 30 November 2026: "IF DI KAYA NG A4 IMIX MO SA A3") */internal bool Wide;internal abstract float Height(Graphics g);internal virtual bool Splittable{get{return false;}}internal abstract void Draw(Graphics g,float y);}
+ abstract class Block {/* laid out on an A3 landscape page in an A4 report (owner, 30 November 2026: "IF DI KAYA NG A4 IMIX MO SA A3") */internal bool Wide;/* space above the block, dropped at the top of a page */internal virtual float Lead{get{return 0;}}internal abstract float Height(Graphics g);internal virtual bool Splittable{get{return false;}}internal abstract void Draw(Graphics g,float y);}
  readonly string title;readonly List<Block> blocks=new List<Block>();
  public RichReport(string title,bool a3Landscape=false){this.title=title;a3=a3Landscape;Frame(a3);}
  /* compact type for long quantity reports: 7 pt and tighter rows (owner: reports save paper; 7 pt minimum) */
@@ -22,6 +22,10 @@ sealed class RichReport {
  /* a little more space between wrapped lines (owner, 1 December 2026: "yung line spacing adjust mo siguro ng slight"): the lines of a wrapped text are
     drawn one by one with a pitch of 1.15 x the font's line height; Measure counts the same lines (on the 4 % narrower width) */
  internal const float Leading=1.12f;
+ /* one spacing scale with three values (owner, 8 December 2026, spacing video "One scale / Group with space / Three values"; "Sundan din itong
+    spacing sa reports"): 8 / 16 / 32 px of the windows are 6 / 12 / 24 pt on paper. Tight between the parts of one group (paragraph, table, figure,
+    title to its content), Default before a part or a level title, Section before a group or a section heading. Never other gaps between blocks. */
+ internal const float Tight=6,Default=12,Section=24;
  /* one line's height as GDI+ measures it (the pitch DrawString itself uses) */
  static float LineH(Graphics g,Font f){return g.MeasureString("Ag",f).Height;}
  /* lines broken between words, never inside a word (owner, 1 December 2026: "paki check itong mga text sa report lahat ng reports. yung
@@ -63,19 +67,21 @@ sealed class RichReport {
   /* hierarchy (owner, 30 November 2026: "YUNG HIERARCHY MAGULO"; chose "Bagong page bawat group"): a group starts its own page with a large title
      (first line, 13 pt scaled) and its description under it (second line, 8 pt), a teal bar and a rule; a sub title is bold 8 pt on a very light band */
   string Head{get{int k=Text.IndexOf('\n');return k<0?Text:Text.Substring(0,k);}}string Desc{get{int k=Text.IndexOf('\n');return k<0?"":Text.Substring(k+1);}}
-  internal override float Height(Graphics g){if(!Group)using(var f=ReportPaperScope.MakeFont(8f,FontStyle.Bold,GraphicsUnit.Point))return Measure(g,Text,f,Width-16)+8;
-   using(var h=ReportPaperScope.MakeFont(10f,FontStyle.Bold,GraphicsUnit.Point))using(var d=ReportPaperScope.MakeFont(7.5f,FontStyle.Regular,GraphicsUnit.Point))return Measure(g,Head,h,Width-16)+(Desc==""?0:Measure(g,Desc,d,Width-16)+2)+14;}
+  internal override float Lead{get{return Group?0:Default;}}
+  float Band(Graphics g){using(var f=ReportPaperScope.MakeFont(8f,FontStyle.Bold,GraphicsUnit.Point))return Measure(g,Text,f,Width-16)+8;}
+  internal override float Height(Graphics g){if(!Group)return Lead+Band(g)+Tight;
+   using(var h=ReportPaperScope.MakeFont(10f,FontStyle.Bold,GraphicsUnit.Point))using(var d=ReportPaperScope.MakeFont(7.5f,FontStyle.Regular,GraphicsUnit.Point))return Measure(g,Head,h,Width-16)+(Desc==""?0:Measure(g,Desc,d,Width-16)+2)+8+Tight;}
   internal override void Draw(Graphics g,float y){float hh=Height(g);using(var ink=new SolidBrush(PowTheme.Ink)){
     if(Group){using(var h=ReportPaperScope.MakeFont(10f,FontStyle.Bold,GraphicsUnit.Point))using(var d=ReportPaperScope.MakeFont(7.5f,FontStyle.Regular,GraphicsUnit.Point))using(var muted=new SolidBrush(PowTheme.Muted)){
       float th=Measure(g,Head,h,Width-16),dh=Desc==""?0:Measure(g,Desc,d,Width-16);using(var t=new SolidBrush(PowTheme.Teal))g.FillRectangle(t,Left,y+4,4,th+dh+4);
       Wrapped(g,Head,h,ink,new RectangleF(Left+11,y+3,Width-14,th+2));if(Desc!="")Wrapped(g,Desc,d,muted,new RectangleF(Left+11,y+5+th,Width-14,dh+2));
-      using(var rule=new Pen(Color.FromArgb(150,162,172),0.6f))g.DrawLine(rule,Left,y+hh-3,Left+Width,y+hh-3);}}
-    else using(var f=ReportPaperScope.MakeFont(8f,FontStyle.Bold,GraphicsUnit.Point)){float th=Measure(g,Text,f,Width-16);using(var b=new SolidBrush(Color.FromArgb(240,244,245)))g.FillRectangle(b,Left,y+2,Width,hh-4);Wrapped(g,Text,f,ink,new RectangleF(Left+6,y+2+(hh-4-th)/2,Width-12,th+1));}}}}
+      using(var rule=new Pen(Color.FromArgb(150,162,172),0.6f))g.DrawLine(rule,Left,y+hh-Tight-1,Left+Width,y+hh-Tight-1);}}
+    else using(var f=ReportPaperScope.MakeFont(8f,FontStyle.Bold,GraphicsUnit.Point)){float th=Measure(g,Text,f,Width-16),bh=Band(g),by=y+Lead;using(var b=new SolidBrush(Color.FromArgb(240,244,245)))g.FillRectangle(b,Left,by,Width,bh);Wrapped(g,Text,f,ink,new RectangleF(Left+6,by+(bh-th)/2,Width-12,th+1));}}}}
  /* a part title inside a design (Flexure, Shear, Deflection, Design calculation): 8.5 pt bold teal over a thin rule, between the sub title (8 pt on
     a band) and the 7 pt body (owner, 7 December 2026: "paki check yung formatting ng heading sub heading body") */
- sealed class PartBlock:Block {internal string Text;internal override float Height(Graphics g){using(var f=ReportPaperScope.MakeFont(8.5f,FontStyle.Bold,GraphicsUnit.Point))return Measure(g,Text,f,Width)+12;}
-  internal override void Draw(Graphics g,float y){using(var f=ReportPaperScope.MakeFont(8.5f,FontStyle.Bold,GraphicsUnit.Point))using(var t=new SolidBrush(PowTheme.Teal)){float th=Measure(g,Text,f,Width);Wrapped(g,Text,f,t,new RectangleF(Left,y+4,Width,th+2));using(var rule=new Pen(Color.FromArgb(176,188,196),0.6f))g.DrawLine(rule,Left,y+th+7,Left+Width,y+th+7);}}}
- sealed class HeadingBlock:Block {internal string Text;internal override float Height(Graphics g){return 36;}internal override void Draw(Graphics g,float y){CalculationDocument.Section(g,Text,y+4,Width);}}
+ sealed class PartBlock:Block {internal string Text;internal override float Lead{get{return Default;}}internal override float Height(Graphics g){using(var f=ReportPaperScope.MakeFont(8.5f,FontStyle.Bold,GraphicsUnit.Point))return Lead+Measure(g,Text,f,Width)+4+Tight;}
+  internal override void Draw(Graphics g,float y){using(var f=ReportPaperScope.MakeFont(8.5f,FontStyle.Bold,GraphicsUnit.Point))using(var t=new SolidBrush(PowTheme.Teal)){float th=Measure(g,Text,f,Width);y+=Lead;Wrapped(g,Text,f,t,new RectangleF(Left,y,Width,th+2));using(var rule=new Pen(Color.FromArgb(176,188,196),0.6f))g.DrawLine(rule,Left,y+th+3,Left+Width,y+th+3);}}}
+ sealed class HeadingBlock:Block {internal string Text;internal override float Lead{get{return Section;}}internal override float Height(Graphics g){return Lead+28+Tight;}internal override void Draw(Graphics g,float y){CalculationDocument.Section(g,Text,y+Lead,Width);}}
  sealed class ParagraphBlock:Block {internal string Text;internal bool Muted,Strong;internal override float Height(Graphics g){using(var f=Strong?Bold:Body)return Measure(g,Text,f,Width)+6;}internal override void Draw(Graphics g,float y){using(var f=Strong?Bold:Body)using(var b=new SolidBrush(Muted?PowTheme.Muted:PowTheme.Ink))Wrapped(g,Text,f,b,new RectangleF(Left,y,Width,2000),true);}}
  sealed class FigureBlock:Block {internal float H;internal Action<Graphics,RectangleF> Paint;internal string Caption;internal bool Bare;
   /* the caption wraps to as many lines as it needs (owner: "AVOID NAG OVERLAP YUNG TEXT AT MAY NAHIHIDE"), never cut to one line */
@@ -113,7 +119,7 @@ sealed class RichReport {
   float RowAt(Graphics g,int r){float h;if(heights.TryGetValue(r,out h))return h;h=RowHeight(g,Rows[r]);heights[r]=h;return h;}
   float RowHeight(Graphics g,string[] row){if(Sheet&&Span(row)&&!Plain(row)&&!row[0].StartsWith("\v")){int lv=Level(row[0]);if(lv==1)using(var b1=Bold)return Measure(g,Strip(row[0]),b1,Widths.Sum()-20)+8;using(var b=Bold)return Measure(g,Strip(row[0]),b,Widths.Sum()-20)+(lv==2?7:4);}if(Sheet&&Span(row)&&row[0].StartsWith("\v")){using(var f=Body)return Measure(g,row[0].Substring(1),f,Widths.Sum()-14)+2.5f;}if(Span(row)){if(Plain(row))using(var f=Body)return Measure(g,row[0].Substring(1),f,Widths.Sum()-6)+(compactNow?2.5f:5);using(var b=Bold)return Measure(g,row[0],b,Widths.Sum()-6)+(compactNow?3.5f:6);}float h=0;using(var f=Body)for(int c=0;c<Widths.Length&&c<row.Length;c++)h=Math.Max(h,Measure(g,row[c],f,Widths[c]-6));return Math.Max(h+(compactNow?2.5f:5),MinRow);}
   float HeaderHeight(Graphics g){if(Sheet)return 0;if(headH>=0)return headH;float h=0;using(var f=Bold)for(int c=0;c<Widths.Length;c++)h=Math.Max(h,Measure(g,Headers[c],f,Widths[c]-6));return headH=h+6;}
-  internal override float Height(Graphics g){float h=HeaderHeight(g);int end=Count<0?Rows.Count:Math.Min(Rows.Count,Start+Count);for(int r=Start;r<end;r++)h+=RowAt(g,r);return h+(Sheet?4:8);}
+  internal override float Height(Graphics g){float h=HeaderHeight(g);int end=Count<0?Rows.Count:Math.Min(Rows.Count,Start+Count);for(int r=Start;r<end;r++)h+=RowAt(g,r);return h+Tight;}
   /* how many rows from Start fit in the space */
   internal int Fit(Graphics g,float space){float h=HeaderHeight(g)+8;int n=0;for(int r=Start;r<Rows.Count;r++){h+=RowAt(g,r);if(h>space)break;n++;}return n;}
   internal override void Draw(Graphics g,float y){if(Sheet){DrawSheet(g,y);return;}/* table headers on a light teal-gray band with dark text and a teal rule (owner, 30 November 2026: "IBAHIN MO ITO" - the dark header bar looked like the
@@ -136,8 +142,8 @@ sealed class RichReport {
  sealed class CheckBlock:Block {internal string Name,Clause,Governing;internal List<string> Lines;internal double Demand,Capacity,Ratio;internal string Unit;internal bool Ok;
   string Result{get{return "Demand "+Fmt(Demand)+" "+Unit+"   ≤   capacity "+Fmt(Capacity)+" "+Unit+"   →   ratio "+(double.IsInfinity(Ratio)?"∞":Ratio.ToString("0.00"));}}
   static string Fmt(double v){return double.IsInfinity(v)||double.IsNaN(v)?"-":Math.Abs(v)>=100?v.ToString("0.0"):v.ToString("0.00");}
-  internal override float Height(Graphics g){float h=20;using(var m=Mono)foreach(var l in Lines)h+=Measure(g,l,m,Width-24)+1;using(var b=Body)h+=Measure(g,Governing,b,Width-24)+Measure(g,Result,b,Width-100)+14;return h+8;}
-  internal override void Draw(Graphics g,float y){float h=Height(g)-8;using(var border=new Pen(Ok?Color.FromArgb(150,190,170):Color.FromArgb(220,120,120)))g.DrawRectangle(border,Left,y,Width,h);using(var bar=new SolidBrush(Ok?Color.FromArgb(232,244,238):Color.FromArgb(252,232,232)))g.FillRectangle(bar,Left,y,Width,18);
+  internal override float Height(Graphics g){float h=20;using(var m=Mono)foreach(var l in Lines)h+=Measure(g,l,m,Width-24)+1;using(var b=Body)h+=Measure(g,Governing,b,Width-24)+Measure(g,Result,b,Width-100)+14;return h+Tight;}
+  internal override void Draw(Graphics g,float y){float h=Height(g)-Tight;using(var border=new Pen(Ok?Color.FromArgb(150,190,170):Color.FromArgb(220,120,120)))g.DrawRectangle(border,Left,y,Width,h);using(var bar=new SolidBrush(Ok?Color.FromArgb(232,244,238):Color.FromArgb(252,232,232)))g.FillRectangle(bar,Left,y,Width,18);
    using(var b=Bold)using(var ink=new SolidBrush(PowTheme.Ink)){ReportPaperScope.Draw(g,Name,b,ink,Left+6,y+3);var sz=g.MeasureString(ReportPaperScope.Shown(Clause),b);ReportPaperScope.Draw(g,Clause,b,ink,Left+Width-sz.Width-6,y+3);}
    float yy=y+22;using(var m=Mono)using(var ink=new SolidBrush(PowTheme.Ink))foreach(var l in Lines){Wrapped(g,l,m,ink,new RectangleF(Left+12,yy,Width-24,400));yy+=Measure(g,l,m,Width-24)+1;}
    using(var f=Body)using(var muted=new SolidBrush(PowTheme.Muted)){Wrapped(g,Governing,f,muted,new RectangleF(Left+12,yy+2,Width-24,200));yy+=Measure(g,Governing,f,Width-24)+4;}
@@ -175,7 +181,7 @@ sealed class RichReport {
  public RichReport GroupTitle(string text){blocks.Add(new TitleBlock{Text=text,Group=true});return this;}
  public RichReport SubTitle(string text){blocks.Add(new TitleBlock{Text=text});return this;}
  /* space before a new group; the group title after it starts a new page when less than GroupRoom is left */
- public RichReport Space(float h=26){blocks.Add(new SpaceBlock{H=h});return this;}
+ public RichReport Space(float h=Section){blocks.Add(new SpaceBlock{H=h});return this;}
  public RichReport PageBreak(){blocks.Add(new PageBreakBlock());return this;}
  public RichReport Signatures(params string[] roles){blocks.Add(new SignatureBlock{Roles=roles});return this;}
  /* ---- layout into pages ---- */
@@ -191,7 +197,7 @@ sealed class RichReport {
     /* a heading stays with the start of what follows it */bool keepNext=block is HeadingBlock||block is TitleBlock||block is PartBlock||block is ParagraphBlock&&((ParagraphBlock)block).Strong&&bi+1<blocks.Count&&blocks[bi+1] is TableBlock;
     /* a heading or a bold table title stays with the start of what follows it (its header and first row) *//* the next block that takes room: side tabs and spaces are skipped (owner, 7 December 2026, "sayang yung space": a section heading was left alone at the foot of a page when a group title followed it through a side tab) */int ni=bi+1;while(ni<blocks.Count&&(blocks[ni] is TabBlock||blocks[ni] is SpaceBlock))ni++;if(keepNext&&ni<blocks.Count&&page.Count>0&&blocks[ni] is TitleBlock&&((TitleBlock)blocks[ni]).Group){if(y+block.Height(g)+GroupRoom>Bottom)newPage();}else if(keepNext&&ni<blocks.Count&&page.Count>0){var next=blocks[ni];var nt=next as TableBlock;float need=block.Height(g)+(nt!=null?new TableBlock{Headers=nt.Headers,Rows=nt.Rows,Widths=nt.Widths,RowColor=nt.RowColor,PaintCol=nt.PaintCol,MinRow=nt.MinRow,Painter=nt.Painter,Start=0,Count=Math.Min(1,nt.Rows.Count)}.Height(g):next.Height(g));if(block is HeadingBlock&&next is ParagraphBlock&&((ParagraphBlock)next).Strong&&ni+1<blocks.Count&&blocks[ni+1] is TableBlock){var t2=(TableBlock)blocks[ni+1];need+=new TableBlock{Headers=t2.Headers,Rows=t2.Rows,Widths=t2.Widths,RowColor=t2.RowColor,PaintCol=t2.PaintCol,MinRow=t2.MinRow,Painter=t2.Painter,Start=0,Count=Math.Min(1,t2.Rows.Count)}.Height(g);}if(y+need>Bottom)newPage();}
     if(table!=null){int start=0;while(start<table.Rows.Count||start==0){var part=new TableBlock{Sheet=table.Sheet,Wide=table.Wide,Headers=table.Headers,Rows=table.Rows,Widths=table.Widths,RowColor=table.RowColor,Start=start,PaintCol=table.PaintCol,MinRow=table.MinRow,Painter=table.Painter};int fit=part.Fit(g,Bottom-y);if(fit==0&&page.Count>0){newPage();fit=part.Fit(g,Bottom-y);}fit=Math.Max(1,fit);part.Count=fit;page.Add(new KeyValuePair<Block,float>(part,y));y+=part.Height(g);start+=fit;if(start>=table.Rows.Count)break;newPage();}continue;}
-    float h=block.Height(g);if(y+h>Bottom&&page.Count>0){/* signatures take the paragraph before them along */KeyValuePair<Block,float>? carry=null;if(block is SignatureBlock&&page.Count>1&&page[page.Count-1].Key is ParagraphBlock){carry=page[page.Count-1];page.RemoveAt(page.Count-1);}newPage();if(carry.HasValue){page.Add(new KeyValuePair<Block,float>(carry.Value.Key,y));y+=carry.Value.Key.Height(g);}}page.Add(new KeyValuePair<Block,float>(block,y));y+=h;}
+    float h=block.Height(g);if(y+h>Bottom&&page.Count>0){/* signatures take the paragraph before them along */KeyValuePair<Block,float>? carry=null;if(block is SignatureBlock&&page.Count>1&&page[page.Count-1].Key is ParagraphBlock){carry=page[page.Count-1];page.RemoveAt(page.Count-1);}newPage();if(carry.HasValue){page.Add(new KeyValuePair<Block,float>(carry.Value.Key,y));y+=carry.Value.Key.Height(g);}}/* the space above a title is not kept at the top of a page */float lead=y<=Top+0.01f?block.Lead:0;page.Add(new KeyValuePair<Block,float>(block,y-lead));y+=h-lead;}
    if(page.Count>0){pages.Add(page);wideOf.Add(wide);tabsOf.Add(tabs);}}
   bool big=a3,cmp=Compact;compactNow=false;Frame(a3);
   /* side tabs run on down the edge in the order of the parts, each as long as its text, and wrap to the top (v14.0.11); every round is then stretched

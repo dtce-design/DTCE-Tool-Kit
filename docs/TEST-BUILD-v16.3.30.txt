@@ -1,0 +1,22 @@
+DTCE Tool Kit v16.3.30 (8 December 2026)
+
+Owner: spacing video "One scale / Group with space / Three values"; "Sundan din itong spacing sa reports"; "Yes gawin mo sa app";
+"ok na siguro ang 6/12/24 sa report".
+
+App windows (8 / 16 / 32 px):
+- UiScale spacing steps are 0, 1, 2, 4, 8, 16, 32 (1-4 only for borders and nudges); padding / margins snap down (6 -> 4, 12 -> 8,
+  24 -> 16, 48 -> 32). UiScale.Tight 8, Default 16, Section 32.
+- Design sheet inputs: a group title has 32 above it and 8 to its fields; other blocks 8; pane padding 16; columns 32 apart.
+- Toolbars (BarAlign): 8 between controls, 4 from a label to its box, 16 before a control set apart as a new group.
+- Workspaces cards 16 apart.
+
+Reports (6 / 12 / 24 pt, RichReport.Tight / Default / Section):
+- 6 after a paragraph, table, figure, check and title (title to its content);
+- 12 above a part title and a level (sub) title;
+- 24 above a section heading and before a group (Space);
+- the space above a title is dropped at the top of a page.
+
+Tests (Linux / Mono): StructuralReportTests 62, BeamDesignTests 22, MemberBbsTests 16, PurlinContinuousTests 166,
+AppearanceUiTests 28, NativeControlStabilityTests 21 passed. DesignLoadsReportTests needs tools/qpdf (not on Linux);
+WorkspaceInputsUiTests fails on Mono only ("DataGridView has no columns", same as before the change).
+The Windows look is not verified here. Not uploaded to the Store.

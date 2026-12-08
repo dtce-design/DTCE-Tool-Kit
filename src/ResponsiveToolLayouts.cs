@@ -46,7 +46,7 @@ static class FormatterChrome {
  internal static void Apply(System.Windows.Forms.Form form){
   var all=All(form).ToList();
   foreach(var page in all.OfType<System.Windows.Forms.TabPage>().ToList())DetailPane(page);
-  var title=all.OfType<System.Windows.Forms.Label>().FirstOrDefault(l=>l.Text.EndsWith("SCHEDULE FORMATTER"));if(title!=null){title.Height=52;title.Padding=new System.Windows.Forms.Padding(16,12,0,0);title.Font=new System.Drawing.Font("Segoe UI Semibold",16f);title.BackColor=ModernUi.Surface;}
+  var title=all.OfType<System.Windows.Forms.Label>().FirstOrDefault(l=>l.Text.EndsWith("SCHEDULE FORMATTER"));if(title!=null){title.Height=52;title.Padding=new System.Windows.Forms.Padding(16,12,0,0);title.Font=UiScale.Semibold(16f);title.BackColor=ModernUi.Surface;}
   var tools=all.OfType<System.Windows.Forms.FlowLayoutPanel>().FirstOrDefault(p=>p.Controls.OfType<System.Windows.Forms.Button>().Any(b=>b.Text=="Load source DXF"));
   if(tools!=null){tools.AutoSize=true;tools.AutoSizeMode=System.Windows.Forms.AutoSizeMode.GrowAndShrink;tools.WrapContents=true;tools.Padding=new System.Windows.Forms.Padding(14,6,14,10);tools.BackColor=ModernUi.Surface;
    foreach(System.Windows.Forms.Control c in tools.Controls){

@@ -1463,3 +1463,36 @@ standing rule; User visibility stays Public; no TestFlight). Later versions agai
 CI (owner, 7 December 2026, "bakit pati yung iphone job e wala naman bago"): the native-ios (macOS) job runs only when ios/, mobile/, the
 access-code crypto (src/AccessCodes.cs, ProgramAccess.cs, MobileKeyExport.cs, AccessPublicKey.xml) or its interop tests changed, or on a
 publish_ios / submit_ios_review run (build output ios_changed). The Windows build job timeout is 35 min (the suite passed 20 min).
+Done 7 December 2026: v16.3.26 merged to main (PR #75, Windows CI green, native-ios skipped; GitHub release v16.3.26-build-570). Store run
+47870850838 (first attempt, replace_pending_store_submission=true): new User (1152921505702628070; visibility Public) and Admin (1152921505702628019;
+visibility Private) submissions were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not
+guaranteed. v16.3.27 and later need a new explicit request.
+v16.3.27 (owner, 8 December 2026, /ux-audit "Ayusin"): window text uses one type scale - Small 8, Body 9, Heading 13.5, Title 20 pt
+(src/UiScale.cs via PowTheme.Apply; report paper, drawings and monospace excluded) - and spacing steps 1, 2, 4, 6, 8, 12, 16, 24, 32, 48 px;
+the Workspaces icons carry their names. Use UiScale sizes for new window fonts. The tab rows that swap when a tab is chosen stay (owner: "Ok lang
+ito"). The earlier colours are kept (owner: "pati yung color parang di na maganda"). Command buttons are one size, 36 px high, icon / caption / arrow
+centred as one group, never cut (PremiumControls.CaptionWidth). App font Bahnschrift (owner chose it; Segoe UI where missing): create window fonts
+with UiScale.Regular / Semibold, never a fixed family. Dropdowns in button bars are as tall as the buttons, all on one centre line (owner: "Check
+boxes, drop down, texts, buttons di maganda ang alignment"). Not uploaded.
+v16.3.28 (owner, 8 December 2026: "Ang pangit ng design ng checkbox, dropdown, arrows text"; "huwag mo na palitan yun UI" - no theme system,
+colours and layout stay; theme previews were screenshots only): check boxes / radio buttons, dropdown and spinner arrows and field borders are drawn by
+src/ControlChrome.cs (rounded accent box with a white tick, thin chevrons, 1 px palette borders, accent on focus) through PowTheme.Apply; design sheet
+check box rows 36 px on the row centre line. Not uploaded.
+v16.3.29 (owner: "Ang pangit ba din. Iredesign mo"; chose "C Soft rounded" from three mock-ups): fields 6 px rounded with the soft palette Field fill, no border
+until focused (accent outline), dropdowns painted whole with a thin chevron, secondary buttons 8 px rounded soft fill without a border, check boxes 18 px
+(src/ControlChrome.cs, DropdownChrome.DrawField, PremiumControls). Keep this style for new controls. Not uploaded.
+v16.3.30 (owner, 8 December 2026, spacing video "One scale / Group with space / Three values"; "Sundan din itong spacing sa reports"; "Yes gawin mo sa
+app"; "ok na siguro ang 6/12/24 sa report"): windows use three gaps, 8 tight (inside a group) / 16 default / 32 section (between groups), 1-4 only for borders
+(UiScale.Tight / Default / Section; design sheet group titles 32 above and 8 to their fields; toolbars 8 between controls, 4 label to box); reports use
+6 / 12 / 24 pt (RichReport.Tight / Default / Section: 6 after blocks, 12 above part / level titles, 24 above section headings and groups; dropped at a page
+top). Keep new layouts on these values. Not uploaded.
+v16.3.31 (owner, 8 December 2026: "isang row na lang sa pinakataas ... save buong workspace yung sheet lang yung print lang is lahat or ito lang";
+"Ayusin mo lahat ng tabs sheets workspaces"; supersedes the File ▾ menu of v14.1.20 / v16.0.2 and the per-tab command rows): every workspace has one
+command row at the top of its window (TopTabLayout.Register / WorkspaceWindow.ShowCommands) with the same Save ▾ and Print ▾ (src/ScopeBar.cs): Save ▾ =
+the whole project (Ctrl+S / Ctrl+Shift+S / Ctrl+O) and this part only as a separate file / open one; Print ▾ = this part, all of it, and some pages
+through the Print dialog page range. STAAD (*.staad.xml, project.staad.xml) and Structural Report (*.structural.xml, project.structural.xml - RCDC files
+by path, never copied) have their own files and are parts of the project file. Build new workspace commands with ScopeBar.Save / Print. Not uploaded.
+New owner request (8 December 2026, "Paki upload after"): release v16.3.31 (User and Admin; v16.3.27-v16.3.31: type scale and Bahnschrift, control chrome,
+soft rounded fields, spacing scale, one Save / Print row with separate files) after its Windows CI passes (PR to main for the GitHub release, then
+publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule; User visibility stays Public; no TestFlight). Later
+versions again need a new explicit request.

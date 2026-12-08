@@ -38,8 +38,8 @@ partial class LoadCombinationsForm:DesignSheetForm {
   openStd.Dock=DockStyle.None;var stdBar=new FlowLayoutPanel{Dock=DockStyle.Top,AutoSize=true,WrapContents=true};stdBar.Controls.Add(openStd);stdBar.Controls.Add(fromStaad);
   var openAnl=new Control{Visible=false};
   var model=new SplitContainer{Dock=DockStyle.Fill,Orientation=Orientation.Horizontal,SplitterWidth=7,BackColor=Color.FromArgb(176,186,182)};model.Panel1.BackColor=Color.White;model.Panel2.BackColor=Color.White;model.Panel1.Padding=new Padding(0,0,0,6);model.Panel2.Padding=new Padding(0,6,0,0);
-  model.Panel1.Controls.Add(nodesBox);model.Panel1.Controls.Add(new Label{Text="1  Nodes - STAAD Nodes table (Node, X, Y, Z), or the whole .std / command file",Dock=DockStyle.Top,Height=24,ForeColor=PowTheme.Teal,Font=new Font("Segoe UI Semibold",9f),UseMnemonic=false});
-  model.Panel2.Controls.Add(beamsBox);model.Panel2.Controls.Add(new Label{Text="2  Beams - STAAD Beams table (Beam, Node A, Node B); not needed with a .std file",Dock=DockStyle.Top,Height=24,ForeColor=PowTheme.Teal,Font=new Font("Segoe UI Semibold",9f),UseMnemonic=false});
+  model.Panel1.Controls.Add(nodesBox);model.Panel1.Controls.Add(new Label{Text="1  Nodes - STAAD Nodes table (Node, X, Y, Z), or the whole .std / command file",Dock=DockStyle.Top,Height=24,ForeColor=PowTheme.Teal,Font=UiScale.Semibold(9f),UseMnemonic=false});
+  model.Panel2.Controls.Add(beamsBox);model.Panel2.Controls.Add(new Label{Text="2  Beams - STAAD Beams table (Beam, Node A, Node B); not needed with a .std file",Dock=DockStyle.Top,Height=24,ForeColor=PowTheme.Teal,Font=UiScale.Semibold(9f),UseMnemonic=false});
   var pair=new SplitContainer{Dock=DockStyle.Fill,Orientation=Orientation.Vertical,SplitterWidth=7,BackColor=Color.FromArgb(176,186,182)};pair.Panel1.BackColor=Color.White;pair.Panel2.BackColor=Color.White;pair.Panel1.Padding=new Padding(0,0,8,0);pair.Panel2.Padding=new Padding(8,0,0,0);
   text.BorderStyle=BorderStyle.FixedSingle;pair.Panel1.Controls.Add(text);pair.Panel1.Controls.Add(cap);pair.Panel2.Controls.Add(model);pair.Panel2.Controls.Add(openAnl);pair.Panel2.Controls.Add(stdBar);pair.Panel2.Controls.Add(modelCap);box.Controls.Add(pair);
   /* the seismic load cases are chosen here (owner, 28 November 2026: "yung sa eq ako magseselect if anong case sa primary cases") - a copy of the
@@ -53,7 +53,7 @@ partial class LoadCombinationsForm:DesignSheetForm {
      layout. saka baka pwede isang tab na lang"): short captions, the explanations as tool tips, linked values hidden instead of repeated */
   var set=Section("Settings","Structure class and seismic factors, the primary load cases, the NSCP 2015 combination sets (Section 203) and what the STAAD output contains. Values linked from the other Design Loads sheets are hidden while linked.");
   var tips=new ToolTip{AutoPopDelay=20000};Action<string,string> tip=(key,help)=>tips.SetToolTip(Inputs[key],help);
-  Action<string> group=t=>set.Controls.Add(new Label{Text=t.ToUpperInvariant(),Height=30,TextAlign=ContentAlignment.BottomLeft,Font=new Font("Segoe UI Semibold",9f),ForeColor=PowTheme.Teal,UseMnemonic=false});
+  Action<string> group=t=>set.Controls.Add(new Label{Text=t.ToUpperInvariant(),Height=30,TextAlign=ContentAlignment.BottomLeft,Font=UiScale.Semibold(9f),ForeColor=PowTheme.Teal,UseMnemonic=false});
   group("1  Structure and seismic factors");
   /* the seismic cases as in the owner's STAAD notes: A regular / symmetrical, B regular / unsymmetrical (accidental torsion), C irregular /
      unsymmetrical (orthogonal effects written in the combinations) */
@@ -133,7 +133,7 @@ partial class LoadCombinationsForm:DesignSheetForm {
    var host=new Panel{Dock=DockStyle.Fill,AutoScroll=true,Padding=new Padding(24,16,24,16),BackColor=Color.White};
    var col=new FlowLayoutPanel{FlowDirection=FlowDirection.TopDown,WrapContents=false,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,Location=new Point(24,16),BackColor=Color.White};host.Controls.Add(col);
    const int W=700;
-   Func<string,float,Color,bool,Label> text=(t,size,color,bold)=>{var l=new Label{Text=t,AutoSize=true,MaximumSize=new Size(W,0),Font=new Font("Segoe UI"+(bold?" Semibold":""),size),ForeColor=color,UseMnemonic=false,Margin=new Padding(0,2,0,2)};col.Controls.Add(l);return l;};
+   Func<string,float,Color,bool,Label> text=(t,size,color,bold)=>{var l=new Label{Text=t,AutoSize=true,MaximumSize=new Size(W,0),Font=(bold?UiScale.Semibold(size):UiScale.Regular(size)),ForeColor=color,UseMnemonic=false,Margin=new Padding(0,2,0,2)};col.Controls.Add(l);return l;};
    Action<string> heading=t=>{var l=text(t,11f,PowTheme.Teal,true);l.Margin=new Padding(0,18,0,4);col.Controls.Add(new Panel{Height=1,Width=W,BackColor=Color.Gainsboro,Margin=new Padding(0,0,0,6)});};
    Action<Control> put=c=>{if(c.Parent!=null)c.Parent.Controls.Remove(c);c.Margin=new Padding(0,4,0,2);col.Controls.Add(c);ViewOnly.AddPart(this,c);};
    text("Only the choices below are yours. Everything else follows NSCP 2015 and is set by the app.",9.5f,Color.DimGray,false);

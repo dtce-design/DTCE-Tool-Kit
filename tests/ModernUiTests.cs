@@ -25,7 +25,7 @@ class ModernUiTests {
    Check(grid.Columns[0].Index==0&&grid.Columns[1].Index==1&&!grid.AllowUserToOrderColumns,"Theme changed table order");
    Check(!grid.AllowUserToResizeRows,"Rows must keep a stable height unless content wraps");
    var dynamicInput=new TextBox{Text="unchanged"};tools.Controls.Add(dynamicInput);
-   Check(dynamicInput.BackColor==ModernUi.Input&&dynamicInput.Text=="unchanged","New input was not themed safely");
+   Check(dynamicInput.BackColor==ModernUi.Field&&dynamicInput.Text=="unchanged","New input was not themed safely");
    PowTheme.Apply(form);Check(grid.Rows.Count==1,"Reapplying theme changed rows");form.Close();
   }
   /* the workspaces open only after complete project information (19 November 2026) */ProjectInfoStore.Save("Test project","Test location","Test office","Test address","2026-11-19");  using(var launcher=new LauncherForm()){

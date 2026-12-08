@@ -10,7 +10,7 @@ class StrapFootingForm:DesignSheetForm {
     punching, strap). With the factored table blank the single table works as before. */
  readonly TextBox factoredReactions=new TextBox{Multiline=true,ScrollBars=ScrollBars.Both,WordWrap=false,Width=1000,Height=200,Tag="FullWidth",Font=new Font("Consolas",9),MaxLength=0};
  readonly Label loaded=new Label{Width=1000,Height=64,Tag="FullWidth",ForeColor=PowTheme.Muted};
- /* the pass / fail band above the results table */readonly Label verdict=new Label{Dock=DockStyle.Top,Height=46,Font=new Font("Segoe UI Semibold",11.5f),TextAlign=ContentAlignment.MiddleLeft,Padding=new Padding(14,0,0,0),BackColor=Color.White,UseMnemonic=false,Text="Enter the reactions, footings and straps."};
+ /* the pass / fail band above the results table */readonly Label verdict=new Label{Dock=DockStyle.Top,Height=46,Font=UiScale.Semibold(11.5f),TextAlign=ContentAlignment.MiddleLeft,Padding=new Padding(14,0,0,0),BackColor=Color.White,UseMnemonic=false,Text="Enter the reactions, footings and straps."};
  readonly DataGridView footings=Grid(230),straps=Grid(150);readonly DataGridView results=new DataGridView{Width=1000,Height=520,Tag="FullWidth",ReadOnly=true,AllowUserToAddRows=false,AllowUserToDeleteRows=false,RowHeadersVisible=false,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill};
  readonly StrapPlanView plan=new StrapPlanView();
  /* reactions of one support at a time (owner, 20 November 2026: "yung input ng reactions ay per support"), and the section of the

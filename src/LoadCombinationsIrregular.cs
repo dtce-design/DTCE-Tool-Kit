@@ -40,7 +40,7 @@ partial class LoadCombinationsForm {
   Control[][] own={new Control[0],new Control[]{(weightLabel=(Label)lab("Storey weights, one per line: level (m)  weight (kN) - from the STAAD model (DL + 0.25 LL3); you may type your own")),weights},new Control[0],new Control[]{inPlane},new Control[]{weak},new Control[0],
    new Control[]{lab("Override (0 = from the STAAD plan):  projection X (m)"),px,lab("of plan X (m)"),lx,lab("projection Z (m)"),pz,lab("of plan Z (m)"),lz},new Control[]{lab("Openings: stairs, shafts, voids (m²)"),op,lab("Floor area (m²; 0 = from the STAAD plan)"),fa},new Control[]{outPlane},new Control[0]};
   for(int k=0;k<10;k++){var page=new TabPage(IrrTitles[k]){BackColor=Color.White,Padding=new Padding(16,12,16,12)};
-   irrHead[k]=new Label{Dock=DockStyle.Top,Height=50,Font=new Font("Segoe UI Semibold",11f),ForeColor=PowTheme.Ink,UseMnemonic=false};
+   irrHead[k]=new Label{Dock=DockStyle.Top,Height=50,Font=UiScale.Semibold(11f),ForeColor=PowTheme.Ink,UseMnemonic=false};
    irrResult[k]=new Label{Dock=DockStyle.Top,Height=34,Font=ModernUi.Strong,UseMnemonic=false};irrValue[k]=new Label{Dock=DockStyle.Top,Height=56,ForeColor=PowTheme.Ink,UseMnemonic=false};
    var inputs=new FlowLayoutPanel{Dock=DockStyle.Top,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,Padding=new Padding(0,6,0,6),WrapContents=true};foreach(var c in own[k])inputs.Controls.Add(c);
    irrDetail[k]=new TextBox{Dock=DockStyle.Fill,Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical,BorderStyle=BorderStyle.FixedSingle,BackColor=Color.White,Font=new Font("Consolas",9.5f)};
@@ -48,7 +48,7 @@ partial class LoadCombinationsForm {
   /* orthogonal effects: its own sub tab with the column table */
   var fc=num("RegFc","",70);var fy=num("RegFy","",70);var rg=num("RegRhoG","0.01",60);
   {var page=new TabPage("Orthogonal effects"){BackColor=Color.White,Padding=new Padding(16,12,16,12)};
-   orthoHead=new Label{Dock=DockStyle.Top,Height=50,Font=new Font("Segoe UI Semibold",11f),ForeColor=PowTheme.Ink,UseMnemonic=false,Text=OrthogonalEffects.Basis+"  ·  Orthogonal effects required?\n"+OrthogonalEffects.Criterion};
+   orthoHead=new Label{Dock=DockStyle.Top,Height=50,Font=UiScale.Semibold(11f),ForeColor=PowTheme.Ink,UseMnemonic=false,Text=OrthogonalEffects.Basis+"  ·  Orthogonal effects required?\n"+OrthogonalEffects.Criterion};
    orthoResult=new Label{Dock=DockStyle.Top,Height=34,Font=ModernUi.Strong,UseMnemonic=false};orthoValue=new Label{Dock=DockStyle.Top,Height=56,ForeColor=PowTheme.Ink,UseMnemonic=false};
    var inputs=new FlowLayoutPanel{Dock=DockStyle.Top,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,Padding=new Padding(0,6,0,6),WrapContents=true};
    foreach(var c in new Control[]{lab("f'c (MPa; blank = from the STAAD input)"),fc,lab("fy (MPa; blank = from the STAAD input)"),fy,lab("Minimum steel ratio ρg = Ast / Ag (0.01 = NSCP minimum)"),rg})inputs.Controls.Add(c);

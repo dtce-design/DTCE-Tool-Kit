@@ -46,7 +46,7 @@ sealed class BeamOffsetPlan:Control {
  protected override void OnMouseDoubleClick(MouseEventArgs e){base.OnMouseDoubleClick(e);if(e.Button==MouseButtons.Left&&Hit(e.Location)==null)FitAll();}
  protected override void OnPaint(PaintEventArgs pe){var g=pe.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;g.Clear(BackColor);
   if(Model==null){Hint(g,"Open the .std file: the plan of each floor level is drawn here.");return;}var bs=OnLevel();if(bs.Count==0){Hint(g,"No beams at this level.");return;}Fit(bs);
-  using(var font=ReportPaperScope.MakeFont(8f))using(var bold=new Font("Segoe UI Semibold",8.5f))using(var dash=new Pen(Color.FromArgb(150,90,90,90),1){DashStyle=DashStyle.Dash}){
+  using(var font=ReportPaperScope.MakeFont(8f))using(var bold=UiScale.Semibold(8.5f))using(var dash=new Pen(Color.FromArgb(150,90,90,90),1){DashStyle=DashStyle.Dash}){
    /* columns */foreach(var kv in Columns(bs)){var j=Model.Joints[kv.Key];var c=S(P1(Model,j),P2(Model,j));float hx=(float)(kv.Value[0]*scale),hz=(float)(kv.Value[1]*scale);var r=new RectangleF(c.X-hx,c.Y-hz,2*hx,2*hz);
     bool unknown=kv.Value.Length>2;if(r.Width<6){r.Inflate((6-r.Width)/2,(6-r.Height)/2);}
     using(var br=new HatchBrush(HatchStyle.BackwardDiagonal,Color.FromArgb(120,70,70,70),unknown?Color.White:Color.FromArgb(225,225,225)))g.FillRectangle(br,r);

@@ -3,7 +3,7 @@ namespace BeamScheduleFormatter {
 /* STAAD workspace, main tab "Floor Diaphragm" (owner, 29 November 2026: "gawa ka ng Workspace STAAD ilipat mo dito yung beam offset include mo
    dito as main tab yung floor diaphragm at offset"; "pwede na ikaw magbibigay ng control node? based sa std file ko"): the .std gives the
    seismic weight of each level and its centre of mass; the control node is the floor joint nearest to it; FLOOR DIAPHRAGM / CONTROL - DEPENDENT lines to copy. */
-sealed class FloorDiaphragmForm:Form {
+sealed partial class FloorDiaphragmForm:Form {
  readonly TextBox model=new TextBox{Multiline=true,ScrollBars=ScrollBars.Both,WordWrap=false,Font=new Font("Consolas",9f),MaxLength=0,Dock=DockStyle.Fill};
  readonly TextBox output=new TextBox{Multiline=true,ScrollBars=ScrollBars.Both,WordWrap=false,Font=new Font("Consolas",9.5f),MaxLength=0,ReadOnly=true,Dock=DockStyle.Fill,BackColor=Color.White};
  readonly DataGridView grid=new DataGridView{Dock=DockStyle.Fill,AllowUserToAddRows=false,AllowUserToDeleteRows=false,RowHeadersVisible=false,ReadOnly=true,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill,SelectionMode=DataGridViewSelectionMode.FullRowSelect};
@@ -66,7 +66,7 @@ sealed class DiaphragmPlan:Control {
  internal Point ToScreen(double x,double z){return Point.Round(new PointF((float)(ox+x*sc),(float)(oy+z*sc)));}
  protected override void OnMouseClick(MouseEventArgs e){base.OnMouseClick(e);if(e.Button!=MouseButtons.Left||Level==null)return;var q=ToPlan(e.Location);var ev=PanelClicked;if(ev!=null)ev(q[0],q[1]);}
  protected override void OnPaint(PaintEventArgs pe){var g=pe.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;g.Clear(BackColor);
-  using(var font=ReportPaperScope.MakeFont(8.5f))using(var bold=new Font("Segoe UI Semibold",9f)){
+  using(var font=ReportPaperScope.MakeFont(8.5f))using(var bold=UiScale.Semibold(9f)){
    if(Model==null||Level==null){g.DrawString("Open the .std file: the plan of each floor level is drawn here.",font,Brushes.DimGray,20,20);return;}double k=Model.ToMetre;
    var segs=new List<PointF[]>();var pts=new List<double[]>();var mine=new List<bool>();
    foreach(var mb in Model.Members.Values){StaadJoint a,b;if(!Model.Joints.TryGetValue(mb.A,out a)||!Model.Joints.TryGetValue(mb.B,out b))continue;if(Math.Abs(Model.H(a)*k-Level.Level)>0.01||Math.Abs(Model.H(b)*k-Level.Level)>0.01)continue;
@@ -88,12 +88,12 @@ sealed class DiaphragmPlan:Control {
    g.DrawString("Level "+Level.Level.ToString("0.###")+" m   W = "+Level.W.ToString("0.0")+" kN   control node "+Level.Control+", "+Level.Distance.ToString("0.00")+" m from the CM"+(Level.Parts>1?"   block "+Level.Block+" of "+Level.Parts+" (its own diaphragm; other blocks in grey)":"")+(Level.Openings.Count>0?"   openings "+Level.OpeningArea.ToString("0.0")+" m2 ("+(100*Level.OpeningShare).ToString("0.#")+" % of the floor)":""),bold,Brushes.Black,90,Height-26);}}
 }
 /* the STAAD workspace: one .std for both tools */
-sealed class StaadToolsForm:Form {
+sealed partial class StaadToolsForm:Form,IProjectWorkspace {
  internal readonly BeamOffsetForm Offsets=new BeamOffsetForm{TopLevel=false,FormBorderStyle=FormBorderStyle.None,Dock=DockStyle.Fill};
  internal readonly FloorDiaphragmForm Diaphragm=new FloorDiaphragmForm{TopLevel=false,FormBorderStyle=FormBorderStyle.None,Dock=DockStyle.Fill};
  internal readonly NavigationTabs Main=new NavigationTabs{Dock=DockStyle.Fill};
  public StaadToolsForm(){AppBrand.Apply(this);Text="STAAD";ClientSize=new Size(1320,860);
   var a=new TabPage("Beam Offsets");a.Controls.Add(Offsets);var b=new TabPage("Floor Diaphragm");b.Controls.Add(Diaphragm);Main.TabPages.Add(a);Main.TabPages.Add(b);Controls.Add(Main);
-  Offsets.Show();Diaphragm.Show();Offsets.ModelRead+=t=>{try{Diaphragm.UseModel(t);}catch(Exception){}};Diaphragm.ModelRead+=t=>{try{Offsets.UseModel(t);}catch(Exception){}};}
+  Offsets.Show();Diaphragm.Show();Commands();Offsets.ModelRead+=t=>{try{Diaphragm.UseModel(t);}catch(Exception){}};Diaphragm.ModelRead+=t=>{try{Offsets.UseModel(t);}catch(Exception){}};}
 }
 }

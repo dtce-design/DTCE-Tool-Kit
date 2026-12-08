@@ -1,0 +1,96 @@
+using System;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Windows.Forms;
+namespace BeamScheduleFormatter {
+/* Check boxes, radio buttons, number spinners and field borders drawn in the app's own style (owner, 8 December 2026:
+   "Ang pangit ng design ng checkbox, dropdown, arrows text"): a 16 px rounded box filled with the accent and a white tick,
+   a ring with a dot, thin chevrons for the spinner and dropdown arrows, and 1 px field borders in the palette line colour
+   (accent while focused). Only the look changes: values, events and keyboard handling stay native. */
+static class ControlChrome {
+ static readonly ConditionalWeakTable<Control,object> done=new ConditionalWeakTable<Control,object>();
+ static bool Mark(Control c){object seen;if(done.TryGetValue(c,out seen))return false;done.Add(c,new object());return true;}
+ internal const int Box=18,Gap=8,Radius=6;
+
+ /* ---- check boxes and radio buttons ---- */
+ internal static void Check(ButtonBase control){var check=control as CheckBox;var radio=control as RadioButton;
+  if(check==null&&radio==null)return;if(check!=null&&check.Appearance!=Appearance.Normal||radio!=null&&radio.Appearance!=Appearance.Normal)return;
+  if(!Mark(control))return;
+  /* room for the larger box: the native glyph is 13 px, ours 16 px plus a 6 px gap */
+  var p=control.Padding;control.Padding=new Padding(Math.Max(p.Left,10),p.Top,p.Right,p.Bottom);
+  bool hover=false;control.MouseEnter+=(s,e)=>{hover=true;control.Invalidate();};control.MouseLeave+=(s,e)=>{hover=false;control.Invalidate();};
+  control.EnabledChanged+=(s,e)=>control.Invalidate();control.GotFocus+=(s,e)=>control.Invalidate();control.LostFocus+=(s,e)=>control.Invalidate();
+  control.Paint+=(s,e)=>Draw(control,check,radio,e.Graphics,hover);}
+ static Color Back(Control c){var x=c;while(x!=null&&(x.BackColor.A<255))x=x.Parent;return x==null?SystemColors.Control:x.BackColor;}
+ static void Draw(ButtonBase c,CheckBox check,RadioButton radio,Graphics g,bool hover){
+  var pal=DesktopAppearance.Palette;var r=c.ClientRectangle;using(var b=new SolidBrush(Back(c)))g.FillRectangle(b,r);
+  var align=check!=null?check.CheckAlign:radio.CheckAlign;bool right=align==ContentAlignment.MiddleRight||align==ContentAlignment.TopRight||align==ContentAlignment.BottomRight;
+  bool top=align==ContentAlignment.TopLeft||align==ContentAlignment.TopRight;
+  int by=top?Math.Max(0,(c.Font.Height-Box)/2+2):(r.Height-Box)/2;int bx=right?r.Width-Box-1:1;var box=new Rectangle(bx,by,Box,Box);
+  bool on=check!=null?check.CheckState!=CheckState.Unchecked:radio.Checked;bool enabled=c.Enabled;
+  Color accent=pal.Accent,border=!enabled?pal.Line:(hover||c.Focused?accent:pal.Muted);
+  g.SmoothingMode=SmoothingMode.AntiAlias;
+  if(radio!=null){
+   using(var fill=new SolidBrush(enabled?pal.Input:pal.Soft))g.FillEllipse(fill,box);
+   using(var pen=new Pen(on&&enabled?accent:border,on?2f:1.2f))g.DrawEllipse(pen,RectangleF.Inflate(box,on?-1f:-0.6f,on?-1f:-0.6f));
+   if(on)using(var dot=new SolidBrush(enabled?accent:pal.Muted))g.FillEllipse(dot,RectangleF.Inflate(box,-5f,-5f));}
+  else{
+   using(var path=Round(new RectangleF(box.X+0.5f,box.Y+0.5f,Box-1,Box-1),5f)){
+    if(on){using(var fill=new SolidBrush(enabled?accent:pal.Muted))g.FillPath(fill,path);}
+    else{using(var fill=new SolidBrush(enabled?pal.Surface:pal.Soft))g.FillPath(fill,path);using(var pen=new Pen(border,1.3f))g.DrawPath(pen,path);}}
+   if(on)using(var pen=new Pen(Color.White,2f){StartCap=LineCap.Round,EndCap=LineCap.Round,LineJoin=LineJoin.Round}){
+    if(check.CheckState==CheckState.Indeterminate)g.DrawLine(pen,box.X+5f,box.Y+9f,box.Right-5f,box.Y+9f);
+    else g.DrawLines(pen,new[]{new PointF(box.X+4.7f,box.Y+9.3f),new PointF(box.X+7.8f,box.Y+12.4f),new PointF(box.X+13.6f,box.Y+5.8f)});}}
+  if(c.Focused)using(var ring=new Pen(Color.FromArgb(90,accent),2f)){var f=RectangleF.Inflate(box,2.5f,2.5f);if(radio!=null)g.DrawEllipse(ring,f);else using(var path=Round(f,7f))g.DrawPath(ring,path);}
+  g.SmoothingMode=SmoothingMode.Default;
+  string text=c.Text??"";if(text.Length==0)return;
+  int tx=right?0:Box+Gap+1;var area=new Rectangle(tx,0,Math.Max(0,r.Width-Box-Gap-1),r.Height);
+  var flags=TextFormatFlags.NoPrefix|TextFormatFlags.Left|(c.AutoSize?TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter:TextFormatFlags.WordBreak|(top?TextFormatFlags.Top:TextFormatFlags.VerticalCenter));
+  if(right)flags|=TextFormatFlags.Right;
+  if(top)area=new Rectangle(area.X,Math.Max(0,by-2),area.Width,area.Height-Math.Max(0,by-2));
+  TextRenderer.DrawText(g,text,c.Font,area,enabled?c.ForeColor:pal.Muted,flags);}
+ internal static GraphicsPath Round(RectangleF r,float radius){var path=new GraphicsPath();float d=radius*2;
+  path.AddArc(r.X,r.Y,d,d,180,90);path.AddArc(r.Right-d,r.Y,d,d,270,90);path.AddArc(r.Right-d,r.Bottom-d,d,d,0,90);path.AddArc(r.X,r.Bottom-d,d,d,90,90);path.CloseFigure();return path;}
+
+ /* ---- thin chevrons (dropdowns, spinners, menu buttons) ---- */
+ internal static void Chevron(Graphics g,float cx,float cy,float half,bool up,Color color,float width=1.6f){var old=g.SmoothingMode;g.SmoothingMode=SmoothingMode.AntiAlias;
+  float h=half*0.55f;using(var pen=new Pen(color,width){StartCap=LineCap.Round,EndCap=LineCap.Round,LineJoin=LineJoin.Round}){
+   if(up)g.DrawLines(pen,new[]{new PointF(cx-half,cy+h/2),new PointF(cx,cy-h/2),new PointF(cx+half,cy+h/2)});
+   else g.DrawLines(pen,new[]{new PointF(cx-half,cy-h/2),new PointF(cx,cy+h/2),new PointF(cx+half,cy-h/2)});}g.SmoothingMode=old;}
+
+ /* ---- number spinners: flat arrows on the field colour ---- */
+ internal static void Spin(NumericUpDown numeric){if(numeric.Controls.Count==0)return;var buttons=numeric.Controls[0];if(buttons is TextBoxBase||!Mark(buttons))return;
+  int hot=-1;buttons.MouseMove+=(s,e)=>{int h=e.Y<buttons.Height/2?0:1;if(h!=hot){hot=h;buttons.Invalidate();}};buttons.MouseLeave+=(s,e)=>{hot=-1;buttons.Invalidate();};
+  buttons.Paint+=(s,e)=>{var pal=DesktopAppearance.Palette;var g=e.Graphics;var r=buttons.ClientRectangle;using(var b=new SolidBrush(numeric.Enabled?pal.Field:pal.Soft))g.FillRectangle(b,r);
+   if(hot>=0&&numeric.Enabled)using(var b=new SolidBrush(pal.Selected))g.FillRectangle(b,new Rectangle(r.X,hot==0?r.Y:r.Y+r.Height/2,r.Width,r.Height/2));
+   using(var pen=new Pen(ControlChrome.Blend(pal.Field,pal.Line)))g.DrawLine(pen,r.X,r.Y+5,r.X,r.Bottom-5);
+   Color ink=numeric.Enabled?pal.Ink:pal.Muted;float cx=r.X+r.Width/2f+0.5f,q=r.Height/4f;Chevron(g,cx,r.Y+q+0.5f,3.5f,true,ink,1.4f);Chevron(g,cx,r.Y+3*q-0.5f,3.5f,false,ink,1.4f);};}
+
+ /* ---- soft rounded fields (owner, 8 December 2026, chose "C Soft rounded"): the control is clipped to a 6 px rounded
+    rectangle, filled with the soft field colour, no visible border until it has the focus (accent outline); read-only
+    boxes keep a thin line border on the surface colour ---- */
+ [DllImport("user32.dll")]static extern IntPtr GetWindowDC(IntPtr hwnd);
+ [DllImport("user32.dll")]static extern int ReleaseDC(IntPtr hwnd,IntPtr hdc);
+ static bool noNative;
+ internal static void Rounded(Control c,int radius){if(c.Width<2*radius+2||c.Height<2*radius+2){c.Region=null;return;}
+  using(var path=Round(new RectangleF(0,0,c.Width,c.Height),radius)){var old=c.Region;c.Region=new Region(path);if(old!=null)old.Dispose();}}
+ internal static void Border(Control field){if(!Mark(field))return;EventHandler shape=(s,e)=>Rounded(field,Radius);field.SizeChanged+=shape;field.HandleCreated+=shape;shape(null,null);
+  if(!noNative)new BorderWindow(field);}
+ internal static Color FieldBorder(Control c){var pal=DesktopAppearance.Palette;var tb=c as TextBoxBase;bool readOnly=tb!=null&&tb.ReadOnly;
+  return !c.Enabled?pal.Line:c.ContainsFocus&&!readOnly?pal.Accent:readOnly?pal.Line:c.BackColor;}
+ sealed class BorderWindow:NativeWindow {
+  readonly Control owner;
+  internal BorderWindow(Control c){owner=c;c.HandleCreated+=(s,e)=>AssignHandle(owner.Handle);c.HandleDestroyed+=(s,e)=>ReleaseHandle();if(c.IsHandleCreated)AssignHandle(c.Handle);
+   EventHandler redraw=(s,e)=>Paint();c.GotFocus+=redraw;c.LostFocus+=redraw;c.EnabledChanged+=redraw;c.BackColorChanged+=redraw;foreach(Control inner in c.Controls){inner.GotFocus+=redraw;inner.LostFocus+=redraw;}}
+  protected override void WndProc(ref Message m){base.WndProc(ref m);if(m.Msg==0x85||m.Msg==0x0F&&owner is NumericUpDown)Paint();}
+  void Paint(){if(noNative||owner.IsDisposed||!owner.IsHandleCreated)return;var tb=owner as TextBox;var nu=owner as NumericUpDown;
+   if(tb!=null&&tb.BorderStyle!=BorderStyle.FixedSingle||nu!=null&&nu.BorderStyle!=BorderStyle.FixedSingle)return;
+   try{IntPtr dc=GetWindowDC(owner.Handle);if(dc==IntPtr.Zero)return;try{using(var g=Graphics.FromHdc(dc)){var color=FieldBorder(owner);
+     g.SmoothingMode=SmoothingMode.AntiAlias;using(var pen=new Pen(color,color==DesktopAppearance.Palette.Accent?1.6f:1f))using(var path=Round(new RectangleF(0.5f,0.5f,owner.Width-1,owner.Height-1),Radius))g.DrawPath(pen,path);}}finally{ReleaseDC(owner.Handle,dc);}}
+   catch(DllNotFoundException){noNative=true;}catch(EntryPointNotFoundException){noNative=true;}}
+ }
+ internal static Color Blend(Color a,Color b){return Color.FromArgb((a.R+b.R)/2,(a.G+b.G)/2,(a.B+b.B)/2);}
+}
+}

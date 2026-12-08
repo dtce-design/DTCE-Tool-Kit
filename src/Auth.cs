@@ -66,7 +66,7 @@ class AdminForm:MainForm {
  public AdminForm(){
   Text="Beam Schedule Formatter - ADMIN v"+Engine.Version;
   ActionPanel.Height=218;
-  var codes=new Button{Text="Access code\ngenerator",AccessibleName="Access code generator",Width=194,Height=52,FlatStyle=FlatStyle.Flat,BackColor=Color.FromArgb(20,33,51),ForeColor=Color.White,Font=new Font("Segoe UI Semibold",10),Cursor=Cursors.Hand,Margin=new Padding(0,7,0,4)};
+  var codes=new Button{Text="Access code\ngenerator",AccessibleName="Access code generator",Width=194,Height=52,FlatStyle=FlatStyle.Flat,BackColor=Color.FromArgb(20,33,51),ForeColor=Color.White,Font=UiScale.Semibold(10),Cursor=Cursors.Hand,Margin=new Padding(0,7,0,4)};
   codes.Click+=(o,e)=>OpenGenerator();ActionPanel.Controls.Add(codes);
  }
  public void OpenGenerator(){if(generator==null||generator.IsDisposed){generator=new CodeGeneratorForm();generator.Show(this);}else{generator.Show();generator.BringToFront();}}

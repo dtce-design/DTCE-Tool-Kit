@@ -4571,12 +4571,11 @@ var userRenewal=new AccessRenewal(this);FormClosed+=(sender,args)=>userRenewal.D
 			base.Controls.Add(flowLayoutPanel);
 			GridEditHistory.AddCommands(this,flowLayoutPanel);
             /* "Save project": every open workspace into the one project file (owner, 27 November 2026); the Bill of Quantities alone is under File */
-            Button(flowLayoutPanel, "Save project", SaveProjectAll);
-            /* owner (19 November 2026, "isummarize yung buttons"): Undo, Redo and Save stay on the bar; the other commands are grouped
-               in a File menu and a Report menu */
-            /* separate files under Export (owner, 30 November 2026: "iallow mo din magsave ng separate each soon sa export option, tapos open din doon yung separate") */
-            /* separate files in a File menu, not under Export (owner, 1 December 2026: "mejo nagugulhan ako yung open separate file nasa export?") */
-            MenuButton(flowLayoutPanel,"File",new KeyValuePair<string,Action>("Save project\tCtrl+S",SaveProjectAll),new KeyValuePair<string,Action>("Save project as…\tCtrl+Shift+S",()=>ProjectFileMenu.SaveAs(this)),new KeyValuePair<string,Action>("Open project…\tCtrl+O",()=>ProjectFileMenu.OpenProject(this)),null,new KeyValuePair<string,Action>("Export the Bill of Quantities as a separate file…",SaveAs),new KeyValuePair<string,Action>("Import a separate Bill of Quantities file…",Open),null,new KeyValuePair<string,Action>("Close Bill of Quantities",CloseProgramOfWorks),null,new KeyValuePair<string,Action>("Project files…",ManageProjectFiles),new KeyValuePair<string,Action>("Restore backup…",RestoreBackup));
+            /* Save ▾ / Print ▾ the same in every workspace (owner, 8 December 2026: "save buong workspace yung sheet lang yung print lang is lahat or ito lang");
+               supersedes the "Save project" button and the File menu (27 November / 1 December 2026) */
+            flowLayoutPanel.Controls.Add(ScopeBar.Save(this,"Bill of Quantities",SaveProjectAll,"Save the Bill of Quantities only (separate file)…",SaveAs,"Open a separate Bill of Quantities file…",Open,30));
+            flowLayoutPanel.Controls.Add(ScopeBar.Print(this,"Bill of Quantities",BoqPrintItems,30));
+            MenuButton(flowLayoutPanel,"More",new KeyValuePair<string,Action>("Close Bill of Quantities",CloseProgramOfWorks),null,new KeyValuePair<string,Action>("Project files…",ManageProjectFiles),new KeyValuePair<string,Action>("Restore backup…",RestoreBackup));
             /* No Report menu in the command bar: the Reports main tab has them (owner, 19 November 2026). *//* Save status lives in the bottom status bar (owner, 17 November 2026), not between the command buttons. */powSaveIndicator=new Label{Name="PowSaveStatus",AccessibleName="Bill of Quantities save status",Text=""};
 			beam = new EstimatorForm(null);
 			slab = new SlabEstimatorForm();

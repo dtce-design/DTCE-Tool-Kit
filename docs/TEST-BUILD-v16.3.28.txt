@@ -1,0 +1,17 @@
+DTCE Tool Kit v16.3.28 - test build notes (8 December 2026)
+
+Owner: "Ang pangit ng design ng checkbox, dropdown, arrows text"; "huwag mo na palitan yun UI" (no theme system; colours and
+layout stay); "ayusin mo na lang yung text buttons drop down baseline, spacing".
+
+- Check boxes and radio buttons are drawn by the app (src/ControlChrome.cs): 16 px rounded box, accent fill with a white tick
+  when checked (dash when indeterminate), 1.2 px border that turns accent on hover / focus, a focus ring; radio buttons a ring
+  with a dot; text on the box's centre line, disabled in the muted colour. Values, events and keyboard stay native.
+- Dropdowns: no separate arrow box; 1 px border (accent while focused) and a thin chevron (DropdownChrome.Draw); menu buttons
+  (File, Export, More ...) use the same chevron.
+- Number spinners: flat up / down chevrons on the field colour, hover band, 1 px divider (ControlChrome.Spin).
+- Text boxes and spinners with a single border draw it 1 px in the palette line colour, accent while focused, instead of black
+  (ControlChrome.Border, Windows only).
+- Design sheet check box rows are 36 px like the label + field rows, the box and text on the row centre line.
+
+Checked on Linux / Mono: Design Sheets and STAAD screenshots; AppearanceUiTests and NativeControlStabilityTests pass. The field
+borders and spinner arrows use Windows painting and are checked by the Windows CI only. No Store upload.

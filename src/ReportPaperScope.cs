@@ -42,7 +42,12 @@ sealed class ReportPaperScope:IDisposable {
       foreach(var rg in regions){var bb=rg.GetBounds(g);rg.Dispose();if(bb.Width<=0||bb.Height<=0)continue;
        using(var m=new System.Drawing.Drawing2D.Matrix()){m.Translate(bb.X+bb.Width/2,bb.Y+z.Bottom);m.Scale(sx,sy);m.Translate(-(o.Left+o.Width/2),-o.Bottom);
         using(var one=(System.Drawing.Drawing2D.GraphicsPath)sign.Clone()){one.Transform(m);var mode=g.SmoothingMode;g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;g.FillPath(brush,one);g.SmoothingMode=mode;}}}}}}}}
- internal static string Font{get{return Active?ReportFamily:"Segoe UI";}}
+ /* the app's windows use Bahnschrift too (owner, 8 December 2026: "Palitan mo yung App font", chose Bahnschrift); Segoe UI where it is missing */
+ static string uiFamily,uiSemibold;
+ static string Installed(string name){try{using(var f=new System.Drawing.FontFamily(name))return f.Name==name?name:null;}catch(Exception){return null;}}
+ internal static string UiFamily{get{return uiFamily??(uiFamily=Installed("Bahnschrift")??"Segoe UI");}}
+ internal static string UiSemibold{get{return uiSemibold??(uiSemibold=UiFamily=="Bahnschrift"?(Installed("Bahnschrift SemiBold")??"Bahnschrift"):"Segoe UI Semibold");}}
+ internal static string Font{get{return Active?ReportFamily:UiFamily;}}
  /* the 7.5 pt body size of the older reports is 7 pt on paper */
  internal static float Body{get{return Active?7f:7.5f;}}
  /* every report font is scaled by 6/7 on paper (owner, 30 November 2026: "GAWIN PT 6 LAHAT NG BODY NG REPORT TO SAVE SPACE. AT ISUNOD LAHAT NG FONT

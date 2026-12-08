@@ -47,5 +47,15 @@ static class FloorDiaphragmTests {
   /* an OPEN member group of the .std frames an opening too */
   var t3=Std("").Replace("DEFINE REFERENCE LOADS","START GROUP DEFINITION\nMEMBER\n_OPEN1 1 3 5 6\nEND GROUP DEFINITION\nDEFINE REFERENCE LOADS");var m3=RedundancyFactor.ReadModel(t3);var lv3=FloorDiaphragm.Levels(m3,StoreyWeights.Compute(t3,m3,false,out notes));
   Check(lv3.Count==1&&lv3[0].Openings.Count==1,"OPEN member group = opening");Near(lv3[0].Cx,9,"CM without the grouped opening");
+  /* v16.3.31 (owner, 8 December 2026: "Ayusin mo lahat ng tabs sheets workspaces"): the STAAD work in the project and as its own file */
+  {Func<Control,IEnumerable<Control>> all=null;all=c=>new[]{c}.Concat(c.Controls.Cast<Control>().SelectMany(x=>all(x)));var sv=all(ws).OfType<Button>().FirstOrDefault(b=>b.Text==ScopeBar.SaveText);var menu=sv==null?null:sv.Tag as ContextMenuStrip;
+   Check(menu!=null&&menu.Items.OfType<ToolStripMenuItem>().Any(i=>i.Text=="Save the STAAD work only (separate file)…")&&menu.Items.OfType<ToolStripMenuItem>().Any(i=>i.Text=="Open a separate STAAD work file…")&&all(ws).OfType<Button>().Any(b=>b.Text==ScopeBar.PrintText),"STAAD Save ▾ / Print ▾");
+   ProjectFiles.Suspended=true;/* no entry in the saved-file list of the current project */ws.Diaphragm.TogglePanel(3,3);ws.Diaphragm.Storage.Checked=true;ws.Diaphragm.KindBox.SelectedIndex=1;Check(ws.CanSaveToProject&&ws.ProjectKind=="staad","STAAD saves into the project");
+   string file=System.IO.Path.Combine(System.IO.Path.GetTempPath(),"dtce-staad-"+Guid.NewGuid().ToString("N")+".staad.xml");ws.SaveToProject(file).Wait();Check(!ws.ProjectDirty,"saved = not dirty");
+   var back=new StaadToolsForm();back.Show();for(int i=0;i<5;i++)Application.DoEvents();back.OpenFile(file);for(int i=0;i<5;i++)Application.DoEvents();
+   Check(back.Offsets.ModelBox.Text.Replace("\r\n","\n")==t.Replace("\r\n","\n")&&back.Diaphragm.ModelBox.Text==back.Offsets.ModelBox.Text,"model text back in both tools");
+   Check(back.Diaphragm.Picked.Count==1&&back.Diaphragm.Storage.Checked&&back.Diaphragm.KindBox.SelectedIndex==1&&back.Diaphragm.Levels.Count==1&&back.Diaphragm.Levels[0].Openings.Count==1,"opening, LL3 and the diaphragm choice back");
+   Check(!back.ProjectDirty&&ProjectPackage.FileName("staad")=="project.staad.xml","opened = not dirty; project part name");back.Close();System.IO.File.Delete(file);
+   ws.Diaphragm.TogglePanel(3,3);}
   ws.Close();Console.WriteLine("FloorDiaphragmTests passed: "+checks+" checks");Environment.Exit(0);}
 }

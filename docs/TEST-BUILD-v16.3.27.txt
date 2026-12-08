@@ -1,0 +1,28 @@
+DTCE Tool Kit v16.3.27 - test build notes (8 December 2026)
+
+Owner: /ux-audit, then "Ayusin" (the five type / spacing / gray rules of the UX video); "sa dalawang hanay ng tabs, napupunta
+sa itaas ang ibang hanay kapag pumili ka ng tab ... Ok lang ito" - the tab-row behaviour stays as it is.
+
+- One type scale for the windows (src/UiScale.cs, applied by PowTheme.Apply): Small 8, Body 9, Heading 13.5, Title 20 pt.
+  Window fonts are snapped to the nearest level (9.25 / 9.5 / 10 / 10.5 -> 9, 12 / 12.5 / 13 / 15 -> 13.5). Report paper,
+  drawings and monospace text keep their sizes.
+- Spacing scale 1, 2, 4, 6, 8, 12, 16, 24, 32, 48 px: padding / margins snapped down (never larger than before); grid
+  cell padding 8 x 4, header padding 8.
+- Colours: the earlier palette is kept (owner: "pati yung color parang di na maganda"; the lighter-gray change was reverted).
+  Design sheet panes and Splice / Development use the palette background.
+- Buttons (owner: "yung buttons or drop down di talaga magkapantay ng mga text"; "iba iba sila ng laki"): every command button
+  is 36 px high; icon, caption and menu arrow (drawn triangle) are centred as one group; width = caption + 24 px each side
+  (captions never cut).
+- App font (owner: "Palitan mo yung App font", chose Bahnschrift): window text uses Bahnschrift / Bahnschrift SemiBold
+  (ReportPaperScope.UiFamily / UiSemibold, UiScale.Regular / Semibold); Segoe UI / Segoe UI Semibold where Bahnschrift is
+  missing. Segoe UI, Arial, Tahoma and Microsoft Sans Serif fonts of themed controls follow the app font; monospace text,
+  report paper and drawings keep theirs.
+- Alignment (owner: "Check boxes, drop down, texts, buttons di maganda ang alignment"): in a bar with buttons a dropdown list
+  is as tall as the buttons (36 px, text on the centre line, list items keep their height; DropdownChrome.Tall), and every
+  control of the bar shares one centre line (BarAlign).
+- Workspaces window: names under the project icons (Open, Save, Save as, Details, Settings); clicking the name clicks the
+  icon. Card titles at body size, bold; "Your workspaces" heading 13.5.
+
+Checked on Linux / Mono: Workspaces, Bill of Quantities, Structural Report and STAAD windows (screenshots), AppearanceUiTests
+and NativeControlStabilityTests pass. ModernUiTests / WorkspaceInputsUiTests / PowPolishUiTests stop on the same Mono-only
+DataGridView dispose error with and without this change. Linux has no Bahnschrift (Segoe UI fallback there); the Windows look is checked by the Windows CI only.
