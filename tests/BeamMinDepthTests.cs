@@ -10,5 +10,9 @@ static class BeamMinDepthTests {
   /* the report without the .ANL builds with the minimum-depth table */
   var p=new BeamProject();a.Group="B1";a.Beams="B1";a.Flexure.Add(new KeyValuePair<string,string[]>("Reinforcement",new[]{"3-#20","3-#20","3-#20","3-#20","3-#20","3-#20"}));p.Beams.Add(a);
   var doc=BeamReport.Build(p,false).Build();Check(doc.Sheets.Count>=2,"report without the .ANL");
+  /* 409.3.1.1 (owner, 8 December 2026): h >= hmin needs no computed deflection; h < hmin does */
+  Check(BeamDeflectionRc.Exempt(a),"h 500 >= hmin 324: deflection not computed");
+  var thin=new RcdcBeam{B=300,D=300,Length=6000,Fy=420};Check(!BeamDeflectionRc.Exempt(thin),"h 300 < hmin 324: computed check needed");
+  var ex=BeamReport.Build(p,true).Build();Check(ex.Sheets.Count>=2,"report with an exempt beam");
   Console.WriteLine("BeamMinDepthTests passed: "+checks+" checks");}
 }

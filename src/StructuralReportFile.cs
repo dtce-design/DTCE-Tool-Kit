@@ -28,8 +28,8 @@ partial class StructuralReportForm {
    foreach(var x in slabs.Slabs.Where(x=>x.Group!="")){var g=d.CreateElement("SlabGroup");g.SetAttribute("slab",x.Mark);g.SetAttribute("group",x.Group);root.AppendChild(g);}
    var s=beams.Settings;var e=d.CreateElement("Deflection");e.SetAttribute("member",s.Member);e.SetAttribute("elements",s.Elements);e.SetAttribute("distribution",s.Distribution);e.SetAttribute("dead",s.DeadCases);e.SetAttribute("live",s.LiveCases);
    e.SetAttribute("xi",s.Xi.ToString("R",Ci));e.SetAttribute("sustained",s.SustainedLive.ToString("R",Ci));e.SetAttribute("sustainedAuto",s.SustainedAuto?"1":"0");root.AppendChild(e);
-   var o=d.CreateElement("Options");o.SetAttribute("steps",B(steps));o.SetAttribute("jointDetails",B(jointDetails));o.SetAttribute("jointCombos",B(jointCombos));o.SetAttribute("governing",B(governing));
-   o.SetAttribute("governingRows",governingRows.Value.ToString(Ci));o.SetAttribute("beamSteps",B(beamSteps));o.SetAttribute("footSteps",B(footSteps));o.SetAttribute("footRows",footRows.Value.ToString(Ci));root.AppendChild(o);
+   var o=d.CreateElement("Options");o.SetAttribute("jointDetails",B(jointDetails));o.SetAttribute("jointCombos",B(jointCombos));o.SetAttribute("governing",B(governing));
+   o.SetAttribute("governingRows",governingRows.Value.ToString(Ci));o.SetAttribute("footRows",footRows.Value.ToString(Ci));root.AppendChild(o);
    return d.OuterXml;}catch(Exception){return "";}}
  static string B(CheckBox c){return c.Checked?"1":"0";}
  void Write(string path){string xml=Xml();if(xml=="")throw new IOException("The Structural Report could not be written.");var d=new XmlDocument();d.LoadXml(xml);d.Save(path);savedXml=xml;}
@@ -47,7 +47,7 @@ partial class StructuralReportForm {
    var e=root.SelectSingleNode("Deflection") as XmlElement;if(e!=null){var s=beams.Settings;s.Member=e.GetAttribute("member");s.Elements=e.GetAttribute("elements");s.Distribution=e.GetAttribute("distribution");
     if(e.HasAttribute("dead"))s.DeadCases=e.GetAttribute("dead");if(e.HasAttribute("live"))s.LiveCases=e.GetAttribute("live");double v;if(double.TryParse(e.GetAttribute("xi"),NumberStyles.Float,Ci,out v))s.Xi=v;
     if(double.TryParse(e.GetAttribute("sustained"),NumberStyles.Float,Ci,out v))s.SustainedLive=v;s.SustainedAuto=e.GetAttribute("sustainedAuto")!="0";}
-   var o=root.SelectSingleNode("Options") as XmlElement;if(o!=null){Set(steps,o,"steps");Set(jointDetails,o,"jointDetails");Set(jointCombos,o,"jointCombos");Set(governing,o,"governing");Set(beamSteps,o,"beamSteps");Set(footSteps,o,"footSteps");
+   var o=root.SelectSingleNode("Options") as XmlElement;if(o!=null){Set(jointDetails,o,"jointDetails");Set(jointCombos,o,"jointCombos");Set(governing,o,"governing");
     decimal n;if(decimal.TryParse(o.GetAttribute("governingRows"),NumberStyles.Number,Ci,out n))governingRows.Value=Math.Max(governingRows.Minimum,Math.Min(governingRows.Maximum,n));if(decimal.TryParse(o.GetAttribute("footRows"),NumberStyles.Number,Ci,out n))footRows.Value=Math.Max(footRows.Minimum,Math.Min(footRows.Maximum,n));}
    built=slabBuilt=beamBuilt=footBuilt=false;FillDeflectionInputs();Refill();UseWaitCursor=false;foreach(var b in busyButtons)b.Enabled=true;
    main.SelectedIndex=!project.Empty?0:!slabs.Empty?1:!beams.Empty?2:!footings.Empty?3:main.SelectedIndex;savedXml=Xml();

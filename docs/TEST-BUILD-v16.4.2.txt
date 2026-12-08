@@ -1,0 +1,16 @@
+DTCE Tool Kit v16.4.2 (8 December 2026) - test build notes
+
+Owner requests:
+- "'Every RCDC calculation step' alisin mo na ito, full calc lagi": the three "Every RCDC calculation step" check boxes
+  (Columns, Beams, Foundations report tabs of Structural Report) are removed; the reports always carry the full RCDC
+  calculation. Older Structural Report files with the steps / beamSteps / footSteps options still open (ignored).
+- "lahat ba kailangan ilagay ng computation sa deflection?": no. The beam report deflection chapter is now
+  Step 1 - minimum depth, NSCP 2015 Table 409.3.1.1, for every beam (h >= hmin: "OK, not computed", 409.3.1.1);
+  Step 2 - the computed 424.2 check, its limits / formulas and the calculation sheet only for beams with h < hmin.
+  The summary deflection ratio of an exempt beam is hmin / h; the Deflection tab lists exempt beams as
+  "OK by minimum depth (409.3.1.1); deflection need not be computed". BeamDeflectionRc.Exempt.
+  409.3.1.1 applies to beams not supporting or attached to partitions likely to be damaged by large deflections
+  (stated in the report).
+
+Tests (Linux / Mono): BeamMinDepthTests 7, BeamReportTests 37, StructuralReportTests 62, BeamDesignTests 22,
+FootingReportTests 17. Windows display scaling of v16.4.0 still not verified at 125 % / 150 %.

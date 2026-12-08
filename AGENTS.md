@@ -1530,3 +1530,7 @@ files on disk kept, the member type read again from the files that stay). (owner
 FlatStyle.Flat (the themed hover animation drew the native glyph outside Paint) and at least Box + 4 px tall.
 Owner (8 December 2026, chose "Isama sa upload"): the release and Store upload are v16.4.1 (v16.4.0 plus the file removal and the check box fix), the same way
 (PR #77, replace_pending_store_submission=true per the standing rule; User visibility stays Public; no TestFlight). Later versions again need a new request.
+v16.4.2 (owner: "'Every RCDC calculation step' alisin mo na ito fll calc lagi"; "lahat ba kailangan ilagay ng computation sa deflection?"): the Structural
+Report steps check boxes are gone (full calculation always); the beam deflection chapter checks the Table 409.3.1.1 minimum depth of every beam first and
+computes 424.2 (table and calculation sheet) only for beams with h < hmin (BeamDeflectionRc.Exempt). The release and Store upload are v16.4.2 (v16.4.1 plus
+these), the same way (PR #77, replace_pending_store_submission=true; User visibility stays Public; no TestFlight).
