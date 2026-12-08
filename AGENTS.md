@@ -1525,3 +1525,8 @@ New owner request (8 December 2026, "push at upload sa store"): release v16.4.0 
 Open ▾, column report charts, zoom box overlay, criteria definitions / order, report figure fixes, sharp display scaling, beam deflection chapter) after its
 Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule; User
 visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+v16.4.1 (owner: "allow mag delete ng inuplaod na file sa structural report"): Structural Report files tabs have "Remove selected files" (StructuralReportForm.RemoveFiles:
+files on disk kept, the member type read again from the files that stay). (owner's check box screenshot) ControlChrome.Check makes check boxes / radio buttons
+FlatStyle.Flat (the themed hover animation drew the native glyph outside Paint) and at least Box + 4 px tall.
+Owner (8 December 2026, chose "Isama sa upload"): the release and Store upload are v16.4.1 (v16.4.0 plus the file removal and the check box fix), the same way
+(PR #77, replace_pending_store_submission=true per the standing rule; User visibility stays Public; no TestFlight). Later versions again need a new request.

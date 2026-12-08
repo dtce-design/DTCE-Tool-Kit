@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Runtime.CompilerServices;
@@ -18,6 +18,11 @@ static class ControlChrome {
  internal static void Check(ButtonBase control){var check=control as CheckBox;var radio=control as RadioButton;
   if(check==null&&radio==null)return;if(check!=null&&check.Appearance!=Appearance.Normal||radio!=null&&radio.Appearance!=Appearance.Normal)return;
   if(!Mark(control))return;
+  /* flat: Windows animates the themed glyph on hover straight to the screen, outside Paint, so the native box showed beside ours (owner's
+     screenshot, 8 December 2026: "bat ganon yung check box"); flat boxes are drawn only in OnPaint, which ours covers. The control is at least
+     as tall as our box, never clipped */
+  if(control.FlatStyle!=FlatStyle.Flat)control.FlatStyle=FlatStyle.Flat;control.FlatAppearance.BorderSize=0;
+  if(control.MinimumSize.Height<Box+4)control.MinimumSize=new Size(control.MinimumSize.Width,Box+4);
   /* room for the larger box: the native glyph is 13 px, ours 16 px plus a 6 px gap */
   var p=control.Padding;control.Padding=new Padding(Math.Max(p.Left,10),p.Top,p.Right,p.Bottom);
   bool hover=false;control.MouseEnter+=(s,e)=>{hover=true;control.Invalidate();};control.MouseLeave+=(s,e)=>{hover=false;control.Invalidate();};

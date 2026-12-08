@@ -35,7 +35,7 @@ sealed partial class StructuralReportForm:Form,IProjectWorkspace {
  public StructuralReportForm(){AppBrand.Apply(this);Text="Structural Report";ClientSize=new Size(1320,860);
   var colsPage=new TabPage("Columns (RCDC)"){BackColor=Color.White};colsPage.Controls.Add(sub);main.TabPages.Add(colsPage);Controls.Add(main);
   var p1=new TabPage("RCDC files"){BackColor=Color.White};var bar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,Padding=new Padding(6)};
-  Command(bar,"Open RCDC HTML files…",OpenFiles);Command(bar,"Open folder…",OpenFolder);Command(bar,"Clear",()=>{project=new RcdcProject();Refill();});
+  Command(bar,"Open RCDC HTML files…",OpenFiles);Command(bar,"Open folder…",OpenFolder);Command(bar,"Remove selected files",()=>RemoveFiles(files));Command(bar,"Clear",()=>{project=new RcdcProject();Refill();});
   Columns(files,"File","Contents","Tables","Size (MB)","Folder");p1.Controls.Add(files);p1.Controls.Add(status);p1.Controls.Add(bar);
   var p2=new TabPage("Column schedule"){BackColor=Color.White};var gbar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,Padding=new Padding(6)};
   /* owner, 30 November 2026: "iallow palitan yung column group name" */Command(gbar,"Rename group…",RenameColumnGroup);Command(gbar,"Automatic name",()=>{foreach(var k in SelectedKeys())project.Names.Remove(k);Refill();});
@@ -53,7 +53,7 @@ sealed partial class StructuralReportForm:Form,IProjectWorkspace {
   foreach(var p in new[]{p1,p2,p3,p4,p5})sub.TabPages.Add(p);
   var slabPage=new TabPage("Slabs (RCDC)"){BackColor=Color.White};slabPage.Controls.Add(slabSub);main.TabPages.Add(slabPage);
   var q1=new TabPage("RCDC files"){BackColor=Color.White};var qbar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,Padding=new Padding(6)};
-  Command(qbar,"Open RCDC HTML files…",OpenFiles);Command(qbar,"Clear",()=>{slabs=new SlabProject();Refill();});
+  Command(qbar,"Open RCDC HTML files…",OpenFiles);Command(qbar,"Remove selected files",()=>RemoveFiles(slabFiles));Command(qbar,"Clear",()=>{slabs=new SlabProject();Refill();});
   Columns(slabFiles,"File","Contents","Slabs","Size (MB)","Folder");q1.Controls.Add(slabFiles);q1.Controls.Add(slabStatus);q1.Controls.Add(qbar);
   var q2=new TabPage("Slab schedule"){BackColor=Color.White};var sbar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,Padding=new Padding(6)};
   /* slab groups (owner, 30 November 2026: "i group yung slabs like 2S-001 tapos iseselect ko lahat ng slabs na under dito"; "iarrange ni app"): select the
@@ -69,7 +69,7 @@ sealed partial class StructuralReportForm:Form,IProjectWorkspace {
   foreach(var q in new[]{q1,q2,q3})slabSub.TabPages.Add(q);
   var beamPage=new TabPage("Beams (RCDC)"){BackColor=Color.White};beamPage.Controls.Add(beamSub);main.TabPages.Add(beamPage);
   var b1=new TabPage("RCDC and STAAD files"){BackColor=Color.White};var bbar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,Padding=new Padding(6)};
-  Command(bbar,"Open RCDC HTML files…",OpenFiles);Command(bbar,"Open STAAD files (.std / .ANL)…",OpenStaad);Command(bbar,OpenStaadLink.Command,FromStaad);Command(bbar,"Clear",()=>{beams=new BeamProject();FillDeflectionInputs();Refill();});
+  Command(bbar,"Open RCDC HTML files…",OpenFiles);Command(bbar,"Open STAAD files (.std / .ANL)…",OpenStaad);Command(bbar,OpenStaadLink.Command,FromStaad);Command(bbar,"Remove selected files",()=>RemoveFiles(beamFiles));Command(bbar,"Clear",()=>{beams=new BeamProject();FillDeflectionInputs();Refill();});
   Columns(beamFiles,"File","Contents","Designs","Size (MB)","Folder");b1.Controls.Add(beamFiles);b1.Controls.Add(beamStatus);b1.Controls.Add(bbar);
   var b2=new TabPage("Beam schedule"){BackColor=Color.White};Columns(beamGrid,"Level","Group","Beams","Members","b × h (mm)","L (m)","Bottom mid","Top left","Top right","Stirrups (support)","Flexure ratio","Shear ratio","Deflection ratio","Status");b2.Controls.Add(beamGrid);
   var b3=new TabPage("Deflection"){BackColor=Color.White};var dbar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=92,Padding=new Padding(6),WrapContents=true};
@@ -85,7 +85,7 @@ sealed partial class StructuralReportForm:Form,IProjectWorkspace {
   foreach(var q in new[]{b1,b2,b3,b4})beamSub.TabPages.Add(q);
   var footPage=new TabPage("Foundations (RCDC)"){BackColor=Color.White};footPage.Controls.Add(footSub);main.TabPages.Add(footPage);
   var f1=new TabPage("RCDC files"){BackColor=Color.White};var fbar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,Padding=new Padding(6)};
-  Command(fbar,"Open RCDC HTML files…",OpenFiles);Command(fbar,"Clear",()=>{footings=new FootingProject();Refill();});
+  Command(fbar,"Open RCDC HTML files…",OpenFiles);Command(fbar,"Remove selected files",()=>RemoveFiles(footFiles));Command(fbar,"Clear",()=>{footings=new FootingProject();Refill();});
   Columns(footFiles,"File","Contents","Footings","Size (MB)","Folder");f1.Controls.Add(footFiles);f1.Controls.Add(footStatus);f1.Controls.Add(fbar);
   var f2=new TabPage("Footing schedule"){BackColor=Color.White};Columns(footGrid,"Footing","Columns","Type","L × B × D (mm)","Bottom along L","Bottom along B","Top along L","Top along B","Combinations","Governing ratio","Status");f2.Controls.Add(footGrid);
   var f3=new TabPage("Calculation report"){BackColor=Color.White};var fr=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,Padding=new Padding(6)};
@@ -141,6 +141,17 @@ sealed partial class StructuralReportForm:Form,IProjectWorkspace {
   Cursor=Cursors.WaitCursor;try{slabView.SetDocument(SlabReport.Build(slabs).Build());slabBuilt=true;}catch(Exception ex){AppMessage.Show(this,ex.Message,"Structural Report");}finally{Cursor=Cursors.Default;}}
  void Ui(Action a){try{if(IsHandleCreated&&!IsDisposed)BeginInvoke(a);}catch(Exception){}}
  static string F(double v,string fmt="0.##"){return double.IsNaN(v)?"-":v.ToString(fmt,System.Globalization.CultureInfo.InvariantCulture);}
+ /* remove opened files from the report (owner, 8 December 2026: "allow mag delete ng inuplaod na file sa structural report"): the files on disk are kept;
+    the member type is read again from the files that stay, with the column group names and the deflection settings kept */
+ void RemoveFiles(DataGridView grid){var picked=new HashSet<string>(StringComparer.OrdinalIgnoreCase);foreach(DataGridViewRow r in grid.SelectedRows){var name=Convert.ToString(r.Cells[0].Value);var dir=Convert.ToString(r.Cells[4].Value);if(name!="")picked.Add(Path.Combine(dir,name));}
+  if(picked.Count==0){AppMessage.Show(this,"Select the file rows to remove first.","Structural Report");return;}
+  if(AppMessage.Show(this,"Remove "+picked.Count+" file(s) from the report? The files on disk are not deleted.","Structural Report",MessageBoxButtons.OKCancel)!=DialogResult.OK)return;
+  var keep=new List<string>();
+  if(grid==files){keep.AddRange(project.Files.Select(f=>f.Path).Where(x=>!picked.Contains(x)));var names=new Dictionary<string,string>(project.Names);project=new RcdcProject();foreach(var kv in names)project.Names[kv.Key]=kv.Value;built=false;}
+  else if(grid==slabFiles){keep.AddRange(slabs.Files.Select(f=>f.Path).Where(x=>!picked.Contains(x)));slabs=new SlabProject();slabBuilt=false;}
+  else if(grid==beamFiles){keep.AddRange(beams.Files.Select(f=>f.Path).Concat(beams.StaadFiles).Where(x=>!picked.Contains(x)));var st=beams.Settings;beams=new BeamProject();beams.Settings=st;beamBuilt=false;}
+  else if(grid==footFiles){keep.AddRange(footings.Files.Select(f=>f.Path).Where(x=>!picked.Contains(x)));footings=new FootingProject();footBuilt=false;}
+  Refill();if(keep.Count>0)OpenPaths(keep.Where(File.Exists).ToArray());}
  void Refill(){RefillBeams();RefillFootings();RefillRest();}
  void RefillFootings(){footFiles.Rows.Clear();footGrid.Rows.Clear();footBuilt=false;footView.SetDocument(null);
   foreach(var f in footings.Files)footFiles.Rows.Add(f.Name,f.Title,footings.Footings.Count,(f.Size/1048576.0).ToString("0.0"),Path.GetDirectoryName(f.Path));

@@ -1,0 +1,14 @@
+DTCE Tool Kit v16.4.1 (8 December 2026) - test build notes
+
+Owner requests:
+- "allow mag delete ng inuplaod na file sa structural report": every Structural Report files tab (Columns, Slabs, Beams,
+  Foundations) has "Remove selected files". The selected rows are taken out of the report after a confirmation; the files
+  on disk are never deleted. The member type is read again from the files that stay (column group names and the beam
+  deflection settings are kept; slab groups are set again).
+- Check box screenshot ("para saan ito, at bat ganon yung check box"): Windows animated the themed check box glyph on hover
+  straight to the screen, outside Paint, so the native box showed beside the app's own. Check boxes and radio buttons are
+  now flat (drawn only in Paint, which the app's box covers) and at least 22 px tall so the box is never clipped.
+  "Every RCDC calculation step" puts RCDC's full step-by-step calculation of each design in the report; unchecked, the
+  report keeps the data, drawings and checks only (shorter).
+
+Tests on Linux / Mono: StructuralReport 62, AppearanceUi 28, SlabReport 23 passed. Not checked on Windows yet.
