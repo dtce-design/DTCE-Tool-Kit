@@ -1,0 +1,11 @@
+DTCE Tool Kit v16.3.34 - column report charts for tall buildings and walls
+
+Owner, 8 December 2026 (two screenshots of the Structural Report column report).
+
+- Stability index Q chart: at most 24 storeys per figure ("1 of n" in the caption), so it never runs past the page footer (the 0.05 line and
+  label were drawn over the footer); every part of a direction keeps one scale; the scale stops at 0.15 so one large Q does not flatten the
+  others - a bar beyond it is drawn to the end with an arrow and its value (ColumnReport.DrawSway / SwayRows).
+- Interaction ratio by level: the figure grows with the number of levels (13 pt per level, up to 30 per column, then side-by-side columns),
+  so 25 levels of a wall no longer print on top of each other (ColumnReport.DrawRatioLevels / RatioFigureHeight).
+
+Checks on Linux (Mono): StructuralReportTests 62, ColumnSurfaceCheckTests 4; sample of 25 levels rendered. Not uploaded to the Store.

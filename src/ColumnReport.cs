@@ -47,12 +47,15 @@ static class ColumnReport {
    if(p.CodeReferences.Count>0)rep.Paragraph(sec+".1  Code references",false,true).Table(new[]{"Element","Clause / table"},p.CodeReferences,new float[]{70,30});
    if(p.Sway.Count>0){rep.Paragraph(sec+".2  Sway condition - stability index",false,true).Paragraph("NSCP 2015 406.6.4.4: a storey is non-sway when Q = ΣPu Δo / (Vus lc) ≤ 0.05.",true);
     foreach(var sw in p.Sway)rep.Table(new[]{sw.Direction+": storey","Comb.","h (m)","ΣP (kN)","Δo (mm)","V (kN)","Q","Condition"},sw.Rows.Select(r=>r.Take(8).ToArray()),new float[]{22,8,8,13,10,12,9,16});
-    rep.Figure(Math.Max(110,40+p.Sway.Max(sw=>sw.Rows.Count)*22),(g,r)=>DrawSway(g,r,p.Sway),"Stability index Q of each storey and direction against the 0.05 non-sway limit.");}}
+    /* at most SwayRows storeys per figure, so a tall building never runs a figure past the page footer (owner's screenshot: the
+       0.05 line and label over the footer); every part keeps the same scale */
+    int rows=p.Sway.Max(sw=>sw.Rows.Count),parts=(rows+SwayRows-1)/SwayRows;for(int part=0;part<parts;part++){int from=part*SwayRows,n=Math.Min(SwayRows,rows-from);
+     rep.Figure(Math.Max(110,40+n*22),(g,r)=>DrawSway(g,r,p.Sway,from,n),"Stability index Q of each storey and direction against the 0.05 non-sway limit"+(parts>1?" ("+(part+1)+" of "+parts+")":"")+".");}}}
   /* schedule */
   if(p.Groups.Count>0){rep.SideTab("SCHEDULE");rep.Heading(++sec+"  COLUMN AND WALL SCHEDULE").Paragraph("Each column group (and each element of a combined wall) with its section, reinforcement and governing design values per level range (RCDC design summary). The section drawings are to scale within each figure.");
    int gi=0;foreach(var g0 in p.Groups){gi++;var grp=g0;var first=grp.Rows.FirstOrDefault();var design=p.Designs.FirstOrDefault(d=>Rcdc.Ids(d.Columns).SetEquals(Rcdc.Ids(grp.Columns)));
     rep.SubTitle(sec+"."+gi+"  "+Mark(grp.Wall,grp.Columns)+"  -  "+(grp.Wall!=""?"combined wall "+grp.Wall+", element ":"columns ")+grp.Columns.Replace(",",", ")+"  (frame type: "+grp.FrameType+")");
-    if(first!=null){var sd=SectionData.From(first.Size,first.Main,first.Links,design);rep.Figure(118,(g,r)=>{var left=new RectangleF(r.X,r.Y,r.Width*0.42f,r.Height);DrawSection(g,left,sd);DrawRatioLevels(g,new RectangleF(r.X+r.Width*0.44f,r.Y+6,r.Width*0.54f,r.Height-12),grp.Rows.Select(x=>new KeyValuePair<string,double>(x.Level,x.Ratio)).ToList());},
+    if(first!=null){var sd=SectionData.From(first.Size,first.Main,first.Links,design);rep.Figure(RatioFigureHeight(grp.Rows.Count),(g,r)=>{var left=new RectangleF(r.X,r.Y,r.Width*0.42f,Math.Min(r.Height,118));DrawSection(g,left,sd);DrawRatioLevels(g,new RectangleF(r.X+r.Width*0.44f,r.Y+6,r.Width*0.54f,r.Height-12),grp.Rows.Select(x=>new KeyValuePair<string,double>(x.Level,x.Ratio)).ToList());},
      "Section "+first.Size+" mm, "+first.Main+", links "+first.Links+" (left); interaction ratio of each level range (right).");}
     rep.Table(new[]{"Level","Size (mm)","Material","L/C","P (kN)","Mx (kNm)","My (kNm)","Pt %","Ratio","Main bars","Links"},grp.Rows.Select(x=>new[]{x.Level,x.Size,x.Material,x.AnalysisLc,F(x.P),F(x.Mx),F(x.My),F(x.Pt),F(x.Ratio,"0.00"),x.Main,x.Links}),new float[]{9,9,13,6,8,8,8,5,6,15,13},x=>Rcdc.Num(x[8])>1?Color.FromArgb(255,230,226):(Color?)null);}
    }
@@ -342,19 +345,31 @@ static class ColumnReport {
    /* Q over 0.05: sway (a classification), never drawn as a failure */Color col=c.Sway?(ratio>1?Warn:Ok):RatioColor(ratio);
    float fw=(float)Math.Min(1.25,double.IsNaN(ratio)?0:ratio)/1.25f*bw;using(var b=new SolidBrush(col))g.FillRectangle(b,r.X+lw,y+4,fw,row-9);
    float one=r.X+lw+bw/1.25f;using(var pen=new Pen(Ink){DashStyle=DashStyle.Dot})g.DrawLine(pen,one,y+2,one,y+row-3);T(g,F(ratio,"0.00"),r.X+lw+bw+4,y+3,42,12,7,true,col);}}
- static void DrawRatioLevels(Graphics g,RectangleF r,List<KeyValuePair<string,double>> rows){if(rows.Count==0)return;float row=Math.Min(22,(r.Height-14)/rows.Count),lw=58,bw=r.Width-lw-40;
-  T(g,"Interaction ratio by level",r.X,r.Y,r.Width,12,7,true);for(int i=0;i<rows.Count;i++){float y=r.Y+14+(rows.Count-1-i)*row;double v=rows[i].Value;T(g,rows[i].Key,r.X,y+3,lw,12);
-   using(var bg=new SolidBrush(Color.FromArgb(232,236,241)))g.FillRectangle(bg,r.X+lw,y+3,bw,row-7);using(var b=new SolidBrush(RatioColor(v)))g.FillRectangle(b,r.X+lw,y+3,(float)Math.Min(1.25,double.IsNaN(v)?0:v)/1.25f*bw,row-7);
-   T(g,F(v,"0.00"),r.X+lw+bw+4,y+3,36,12,7,true,RatioColor(v));}
-  float one=r.X+lw+bw/1.25f;using(var pen=new Pen(Ink){DashStyle=DashStyle.Dot})g.DrawLine(pen,one,r.Y+12,one,r.Y+14+rows.Count*row);}
+ /* one row per level, at least RatioRow high; many levels (walls, tall buildings) go into side-by-side columns so the labels never overlap
+    (owner's screenshot: 25 levels of CW1-C2 printed on top of each other) */
+ const float RatioRow=13f;const int RatioPerColumn=30;
+ static int RatioColumns(int n){return Math.Max(1,(n+RatioPerColumn-1)/RatioPerColumn);}
+ static float RatioFigureHeight(int n){int per=(n+RatioColumns(n)-1)/RatioColumns(n);return Math.Max(118,26+per*RatioRow);}
+ static void DrawRatioLevels(Graphics g,RectangleF r,List<KeyValuePair<string,double>> rows){if(rows.Count==0)return;int cols=RatioColumns(rows.Count),per=(rows.Count+cols-1)/cols;
+  T(g,"Interaction ratio by level",r.X,r.Y,r.Width,12,7,true);float row=Math.Max(RatioRow*0.75f,Math.Min(22,(r.Height-14)/per)),cw=r.Width/cols;
+  for(int c=0;c<cols;c++){float x0=r.X+c*cw,lw=Math.Min(58,cw*0.38f),bw=Math.Max(10,cw-lw-40);int start=c*per,count=Math.Min(per,rows.Count-start);
+   for(int k=0;k<count;k++){int i=start+k;float y=r.Y+14+(count-1-k)*row;double v=rows[i].Value;T(g,rows[i].Key,x0,y+(row-10)/2,lw,12);float bh=Math.Max(3,row-7),by=y+(row-bh)/2;
+    using(var bg=new SolidBrush(Color.FromArgb(232,236,241)))g.FillRectangle(bg,x0+lw,by,bw,bh);using(var b=new SolidBrush(RatioColor(v)))g.FillRectangle(b,x0+lw,by,(float)Math.Min(1.25,double.IsNaN(v)?0:v)/1.25f*bw,bh);
+    T(g,F(v,"0.00"),x0+lw+bw+4,y+(row-10)/2,36,12,7,true,RatioColor(v));}
+   float one=x0+lw+bw/1.25f;using(var pen=new Pen(Ink){DashStyle=DashStyle.Dot})g.DrawLine(pen,one,r.Y+12,one,r.Y+14+count*row);}}
  static void DrawOverview(Graphics g,RectangleF r,List<RcdcGroup> groups){var rows=new List<KeyValuePair<string,double>>();foreach(var gr in groups){string n=Mark(gr.Wall,gr.Columns);foreach(var x in gr.Rows)rows.Add(new KeyValuePair<string,double>(n+"  "+x.Level,x.Ratio));}
   if(rows.Count==0)return;float row=Math.Min(14,(r.Height-16)/rows.Count),lw=130,bw=r.Width-lw-50;
   for(int i=0;i<rows.Count;i++){float y=r.Y+8+i*row;double v=rows[i].Value;T(g,rows[i].Key,r.X+6,y,lw,row);using(var b=new SolidBrush(RatioColor(v)))g.FillRectangle(b,r.X+lw+6,y+1.5f,(float)Math.Min(1.25,double.IsNaN(v)?0:v)/1.25f*bw,Math.Max(2,row-3));T(g,F(v,"0.00"),r.X+lw+bw+10,y,40,row);}
   float one=r.X+lw+6+bw/1.25f;using(var pen=new Pen(Bad){DashStyle=DashStyle.Dash})g.DrawLine(pen,one,r.Y+4,one,r.Y+8+rows.Count*row);T(g,"1.00",one-10,r.Bottom-12,30,10);}
- static void DrawSway(Graphics g,RectangleF r,List<RcdcSway> sway){float colw=r.Width/sway.Count;for(int k=0;k<sway.Count;k++){var s=sway[k];float x=r.X+k*colw+8,w=colw-16;T(g,s.Direction,x,r.Y+4,w,12,7,true);
-   double max=Math.Max(0.06,s.Rows.Select(rr=>Rcdc.Num(rr[6])).Where(v=>!double.IsNaN(v)).DefaultIfEmpty(0).Max()*1.1);float lw=76,bw=w-lw-30,row=Math.Min(22,(r.Height-30)/Math.Max(1,s.Rows.Count));
-   for(int i=0;i<s.Rows.Count;i++){var rr=s.Rows[s.Rows.Count-1-i];double q=Rcdc.Num(rr[6]);float y=r.Y+20+i*row;T(g,rr[0],x,y+3,lw,12);float fw=(float)((double.IsNaN(q)?0:q)/max)*bw;using(var b=new SolidBrush(q>0.05?Warn:Ok))g.FillRectangle(b,x+lw,y+4,fw,row-8);T(g,F(q,"0.000"),x+lw+fw+3,y+3,30,12);}
-   float lim=x+lw+(float)(0.05/max)*bw;using(var pen=new Pen(Bad){DashStyle=DashStyle.Dash})g.DrawLine(pen,lim,r.Y+18,lim,r.Bottom-6);T(g,"0.05",lim-10,r.Bottom-14,30,10);}}
+ const int SwayRows=24;
+ /* rows from..from+count of each direction (top storey first); the scale stops at 0.15 so one large Q does not flatten the others -
+    a bar beyond it is drawn to the end with an arrow and its value */
+ static void DrawSway(Graphics g,RectangleF r,List<RcdcSway> sway,int from,int count){float colw=r.Width/sway.Count;for(int k=0;k<sway.Count;k++){var s=sway[k];float x=r.X+k*colw+8,w=colw-16;T(g,s.Direction,x,r.Y+4,w,12,7,true);
+   double top=s.Rows.Select(rr=>Rcdc.Num(rr[6])).Where(v=>!double.IsNaN(v)).DefaultIfEmpty(0).Max();double max=Math.Max(0.06,Math.Min(0.15,top*1.1));float lw=76,bw=w-lw-34,row=Math.Min(22,(r.Height-30)/Math.Max(1,count));
+   for(int i=0;i<count;i++){int idx=s.Rows.Count-1-(from+i);if(idx<0)break;var rr=s.Rows[idx];double q=Rcdc.Num(rr[6]);float y=r.Y+20+i*row;T(g,rr[0],x,y+3,lw,12);double v=double.IsNaN(q)?0:q;bool over=v>max;float fw=(float)(Math.Min(v,max)/max)*bw;
+    using(var b=new SolidBrush(q>0.05?Warn:Ok))g.FillRectangle(b,x+lw,y+4,fw,row-8);if(over)using(var b=new SolidBrush(Warn))g.FillPolygon(b,new[]{new PointF(x+lw+fw,y+2),new PointF(x+lw+fw+6,y+row/2),new PointF(x+lw+fw,y+row-2)});
+    T(g,F(q,"0.000"),x+lw+fw+(over?8:3),y+3,30,12);}
+   float lim=x+lw+(float)(0.05/max)*bw;using(var pen=new Pen(Bad){DashStyle=DashStyle.Dash})g.DrawLine(pen,lim,r.Y+18,lim,r.Bottom-14);T(g,"0.05",lim-10,r.Bottom-12,30,10);}}
  /* P-M: every row of the design for all combinations, MuRes against Pu, and φMcap at the same Pu as the capacity trace */
  static void DrawPm(Graphics g,RectangleF r,RcdcCombSet s,RcdcDesign d){var rows=s.Rows.Where(x=>!double.IsNaN(x.Pu)&&!double.IsNaN(x.MuRes)).ToList();if(rows.Count==0)return;
   double mmax=rows.Max(x=>Math.Max(Math.Abs(x.MuRes),double.IsNaN(x.Mcap)?0:x.Mcap))*1.1,pmin=Math.Min(0,rows.Min(x=>x.Pu)),pmax=rows.Max(x=>x.Pu);double pad=Math.Max(10,(pmax-pmin)*0.1);pmin-=pad;pmax+=pad;if(mmax<=0)mmax=1;
