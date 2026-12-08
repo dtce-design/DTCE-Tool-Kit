@@ -1,0 +1,8 @@
+DTCE Tool Kit v16.3.31 - recovery checkpoint (in progress, not finished)
+
+Owner, 8 December 2026: "isang row na lang sa pinakataas ... save buong workspace yung sheet lang yung print lang is lahat or ito lang".
+- Workspace windows: the command bar of the open design sheet moves to one row under the window header (WorkspaceWindow.ShowCommands, TopTabLayout.Bars).
+- Design sheets: Save ▾ (project / project as / this sheet only / open project / open sheet file) and Print ▾ (this sheet / all Design Loads / all open design sheets).
+- Print dialog: Pages from - to (CalculationDocument.Pick, Printer range).
+Checks on Linux: AppearanceUi 28, TrussConnectionLayout 25, OpenSavedProject 5, ProjectFiles 9, ProjectDetails 16 passed. ModernUiTests failed in Dispose (not yet checked); DesignLoadsReportTests needs tools/qpdf; WindCasesTabTests not run (disk full).
+Not reviewed on Windows, no screenshots yet, not uploaded.

@@ -221,7 +221,19 @@ class WorkspaceWindow:Form {
   FormClosing+=(s,e)=>{foreach(var child in Children().ToList()){child.Close();if(!child.IsDisposed){e.Cancel=true;return;}}if(!e.Cancel)Release();};}
  /* the tools hosted here (embedded forms, also inside the Formatter / Design Sheet tabs) */
  IEnumerable<Form> Children(){var stack=new Stack<Control>(content.Controls.Cast<Control>());while(stack.Count>0){var c=stack.Pop();var f=c as Form;if(f!=null){yield return f;continue;}foreach(Control x in c.Controls)stack.Push(x);}}
- internal void Host(Control control){if(content.Controls.Count==1&&content.Controls[0]==control)return;content.Controls.Clear();control.Dock=DockStyle.Fill;content.Controls.Add(control);DockCommandBar();PowTheme.Apply(this);if(bar!=null&&bar.Parent==header)bar.BackColor=header.BackColor;}
+ internal void Host(Control control){if(content.Controls.Count==1&&content.Controls[0]==control){ShowCommands();return;}content.Controls.Clear();control.Dock=DockStyle.Fill;content.Controls.Add(control);DockCommandBar();Watch(content);ShowCommands();PowTheme.Apply(this);if(bar!=null&&bar.Parent==header)bar.BackColor=header.BackColor;}
+ /* one command row at the very top (owner, 8 December 2026: "isang row na lang sa pinakataas"): the commands of the sheet that is open move under
+    the header; Save and Print there say what they cover (the project, this sheet only, all sheets, some pages) */
+ Control shownBar;readonly System.Runtime.CompilerServices.ConditionalWeakTable<Control,object> watched=new System.Runtime.CompilerServices.ConditionalWeakTable<Control,object>();
+ internal static WorkspaceWindow Of(Control c){for(var p=c;p!=null;p=p.Parent){var w=p as WorkspaceWindow;if(w!=null)return w;}return null;}
+ void Watch(Control c){object o;if(c==null||watched.TryGetValue(c,out o))return;watched.Add(c,new object());var tabs=c as TabControl;if(tabs!=null)tabs.SelectedIndexChanged+=(s,e)=>ShowCommands();c.ControlAdded+=(s,e)=>{Watch(e.Control);if(IsHandleCreated&&!IsDisposed)BeginInvoke((Action)ShowCommands);};c.VisibleChanged+=(s,e)=>{if(IsHandleCreated&&!IsDisposed)BeginInvoke((Action)ShowCommands);};foreach(Control x in c.Controls)Watch(x);}
+ bool OnPage(Form sheet){/* a page moved out of its sheet (Design Loads: Primary loads, Roof live load) still belongs to that sheet */var stack=new Stack<Control>(content.Controls.Cast<Control>());while(stack.Count>0){var c=stack.Pop();var page=c as TabPage;if(page!=null&&page.Tag==sheet&&Shown(page))return true;if(c is Form)continue;foreach(Control x in c.Controls)stack.Push(x);}return false;}
+ internal void ShowCommands(){if(IsDisposed||Disposing)return;Control best=null;int depth=-1;
+  foreach(var b in TopTabLayout.Bars.ToList()){if(b.Key.IsDisposed||b.Value.IsDisposed||Of(b.Value)!=this)continue;if(!(Shown(b.Value)&&b.Value.Visible)&&!OnPage(b.Value))continue;int d=0;for(var p=(Control)b.Value;p!=null;p=p.Parent)d++;if(d>depth){depth=d;best=b.Key;}}
+  if(best==shownBar&&(best==null||best.Parent==this))return;
+  SuspendLayout();try{if(shownBar!=null&&!shownBar.IsDisposed&&shownBar.Parent==this)Controls.Remove(shownBar);shownBar=best;
+   if(best!=null){if(best.Parent!=null)best.Parent.Controls.Remove(best);best.Dock=DockStyle.Top;Controls.Add(best);/* docking runs from the last child: the header first, the commands under it, the content fills the rest */Controls.SetChildIndex(header,Controls.Count-1);Controls.SetChildIndex(content,0);Controls.SetChildIndex(best,1);best.BackColor=PowTheme.Background;}}
+  finally{ResumeLayout(true);}}
  void DockCommandBar(){
   if(bar!=null&&!bar.IsDisposed&&bar.Parent==header)return;
   var found=Find(content);if(found==null)return;
@@ -241,7 +253,7 @@ class WorkspaceWindow:Form {
  static bool Shown(Control c){for(var p=c;p!=null;p=p.Parent){if(!p.Visible)return false;var page=p as TabPage;if(page!=null){var tc=page.Parent as TabControl;if(tc!=null&&tc.SelectedTab!=page)return false;}}return true;}
  static FlowLayoutPanel Find(Control root){foreach(Control c in root.Controls){if(c.Name=="PowCommandBar"&&c is FlowLayoutPanel)return (FlowLayoutPanel)c;var f=Find(c);if(f!=null)return f;}return null;}
  /* keeps the shared tab groups alive when the window closes */
- internal void Release(){if(bar!=null&&barHome!=null&&!barHome.IsDisposed&&bar.Parent==header){header.Controls.Remove(bar);bar.Dock=DockStyle.Top;bar.AutoSize=true;bar.WrapContents=true;bar.Padding=new Padding(8,5,8,3);barHome.Controls.Add(bar);barHome.Controls.SetChildIndex(bar,barIndex);title.Dock=DockStyle.Fill;}bar=null;foreach(var tabs in content.Controls.OfType<TabControl>().ToList())content.Controls.Remove(tabs);}
+ internal void Release(){if(shownBar!=null&&!shownBar.IsDisposed&&shownBar.Parent==this)Controls.Remove(shownBar);shownBar=null;if(bar!=null&&barHome!=null&&!barHome.IsDisposed&&bar.Parent==header){header.Controls.Remove(bar);bar.Dock=DockStyle.Top;bar.AutoSize=true;bar.WrapContents=true;bar.Padding=new Padding(8,5,8,3);barHome.Controls.Add(bar);barHome.Controls.SetChildIndex(bar,barIndex);title.Dock=DockStyle.Fill;}bar=null;foreach(var tabs in content.Controls.OfType<TabControl>().ToList())content.Controls.Remove(tabs);}
 }
 class ToolModuleButton:Button {
  public int ModuleIndex;public string Description;bool hover;
