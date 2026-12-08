@@ -61,7 +61,7 @@ static class ControlChrome {
 
  /* ---- thin chevrons (dropdowns, spinners, menu buttons) ---- */
  internal static void Chevron(Graphics g,float cx,float cy,float half,bool up,Color color,float width=1.6f){var old=g.SmoothingMode;g.SmoothingMode=SmoothingMode.AntiAlias;
-  float h=half*0.55f;using(var pen=new Pen(color,width){StartCap=LineCap.Round,EndCap=LineCap.Round,LineJoin=LineJoin.Round}){
+  float h=half*0.95f;/* a proper chevron, about as tall as half its width (owner: "ayusin yung arrow ng drop downs") */using(var pen=new Pen(color,width){StartCap=LineCap.Round,EndCap=LineCap.Round,LineJoin=LineJoin.Round}){
    if(up)g.DrawLines(pen,new[]{new PointF(cx-half,cy+h/2),new PointF(cx,cy-h/2),new PointF(cx+half,cy+h/2)});
    else g.DrawLines(pen,new[]{new PointF(cx-half,cy-h/2),new PointF(cx,cy+h/2),new PointF(cx+half,cy-h/2)});}g.SmoothingMode=old;}
 
@@ -71,7 +71,7 @@ static class ControlChrome {
   buttons.Paint+=(s,e)=>{var pal=DesktopAppearance.Palette;var g=e.Graphics;var r=buttons.ClientRectangle;using(var b=new SolidBrush(numeric.Enabled?pal.Field:pal.Soft))g.FillRectangle(b,r);
    if(hot>=0&&numeric.Enabled)using(var b=new SolidBrush(pal.Selected))g.FillRectangle(b,new Rectangle(r.X,hot==0?r.Y:r.Y+r.Height/2,r.Width,r.Height/2));
    using(var pen=new Pen(ControlChrome.Blend(pal.Field,pal.Line)))g.DrawLine(pen,r.X,r.Y+5,r.X,r.Bottom-5);
-   Color ink=numeric.Enabled?pal.Ink:pal.Muted;float cx=r.X+r.Width/2f+0.5f,q=r.Height/4f;Chevron(g,cx,r.Y+q+0.5f,3.5f,true,ink,1.4f);Chevron(g,cx,r.Y+3*q-0.5f,3.5f,false,ink,1.4f);};}
+   Color ink=numeric.Enabled?pal.Ink:pal.Muted;float cx=r.X+r.Width/2f+0.5f,q=r.Height/4f;float hv=DisplayScale.Px(3.2f),pw=DisplayScale.Px(1.4f);Chevron(g,cx,r.Y+q+0.5f,hv,true,ink,pw);Chevron(g,cx,r.Y+3*q-0.5f,hv,false,ink,pw);};}
 
  /* ---- soft rounded fields (owner, 8 December 2026, chose "C Soft rounded"): the control is clipped to a 6 px rounded
     rectangle, filled with the soft field colour, no visible border until it has the focus (accent outline); read-only
@@ -82,22 +82,58 @@ static class ControlChrome {
  static bool noNative;
  internal static void Rounded(Control c,int radius){if(c.Width<2*radius+2||c.Height<2*radius+2){c.Region=null;return;}
   using(var path=Round(new RectangleF(0,0,c.Width,c.Height),radius)){var old=c.Region;c.Region=new Region(path);if(old!=null)old.Dispose();}}
- internal static void Border(Control field){if(!Mark(field))return;EventHandler shape=(s,e)=>Rounded(field,Radius);field.SizeChanged+=shape;field.HandleCreated+=shape;shape(null,null);
-  if(!noNative)new BorderWindow(field);}
+ internal static void Border(Control field){if(!Mark(field))return;EventHandler shape=(s,e)=>Rounded(field,DisplayScale.Px(Radius));field.SizeChanged+=shape;field.HandleCreated+=shape;shape(null,null);
+  if(!noNative&&Environment.OSVersion.Platform==PlatformID.Win32NT)new BorderWindow(field);}
  internal static Color FieldBorder(Control c){var pal=DesktopAppearance.Palette;var tb=c as TextBoxBase;bool readOnly=tb!=null&&tb.ReadOnly;
   return !c.Enabled?pal.Line:c.ContainsFocus&&!readOnly?pal.Accent:readOnly?pal.Line:c.BackColor;}
+ /* The native border is taken off the window (owner's Purlin screenshot, 8 December 2026: "di pa din maayos yung text box" - the
+    Windows 1 px border still showed as dark lines and a bar at each side, cut by the rounded corners). WS_BORDER / WS_EX_CLIENTEDGE are
+    removed and kept off (WM_STYLECHANGING), the client area is inset by our own frame (WM_NCCALCSIZE: side padding, single-line text
+    centred), the frame is painted in WM_NCPAINT with the field colour and the rounded outline, and clicks on the frame reach the field. */
  sealed class BorderWindow:NativeWindow {
   readonly Control owner;
-  internal BorderWindow(Control c){owner=c;c.HandleCreated+=(s,e)=>AssignHandle(owner.Handle);c.HandleDestroyed+=(s,e)=>ReleaseHandle();if(c.IsHandleCreated)AssignHandle(c.Handle);
-   /* repaint the frame once attached and on resize, or the system border stays under the rounded region (owner's Admin Password screenshot: cut corners) */
-   c.HandleCreated+=(s,e)=>Frame();c.SizeChanged+=(s,e)=>Frame();Frame();
+  [StructLayout(LayoutKind.Sequential)]struct RECT{public int Left,Top,Right,Bottom;}
+  [DllImport("user32.dll",EntryPoint="GetWindowLong")]static extern int GetWindowLong(IntPtr h,int i);
+  [DllImport("user32.dll",EntryPoint="SetWindowLong")]static extern int SetWindowLong(IntPtr h,int i,int v);
+  [DllImport("user32.dll")]static extern bool SetWindowPos(IntPtr h,IntPtr after,int x,int y,int cx,int cy,uint flags);
+  const int WS_BORDER=0x00800000,WS_EX_CLIENTEDGE=0x200,GWL_STYLE=-16,GWL_EXSTYLE=-20;
+  internal BorderWindow(Control c){owner=c;c.HandleCreated+=(s,e)=>Attach();c.HandleDestroyed+=(s,e)=>ReleaseHandle();if(c.IsHandleCreated)Attach();
+   c.FontChanged+=(s,e)=>Frame();
    EventHandler redraw=(s,e)=>Paint();c.GotFocus+=redraw;c.LostFocus+=redraw;c.EnabledChanged+=redraw;c.BackColorChanged+=redraw;foreach(Control inner in c.Controls){inner.GotFocus+=redraw;inner.LostFocus+=redraw;}}
-  void Frame(){if(noNative||owner.IsDisposed||!owner.IsHandleCreated)return;try{RedrawWindow(owner.Handle,IntPtr.Zero,IntPtr.Zero,0x0400|0x0001|0x0100);}catch(DllNotFoundException){noNative=true;}catch(EntryPointNotFoundException){noNative=true;}}
-  protected override void WndProc(ref Message m){base.WndProc(ref m);if(m.Msg==0x85||m.Msg==0x0F&&owner is NumericUpDown)Paint();}
-  void Paint(){if(noNative||owner.IsDisposed||!owner.IsHandleCreated)return;var tb=owner as TextBox;var nu=owner as NumericUpDown;
-   if(tb!=null&&tb.BorderStyle!=BorderStyle.FixedSingle||nu!=null&&nu.BorderStyle!=BorderStyle.FixedSingle)return;
-   try{IntPtr dc=GetWindowDC(owner.Handle);if(dc==IntPtr.Zero)return;try{using(var g=Graphics.FromHdc(dc)){var color=FieldBorder(owner);
-     using(var band=new Pen(owner.BackColor,2f))g.DrawRectangle(band,1,1,owner.Width-2,owner.Height-2);g.SmoothingMode=SmoothingMode.AntiAlias;using(var pen=new Pen(color,color==DesktopAppearance.Palette.Accent?1.6f:1f))using(var path=Round(new RectangleF(0.5f,0.5f,owner.Width-1,owner.Height-1),Radius))g.DrawPath(pen,path);}}finally{ReleaseDC(owner.Handle,dc);}}
+  void Attach(){if(noNative||owner.IsDisposed)return;if(Handle!=owner.Handle){if(Handle!=IntPtr.Zero)ReleaseHandle();AssignHandle(owner.Handle);}
+   try{var h=owner.Handle;int st=GetWindowLong(h,GWL_STYLE),ex=GetWindowLong(h,GWL_EXSTYLE);
+    if((st&WS_BORDER)!=0)SetWindowLong(h,GWL_STYLE,st&~WS_BORDER);if((ex&WS_EX_CLIENTEDGE)!=0)SetWindowLong(h,GWL_EXSTYLE,ex&~WS_EX_CLIENTEDGE);}
+   catch(DllNotFoundException){noNative=true;return;}catch(EntryPointNotFoundException){noNative=true;return;}
+   Frame();}
+  /* recompute the frame (SWP_FRAMECHANGED) and repaint it */
+  void Frame(){if(noNative||owner.IsDisposed||!owner.IsHandleCreated)return;
+   try{SetWindowPos(owner.Handle,IntPtr.Zero,0,0,0,0,0x0001|0x0002|0x0004|0x0010|0x0020|0x0200);RedrawWindow(owner.Handle,IntPtr.Zero,IntPtr.Zero,0x0400|0x0001|0x0100);}
+   catch(DllNotFoundException){noNative=true;}catch(EntryPointNotFoundException){noNative=true;}}
+  bool Native{get{var tb=owner as TextBox;var nu=owner as NumericUpDown;return tb!=null&&tb.BorderStyle!=BorderStyle.None||nu!=null&&nu.BorderStyle!=BorderStyle.None;}}
+  /* frame thickness: left, top, right, bottom */
+  void Insets(int height,out int l,out int t,out int r,out int b){int line=Math.Max(1,DisplayScale.Px(1));
+   var tb=owner as TextBox;if(tb==null||tb.Multiline&&tb.ScrollBars!=ScrollBars.None){l=t=r=b=line;return;}/* scroll bars stay at the window edge */
+   l=r=DisplayScale.Px(tb.Multiline?6:7);
+   if(tb.Multiline){t=b=DisplayScale.Px(4);return;}
+   int text=owner.Font.Height+1;int room=height-text;t=Math.Max(line,room/2);b=Math.Max(line,room-t);if(t+b>=height-4){t=b=line;}}
+  protected override void WndProc(ref Message m){
+   if(m.Msg==0x007C&&Native){/* WM_STYLECHANGING: keep the native border off */
+    int which=(int)(long)m.WParam;int off=Marshal.SizeOf(typeof(int));int nv=Marshal.ReadInt32(m.LParam,off);
+    if(which==GWL_STYLE)Marshal.WriteInt32(m.LParam,off,nv&~WS_BORDER);else if(which==GWL_EXSTYLE)Marshal.WriteInt32(m.LParam,off,nv&~WS_EX_CLIENTEDGE);}
+   base.WndProc(ref m);
+   if(!Native)return;
+   if(m.Msg==0x0083){/* WM_NCCALCSIZE: the first RECT (window rect in, client rect out) */
+    var rc=(RECT)Marshal.PtrToStructure(m.LParam,typeof(RECT));int l,t,r,b;Insets(rc.Bottom-rc.Top,out l,out t,out r,out b);
+    if(rc.Right-rc.Left>l+r+8&&rc.Bottom-rc.Top>t+b+4){rc.Left+=l;rc.Right-=r;rc.Top+=t;rc.Bottom-=b;Marshal.StructureToPtr(rc,m.LParam,false);}}
+   else if(m.Msg==0x0084){int hit=(int)(long)m.Result;if(hit==0||hit==18)m.Result=(IntPtr)1;}/* WM_NCHITTEST: frame = client */
+   else if(m.Msg==0x85||m.Msg==0x0F&&owner is NumericUpDown)Paint();}
+  void Paint(){if(noNative||owner.IsDisposed||!owner.IsHandleCreated||!Native)return;
+   try{IntPtr dc=GetWindowDC(owner.Handle);if(dc==IntPtr.Zero)return;try{using(var g=Graphics.FromHdc(dc)){
+     int w=owner.Width,h=owner.Height,l,t,r,b;Insets(h,out l,out t,out r,out b);var color=FieldBorder(owner);
+     /* the frame strips in the field colour, then the rounded outline */
+     using(var fill=new SolidBrush(owner.BackColor)){g.FillRectangle(fill,0,0,w,t);g.FillRectangle(fill,0,h-b,w,b);g.FillRectangle(fill,0,0,l,h);g.FillRectangle(fill,w-r,0,r,h);}
+     bool focus=color==DesktopAppearance.Palette.Accent;g.SmoothingMode=SmoothingMode.AntiAlias;float pw=focus?DisplayScale.Px(1.6f):Math.Max(1f,DisplayScale.Px(1f));
+     using(var pen=new Pen(color,pw))using(var path=Round(new RectangleF(pw/2f,pw/2f,w-pw,h-pw),DisplayScale.Px((float)Radius)))g.DrawPath(pen,path);}}finally{ReleaseDC(owner.Handle,dc);}}
    catch(DllNotFoundException){noNative=true;}catch(EntryPointNotFoundException){noNative=true;}}
  }
  internal static Color Blend(Color a,Color b){return Color.FromArgb((a.R+b.R)/2,(a.G+b.G)/2,(a.B+b.B)/2);}

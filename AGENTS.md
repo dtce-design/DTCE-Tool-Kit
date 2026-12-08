@@ -1538,3 +1538,7 @@ Done 8 December 2026: v16.4.2 merged to main (PR #77; the first Windows CI faile
 GitHub release v16.4.2-build-579). Store run 47992987508 (first attempt, replace_pending_store_submission=true): new User (1152921505702633662; visibility
 Public) and Admin (1152921505702633727; visibility Private) submissions were created and committed; Partner Center reported "accepted for processing"
 (PreProcessing). Certification is not guaranteed. v16.4.3 and later need a new explicit request.
+v16.4.3 (owner, 8 December 2026, Purlin screenshot: "di pa din maayos yung text box"; "ayusin yung arrow ng drop downs"; "dapat sa background
+kapag bagong open niloload na niya lahat"): text boxes have no native border (WS_BORDER / WS_EX_CLIENTEDGE removed and kept off; ControlChrome
+BorderWindow insets the client with its own frame and paints it); grid cell editors and spinner text parts are not themed as fields; dropdown /
+spinner / menu chevrons larger and darker; src/Preload.cs compiles the app's methods on a background thread at start (off under CI). Not uploaded.
