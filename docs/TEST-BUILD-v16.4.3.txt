@@ -1,0 +1,20 @@
+DTCE Tool Kit v16.4.3 (8 December 2026) - PATCH
+
+Owner (Purlin Design screenshot at v16.4.2): "di pa din maayos yung text box. tapos pwede mo ba ayusin yung arrow ng drop downs?
+dapat sa background kapag bagong open niloload na niya lahat."
+
+1. Text boxes (src/ControlChrome.cs BorderWindow): the Windows 1 px border was still drawn (dark top / bottom lines and a bar at
+   each side, cut by the rounded corners). The native border style (WS_BORDER / WS_EX_CLIENTEDGE) is now taken off the window and
+   kept off (WM_STYLECHANGING); the client area is inset by the app's own frame (WM_NCCALCSIZE: 7 px side padding, single-line
+   text centred vertically, multiline 6 / 4 px, 1 px with scroll bars); the frame is painted in WM_NCPAINT with the field colour
+   and the rounded outline (accent while focused); clicks on the frame reach the field. Radius / line widths follow the display
+   scale. Grid cell editors and the text part of number spinners keep their plain look (not themed as fields).
+2. Dropdown arrows: a proper chevron (height about half its width), larger (4.5 px half width x scale) and darker
+   (ink / muted blend), on the dropdowns, grid dropdown cells, spinners and menu buttons.
+3. Background loading (src/Preload.cs): at start a low-priority background thread loads the referenced libraries and compiles
+   every method of the app ahead of time (RuntimeHelpers.PrepareMethod), so workspaces and design sheets open without the
+   first-use delay. Windows are not built in the background (WinForms windows belong to the window thread). Off under CI and
+   with DTCE_NO_PRELOAD.
+
+Not verified on Windows by hand here (the native border code runs only on Windows); check the Windows CI previews.
+Not uploaded to the Store.
