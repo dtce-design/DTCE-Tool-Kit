@@ -13,6 +13,7 @@ static class ModernUi {
  internal static readonly Font Heading = ReportPaperScope.MakeFont(UiScale.Title, FontStyle.Bold);
  internal static Color Surface {get{return DesktopAppearance.Palette.Surface;}}
  internal static Color Input {get{return DesktopAppearance.Palette.Input;}}
+ internal static Color Field {get{return DesktopAppearance.Palette.Field;}}
  internal static Color Selection {get{return DesktopAppearance.Palette.Selected;}}
  internal static Color Soft {get{return DesktopAppearance.Palette.Soft;}}
  static readonly ConditionalWeakTable<Form, object> windows = new ConditionalWeakTable<Form, object>();

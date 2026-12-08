@@ -1478,3 +1478,6 @@ v16.3.28 (owner, 8 December 2026: "Ang pangit ng design ng checkbox, dropdown, a
 colours and layout stay; theme previews were screenshots only): check boxes / radio buttons, dropdown and spinner arrows and field borders are drawn by
 src/ControlChrome.cs (rounded accent box with a white tick, thin chevrons, 1 px palette borders, accent on focus) through PowTheme.Apply; design sheet
 check box rows 36 px on the row centre line. Not uploaded.
+v16.3.29 (owner: "Ang pangit ba din. Iredesign mo"; chose "C Soft rounded" from three mock-ups): fields 6 px rounded with the soft palette Field fill, no border
+until focused (accent outline), dropdowns painted whole with a thin chevron, secondary buttons 8 px rounded soft fill without a border, check boxes 18 px
+(src/ControlChrome.cs, DropdownChrome.DrawField, PremiumControls). Keep this style for new controls. Not uploaded.

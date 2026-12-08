@@ -33,9 +33,9 @@ static class PremiumControls {
    g.Clear(button.Parent==null?ModernUi.Surface:button.Parent.BackColor);
    bool hover=button.ClientRectangle.Contains(button.PointToClient(Cursor.Position));
    /* secondary buttons have their own fill and a clear border so they read as buttons on white panels (owner, 20 November 2026:
-      "di makita yung buttons", "parang di siya buttons") */var pal=DesktopAppearance.Palette;Color face=pal.Dark?ModernUi.Surface:Color.FromArgb(236,241,246),faceHover=pal.Dark?pal.Soft:Color.FromArgb(222,231,240),faceDown=pal.Dark?pal.Selected:Color.FromArgb(206,219,232);
+      "di makita yung buttons", "parang di siya buttons") */var pal=DesktopAppearance.Palette;/* soft rounded (owner, 8 December 2026, chose "C Soft rounded"): secondary buttons are a soft fill without a border */Color face=pal.Dark?ModernUi.Surface:Color.FromArgb(228,236,232),faceHover=pal.Dark?pal.Soft:Color.FromArgb(216,228,222),faceDown=pal.Dark?pal.Selected:Color.FromArgb(202,218,210);
    Color fill=chrome?(hover?pal.Selected:pal.ChromeButton):!button.Enabled?ModernUi.Soft:primary?(pressed?pal.AccentHover:hover?AccentHover:Accent):pressed?faceDown:hover?faceHover:face;
-   using(var path=ModernUi.Rounded(new RectangleF(.5f,.5f,button.Width-1,button.Height-1),4))using(var brush=new SolidBrush(fill))using(var border=new Pen(chrome?PowTheme.Line:primary?fill:button.Focused?Accent:(pal.Dark?PowTheme.Line:Color.FromArgb(160,175,190)))){
+   using(var path=ModernUi.Rounded(new RectangleF(.5f,.5f,button.Width-1,button.Height-1),8))using(var brush=new SolidBrush(fill))using(var border=new Pen(chrome?PowTheme.Line:primary?fill:button.Focused?Accent:(pal.Dark?PowTheme.Line:fill),button.Focused&&!primary&&!chrome?1.6f:1f)){
     g.FillPath(brush,path);g.DrawPath(border,path);
    }
    var text=Rectangle.Inflate(button.ClientRectangle,-9,-3);

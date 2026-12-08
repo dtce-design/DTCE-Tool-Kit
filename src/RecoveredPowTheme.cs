@@ -41,10 +41,10 @@ internal static partial class PowTheme {
    var grid=root as DataGridView;if(grid!=null)StyleGrid(grid);
    var text=root as TextBox;if(text!=null){text.BorderStyle=BorderStyle.FixedSingle;
     // Report editors retain their fixed-width typography and custom foregrounds.
-    text.BackColor=text.ReadOnly?ModernUi.Soft:ModernUi.Input;text.ForeColor=Ink;ControlChrome.Border(text);}
-   var numeric=root as NumericUpDown;if(numeric!=null){numeric.BorderStyle=BorderStyle.FixedSingle;numeric.BackColor=ModernUi.Input;numeric.ForeColor=Ink;ControlChrome.Spin(numeric);ControlChrome.Border(numeric);}
+    text.BackColor=text.ReadOnly?ModernUi.Surface:ModernUi.Field;text.ForeColor=Ink;ControlChrome.Border(text);}
+   var numeric=root as NumericUpDown;if(numeric!=null){numeric.BorderStyle=BorderStyle.FixedSingle;numeric.BackColor=ModernUi.Field;numeric.ForeColor=Ink;ControlChrome.Spin(numeric);ControlChrome.Border(numeric);}
    var toggle=root as ButtonBase;if(toggle is CheckBox||toggle is RadioButton)ControlChrome.Check(toggle);
-   var combo=root as ComboBox;if(combo!=null){combo.FlatStyle=FlatStyle.Standard;DropdownChrome.Attach(combo);combo.BackColor=ModernUi.Input;combo.ForeColor=Ink;}
+   var combo=root as ComboBox;if(combo!=null){combo.FlatStyle=FlatStyle.Standard;DropdownChrome.Attach(combo);combo.BackColor=ModernUi.Field;combo.ForeColor=Ink;}
    var list=root as ListBox;if(list!=null){list.BackColor=ModernUi.Input;list.ForeColor=Ink;}
    var tree=root as TreeView;if(tree!=null){tree.BackColor=ModernUi.Surface;tree.ForeColor=Ink;tree.LineColor=Line;}
    var group=root as GroupBox;if(group!=null)group.ForeColor=Ink;

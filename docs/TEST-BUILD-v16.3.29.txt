@@ -1,0 +1,18 @@
+DTCE Tool Kit v16.3.29 - test build notes (8 December 2026)
+
+Owner: "Ang pangit ba din. Iredesign mo hindi maganda" (the v16.3.28 controls); shown three designs (A Windows 11, B underline +
+switches, C soft rounded), chose "C Soft rounded". Colours stay the app's own; no theme system.
+
+- Fields (text boxes, number spinners, dropdowns): 6 px rounded, soft field fill (palette Field: light 236,242,239; dark
+  50,54,60), no visible border until focused, then an accent outline; read-only boxes white with a thin line border
+  (ControlChrome.Border / Rounded, DropdownChrome.DrawField).
+- Dropdowns are painted whole: soft fill, the chosen text 8 px in, a thin chevron; editable dropdowns keep the native text box.
+- Spinners: soft fill, thin up / down chevrons, short divider.
+- Buttons: 8 px rounded; secondary buttons a soft fill (228,236,232) without a border, accent outline when focused; primary
+  buttons unchanged.
+- Check boxes 18 px with 5 px corners, accent fill and white tick; radio ring with a dot.
+- Grid cells keep their colours (palette Input unchanged).
+
+Checked on Linux / Mono: Design Sheets and STAAD screenshots; AppearanceUiTests, AppearancePreferencesTests and
+NativeControlStabilityTests pass (expectations updated: themed text boxes use ModernUi.Field). Rounded clipping, field
+outlines and spinner arrows use Windows painting and are checked by the Windows CI only. No Store upload.
