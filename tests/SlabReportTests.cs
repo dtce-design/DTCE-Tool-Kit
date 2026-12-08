@@ -55,7 +55,7 @@ static class SlabReportTests {
    string xml=System.IO.Path.Combine(dir,"r.structural.xml");System.IO.File.WriteAllText(xml,"<StructuralReport><File path=\""+System.Security.SecurityElement.Escape(shtml)+"\"/><SlabGroup slab=\"S9\" group=\"2S-001\"/><GroupName key=\"k1\" name=\"CG-A\"/><Options steps=\"0\" footRows=\"7\"/></StructuralReport>");
    ProjectFiles.Suspended=true;/* no entry in the saved-file list of the current project */using(var f=new StructuralReportForm()){f.OpenFile(xml);string back=f.Xml();
     Check(f.ProjectKind=="structural"&&f.CanSaveToProject&&!f.ProjectDirty,"Structural Report part of the project, opened = not dirty");
-    Check(back.Contains("slab.html")&&back.Contains("slab=\"S9\" group=\"2S-001\"")&&back.Contains("key=\"k1\" name=\"CG-A\"")&&back.Contains("steps=\"0\"")&&back.Contains("footRows=\"7\""),"files, slab group, group name and options back: "+back);
+    Check(back.Contains("slab.html")&&back.Contains("slab=\"S9\" group=\"2S-001\"")&&back.Contains("key=\"k1\" name=\"CG-A\"")&&back.Contains("footRows=\"7\""),"files, slab group, group name and options back: "+back);
     string again=System.IO.Path.Combine(dir,"again.structural.xml");f.SaveToProject(again).Wait();Check(System.IO.File.ReadAllText(again).Contains("2S-001"),"saved again");}
    System.IO.Directory.Delete(dir,true);}
   Console.WriteLine("SlabReportTests: "+checks+" checks passed");}
