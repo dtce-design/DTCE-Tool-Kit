@@ -1504,3 +1504,6 @@ v16.3.32 (owner, 8 December 2026: Admin Password screenshot "O..." / "C...", "la
 ... high quality yung text"): command button captions are measured in full (no EndEllipsis with an empty size); the rounded text box border repaints
 its frame when attached / resized; src/app.manifest turns on gdiScaling so GDI text is sharp on 125 % / 150 % displays (the app stays DPI unaware -
 do not switch to DPI aware without reworking the fixed pixel layouts). Not uploaded.
+v16.3.33 (owner, 8 December 2026: "save ang nakalagay sa button pero may open na kasama"; chose two buttons; supersedes the open items in Save ▾ of
+v16.3.31): every workspace row is Save ▾ (project, save as, this part as a separate file), Open ▾ (open project, open a separate file of this part) and
+Print ▾; ScopeBar.Save puts the Open ▾ button right after Save ▾. Not uploaded.
