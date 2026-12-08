@@ -1545,3 +1545,7 @@ spinner / menu chevrons larger and darker; src/Preload.cs compiles the app's met
 New owner request (8 December 2026, "push at upload sa store"): release v16.4.3 (User and Admin; text boxes without the native border, dropdown
 chevrons, background preload) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with
 replace_pending_store_submission=true per the standing rule; User visibility stays Public; no TestFlight). Later versions again need a new request.
+Done 8 December 2026: v16.4.3 merged to main (PR #78, Windows CI green; GitHub release v16.4.3-build-583). Store run 48026757062 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702636765; visibility Public) and Admin (1152921505702636438; visibility Private) submissions
+were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.4.4 and later need a
+new explicit request.
