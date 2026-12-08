@@ -1521,3 +1521,7 @@ scaled once per control on the idle pass (DisplayScale.Window / Flush from Moder
 Compatible (stretched, attribute compatibleScaling). New pixel constants drawn inside custom controls should use DisplayScale.Px. Not verified on
 Windows at 125 % / 150 % yet. ("ihiwalay mo yung deflection check ibang Chapter") the beam report puts the deflection check in its own chapter 4 after the
 design calculations, with the calculation sheet of each beam there. Not uploaded.
+New owner request (8 December 2026, "push at upload sa store"): release v16.4.0 (User and Admin; v16.3.32-v16.4.0: button captions, text box corners, separate
+Open ▾, column report charts, zoom box overlay, criteria definitions / order, report figure fixes, sharp display scaling, beam deflection chapter) after its
+Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule; User
+visibility stays Public; no TestFlight). Later versions again need a new explicit request.
