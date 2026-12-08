@@ -1,8 +1,32 @@
-DTCE Tool Kit v16.3.31 - recovery checkpoint (in progress, not finished)
+DTCE Tool Kit v16.3.31 - one command row at the top, Save / Print with their scope, separate files in every workspace
 
-Owner, 8 December 2026: "isang row na lang sa pinakataas ... save buong workspace yung sheet lang yung print lang is lahat or ito lang".
-- Workspace windows: the command bar of the open design sheet moves to one row under the window header (WorkspaceWindow.ShowCommands, TopTabLayout.Bars).
-- Design sheets: Save ▾ (project / project as / this sheet only / open project / open sheet file) and Print ▾ (this sheet / all Design Loads / all open design sheets).
-- Print dialog: Pages from - to (CalculationDocument.Pick, Printer range).
-Checks on Linux: AppearanceUi 28, TrussConnectionLayout 25, OpenSavedProject 5, ProjectFiles 9, ProjectDetails 16 passed. ModernUiTests failed in Dispose (not yet checked); DesignLoadsReportTests needs tools/qpdf; WindCasesTabTests not run (disk full).
-Not reviewed on Windows, no screenshots yet, not uploaded.
+Owner, 8 December 2026: "isang row na lang sa pinakataas ... save buong workspace yung sheet lang yung print lang is lahat or ito lang";
+"Sure ka may open na din ba para sa mga separate design sheet calc sheet etc tapos save as separate?"; "Ayusin mo lahat ng tabs sheets workspaces".
+
+One row at the top
+- Workspace windows: the command bar of the open part moves to one row under the window header (WorkspaceWindow.ShowCommands,
+  TopTabLayout.Bars / Register), so nested tabs no longer carry their own command rows.
+- Every workspace uses the same two menus (src/ScopeBar.cs):
+  Save ▾ = Save project - every open workspace (Ctrl+S) / Save project as… (Ctrl+Shift+S) / save this part only as a separate file /
+           Open project… (Ctrl+O) / open a separate file of this part.
+  Print ▾ = this part / all of it / (Pages: the Print dialog now prints a page range, CalculationDocument.Pick).
+
+Per workspace
+- Design sheets: Save ▾ sheet only / Design Loads only; Print ▾ this sheet, all Design Loads in one report, all open design sheets in one report.
+- Bill of Quantities: Save ▾ with the BOQ file; Print ▾ this works tab or the whole BOQ (report detail of the Reports tab); More ▾ keeps close /
+  project files / restore backup.
+- Bar Bending Schedule: Save ▾ with the BBS file; Print ▾ the whole BBS or one member kind.
+- POW (Studio and sheet view): Save ▾ with the POW file; Print ▾ this sheet, all sheets without the DUPAs, the DUPAs with a quantity, the PERR
+  equipment rate computation.
+- Splice, Development & Hooks: Save ▾ with its own file (*.lengths.xml, new); Print ▾ this calculation.
+- STAAD (Beam Offsets + Floor Diaphragm): new own file *.staad.xml, also a part of the project file (project.staad.xml): the .std text, top /
+  rigid / eccentric-run settings, eccentric beams with side and flush column, the diaphragm choice, LL3 and the openings picked on the plan.
+  Print ▾ says there is nothing to print (the output is STAAD text to copy).
+- Structural Report: new own file *.structural.xml, also a part of the project file (project.structural.xml): the RCDC / STAAD files it read
+  (by path; the owner's RCDC files are never copied into the file), column group names, slab groups, deflection settings and report options.
+  Opening reads the files again and names the ones not found (kept in the list). Print ▾ = the report of the open main tab, then the others.
+  The four "Print preview" buttons on the report tabs were removed (Print ▾ covers them); Build report / Export stay.
+- Formatters have no project state: unchanged.
+
+Checks on Linux (Mono, xvfb): see the commit message for the counts. ModernUiTests fails in Mono Dispose on v16.3.30 too (pre-existing, Mono only);
+DesignLoadsReportTests needs tools/qpdf (Windows). Not reviewed on Windows; not uploaded to the Store.

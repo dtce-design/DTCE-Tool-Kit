@@ -3,6 +3,11 @@ namespace BeamScheduleFormatter {
 static class TopTabLayout {
  static readonly ConditionalWeakTable<Control,object> hooked=new ConditionalWeakTable<Control,object>();
  internal static readonly System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<Control,Form>> Bars=new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<Control,Form>>();
+ /* a workspace's own command bar (not above a tab group): in a workspace window it goes to the row at the top; out of one it stays where it was made */
+ internal static void Register(Control commands,Form owner){var home=commands.Parent;int index=home==null?0:home.Controls.GetChildIndex(commands);
+  Bars.Add(new System.Collections.Generic.KeyValuePair<Control,Form>(commands,owner));owner.Disposed+=(s0,e0)=>{Bars.RemoveAll(x=>x.Key==commands);if(!commands.IsDisposed)commands.Dispose();};
+  Action move=()=>{if(owner.IsDisposed)return;var window=WorkspaceWindow.Of(owner);if(window!=null){window.ShowCommands();return;}if(home!=null&&!home.IsDisposed&&commands.Parent!=home){home.Controls.Add(commands);home.Controls.SetChildIndex(commands,Math.Min(index,home.Controls.Count-1));commands.Dock=DockStyle.Top;}};
+  owner.Shown+=(s0,e0)=>move();owner.VisibleChanged+=(s0,e0)=>move();owner.ParentChanged+=(s0,e0)=>move();}
  internal static void AttachCommands(TabControl root,Control commands,Form owner){Action move=null;Action<Control> hook=null;/* the commands common to the whole tab group sit right above its tabs (owner, 27 November 2026: "yung mga button na common per group tabbed
     ilipat sa taas nila para maayos"), not inside the innermost page */
   /* inside a workspace window the commands of the open sheet sit in one row at the very top of the window, under its header (owner, 8 December 2026:

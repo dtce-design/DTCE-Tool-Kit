@@ -10,7 +10,7 @@ static class PowStudioNameTests {
   var c=PowWorkbookForm.SplitName(string.Join(" ",Enumerable.Repeat("WORDWORDWORD",60)),90,4);Check(string.Join(" ",c).Split(' ').Count(x=>x!="")==60&&c[3].Length>90,"overflow kept on the last row");
   using(var f=new PowWorkbookForm()){f.Width=1000;f.Height=800;f.CreateControl();f.PerformLayout();Func<Control,IEnumerable<Control>> all=null;all=k=>k.Controls.Cast<Control>().SelectMany(x=>new[]{x}.Concat(all(x)));var ctl=all(f).ToList();
    var labels=ctl.OfType<Label>().Select(x=>x.Text).ToList();Check(labels.Contains("Project name")&&!labels.Any(x=>x.StartsWith("Project name (line")),"one Project name box");
-   var save=ctl.OfType<Button>().First(x=>x.Text=="Save project");var header=save.Parent.Parent;var crumb=header.Controls.OfType<Label>().First(x=>x.Text.StartsWith("Workspace"));
+   var save=ctl.OfType<Button>().First(x=>x.Text==ScopeBar.SaveText);var header=save.Parent.Parent;var crumb=header.Controls.OfType<Label>().First(x=>x.Text.StartsWith("Workspace"));
    foreach(var bt in save.Parent.Controls.OfType<Button>()){var r=new Rectangle(bt.Left+save.Parent.Left,bt.Top+save.Parent.Top,bt.Width,Math.Max(bt.Height,bt.MinimumSize.Height));Check(r.Top>=0&&r.Bottom<=header.Height,bt.Text+" inside the header "+r+" / "+header.Height);
     Check(!crumb.Bounds.IntersectsWith(r),bt.Text+" not under the path label "+crumb.Bounds+" "+r+" actions "+save.Parent.Bounds);}}
   Console.WriteLine("PowStudioNameTests: "+checks+" checks passed");return 0;}

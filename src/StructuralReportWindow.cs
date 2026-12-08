@@ -3,7 +3,7 @@ namespace BeamScheduleFormatter {
 /* the Structural Report workspace (owner, 30 November 2026: "ANOTHER WORKSPACE STRUCTURAL REPORT. THIS IS FOR COLUMN REPORT GENERATOR ALL ARE INPUTS FROM
    STAAD"): main tab Columns (RCDC) - the RCDC HTML reports are opened (several at once, a report split in parts is opened part by part), read,
    listed, and set out as one illustrated column report (ColumnReport) to print or save as PDF. More member types can follow as main tabs. */
-sealed class StructuralReportForm:Form {
+sealed partial class StructuralReportForm:Form,IProjectWorkspace {
  RcdcProject project=new RcdcProject();
  readonly NavigationTabs main=new NavigationTabs{Dock=DockStyle.Fill},sub=new NavigationTabs{Dock=DockStyle.Fill};
  readonly DataGridView files=Grid(),groups=Grid(),designs=Grid(),joints=Grid();
@@ -45,7 +45,7 @@ sealed class StructuralReportForm:Form {
   var p5=new TabPage("Calculation report"){BackColor=Color.White};var rbar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=74,Padding=new Padding(6),WrapContents=true};
   /* print preview and Export > Export PDF… as in the other reports (owner, 30 November 2026: "Hindi export pdf print lang ito"; "Kagaya ng option sa
      ibang reports print/save pdf") */
-  Command(rbar,"Build report",BuildReport);Command(rbar,"Print preview",()=>{if(!built)BuildReport();if(view.Document!=null)try{CalculationReportView.ShowReport(this,view.Document);}catch(Exception ex){AppMessage.Show(this,ex.Message,"Structural Report");}});
+  Command(rbar,"Build report",BuildReport);
   ExportMenu(rbar,()=>{if(!built)BuildReport();return view.Document;},"Column-Design-Report.pdf",status);
   foreach(Control c in new Control[]{steps,jointDetails,jointCombos,governing})rbar.Controls.Add(c);rbar.Controls.Add(new Label{Text="rows per level:",AutoSize=true,Padding=new Padding(0,6,0,0)});rbar.Controls.Add(governingRows);
   foreach(var c in new[]{steps,jointDetails,jointCombos,governing})c.CheckedChanged+=(s,e)=>built=false;governingRows.ValueChanged+=(s,e)=>built=false;
@@ -63,7 +63,7 @@ sealed class StructuralReportForm:Form {
    int n=SlabGroups.Auto(slabs,all);Refill();slabStatus.Text=n+" group(s) made: slabs on one level with the same thickness, span type and reinforcement are one group, named per floor (2S-001 …). Rename or regroup as needed.";});
   Columns(slabGrid,"Group","Slab","Level","Lx (m)","Ly (m)","h (mm)","Span","Short bottom","Short top","Long bottom","Long top","Distribution","As req / prov","Vu / φVc");q2.Controls.Add(slabGrid);q2.Controls.Add(sbar);
   var q3=new TabPage("Calculation report"){BackColor=Color.White};var qr=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,Padding=new Padding(6)};
-  Command(qr,"Build report",BuildSlabReport);Command(qr,"Print preview",()=>{if(!slabBuilt)BuildSlabReport();if(slabView.Document!=null)try{CalculationReportView.ShowReport(this,slabView.Document);}catch(Exception ex){AppMessage.Show(this,ex.Message,"Structural Report");}});
+  Command(qr,"Build report",BuildSlabReport);
   ExportMenu(qr,()=>{if(!slabBuilt)BuildSlabReport();return slabView.Document;},"Slab-Design-Report.pdf",slabStatus);
   q3.Controls.Add(slabView);q3.Controls.Add(qr);q3.VisibleChanged+=(s2,e2)=>{if(q3.Visible&&!slabBuilt&&!slabs.Empty)BuildSlabReport();};
   foreach(var q in new[]{q1,q2,q3})slabSub.TabPages.Add(q);
@@ -79,7 +79,7 @@ sealed class StructuralReportForm:Form {
   foreach(var c in new[]{dDist,dSus})c.SelectedIndexChanged+=(s4,e4)=>{if(filling)return;ReadDeflectionInputs();FillDeflection();};
   Columns(deflGrid,"Level","Group","Beam","Members","L (m)","Mm D / L (kNm)","Mcr (kNm)","ΔL (mm)","Limit (mm)","λΔ ΔD + ΔL (mm)","Limit (mm)","Ratio","Result");b3.Controls.Add(deflGrid);b3.Controls.Add(dbar);
   var b4=new TabPage("Calculation report"){BackColor=Color.White};var br=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,Padding=new Padding(6)};
-  Command(br,"Build report",BuildBeamReport);Command(br,"Print preview",()=>{if(!beamBuilt)BuildBeamReport();if(beamView.Document!=null)try{CalculationReportView.ShowReport(this,beamView.Document);}catch(Exception ex){AppMessage.Show(this,ex.Message,"Structural Report");}});
+  Command(br,"Build report",BuildBeamReport);
   ExportMenu(br,()=>{if(!beamBuilt)BuildBeamReport();return beamView.Document;},"Beam-Design-Report.pdf",beamStatus);br.Controls.Add(beamSteps);beamSteps.CheckedChanged+=(s5,e5)=>beamBuilt=false;
   b4.Controls.Add(beamView);b4.Controls.Add(br);b4.VisibleChanged+=(s2,e2)=>{if(b4.Visible&&!beamBuilt&&!beams.Empty)BuildBeamReport();};
   foreach(var q in new[]{b1,b2,b3,b4})beamSub.TabPages.Add(q);
@@ -89,12 +89,12 @@ sealed class StructuralReportForm:Form {
   Columns(footFiles,"File","Contents","Footings","Size (MB)","Folder");f1.Controls.Add(footFiles);f1.Controls.Add(footStatus);f1.Controls.Add(fbar);
   var f2=new TabPage("Footing schedule"){BackColor=Color.White};Columns(footGrid,"Footing","Columns","Type","L × B × D (mm)","Bottom along L","Bottom along B","Top along L","Top along B","Combinations","Governing ratio","Status");f2.Controls.Add(footGrid);
   var f3=new TabPage("Calculation report"){BackColor=Color.White};var fr=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,Padding=new Padding(6)};
-  Command(fr,"Build report",BuildFootingReport);Command(fr,"Print preview",()=>{if(!footBuilt)BuildFootingReport();if(footView.Document!=null)try{CalculationReportView.ShowReport(this,footView.Document);}catch(Exception ex){AppMessage.Show(this,ex.Message,"Structural Report");}});
+  Command(fr,"Build report",BuildFootingReport);
   ExportMenu(fr,()=>{if(!footBuilt)BuildFootingReport();return footView.Document;},"Footing-Design-Report.pdf",footStatus);fr.Controls.Add(footSteps);fr.Controls.Add(new Label{Text="pressure rows per footing:",AutoSize=true,Padding=new Padding(0,6,0,0)});fr.Controls.Add(footRows);
   footSteps.CheckedChanged+=(s6,e6)=>footBuilt=false;footRows.ValueChanged+=(s7,e7)=>footBuilt=false;
   f3.Controls.Add(footView);f3.Controls.Add(fr);f3.VisibleChanged+=(s8,e8)=>{if(f3.Visible&&!footBuilt&&!footings.Empty)BuildFootingReport();};
   foreach(var q in new[]{f1,f2,f3})footSub.TabPages.Add(q);
-  AllowDrop=true;DragEnter+=(s,e)=>{if(e.Data.GetDataPresent(DataFormats.FileDrop))e.Effect=DragDropEffects.Copy;};DragDrop+=(s,e)=>{var paths=e.Data.GetData(DataFormats.FileDrop) as string[];if(paths!=null)OpenPaths(paths.SelectMany(Expand).ToArray());};}
+  Commands();AllowDrop=true;DragEnter+=(s,e)=>{if(e.Data.GetDataPresent(DataFormats.FileDrop))e.Effect=DragDropEffects.Copy;};DragDrop+=(s,e)=>{var paths=e.Data.GetData(DataFormats.FileDrop) as string[];if(paths!=null)OpenPaths(paths.SelectMany(Expand).ToArray());};}
  static IEnumerable<string> Expand(string path){if(Directory.Exists(path))return Directory.GetFiles(path).Where(IsHtml);return IsHtml(path)||IsStaad(path)?new[]{path}:new string[0];}
  static bool IsStaad(string f){var e=Path.GetExtension(f).ToLowerInvariant();return e==".anl"||e==".std";}
  static bool IsHtml(string f){var e=Path.GetExtension(f).ToLowerInvariant();return e==".html"||e==".htm";}

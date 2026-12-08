@@ -3,7 +3,7 @@ namespace BeamScheduleFormatter {
 /* Beam Offsets (STAAD) workspace (owner, 29 November 2026: "another workspace ... upload staad file tapos magoffset yung mga beams tapos copy yung offset sa
    staad na lang"; "Hiwalay na workspace card"): open the .std, the top-of-beam and rigid-end offsets are automatic (each can be turned off), tick
    many beams at once to make them eccentric, copy the MEMBER OFFSET block into STAAD. */
-sealed class BeamOffsetForm:Form {
+sealed partial class BeamOffsetForm:Form {
  readonly TextBox model=new TextBox{Multiline=true,ScrollBars=ScrollBars.Both,WordWrap=false,Font=new Font("Consolas",9f),MaxLength=0,Dock=DockStyle.Fill};
  readonly TextBox output=new TextBox{Multiline=true,ScrollBars=ScrollBars.Both,WordWrap=false,Font=new Font("Consolas",9.5f),MaxLength=0,ReadOnly=true,Dock=DockStyle.Fill,BackColor=Color.White};
  readonly DataGridView grid=new DataGridView{Dock=DockStyle.Fill,AllowUserToAddRows=false,AllowUserToDeleteRows=false,RowHeadersVisible=false,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill,SelectionMode=DataGridViewSelectionMode.FullRowSelect,MultiSelect=true};

@@ -1486,3 +1486,9 @@ app"; "ok na siguro ang 6/12/24 sa report"): windows use three gaps, 8 tight (in
 (UiScale.Tight / Default / Section; design sheet group titles 32 above and 8 to their fields; toolbars 8 between controls, 4 label to box); reports use
 6 / 12 / 24 pt (RichReport.Tight / Default / Section: 6 after blocks, 12 above part / level titles, 24 above section headings and groups; dropped at a page
 top). Keep new layouts on these values. Not uploaded.
+v16.3.31 (owner, 8 December 2026: "isang row na lang sa pinakataas ... save buong workspace yung sheet lang yung print lang is lahat or ito lang";
+"Ayusin mo lahat ng tabs sheets workspaces"; supersedes the File ▾ menu of v14.1.20 / v16.0.2 and the per-tab command rows): every workspace has one
+command row at the top of its window (TopTabLayout.Register / WorkspaceWindow.ShowCommands) with the same Save ▾ and Print ▾ (src/ScopeBar.cs): Save ▾ =
+the whole project (Ctrl+S / Ctrl+Shift+S / Ctrl+O) and this part only as a separate file / open one; Print ▾ = this part, all of it, and some pages
+through the Print dialog page range. STAAD (*.staad.xml, project.staad.xml) and Structural Report (*.structural.xml, project.structural.xml - RCDC files
+by path, never copied) have their own files and are parts of the project file. Build new workspace commands with ScopeBar.Save / Print. Not uploaded.

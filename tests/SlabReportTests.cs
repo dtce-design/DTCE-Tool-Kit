@@ -49,5 +49,14 @@ static class SlabReportTests {
    Check(p2.Slabs.Count==1&&p2.Slabs[0].Value("Check")=="Vu<φVc, Hence OK"&&Math.Abs(p2.Slabs[0].Lx-2)<1e-9,"Vu<φVc kept as text ("+(p2.Slabs.Count>0?p2.Slabs[0].Value("Check"):"no slab")+")");}
   /* 1 December 2026: "<" starts a tag only before a known tag name - "Mu<Mn", "Vu<Vc" stay as text */
   {var rr=RcdcSlabs.Rows("<TABLE><TR><TD>Mu<Mn<TD>Vu<Vc, <B>Hence</B> OK<TD>x<sup>2</sup></TABLE>");Check(rr.Count==1&&rr[0][0]=="Mu<Mn"&&rr[0][1]=="Vu<Vc, Hence OK"&&rr[0][2]=="x²","slab cells keep \"Mu<Mn\" / \"Vu<Vc\" ("+(rr.Count>0?string.Join(" | ",rr[0]):"none")+")");}
+  /* v16.3.31 (owner, 8 December 2026): the Structural Report saves its files, groups and options (*.structural.xml) and opens them again */
+  {string dir=System.IO.Path.Combine(System.IO.Path.GetTempPath(),"dtce-sr-"+Guid.NewGuid().ToString("N"));System.IO.Directory.CreateDirectory(dir);string shtml=System.IO.Path.Combine(dir,"slab.html");
+   System.IO.File.WriteAllText(shtml,"<html><body><TABLE>"+R("SLAB DESIGN CALCULATIONS")+"</TABLE><TABLE>"+R("Slab No . :","S9")+R("Short Span, Lx","=","2.000","m")+R("Span","=","1-Way","")+"</TABLE></body></html>");
+   string xml=System.IO.Path.Combine(dir,"r.structural.xml");System.IO.File.WriteAllText(xml,"<StructuralReport><File path=\""+System.Security.SecurityElement.Escape(shtml)+"\"/><SlabGroup slab=\"S9\" group=\"2S-001\"/><GroupName key=\"k1\" name=\"CG-A\"/><Options steps=\"0\" footRows=\"7\"/></StructuralReport>");
+   ProjectFiles.Suspended=true;/* no entry in the saved-file list of the current project */using(var f=new StructuralReportForm()){f.OpenFile(xml);string back=f.Xml();
+    Check(f.ProjectKind=="structural"&&f.CanSaveToProject&&!f.ProjectDirty,"Structural Report part of the project, opened = not dirty");
+    Check(back.Contains("slab.html")&&back.Contains("slab=\"S9\" group=\"2S-001\"")&&back.Contains("key=\"k1\" name=\"CG-A\"")&&back.Contains("steps=\"0\"")&&back.Contains("footRows=\"7\""),"files, slab group, group name and options back: "+back);
+    string again=System.IO.Path.Combine(dir,"again.structural.xml");f.SaveToProject(again).Wait();Check(System.IO.File.ReadAllText(again).Contains("2S-001"),"saved again");}
+   System.IO.Directory.Delete(dir,true);}
   Console.WriteLine("SlabReportTests: "+checks+" checks passed");}
 }

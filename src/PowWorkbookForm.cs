@@ -32,9 +32,10 @@ sealed partial class PowWorkbookForm : Form {
   Action<string,KeyValuePair<string,Action>?[]> menuBtn=(t,items)=>{var menu=new ContextMenuStrip();foreach(var item in items){if(item==null){menu.Items.Add(new ToolStripSeparator());continue;}var pair=item.Value;var parts=pair.Key.Split('\t');var entry=new ToolStripMenuItem(parts[0]);if(parts.Length>1)entry.ShortcutKeyDisplayString=parts[1];entry.Click+=(s,e)=>{try{pair.Value();}catch(Exception ex){AppMessage.Show(this,ex.Message,"Program of Works (POW)");}};menu.Items.Add(entry);}
    var b=new Button{Text=t+"  ▾",AutoSize=true,Height=30,Margin=new Padding(0,0,8,0),AccessibleName=t+" menu"};b.Click+=(s,e)=>menu.Show(b,new Point(0,b.Height));b.Disposed+=(s,e)=>menu.Dispose();bar.Controls.Add(b);};
   Func<string,Action,KeyValuePair<string,Action>?> mi=(t,a)=>new KeyValuePair<string,Action>(t,a);
-  btn("Save POW",()=>SaveProject(false));
-  menuBtn("File",new[]{mi("Save project\tCtrl+S",SaveProjectAll),mi("Save project as…\tCtrl+Shift+S",()=>ProjectFileMenu.SaveAs(this)),mi("Open project…\tCtrl+O",()=>ProjectFileMenu.OpenProject(this)),null,mi("New POW",NewProject),mi("Export the POW as a separate file…",()=>SaveProject(true)),mi("Import a separate POW file…",OpenProject),null,mi("Export POW settings (rates, DUPA sheets)…",ExportRateSettings),mi("Import POW settings…",ImportRateSettings),mi("Use the built-in rates again",RemoveRateSettings),null,mi("Use another POW workbook…",ImportWorkbook)});
-  menuBtn("Print",new[]{mi("Print this sheet…\tCtrl+P",()=>PrintSheets(false)),mi("Print preview",()=>PrintSheets(true)),null,mi("Print DUPA of items with quantity…",PrintDupas)});
+  /* Save ▾ / Print ▾ the same in every workspace (owner, 8 December 2026) */
+  bar.Controls.Add(ScopeBar.Save(this,"Program of Works (POW)",()=>SaveProjectAll(),"Save the POW only (separate file)…",()=>SaveProject(true),"Open a separate POW file…",()=>OpenProject(),30));
+  bar.Controls.Add(ScopeBar.Print(this,"Program of Works (POW)",PowPrintItems,30));
+  menuBtn("More",new[]{mi("New POW",NewProject),null,mi("Export POW settings (rates, DUPA sheets)…",ExportRateSettings),mi("Import POW settings…",ImportRateSettings),mi("Use the built-in rates again",RemoveRateSettings),null,mi("Use another POW workbook…",ImportWorkbook)});
   btn("Update BACKUP from Bill of Quantities",()=>SyncBoq(true));btn("Recalculate",()=>Recalculate(null));
   var options=new FlowLayoutPanel{AutoSize=true,WrapContents=false,Margin=new Padding(16,0,0,0),Padding=Padding.Empty};
   options.Controls.Add(new Label{Text="Zoom",AutoSize=true,Margin=new Padding(0,8,6,0)});zoom.Items.AddRange(new object[]{"50%","75%","100%","125%","150%","200%"});zoom.SelectedIndex=2;zoom.Margin=new Padding(0,4,12,0);options.Controls.Add(zoom);
@@ -171,6 +172,11 @@ sealed partial class PowWorkbookForm : Form {
  object CurrentValue(string at){int bang=at.LastIndexOf('!');var s=book.Sheet(at.Substring(0,bang));int r,c;if(s==null||!WbBook.ParseA1(at.Substring(bang+1),out r,out c))return null;var cell=s.Get(r,c);return cell==null?null:cell.Cached;}
  static void Remember(string path){ProjectFiles.Remember("pow",path);try{File.WriteAllText(LastProjectPath,path);}catch(IOException){}catch(UnauthorizedAccessException){}}
  /* printing */
+ /* Print ▾ (owner, 8 December 2026: "print lang is lahat or ito lang"): the sheet that is open, every sheet shown (no DUPA), the DUPAs with a quantity, the PERR */
+ IEnumerable<KeyValuePair<string,Action>> PowPrintItems(){var list=new List<KeyValuePair<string,Action>>();if(book==null){list.Add(ScopeBar.P("No POW workbook open",null));return list;}
+  var open=view.Sheet??book.Sheet("FRONT PAGE");list.Add(ScopeBar.P("This sheet"+(open==null?"":" ("+open.Name+")")+"…\tCtrl+P",()=>PrintSheets(false)));list.Add(ScopeBar.P("This sheet - preview",()=>PrintSheets(true)));
+  list.Add(ScopeBar.P("All sheets (without the DUPAs) - preview…",()=>Print(book.Sheets.Where(x=>!x.Hidden&&!IsDupa(x)).ToList(),true)));
+  list.Add(ScopeBar.Line);list.Add(ScopeBar.P("DUPA of the items with a quantity…",PrintDupas));list.Add(ScopeBar.P("PERR equipment rate computation…",PrintPerrSafe));return list;}
  void PrintSheets(bool preview){var sheet=view.Sheet??(book==null?null:book.Sheet("FRONT PAGE"));if(sheet==null)return;Print(new List<WbSheet>{sheet},preview);}
  void PrintDupas(){if(book==null)return;var detailed=book.Sheet("DETAILED");var codes=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
   if(detailed!=null)for(int r=1;r<=detailed.MaxRow;r++){if(RowHidden(detailed,r))continue;var q=Val(detailed,r,51);var code=Val(detailed,r,2);if(q is double&&(double)q!=0&&code is string)codes.Add(((string)code).Trim());}

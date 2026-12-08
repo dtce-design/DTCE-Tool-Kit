@@ -115,6 +115,8 @@ class LauncherForm:Form {
     else if(f.Kind=="pow"){if(powWorkbook==null||powWorkbook.IsDisposed)powWorkbook=new PowWorkbookForm();ShowTool(powWorkbook,"Program of Works (POW)",null);((PowWorkbookForm)powWorkbook).OpenProjectFile(f.Path);}
     else if(f.Kind=="bbs"){UseTool(ref cutting,()=>new CuttingListForm(),"Bar Bending Schedule",null,ProgramAccess.BarBendingSchedule);var bbs=cutting as CuttingListForm;if(bbs!=null&&!bbs.IsDisposed)bbs.OpenFile(f.Path);}
     else if(f.Kind=="lengths"){Action open;if(!designLoaders.TryGetValue("Splice, Development & Hooks",out open))continue;ShowDesignSheets();open();var rl=lengths as RebarLengthForm;if(rl!=null&&!rl.IsDisposed)rl.OpenFile(f.Path);}
+    else if(f.Kind=="staad"){UseTool(ref beamOffsets,()=>new StaadToolsForm(),"STAAD",null,ProgramAccess.BeamDeflection);var st=beamOffsets as StaadToolsForm;if(st!=null&&!st.IsDisposed&&!ViewOnly.IsLocked(st))st.OpenFile(f.Path);}
+    else if(f.Kind=="structural"){UseTool(ref structuralReport,()=>new StructuralReportForm(),"Structural Report",null,ProgramAccess.BeamDeflection);var sr=structuralReport as StructuralReportForm;if(sr!=null&&!sr.IsDisposed&&!ViewOnly.IsLocked(sr))sr.OpenFile(f.Path);}
     else if(f.Kind.StartsWith("design:")){string title;if(!SheetTitles.TryGetValue(f.Kind.Substring(7),out title))continue;Action open;if(!designLoaders.TryGetValue(title,out open))continue;
      ShowDesignSheets();open();Form form;var sheet=designModules.TryGetValue(title,out form)?form as DesignSheetForm:null;if(sheet!=null&&!sheet.IsDisposed)sheet.OpenFile(f.Path);}}
    catch(Exception ex){failed.Add("• "+f.Label.Replace("Design sheet ","")+" - "+ex.Message.Split(new[]{". "},StringSplitOptions.None)[0].TrimEnd('.'));}}}finally{openingFiles=false;}
@@ -135,7 +137,7 @@ class LauncherForm:Form {
  void RestoreSaved(Form form){if(form==null||form.IsDisposed||!restored.Add(form))return;form.Disposed+=(s,e)=>restored.Remove((Form)s);if(openingFiles||ViewOnly.IsLocked(form))return;
   var w=form as IProjectWorkspace;if(w==null||form is PowWorkbookForm)return;string path;try{path=ProjectPackage.PathIfOpen(w.ProjectKind);}catch(Exception){return;}if(path==null||!System.IO.File.Exists(path))return;
   try{var boq=form as ProgramOfWorksForm;if(boq!=null){boq.OpenPath(path);return;}var bbs=form as CuttingListForm;if(bbs!=null){bbs.OpenFile(path);return;}
-   var rl=form as RebarLengthForm;if(rl!=null){rl.OpenFile(path);return;}var sheet=form as DesignSheetForm;if(sheet!=null)sheet.OpenFromProject(path);}
+   var rl=form as RebarLengthForm;if(rl!=null){rl.OpenFile(path);return;}var st=form as StaadToolsForm;if(st!=null){st.OpenFile(path);return;}var sr=form as StructuralReportForm;if(sr!=null){sr.OpenFile(path);return;}var sheet=form as DesignSheetForm;if(sheet!=null)sheet.OpenFromProject(path);}
   catch(Exception ex){AppMessage.Show(this,w.WorkspaceName+": the saved part of the project could not be opened. "+ex.Message,"Open project",MessageBoxButtons.OK,MessageBoxIcon.Information);}}
  /* the open workspaces belong to the last project: save them if wanted, then close them (owner, 29 November 2026: "pero new project kagad nang may values") */
  bool LeaveProject(Control keep){if(IsDisposed)return true;if(!ProjectSave.ConfirmClose(this))return false;var keepWin=keep==null?null:keep.FindForm();while(keepWin!=null&&!keepWin.TopLevel&&keepWin.Parent!=null)keepWin=keepWin.Parent.FindForm();
