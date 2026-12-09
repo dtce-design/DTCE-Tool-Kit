@@ -1579,3 +1579,7 @@ toolbar groups are apart by space, never a "│" label. Not uploaded.
 New owner request (9 December 2026, "upload to microsoft store"): release v16.4.7 (User and Admin; bordered secondary buttons, dropdown text drawn
 once, even Purlin field spacing) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with
 replace_pending_store_submission=true per the standing rule; User visibility stays Public; no TestFlight). Later versions again need a new request.
+Done 9 December 2026: v16.4.7 merged to main (PR #81, Windows CI green; GitHub release v16.4.7-build-592). Store run 48334318181 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702655839; visibility Public) and Admin (1152921505702655696; visibility Private) submissions
+were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.4.8 and later need a
+new explicit request.
