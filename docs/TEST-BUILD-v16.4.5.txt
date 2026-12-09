@@ -1,0 +1,9 @@
+DTCE Tool Kit v16.4.5 (9 December 2026)
+
+Owner (Admin Password screenshot: "bat ganon yung textbpx"): the text box showed the Windows 3D edge inside
+the rounded border.
+- ControlChrome.BorderWindow: WM_NCCALCSIZE sets the client rect from the window rect less the DTCE frame only
+  (the native WS_BORDER / WS_EX_CLIENTEDGE allowance is no longer kept inside it).
+- The frame is painted over everything outside the real client rect (GetClientRect / GetWindowRect), and again
+  after WM_PAINT, focus changes and mouse leave, when the themed edit redraws its own edge.
+Not verified on Windows here (no Windows display in this session).

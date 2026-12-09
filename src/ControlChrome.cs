@@ -96,6 +96,8 @@ static class ControlChrome {
   [StructLayout(LayoutKind.Sequential)]struct RECT{public int Left,Top,Right,Bottom;}
   [DllImport("user32.dll",EntryPoint="GetWindowLong")]static extern int GetWindowLong(IntPtr h,int i);
   [DllImport("user32.dll",EntryPoint="SetWindowLong")]static extern int SetWindowLong(IntPtr h,int i,int v);
+  [DllImport("user32.dll")]static extern bool GetClientRect(IntPtr h,ref RECT r);
+  [DllImport("user32.dll")]static extern bool GetWindowRect(IntPtr h,ref RECT r);
   [DllImport("user32.dll")]static extern bool SetWindowPos(IntPtr h,IntPtr after,int x,int y,int cx,int cy,uint flags);
   const int WS_BORDER=0x00800000,WS_EX_CLIENTEDGE=0x200,GWL_STYLE=-16,GWL_EXSTYLE=-20;
   internal BorderWindow(Control c){owner=c;c.HandleCreated+=(s,e)=>Attach();c.HandleDestroyed+=(s,e)=>ReleaseHandle();if(c.IsHandleCreated)Attach();
@@ -121,17 +123,22 @@ static class ControlChrome {
    if(m.Msg==0x007C&&Native){/* WM_STYLECHANGING: keep the native border off */
     int which=(int)(long)m.WParam;int off=Marshal.SizeOf(typeof(int));int nv=Marshal.ReadInt32(m.LParam,off);
     if(which==GWL_STYLE)Marshal.WriteInt32(m.LParam,off,nv&~WS_BORDER);else if(which==GWL_EXSTYLE)Marshal.WriteInt32(m.LParam,off,nv&~WS_EX_CLIENTEDGE);}
+   /* WM_NCCALCSIZE: the client rect is the window rect less our frame only - never a native edge left inside it */
+   RECT win=new RECT();bool calc=m.Msg==0x0083&&Native;if(calc)win=(RECT)Marshal.PtrToStructure(m.LParam,typeof(RECT));
    base.WndProc(ref m);
    if(!Native)return;
-   if(m.Msg==0x0083){/* WM_NCCALCSIZE: the first RECT (window rect in, client rect out) */
-    var rc=(RECT)Marshal.PtrToStructure(m.LParam,typeof(RECT));int l,t,r,b;Insets(rc.Bottom-rc.Top,out l,out t,out r,out b);
-    if(rc.Right-rc.Left>l+r+8&&rc.Bottom-rc.Top>t+b+4){rc.Left+=l;rc.Right-=r;rc.Top+=t;rc.Bottom-=b;Marshal.StructureToPtr(rc,m.LParam,false);}}
+   if(calc){var rc=win;int l,t,r,b;Insets(rc.Bottom-rc.Top,out l,out t,out r,out b);
+    if(rc.Right-rc.Left>l+r+8&&rc.Bottom-rc.Top>t+b+4){rc.Left+=l;rc.Right-=r;rc.Top+=t;rc.Bottom-=b;}
+    else{int line=Math.Max(1,DisplayScale.Px(1));rc.Left+=line;rc.Right-=line;rc.Top+=line;rc.Bottom-=line;}
+    Marshal.StructureToPtr(rc,m.LParam,false);if(m.WParam!=IntPtr.Zero)m.Result=IntPtr.Zero;}
    else if(m.Msg==0x0084){int hit=(int)(long)m.Result;if(hit==0||hit==18)m.Result=(IntPtr)1;}/* WM_NCHITTEST: frame = client */
-   else if(m.Msg==0x85||m.Msg==0x0F&&owner is NumericUpDown)Paint();}
+   else if(m.Msg==0x85||m.Msg==0x0F||m.Msg==0x07||m.Msg==0x08||m.Msg==0x2A3)Paint();}/* NC paint, paint, focus, mouse leave: the themed edit redraws its own edge then */
   void Paint(){if(noNative||owner.IsDisposed||!owner.IsHandleCreated||!Native)return;
    try{IntPtr dc=GetWindowDC(owner.Handle);if(dc==IntPtr.Zero)return;try{using(var g=Graphics.FromHdc(dc)){
      int w=owner.Width,h=owner.Height,l,t,r,b;Insets(h,out l,out t,out r,out b);var color=FieldBorder(owner);
      /* the frame strips in the field colour, then the rounded outline */
+     /* the whole frame outside the real client rect, so no native edge can show through */
+     var cr=new RECT();var cp=new Point(0,0);if(GetClientRect(owner.Handle,ref cr)){cp=owner.PointToScreen(Point.Empty);var wr=new RECT();if(GetWindowRect(owner.Handle,ref wr)){l=cp.X-wr.Left;t=cp.Y-wr.Top;r=w-l-(cr.Right-cr.Left);b=h-t-(cr.Bottom-cr.Top);}}
      using(var fill=new SolidBrush(owner.BackColor)){g.FillRectangle(fill,0,0,w,t);g.FillRectangle(fill,0,h-b,w,b);g.FillRectangle(fill,0,0,l,h);g.FillRectangle(fill,w-r,0,r,h);}
      bool focus=color==DesktopAppearance.Palette.Accent;g.SmoothingMode=SmoothingMode.AntiAlias;float pw=focus?DisplayScale.Px(1.6f):Math.Max(1f,DisplayScale.Px(1f));
      using(var pen=new Pen(color,pw))using(var path=Round(new RectangleF(pw/2f,pw/2f,w-pw,h-pw),DisplayScale.Px((float)Radius)))g.DrawPath(pen,path);}}finally{ReleaseDC(owner.Handle,dc);}}

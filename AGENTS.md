@@ -1552,3 +1552,6 @@ new explicit request.
 v16.4.4 (owner, 8 December 2026: "mas okay if may border yung dropdown at yung isa"): dropdowns, text boxes and spinners always have a thin rounded
 border (line / muted blend), accent while focused (ControlChrome.FieldBorder, DropdownChrome.DrawField); supersedes "no visible border until focused"
 of v16.3.29. Not uploaded.
+v16.4.5 (owner, 9 December 2026, Admin Password screenshot: "bat ganon yung textbpx"): the Windows 3D edge no longer shows inside the rounded
+text box border - the client rect is the window rect less the DTCE frame only, and the frame is painted over everything outside the real client
+rect, also after paint / focus / mouse leave (ControlChrome.BorderWindow). Not uploaded.
