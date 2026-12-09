@@ -33,9 +33,9 @@ static class PremiumControls {
    g.Clear(button.Parent==null?ModernUi.Surface:button.Parent.BackColor);
    bool hover=button.ClientRectangle.Contains(button.PointToClient(Cursor.Position));
    /* secondary buttons have their own fill and a clear border so they read as buttons on white panels (owner, 20 November 2026:
-      "di makita yung buttons", "parang di siya buttons") */var pal=DesktopAppearance.Palette;/* soft rounded (owner, 8 December 2026, chose "C Soft rounded"): secondary buttons are a soft fill without a border */Color face=pal.Dark?ModernUi.Surface:Color.FromArgb(228,236,232),faceHover=pal.Dark?pal.Soft:Color.FromArgb(216,228,222),faceDown=pal.Dark?pal.Selected:Color.FromArgb(202,218,210);
+      "di makita yung buttons", "parang di siya buttons") */var pal=DesktopAppearance.Palette;/* soft rounded (owner, 8 December 2026, chose "C Soft rounded"): secondary buttons are a soft fill; a thin border like the fields (owner, 9 December 2026: "dapat may border yung buttons") */Color face=pal.Dark?ModernUi.Surface:Color.FromArgb(228,236,232),faceHover=pal.Dark?pal.Soft:Color.FromArgb(216,228,222),faceDown=pal.Dark?pal.Selected:Color.FromArgb(202,218,210);
    Color fill=chrome?(hover?pal.Selected:pal.ChromeButton):!button.Enabled?ModernUi.Soft:primary?(pressed?pal.AccentHover:hover?AccentHover:Accent):pressed?faceDown:hover?faceHover:face;
-   using(var path=ModernUi.Rounded(new RectangleF(.5f,.5f,button.Width-1,button.Height-1),8))using(var brush=new SolidBrush(fill))using(var border=new Pen(chrome?PowTheme.Line:primary?fill:button.Focused?Accent:(pal.Dark?PowTheme.Line:fill),button.Focused&&!primary&&!chrome?1.6f:1f)){
+   using(var path=ModernUi.Rounded(new RectangleF(.5f,.5f,button.Width-1,button.Height-1),8))using(var brush=new SolidBrush(fill))using(var border=new Pen(chrome?PowTheme.Line:primary?fill:button.Focused?Accent:!button.Enabled?PowTheme.Line:ControlChrome.Blend(PowTheme.Line,PowTheme.Muted),button.Focused&&!primary&&!chrome?1.6f:1f)){
     g.FillPath(brush,path);g.DrawPath(border,path);
    }
    var text=Rectangle.Inflate(button.ClientRectangle,-9,-3);
