@@ -1568,3 +1568,7 @@ ControlChrome.Drawn), the DTCE frame and rounded outline are drawn for them; Pow
 New owner request (9 December 2026, "upload to microsoft store"): release v16.4.6 (User and Admin; text boxes with no Windows border inside the rounded
 frame) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the
 standing rule - the pending v16.4.5 submissions are replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+Done 9 December 2026: v16.4.6 merged to main (PR #80, Windows CI green; GitHub release v16.4.6-build-588). Store run 48269280539 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702651300; visibility Public) and Admin (1152921505702651381; visibility Private) submissions
+were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.4.7 and later need a
+new explicit request.
