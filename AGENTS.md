@@ -1558,3 +1558,7 @@ rect, also after paint / focus / mouse leave (ControlChrome.BorderWindow). Not u
 New owner request (9 December 2026, "upload to microsoft store"): release v16.4.5 (User and Admin; v16.4.4 always-visible field borders, v16.4.5 no native
 edge inside the rounded text box border) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with
 replace_pending_store_submission=true per the standing rule; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+Done 9 December 2026: v16.4.5 merged to main (PR #79, Windows CI green; GitHub release v16.4.5-build-586). Store run 48215740730 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702647382; visibility Public) and Admin (1152921505702647383; visibility Private) submissions
+were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.4.6 and later need a
+new explicit request.
