@@ -1,0 +1,16 @@
+DTCE Tool Kit v16.4.6 - test build notes (9 December 2026)
+
+Owner's Formatters screenshot (v16.4.5): the Prefix / Floor title text boxes still showed an inner
+rectangle inside the rounded border.
+
+Change
+- Text boxes styled by the app no longer carry any Windows border style: ControlChrome.Border sets
+  BorderStyle.None once (AutoSize off, the same height kept) and the DTCE frame (padding, centred text,
+  rounded outline, accent on focus) is drawn by BorderWindow for these borderless boxes too.
+- PowTheme no longer puts FixedSingle back on a text box the chrome has taken over.
+- Spinners (NumericUpDown), grid cell editors and multiline boxes with scroll bars unchanged otherwise.
+
+Checks
+- Linux compile check of the UI harness.
+- Not verified on Windows here: check the Formatters, Admin Password and design sheet text boxes
+  at 100 % / 125 % / 150 %.
