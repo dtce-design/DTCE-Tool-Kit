@@ -1555,3 +1555,6 @@ of v16.3.29. Not uploaded.
 v16.4.5 (owner, 9 December 2026, Admin Password screenshot: "bat ganon yung textbpx"): the Windows 3D edge no longer shows inside the rounded
 text box border - the client rect is the window rect less the DTCE frame only, and the frame is painted over everything outside the real client
 rect, also after paint / focus / mouse leave (ControlChrome.BorderWindow). Not uploaded.
+New owner request (9 December 2026, "upload to microsoft store"): release v16.4.5 (User and Admin; v16.4.4 always-visible field borders, v16.4.5 no native
+edge inside the rounded text box border) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with
+replace_pending_store_submission=true per the standing rule; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
