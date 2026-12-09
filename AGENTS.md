@@ -1562,3 +1562,6 @@ Done 9 December 2026: v16.4.5 merged to main (PR #79, Windows CI green; GitHub r
 replace_pending_store_submission=true): new User (1152921505702647382; visibility Public) and Admin (1152921505702647383; visibility Private) submissions
 were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.4.6 and later need a
 new explicit request.
+v16.4.6 (owner's Formatters screenshot, 9 December 2026: an inner rectangle still inside the rounded text box border; owner: "mas okay yung outer na
+rounded"): text boxes taken over by ControlChrome have no Windows border style at all (BorderStyle.None once, AutoSize off, height kept;
+ControlChrome.Drawn), the DTCE frame and rounded outline are drawn for them; PowTheme never puts FixedSingle back. Not verified on Windows. Not uploaded.

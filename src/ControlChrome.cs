@@ -83,7 +83,13 @@ static class ControlChrome {
  internal static void Rounded(Control c,int radius){if(c.Width<2*radius+2||c.Height<2*radius+2){c.Region=null;return;}
   using(var path=Round(new RectangleF(0,0,c.Width,c.Height),radius)){var old=c.Region;c.Region=new Region(path);if(old!=null)old.Dispose();}}
  internal static void Border(Control field){if(!Mark(field))return;EventHandler shape=(s,e)=>Rounded(field,DisplayScale.Px(Radius));field.SizeChanged+=shape;field.HandleCreated+=shape;shape(null,null);
-  if(!noNative&&Environment.OSVersion.Platform==PlatformID.Win32NT)new BorderWindow(field);}
+  if(!noNative&&Environment.OSVersion.Platform==PlatformID.Win32NT){Borderless(field);drawn.Add(field,new object());new BorderWindow(field);}}
+ /* owner's Formatters screenshot (9 December 2026, v16.4.5): an inner rectangle still showed inside the rounded border - the text box
+    keeps no Windows border style at all; its height stays as it was with the border, and our frame pads and draws it */
+ static readonly ConditionalWeakTable<Control,object> drawn=new ConditionalWeakTable<Control,object>();
+ internal static bool Drawn(Control c){object seen;return drawn.TryGetValue(c,out seen);}
+ static void Borderless(Control field){var tb=field as TextBox;if(tb==null||tb.BorderStyle==BorderStyle.None)return;
+  int h=tb.Height;if(!tb.Multiline)tb.AutoSize=false;tb.BorderStyle=BorderStyle.None;if(tb.Height!=h)tb.Height=h;}
  internal static Color FieldBorder(Control c){var pal=DesktopAppearance.Palette;var tb=c as TextBoxBase;bool readOnly=tb!=null&&tb.ReadOnly;
   /* a visible 1 px border always (owner, 8 December 2026: "mas okay if may border yung dropdown at yung isa"); accent while focused */
   return !c.Enabled||readOnly?pal.Line:c.ContainsFocus?pal.Accent:Blend(pal.Line,pal.Muted);}
@@ -112,7 +118,8 @@ static class ControlChrome {
   void Frame(){if(noNative||owner.IsDisposed||!owner.IsHandleCreated)return;
    try{SetWindowPos(owner.Handle,IntPtr.Zero,0,0,0,0,0x0001|0x0002|0x0004|0x0010|0x0020|0x0200);RedrawWindow(owner.Handle,IntPtr.Zero,IntPtr.Zero,0x0400|0x0001|0x0100);}
    catch(DllNotFoundException){noNative=true;}catch(EntryPointNotFoundException){noNative=true;}}
-  bool Native{get{var tb=owner as TextBox;var nu=owner as NumericUpDown;return tb!=null&&tb.BorderStyle!=BorderStyle.None||nu!=null&&nu.BorderStyle!=BorderStyle.None;}}
+  /* a text box taken over by the chrome has no native border (Borderless) but still gets our frame */
+  bool Native{get{var tb=owner as TextBox;var nu=owner as NumericUpDown;return tb!=null&&(Drawn(tb)||tb.BorderStyle!=BorderStyle.None)||nu!=null&&nu.BorderStyle!=BorderStyle.None;}}
   /* frame thickness: left, top, right, bottom */
   void Insets(int height,out int l,out int t,out int r,out int b){int line=Math.Max(1,DisplayScale.Px(1));
    var tb=owner as TextBox;if(tb==null||tb.Multiline&&tb.ScrollBars!=ScrollBars.None){l=t=r=b=line;return;}/* scroll bars stay at the window edge */

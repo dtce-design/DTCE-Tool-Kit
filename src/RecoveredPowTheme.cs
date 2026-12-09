@@ -39,7 +39,7 @@ internal static partial class PowTheme {
    var tab=root as TabControl;if(tab!=null)StyleTabs(tab);
    var button=root as Button;if(button!=null&&!(button is ToolModuleButton))PremiumControls.StyleButton(button);
    var grid=root as DataGridView;if(grid!=null)StyleGrid(grid);
-   var text=root as TextBox;/* grid cell editors keep their plain cell look */if(text is IDataGridViewEditingControl||text!=null&&text.Parent is UpDownBase)text=null;if(text!=null){text.BorderStyle=BorderStyle.FixedSingle;
+   var text=root as TextBox;/* grid cell editors keep their plain cell look */if(text is IDataGridViewEditingControl||text!=null&&text.Parent is UpDownBase)text=null;if(text!=null){if(!ControlChrome.Drawn(text))text.BorderStyle=BorderStyle.FixedSingle;
     // Report editors retain their fixed-width typography and custom foregrounds.
     text.BackColor=text.ReadOnly?ModernUi.Surface:ModernUi.Field;text.ForeColor=Ink;ControlChrome.Border(text);}
    var numeric=root as NumericUpDown;if(numeric!=null){numeric.BorderStyle=BorderStyle.FixedSingle;numeric.BackColor=ModernUi.Field;numeric.ForeColor=Ink;ControlChrome.Spin(numeric);ControlChrome.Border(numeric);}
