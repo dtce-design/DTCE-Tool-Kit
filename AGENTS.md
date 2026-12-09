@@ -1572,3 +1572,7 @@ Done 9 December 2026: v16.4.6 merged to main (PR #80, Windows CI green; GitHub r
 replace_pending_store_submission=true): new User (1152921505702651300; visibility Public) and Admin (1152921505702651381; visibility Private) submissions
 were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.4.7 and later need a
 new explicit request.
+v16.4.7 (owner, 9 December 2026, v16.4.6 screenshots: "dapat may border yung buttons"; "ang blur tignan"; "spacing"; supersedes the borderless
+secondary buttons of v16.3.29): secondary buttons have a thin border (Blend(Line, Muted), accent focused); dropdown text is drawn once - Tall
+DrawItem leaves the edit area to the field painter, combos are FlatStyle.Flat (no themed fade text over ours); Purlin input rows hold 30 px fields;
+toolbar groups are apart by space, never a "│" label. Not uploaded.

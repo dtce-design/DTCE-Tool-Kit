@@ -1,0 +1,13 @@
+DTCE Tool Kit v16.4.7 (9 December 2026)
+
+Owner (v16.4.6 screenshots): "dapat may border yung buttons"; "ang blur tignan"; "spacing".
+
+- Secondary (soft) command buttons have a thin border, the same colour as the field borders (accent while focused).
+- Dropdown text is drawn once: owner-drawn bar dropdowns no longer draw the chosen text a second time in the edit area,
+  and dropdowns use the flat style so the Windows hover fade cannot paint its own text over the field text. The text is
+  drawn with an explicit background for clean ClearType.
+- Purlin Design inputs: every dropdown and text box is 30 px high on a 36 px row, so the gaps are even.
+- Beam Offsets Model row: the "│" separator is replaced by a 16 px gap.
+
+Checked: compile (Linux harness). Not verified on Windows: the look of the buttons, dropdown text and field rows.
+Not uploaded to the Microsoft Store.

@@ -23,7 +23,7 @@ sealed partial class BeamOffsetForm:Form {
   var r1=row("Model");var r2=row("Settings");
   Action<FlowLayoutPanel,string,Action> btnIn=(r,t,a)=>{var b=new Button{Text=t,AutoSize=true,Height=32};b.Click+=(s,e)=>{try{a();}catch(Exception ex){status.ForeColor=Color.Firebrick;status.Text=ex.Message;}};r.Controls.Add(b);};
   btnIn(r1,"Open .std file…",OpenStd);btnIn(r1,OpenStaadLink.Command,FromStaad);btnIn(r1,"Read the pasted model",Read);
-  r1.Controls.Add(new Label{Text="│",AutoSize=true,ForeColor=PowTheme.Muted,Margin=new Padding(6,9,6,0)});
+  /* groups apart by space, not a "│" character (owner, 9 December 2026: "spacing") */r1.Controls.Add(new Panel{Width=UiScale.Default,Height=1,Margin=Padding.Empty});
   btnIn(r1,"Copy MEMBER OFFSET",()=>{if(output.Text.Length>0){Clipboard.SetText(output.Text);status.ForeColor=PowTheme.Teal;status.Text="MEMBER OFFSET copied with its UNIT line (the coordinate unit): paste it into the STAAD input after MEMBER PROPERTY.";}});r1.Controls.Add(OpenStaadWrite.NewButton(()=>output.Text,StaadBlock.MemberOffset,()=>this,"Beam Offsets"));
   top.Margin=rigid.Margin=new Padding(0,8,12,0);r2.Controls.Add(top);r2.Controls.Add(rigid);top.CheckedChanged+=(s,e)=>Generate();rigid.CheckedChanged+=(s,e)=>Generate();
   RunBox.Margin=new Padding(0,6,6,0);r2.Controls.Add(RunBox);RunBox.SelectedIndexChanged+=(s,e)=>{Fill();Generate();};btnIn(r2,"Flush with column…",FlushWithColumn);
