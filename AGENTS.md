@@ -1545,3 +1545,16 @@ spinner / menu chevrons larger and darker; src/Preload.cs compiles the app's met
 New owner request (8 December 2026, "push at upload sa store"): release v16.4.3 (User and Admin; text boxes without the native border, dropdown
 chevrons, background preload) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with
 replace_pending_store_submission=true per the standing rule; User visibility stays Public; no TestFlight). Later versions again need a new request.
+Done 8 December 2026: v16.4.3 merged to main (PR #78, Windows CI green; GitHub release v16.4.3-build-583). Store run 48026757062 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702636765; visibility Public) and Admin (1152921505702636438; visibility Private) submissions
+were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.4.4 and later need a
+new explicit request.
+v16.4.4 (owner, 8 December 2026: "mas okay if may border yung dropdown at yung isa"): dropdowns, text boxes and spinners always have a thin rounded
+border (line / muted blend), accent while focused (ControlChrome.FieldBorder, DropdownChrome.DrawField); supersedes "no visible border until focused"
+of v16.3.29. Not uploaded.
+v16.4.5 (owner, 9 December 2026, Admin Password screenshot: "bat ganon yung textbpx"): the Windows 3D edge no longer shows inside the rounded
+text box border - the client rect is the window rect less the DTCE frame only, and the frame is painted over everything outside the real client
+rect, also after paint / focus / mouse leave (ControlChrome.BorderWindow). Not uploaded.
+New owner request (9 December 2026, "upload to microsoft store"): release v16.4.5 (User and Admin; v16.4.4 always-visible field borders, v16.4.5 no native
+edge inside the rounded text box border) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with
+replace_pending_store_submission=true per the standing rule; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
