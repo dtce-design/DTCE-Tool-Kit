@@ -1565,3 +1565,6 @@ new explicit request.
 v16.4.6 (owner's Formatters screenshot, 9 December 2026: an inner rectangle still inside the rounded text box border; owner: "mas okay yung outer na
 rounded"): text boxes taken over by ControlChrome have no Windows border style at all (BorderStyle.None once, AutoSize off, height kept;
 ControlChrome.Drawn), the DTCE frame and rounded outline are drawn for them; PowTheme never puts FixedSingle back. Not verified on Windows. Not uploaded.
+New owner request (9 December 2026, "upload to microsoft store"): release v16.4.6 (User and Admin; text boxes with no Windows border inside the rounded
+frame) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the
+standing rule - the pending v16.4.5 submissions are replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
