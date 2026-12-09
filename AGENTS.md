@@ -1576,3 +1576,6 @@ v16.4.7 (owner, 9 December 2026, v16.4.6 screenshots: "dapat may border yung but
 secondary buttons of v16.3.29): secondary buttons have a thin border (Blend(Line, Muted), accent focused); dropdown text is drawn once - Tall
 DrawItem leaves the edit area to the field painter, combos are FlatStyle.Flat (no themed fade text over ours); Purlin input rows hold 30 px fields;
 toolbar groups are apart by space, never a "│" label. Not uploaded.
+New owner request (9 December 2026, "upload to microsoft store"): release v16.4.7 (User and Admin; bordered secondary buttons, dropdown text drawn
+once, even Purlin field spacing) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with
+replace_pending_store_submission=true per the standing rule; User visibility stays Public; no TestFlight). Later versions again need a new request.
