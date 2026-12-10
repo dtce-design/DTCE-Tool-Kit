@@ -1599,3 +1599,10 @@ New owner request (10 December 2026, "push at upload sa store"): release v16.4.1
 dimensions, 3D base pressure, governing loads table, one 3D view per check with moment symbols and the check mechanism) after its Windows CI passes (PR to
 main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule; User visibility stays
 Public; no TestFlight). Later versions again need a new explicit request.
+Done 10 December 2026: v16.4.11 merged to main (PR #82, Windows CI green; GitHub release v16.4.11-build-595). Store run 48674807017 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702672489; visibility Public) and Admin (1152921505702672176; visibility Private) submissions
+were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.4.12 and later need a
+new explicit request.
+Owner (10 December 2026): STAAD Foundation Advanced (SFA) mat foundation report to follow the RCDC foundation report; the SFA PDF is about 1 GB (117,768
+pages, mostly detailed node reactions / displacements); the owner will export it to Excel (SFA exports PDF / Word / Excel only). Owner's SFA files are
+project data: never commit them.
