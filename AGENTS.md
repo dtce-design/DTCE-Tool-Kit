@@ -1592,3 +1592,6 @@ sa 3D"): Foundations (RCDC) per footing - governing loads table of every check (
 combination merged) and 3D views (maximum soil pressure, sliding, design) with P, Mx / My moment vectors and Vx / Vy at the column top. Not uploaded.
 v16.4.10 (owner, 10 December 2026: "walang symbol ang moment?"; "yung drawing per check sana huwag pagsamsamahin"): footing governing loads - moments
 drawn as curved arrows about their axes; one 3D drawing and one table row per check, never merged; values listed at the top of each view. Not uploaded.
+v16.4.11 (owner, 10 December 2026: "ivisualize mo naman yung mga 3d diagrams na may load like sa base shear one way shear etc."): each footing check's
+3D view shows its mechanism with RCDC's values (FootingReport.LoadView): soil pressure block, base friction, toe, critical section at the face / at d
+with the loaded base and qu, punching perimeter at d/2, bearing area A1. Not uploaded.

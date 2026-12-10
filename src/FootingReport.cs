@@ -139,7 +139,7 @@ static class FootingReport {
    var loads=GoverningLoads(f);if(loads.Count>0){rep.Paragraph("Governing loads (RCDC critical combinations; service loads for soil pressure, sliding and overturning, factored loads for the design)",false,true)
      .Table(new[]{"Check","Col.","L/C / STAAD","Combination","P (kN)","Mx (kNm)","My (kNm)","Vx (kN)","Vy (kN)"},loads.Select(x=>new[]{x.Check+(x.Factored?" (factored)":""),x.Column,Lc(x),ComboText(x),F(x.P),F(x.Mx),F(x.My),F(x.Vx),F(x.Vy)}),new float[]{19,6,9,30,8,7,7,7,7});
     for(int k=0;k<loads.Count;k+=3){var part=loads.Skip(k).Take(3).ToList();var ts=part.Select(x=>x.Check+(x.Factored?" (factored)":" (service)")).ToArray();
-     rep.Figure(205,(g,r)=>DrawLoads(g,r,f,part,ts,3),k==0?"Governing load of each check at the top of the column, in 3D: P down, the moments as curved arrows turning about their axes (right-hand rule) and the shears along x (L) and z (B), as RCDC reports them (sign as given; footing to scale)":null);}}
+     rep.Figure(225,(g,r)=>DrawLoads(g,r,f,part,ts,3),k==0?"Each check in 3D with its governing load (red: P down, moments as curved arrows about their axes, shears along x (L) and z (B)) and what it checks (orange: critical section, punching perimeter, toe, friction, bearing area A1; blue: soil pressure on the loaded part of the base). Values as RCDC reports them; footing to scale":null);}}
    var gov=Governing3D(f);if(gov!=null)rep.Figure(240,(g,r)=>Draw3D(g,r,f,gov),"3D view of the footing with the base pressure of the governing combination (L/C "+gov.Lc+", column "+gov.Column+"), and the pressure along each edge: corner pressures from the RCDC qmax and qmin, shared by Mx and My, no tension");
    var ck=Checks(f);if(ck.Count>0)rep.Paragraph("Checks",false,true).Table(new[]{"Check","Basis","Demand","Capacity / limit","Ratio","Result"},ck.Select(c=>new[]{c.Name,c.Clause,c.Demand,c.Capacity,F(c.Ratio,"0.000"),c.Result}),new float[]{34,12,16,16,9,13},x=>x[5]!="OK"&&x[5]!=""?Bad:(Color?)null);
    if(f.Pressures.Count>0){var top=f.Pressures.OrderByDescending(x=>x.Ratio).Take(Math.Max(1,rowsPerFooting)).ToList();rep.Paragraph("Soil pressure - governing combinations of "+f.Pressures.Count+" (all load combinations, RCDC pressure check)",false,true)
@@ -159,12 +159,12 @@ static class FootingReport {
  static void Legend(Graphics g,float x,float y,int kind,string t){using(var p=new Pen(Steel,kind==0?1f:0.8f){DashStyle=kind==1?DashStyle.Dash:DashStyle.Solid}){if(kind==2){using(var sb=new SolidBrush(Steel))for(int i=0;i<4;i++)g.FillEllipse(sb,x+1+i*5,y-1.1f,2.2f,2.2f);}else g.DrawLine(p,x,y,x+18,y);}
   using(var f=ReportPaperScope.MakeFont(7,FontStyle.Regular,GraphicsUnit.Point))using(var b=new SolidBrush(Ink))using(var sf=new StringFormat{FormatFlags=StringFormatFlags.NoWrap})ReportPaperScope.Draw(g,t,f,b,new RectangleF(x+24,y-6.5f,260,13),sf);}
  /* the governing load of each check as RCDC gives it (owner, 10 December 2026: "isama mo din yung governing loads"; "governing loads sa 3D") */
- internal sealed class GovLoad{public string Check="",Column="",Analysis="",Combo="";public bool Factored;public double P=double.NaN,Mx=double.NaN,My=double.NaN,Vx=double.NaN,Vy=double.NaN;
+ internal sealed class GovLoad{public string Check="",Column="",Analysis="",Combo="",H1,H2;public bool Factored;public double P=double.NaN,Mx=double.NaN,My=double.NaN,Vx=double.NaN,Vy=double.NaN;
   public string Key{get{return Analysis+"|"+Column+"|"+P+"|"+Mx+"|"+My+"|"+Vx+"|"+Vy;}}}
  internal static List<GovLoad> GoverningLoads(RcdcFooting f){var l=new List<GovLoad>();
   Action<string,string,string,bool,string,string,string,string,string> add=(name,h1,h2,fac,pk,mxk,myk,vxk,vyk)=>{var c=f.Find(h1,h2,"Critical Load Combination");var an=f.Find(h1,h2,"Critical Analysis Load Combination");if(c==null&&an==null)return;
    var col=f.Find(h1,h2,"Critical Column No");Func<string,double> n=k=>k==null?double.NaN:f.Exact(h1,h2,k);
-   l.Add(new GovLoad{Check=name,Column=col==null?"":col.Final,Analysis=an==null?"":an.Final,Combo=c==null?"":c.Final,Factored=fac,P=n(pk),Mx=n(mxk),My=n(myk),Vx=n(vxk),Vy=n(vyk)});};
+   l.Add(new GovLoad{H1=h1,H2=h2,Check=name,Column=col==null?"":col.Final,Analysis=an==null?"":an.Final,Combo=c==null?"":c.Final,Factored=fac,P=n(pk),Mx=n(mxk),My=n(myk),Vx=n(vxk),Vy=n(vyk)});};
   add("Maximum soil pressure","Maximum Soil",null,false,"Pcomb","Mx","My",null,null);
   add("Minimum soil pressure","Minimum Soil",null,false,"Pcomb","Mx","My",null,null);
   add("Sliding","Sliding",null,false,"Pcomb",null,null,"Shear Vx","shear Vy");
@@ -184,37 +184,101 @@ static class FootingReport {
  static string Lc(GovLoad g){var m=Regex.Match(g.Combo??"",@"^\[(\d+)\]");return (m.Success?m.Groups[1].Value:"")+(g.Analysis!=""?(m.Success?" / ":"")+g.Analysis:"");}
  static string ComboText(GovLoad g){return Regex.Replace(g.Combo??"",@"^\[\d+\]\s*:\s*","");}
  /* one 3D view of the footing with the loads at the top of the column: P down, the moments as double-headed vectors, the shears along the axes */
- static void LoadView(Graphics g,RectangleF r,RcdcFooting f,string title,GovLoad ld){double L=f.L,B=f.B,D=f.D;double cx=double.IsNaN(f.Cx)?400:f.Cx,cy=double.IsNaN(f.Cy)?400:f.Cy,hc=Math.Max(D*1.6,Math.Min(L,B)*0.45);
+ /* a value of the check's own RCDC part (exact label first, else the last statement starting with it) */
+ static double Val(RcdcFooting f,GovLoad ld,string label){var v=f.Exact(ld.H1,ld.H2,label);if(!double.IsNaN(v))return v;var st=f.Find(ld.H1,ld.H2,label);return st==null?double.NaN:Rcdc.Num(st.Final);}
+ static readonly Color LoadRed=Color.FromArgb(190,50,40),PressBlue=Color.FromArgb(40,110,160),SectionOrange=Color.FromArgb(225,120,20);
+ /* one 3D view of the footing for one check (owner, 10 December 2026: "ivisualize mo naman yung mga 3d diagrams na may load like sa base shear
+    one way shear etc."): the loads at the top of the column (P down, moments as curved arrows, shears along the axes) and what the check looks at -
+    the base pressure block (soil pressure), the friction at the base (sliding), the pivot edge (overturning), the critical section at the column
+    face with the loaded part of the base and its factored pressure (flexure), the section at d from the face (one-way shear), the punching
+    perimeter at d/2 (punching) and the loaded area A1 under the column (bearing); every value is RCDC's */
+ static void LoadView(Graphics g,RectangleF r,RcdcFooting f,string title,GovLoad ld){double L=f.L,B=f.B,D=f.D;double cx=double.IsNaN(f.Cx)?400:f.Cx,cy=double.IsNaN(f.Cy)?400:f.Cy,hc=Math.Max(D*1.6,Math.Min(L,B)*0.40),hp=Math.Max(L,B)*(ld.Check.EndsWith("soil pressure")?0.26:0.16);
+  string k=ld.Check;bool soil=k.EndsWith("soil pressure"),slide=k=="Sliding",otW=k=="Overturning along width",otL=k=="Overturning along length",flL=k=="Flexure along L",flB=k=="Flexure along B",
+   shL=k=="One-way shear along L",shB=k=="One-way shear along B",punch=k=="Punching shear",bear=k.StartsWith("Load transfer");
   float cos=(float)Math.Cos(Math.PI/6),sin=0.5f;T(g,title,r.X,r.Y,r.Width,14,7,true,Ink);T(g,"L/C "+Lc(ld)+(ld.Column!=""?"  ·  "+ld.Column:""),r.X,r.Y+11,r.Width,14,7,false,Muted);
   var vals=new List<string>();Action<string,double,string> val=(n0,v,u)=>{if(!double.IsNaN(v))vals.Add(n0+" = "+F(v)+" "+u);};
   val(ld.Factored?"Pu":"P",ld.P,"kN");val(ld.Factored?"Mux":"Mx",ld.Mx,"kNm");val(ld.Factored?"Muy":"My",ld.My,"kNm");val("Vx",ld.Vx,"kN");val("Vy",ld.Vy,"kN");
-  T(g,string.Join("   ",vals),r.X,r.Y+22,r.Width,14,7,true,Color.FromArgb(190,50,40));
-  var area=new RectangleF(r.X+20,r.Y+72,r.Width-40,r.Height-104);
+  T(g,string.Join("   ",vals),r.X,r.Y+22,r.Width,14,7,true,LoadRed);
+  /* what the check computes, in one line */
+  var res=new List<string>();Action<string,string,string> rv=(n0,lab,u)=>{var v=Val(f,ld,lab);if(!double.IsNaN(v))res.Add(n0+" = "+F(v)+(u==""?"":" "+u));};
+  if(soil){rv("P/A","P/A","kN/m²");rv(k.StartsWith("Maximum")?"qmax":"qmin",k.StartsWith("Maximum")?"Maximum Soil Pressure":"Minimum Soil Pressure","kN/m²");}
+  else if(slide){rv("μ","Coefficient Of Friction","");rv("N","Net downward force","kN");rv("μN","Force resisting sliding","kN");rv("FS","Factor of safety available","");}
+  else if(otW||otL){rv("Mstab","Stabilizing Moment for P","kNm");rv("Mover","DeStabilizing Moment","kNm");rv("FS","Overturning Factor of safety","");}
+  else if(flL||flB){rv("qu","SPu","kN/m²");rv("Mu","Mu","kNm");rv("d","Deff","mm");}
+  else if(shL||shB){rv("qu","SPu","kN/m²");rv("d","Deff","mm");rv("Vu","Vu","kN");rv("φVc","Vc","kN");}
+  else if(punch){rv("qu","SPu","kN/m²");rv("d","Deff","mm");rv("b0","Punching Perimeter","mm");rv("Vu","Vu","kN");rv("φVc","Vc","kN");}
+  else if(bear){rv("A1","A1","m²");rv("A2","A2","m²");}
+  T(g,string.Join("   ",res),r.X,r.Y+33,r.Width,26,7,true,SectionOrange);
+  var area=new RectangleF(r.X+16,r.Y+96,r.Width-32,r.Height-132);
   Func<double,double,double,PointF> U=(x,y,z)=>new PointF((float)((x-z)*cos),(float)((x+z)*sin-y));
-  var pts0=new[]{U(0,0,0),U(L,-D,0),U(0,-D,B),U(L,-D,B),U(L/2,hc,B/2)};float minX=pts0.Min(t=>t.X),maxX=pts0.Max(t=>t.X),minY=pts0.Min(t=>t.Y),maxY=pts0.Max(t=>t.Y);
+  var pts0=new[]{U(0,0,0),U(L,-D-hp,0),U(0,-D-hp,B),U(L,-D-hp,B),U(L/2,hc,B/2)};float minX=pts0.Min(t=>t.X),maxX=pts0.Max(t=>t.X),minY=pts0.Min(t=>t.Y),maxY=pts0.Max(t=>t.Y);
   float s=Math.Min(area.Width/(maxX-minX),area.Height/(maxY-minY));float ox=area.X+(area.Width-(maxX-minX)*s)/2-minX*s,oy=area.Y+(area.Height-(maxY-minY)*s)/2-minY*s;
   Func<double,double,double,PointF> P=(x,y,z)=>{var u=U(x,y,z);return new PointF(ox+u.X*s,oy+u.Y*s);};
+  double d=Val(f,ld,"Deff");if(double.IsNaN(d))d=Math.Max(50,D-(double.IsNaN(f.Cover)?75:f.Cover)-20);
+  /* the loaded part of the base with upward pressure arrows (drawn before the footing, which hides what lies behind it) */
+  Action<double,double,double,double,Func<double,double,double>> Under=(x0,x1,z0,z1,q)=>{double qm=0;for(int i=0;i<=6;i++)for(int j=0;j<=6;j++)qm=Math.Max(qm,q(x0+(x1-x0)*i/6,z0+(z1-z0)*j/6));if(qm<=0)return;
+    Func<double,double,double> H=(x,z)=>-D-Math.Max(0,q(x,z))/qm*hp;
+    using(var pf=new SolidBrush(Color.FromArgb(60,40,110,160)))using(var ab=new SolidBrush(PressBlue))using(var pl=new Pen(PressBlue,0.7f)){
+     var top=new[]{P(x0,H(x0,z0),z0),P(x1,H(x1,z0),z0),P(x1,H(x1,z1),z1),P(x0,H(x0,z1),z1)};
+     g.FillPolygon(pf,new[]{P(x1,-D,z0),P(x1,-D,z1),top[2],top[1]});g.FillPolygon(pf,new[]{P(x0,-D,z1),P(x1,-D,z1),top[2],top[3]});
+     g.DrawPolygon(pl,top);g.DrawLine(pl,P(x1,-D,z0),top[1]);g.DrawLine(pl,P(x1,-D,z1),top[2]);g.DrawLine(pl,P(x0,-D,z1),top[3]);
+     int nx=Math.Max(2,(int)Math.Round(5*(x1-x0)/L)),nz=Math.Max(2,(int)Math.Round(5*(z1-z0)/B));
+     for(int i=0;i<=nx;i++)for(int j=0;j<=nz;j++){double x=x0+(x1-x0)*i/nx,z=z0+(z1-z0)*j/nz;if(!(i==nx||j==nz))continue;/* the visible front rows */var a=P(x,H(x,z),z);var b=P(x,-D,z);if(a.Y-b.Y<4)continue;g.DrawLine(pl,a,b);
+      g.FillPolygon(ab,new[]{b,new PointF(b.X-1.6f,b.Y+3.2f),new PointF(b.X+1.6f,b.Y+3.2f)});}}};
+  double qu=Val(f,ld,"SPu");Func<double,double,double> flat=(x,z)=>double.IsNaN(qu)?1:qu;
+  if(soil){double pa=Val(f,ld,"P/A"),mxz=Math.Abs(Val(f,ld,"Mx/Zx")),myz=Math.Abs(Val(f,ld,"My/Zy"));if(double.IsNaN(mxz))mxz=0;if(double.IsNaN(myz))myz=0;
+   if(!double.IsNaN(pa)){double sy=double.IsNaN(ld.My)||ld.My>=0?1:-1,sz=double.IsNaN(ld.Mx)||ld.Mx>=0?1:-1;Func<double,double,double> q=(x,z)=>pa+myz*(2*x/L-1)*sy+mxz*(2*z/B-1)*sz;
+    Under(0,L,0,B,q);/* corner values (the back corner is hidden) */var qq=new[]{q(L,0),q(L,B),q(0,B)};var cs=new[]{new[]{L,0},new[]{L,B},new[]{0,B}};double qm=Math.Max(1e-6,new[]{q(0,0),qq[0],qq[1],qq[2]}.Max());
+    for(int i=0;i<3;i++){var a=P(cs[i][0],-D-Math.Max(0,qq[i])/qm*hp,cs[i][1]);T(g,F(qq[i],"0.0"),Math.Max(r.X,Math.Min(r.Right-38,i==2?a.X-34:a.X+3)),a.Y-4,38,14,7,true,PressBlue);}}}
+  else if(flL)Under(L/2+cx/2,L,0,B,flat);else if(flB)Under(0,L,B/2+cy/2,B,flat);
+  else if(shL)Under(Math.Min(L,L/2+cx/2+d),L,0,B,flat);else if(shB)Under(0,L,Math.Min(B,B/2+cy/2+d),B,flat);
+  else if(punch){double lp=Val(f,ld,"Leff"),bp=Val(f,ld,"Beff");if(double.IsNaN(lp))lp=cx+d;if(double.IsNaN(bp))bp=cy+d;double qa=Val(f,ld,"SPu");if(double.IsNaN(qa))qa=1;
+   Func<double,double,double> outside=(x,z)=>Math.Abs(x-L/2)<=lp/2&&Math.Abs(z-B/2)<=bp/2?0:qa;Under(0,L,0,B,outside);}
+  /* footing and column */
   using(var top=new SolidBrush(Color.FromArgb(238,240,243)))using(var left=new SolidBrush(Color.FromArgb(214,218,224)))using(var right=new SolidBrush(Color.FromArgb(196,201,209)))using(var pen=new Pen(Ink,0.7f)){
    Action<double,double,double,double,double,double> Box=(x0,x1,y0,y1,z0,z1)=>{var t=new[]{P(x0,y1,z0),P(x1,y1,z0),P(x1,y1,z1),P(x0,y1,z1)};var fr=new[]{P(x0,y0,z1),P(x1,y0,z1),P(x1,y1,z1),P(x0,y1,z1)};var sd=new[]{P(x1,y0,z0),P(x1,y0,z1),P(x1,y1,z1),P(x1,y1,z0)};
     g.FillPolygon(left,fr);g.FillPolygon(right,sd);g.FillPolygon(top,t);g.DrawPolygon(pen,fr);g.DrawPolygon(pen,sd);g.DrawPolygon(pen,t);};
-   Box(0,L,-D,0,0,B);Box(L/2-cx/2,L/2+cx/2,0,hc,B/2-cy/2,B/2+cy/2);}
-  var c=P(L/2,hc,B/2);var red=Color.FromArgb(190,50,40);var dx=new PointF(cos,sin);var dz=new PointF(-cos,sin);float len=Math.Min(70,r.Width*0.26f);
-  /* axes at the back corner */
-  /* axes beside the footing, bottom left */var o0=new PointF(r.X+16,r.Bottom-40);using(var ap=new Pen(Muted,0.6f)){Arrow(g,ap,o0,new PointF(o0.X+dx.X*16,o0.Y+dx.Y*16),false);Arrow(g,ap,o0,new PointF(o0.X+dz.X*16,o0.Y+dz.Y*16),false);Arrow(g,ap,o0,new PointF(o0.X,o0.Y-14),false);}
-  T(g,"x (L)",o0.X+dx.X*16+2,o0.Y+dx.Y*16-6,40,14,7,false,Muted);T(g,"z (B)",r.X,o0.Y+dz.Y*16+2,40,14,7,false,Muted);T(g,"y",o0.X+2,o0.Y-24,20,14,7,false,Muted);
-  using(var lp=new Pen(red,1.2f)){
-   if(!double.IsNaN(ld.P)){var a0=new PointF(c.X,c.Y-44);Arrow(g,lp,a0,new PointF(c.X,c.Y-2),false);T(g,ld.Factored?"Pu":"P",c.X+3,a0.Y-2,30,14,7,true,red);}
-   Action<double,PointF,string> Vec=(v,d,name)=>{if(double.IsNaN(v)||Math.Abs(v)<1e-9)return;float sg=v>=0?1:-1;var e=new PointF(c.X+d.X*len*sg,c.Y+d.Y*len*sg);bool mom=name.StartsWith("M");
-    if(!mom)Arrow(g,lp,c,e,false);else{/* the moment symbol (owner: "walang symbol ang moment?"): a curved arrow turning about the moment axis (right-hand rule),
-      drawn round the axis line near its end; the thin axis keeps the double head */
-     using(var thin=new Pen(red,0.6f){DashStyle=DashStyle.Dash})g.DrawLine(thin,c,e);
-     var other=d.X>0?new PointF(-cos,sin):new PointF(cos,sin);/* the two directions across the axis: up (y) and the other plan axis */
-     var m=new PointF(c.X+(e.X-c.X)*0.72f,c.Y+(e.Y-c.Y)*0.72f);float R=9;var arc=new List<PointF>();int n2=28;
-     for(int k=0;k<=n2;k++){double t=(0.15+1.55*k/(double)n2)*Math.PI*sg;arc.Add(new PointF(m.X+R*(float)(Math.Cos(t)*0+Math.Sin(t)*other.X)*1f+0,m.Y+R*(float)(-Math.Cos(t)+Math.Sin(t)*other.Y)));}
-     using(var ap=new Pen(red,1.2f))g.DrawLines(ap,arc.ToArray());var a1=arc[arc.Count-2];var a2=arc[arc.Count-1];float ang=(float)Math.Atan2(a2.Y-a1.Y,a2.X-a1.X);
-     using(var br=new SolidBrush(red))g.FillPolygon(br,new[]{new PointF(a2.X+(float)Math.Cos(ang)*3,a2.Y+(float)Math.Sin(ang)*3),new PointF(a2.X-(float)Math.Cos(ang-0.5)*5,a2.Y-(float)Math.Sin(ang-0.5)*5),new PointF(a2.X-(float)Math.Cos(ang+0.5)*5,a2.Y-(float)Math.Sin(ang+0.5)*5)});}
-    bool rt=e.X>=c.X;
-    /* only the name at the arrow; the values are listed at the top of the view */if(mom){var mm=new PointF(c.X+(e.X-c.X)*0.72f,c.Y+(e.Y-c.Y)*0.72f);T(g,name,rt?mm.X+11:mm.X-32,mm.Y-16,30,14,7,true,red);}else T(g,name,rt?e.X+2:e.X-24,e.Y-6,30,14,7,true,red);};
+   Box(0,L,-D,0,0,B);
+   /* what the check looks at, on and through the footing */
+   using(var sec=new SolidBrush(Color.FromArgb(110,225,120,20)))using(var sp=new Pen(SectionOrange,1.1f)){
+    Action<double> planeX=x=>{var pl=new[]{P(x,0,0),P(x,0,B),P(x,-D,B),P(x,-D,0)};g.FillPolygon(sec,pl);g.DrawPolygon(sp,pl);};
+    Action<double> planeZ=z=>{var pl=new[]{P(0,0,z),P(L,0,z),P(L,-D,z),P(0,-D,z)};g.FillPolygon(sec,pl);g.DrawPolygon(sp,pl);};
+    if(flL)planeX(L/2+cx/2);else if(flB)planeZ(B/2+cy/2);else if(shL)planeX(Math.Min(L,L/2+cx/2+d));else if(shB)planeZ(Math.Min(B,B/2+cy/2+d));
+    else if(punch){double lp=Val(f,ld,"Leff"),bp=Val(f,ld,"Beff");if(double.IsNaN(lp))lp=cx+d;if(double.IsNaN(bp))bp=cy+d;double x0=L/2-lp/2,x1=L/2+lp/2,z0=B/2-bp/2,z1=B/2+bp/2;
+     using(var dp=new Pen(SectionOrange,1.1f){DashStyle=DashStyle.Dash}){g.DrawPolygon(dp,new[]{P(x0,0,z0),P(x1,0,z0),P(x1,0,z1),P(x0,0,z1)});}
+     g.FillPolygon(sec,new[]{P(x0,0,z1),P(x1,0,z1),P(x1,-d,z1),P(x0,-d,z1)});g.FillPolygon(sec,new[]{P(x1,0,z0),P(x1,0,z1),P(x1,-d,z1),P(x1,-d,z0)});
+     g.DrawPolygon(sp,new[]{P(x0,0,z1),P(x1,0,z1),P(x1,-d,z1),P(x0,-d,z1)});g.DrawPolygon(sp,new[]{P(x1,0,z0),P(x1,0,z1),P(x1,-d,z1),P(x1,-d,z0)});}
+    else if(bear){double a1=Val(f,ld,"A1");double side=double.IsNaN(a1)?Math.Min(L,B):Math.Min(Math.Min(L,B),Math.Sqrt(a1)*1000);double x0=L/2-side/2,x1=L/2+side/2,z0=B/2-side/2,z1=B/2+side/2;
+     /* A1 on the top of the footing, the 1 : 2 frustum lines from the column corners */
+     g.FillPolygon(sec,new[]{P(x0,0,z0),P(x1,0,z0),P(x1,0,z1),P(x0,0,z1)});g.DrawPolygon(sp,new[]{P(x0,0,z0),P(x1,0,z0),P(x1,0,z1),P(x0,0,z1)});}
+    else if(otW||otL){/* the toe the footing would turn about */double sgn=otW?(double.IsNaN(ld.Mx)||ld.Mx>=0?1:-1):(double.IsNaN(ld.My)||ld.My>=0?1:-1);
+     using(var tp=new Pen(SectionOrange,3f)){if(otW){double z=sgn>0?B:0;g.DrawLine(tp,P(0,-D,z),P(L,-D,z));var m=P(L/2,-D,z);T(g,"toe",m.X-12,m.Y+2,30,14,7,true,SectionOrange);}
+      else{double x=sgn>0?L:0;g.DrawLine(tp,P(x,-D,0),P(x,-D,B));var m=P(x,-D,B/2);T(g,"toe",m.X+3,m.Y,30,14,7,true,SectionOrange);}}}
+    else if(slide){/* friction at the base against the resultant of Vx and Vy */double vx=double.IsNaN(ld.Vx)?0:ld.Vx,vy=double.IsNaN(ld.Vy)?0:ld.Vy;double vr=Math.Sqrt(vx*vx+vy*vy);if(vr>0){
+      var c0=P(L/2,-D,B);var dir=new PointF((float)(-(vx/vr)*cos+(vy/vr)*cos),(float)(-(vx/vr)*sin-(vy/vr)*sin));float ln=Math.Min(40,r.Width*0.16f);
+      using(var fp=new Pen(SectionOrange,1.6f))Arrow(g,fp,new PointF(c0.X-dir.X*4,c0.Y-dir.Y*4),new PointF(c0.X+dir.X*ln,c0.Y+dir.Y*ln),false);
+      T(g,"μN",c0.X+dir.X*ln+(dir.X>=0?2:-20),c0.Y+dir.Y*ln-2,24,14,7,true,SectionOrange);}}}
+   Box(L/2-cx/2,L/2+cx/2,0,hc,B/2-cy/2,B/2+cy/2);
+   if(bear){double a1=Val(f,ld,"A1");double side=double.IsNaN(a1)?Math.Min(L,B):Math.Min(Math.Min(L,B),Math.Sqrt(a1)*1000);using(var dp=new Pen(SectionOrange,0.8f){DashStyle=DashStyle.Dash}){
+     foreach(var sgx in new[]{-1,1})foreach(var sgz in new[]{-1,1})if(!(sgx<0&&sgz<0))g.DrawLine(dp,P(L/2+sgx*cx/2,0,B/2+sgz*cy/2),P(L/2+sgx*side/2,0,B/2+sgz*side/2));}
+    var a=P(L/2+side/2,0,B/2+side/2);T(g,"A1",a.X+2,a.Y-2,24,14,7,true,SectionOrange);var c2=P(L/2+cx/2,hc*0.5,B/2+cy/2);T(g,"A2",c2.X+3,c2.Y,24,14,7,true,SectionOrange);}}
+  if(flL||flB||shL||shB){var m=flL||shL?P(flL?L/2+cx/2:Math.Min(L,L/2+cx/2+d),0,0):P(L,0,flB?B/2+cy/2:Math.Min(B,B/2+cy/2+d));T(g,flL||flB?"face":"d from face",m.X-(flL||shL?0:60),m.Y-14,70,14,7,true,SectionOrange);}
+  if(punch){double lp=Val(f,ld,"Leff"),bp=Val(f,ld,"Beff");if(double.IsNaN(lp))lp=cx+d;if(double.IsNaN(bp))bp=cy+d;var m=P(L/2+lp/2,-d,B/2+bp/2);T(g,"b0 at d/2",m.X+4,m.Y-2,70,14,7,true,SectionOrange);}
+  /* loads at the top of the column */
+  var c=P(L/2,hc,B/2);var dx=new PointF(cos,sin);var dz=new PointF(-cos,sin);float len=Math.Min(60,r.Width*0.22f);
+  /* axes at the top right, between the values and the drawing */var o0=new PointF(r.Right-30,r.Y+80);using(var ap=new Pen(Muted,0.6f)){Arrow(g,ap,o0,new PointF(o0.X+dx.X*16,o0.Y+dx.Y*16),false);Arrow(g,ap,o0,new PointF(o0.X+dz.X*16,o0.Y+dz.Y*16),false);Arrow(g,ap,o0,new PointF(o0.X,o0.Y-14),false);}
+  T(g,"x (L)",o0.X+dx.X*16+2,o0.Y+dx.Y*16-6,40,14,7,false,Muted);T(g,"z (B)",o0.X+dz.X*16-8,o0.Y+dz.Y*16+2,40,14,7,false,Muted);T(g,"y",o0.X+3,o0.Y-18,20,14,7,false,Muted);
+  var red=LoadRed;using(var lp=new Pen(red,1.2f)){
+   if(!double.IsNaN(ld.P)){var a0=new PointF(c.X,c.Y-36);Arrow(g,lp,a0,new PointF(c.X,c.Y-2),false);T(g,ld.Factored?"Pu":"P",c.X+3,a0.Y-2,30,14,7,true,red);}
+   Action<double,PointF,string> Vec=(v,dv,name)=>{if(double.IsNaN(v)||Math.Abs(v)<1e-9)return;float sg=v>=0?1:-1;var e=new PointF(c.X+dv.X*len*sg,c.Y+dv.Y*len*sg);bool mom=name.StartsWith("M");bool rt=e.X>=c.X;
+    if(!mom){Arrow(g,lp,c,e,false);T(g,name,rt?e.X+2:e.X-24,e.Y-6,30,14,7,true,red);return;}
+    /* the moment symbol: a curved arrow turning about the moment axis (right-hand rule), the axis dashed */
+    using(var thin=new Pen(red,0.6f){DashStyle=DashStyle.Dash})g.DrawLine(thin,c,e);
+    var other=dv.X>0?new PointF(-cos,sin):new PointF(cos,sin);var m=new PointF(c.X+(e.X-c.X)*0.72f,c.Y+(e.Y-c.Y)*0.72f);float R=9;var arc=new List<PointF>();
+    for(int kk=0;kk<=28;kk++){double t=(0.15+1.55*kk/28.0)*Math.PI*sg;arc.Add(new PointF(m.X+R*(float)(Math.Sin(t)*other.X),m.Y+R*(float)(-Math.Cos(t)+Math.Sin(t)*other.Y)));}
+    using(var ap=new Pen(red,1.2f))g.DrawLines(ap,arc.ToArray());var a1=arc[arc.Count-2];var a2=arc[arc.Count-1];float ang=(float)Math.Atan2(a2.Y-a1.Y,a2.X-a1.X);
+    using(var br=new SolidBrush(red))g.FillPolygon(br,new[]{new PointF(a2.X+(float)Math.Cos(ang)*3,a2.Y+(float)Math.Sin(ang)*3),new PointF(a2.X-(float)Math.Cos(ang-0.5)*5,a2.Y-(float)Math.Sin(ang-0.5)*5),new PointF(a2.X-(float)Math.Cos(ang+0.5)*5,a2.Y-(float)Math.Sin(ang+0.5)*5)});
+    T(g,name,rt?m.X+11:m.X-32,m.Y-16,30,14,7,true,red);};
    Vec(ld.Mx,dx,ld.Factored?"Mux":"Mx");Vec(ld.My,dz,ld.Factored?"Muy":"My");Vec(ld.Vx,dx,"Vx");Vec(ld.Vy,dz,"Vy");}
   using(var fnt=ReportPaperScope.MakeFont(7,FontStyle.Regular,GraphicsUnit.Point))using(var b=new SolidBrush(Muted))ReportPaperScope.Draw(g,ComboText(ld),fnt,b,new RectangleF(r.X,r.Bottom-30,r.Width,30));}
  static void Arrow(Graphics g,Pen p,PointF a,PointF b,bool twin){g.DrawLine(p,a,b);float ang=(float)Math.Atan2(b.Y-a.Y,b.X-a.X);Action<float> head=back=>{var t=new PointF(b.X-(float)Math.Cos(ang)*back,b.Y-(float)Math.Sin(ang)*back);
