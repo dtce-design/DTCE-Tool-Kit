@@ -10,7 +10,7 @@ static class FootingReportTests {
   var calc=Html("FOOTING DESIGN CALCULATIONS",Row("Code References:")+Row("Sr.No.","Item","","Clause / Table")+Row("1.","Vc",":","422.6.5")
    +Row("Footing No",":","F1","")+Row("Column No",":","C1,C2","( 500 mm X 600 mm)")+Row("Concrete Grade",":","C28","")+Row("Steel Grade",":","Fy420","")+Row("Clear Cover",":","75 mm","")+Row("Dfd",":","1.5 m","")
    +Row("Soil Bearing Capacity","=","150","kN/sqm")+Row("Permissible area of loss of contact","=","50","%")+Row("Footing Size (L x B x D)",":","2000mm X 1800mm X 400mm")
-   +Row("Check For Maximum Soil Pressure:")+Row("Maximum Soil Pressure","=","140","kN/sqm")+Row("Allowable Soil Pressure","=","1.25x150","kN/sqm")+Row("","=","187.5","kN/sqm")
+   +Row("Check For Maximum Soil Pressure:")+Row("Critical Column No","=","C2")+Row("Critical Analysis Load Combination","=","2001")+Row("Critical Load Combination","=","[7] : (LOAD 1: DL) +(LOAD 2: LL)")+Row("Pcomb","=","300","kN")+Row("Mx","=","-12","kNm")+Row("My","=","20","kNm")+Row("Maximum Soil Pressure","=","140","kN/sqm")+Row("Allowable Soil Pressure","=","1.25x150","kN/sqm")+Row("","=","187.5","kN/sqm")
    +Row("Check For Sliding:")+Row("Factor of safety","=","1.5","")+Row("Factor of safety available","=","Resisting Force / Sliding Force")+Row("","=","2.4","")
    +Row("Check For Overturning:")+Row("Along Width:")+Row("Factor of safety","=","1.50","")+Row("Overturning Factor of safety","=","5.2","")
    +Row("Design For Bending:")+Row("Bottom Reinforcement Along L:")+Row("Ast Rqd","=","1200","sqmm")+Row("Ast Prv (Distributed Across Total Width)","=","10 - #16 @ 200","")+Row("","=","2010.62","sqmm")
@@ -38,6 +38,8 @@ static class FootingReportTests {
   var gp=FootingReport.Governing3D(f);Check(gp==f.Pressures[1],"governing pressure row for the 3D view");
   var qc=FootingReport.Corners(f,new FootingPressure{Max=150,Min=50,Mx=0,My=10});Check(Math.Abs(qc.Max()-150)<1e-9&&Math.Abs(qc.Min()-50)<1e-9&&Math.Abs(qc[0]-qc[3])<1e-9&&qc[1]>qc[0],"My alone varies the pressure along L: "+string.Join(", ",qc));
   qc=FootingReport.Corners(f,new FootingPressure{Max=150,Min=50,Mx=-5,My=5});Check(Math.Abs(qc.Max()-150)<1e-9&&Math.Abs(qc.Min()-50)<1e-9,"both moments: corners reach qmax and qmin");
+  var gl=FootingReport.GoverningLoads(f);var gm=gl.FirstOrDefault(x=>x.Check=="Maximum soil pressure");
+  Check(gm!=null&&gm.Column=="C2"&&gm.Analysis=="2001"&&gm.P==300&&gm.Mx==-12&&gm.My==20&&!gm.Factored&&gm.Combo.StartsWith("[7]"),"governing load of the maximum soil pressure");
   var doc=FootingReport.Build(p,true,5).Build();Check(doc.Sheets.Count>=3,"report pages ("+doc.Sheets.Count+")");
   Check(RcdcFootings.IsFooting(calc)&&RcdcFootings.IsFooting(press)&&!RcdcBeams.IsBeam(calc),"files told apart by title");
   Console.WriteLine("FootingReportTests: "+checks+" checks passed");}

@@ -1587,3 +1587,6 @@ v16.4.8 (owner, 10 December 2026, RCDC footing summary / calculation / pressure 
 "with diagrams 3d, base preassures etc."): Foundations (RCDC) plan / section with dimension lines and a bar legend; per footing a 3D view
 with the base pressure block of the governing combination and the pressure along L / B (FootingReport.Draw3D / Corners: RCDC qmax / qmin
 shared by Mx / Zx and My / Zy, no tension). STAAD Foundation Advanced files will follow from the owner. Not uploaded.
+v16.4.9 (owner, 10 December 2026: "isama mo din yung governing loads"; "pagandahin mo yung report, lagyan mo ng diagrams, drawings"; "governing loads
+sa 3D"): Foundations (RCDC) per footing - governing loads table of every check (FootingReport.GoverningLoads: service / factored, same factored
+combination merged) and 3D views (maximum soil pressure, sliding, design) with P, Mx / My moment vectors and Vx / Vy at the column top. Not uploaded.
