@@ -1,0 +1,15 @@
+DTCE Tool Kit v16.4.9 (10 December 2026)
+
+Owner: "isama mo din yung governing loads"; "basta pagandahin mo yung report, lagyan mo ng diagrams, drawings para ma visualize";
+"governing loads sa 3D".
+
+Structural Report > Foundations (RCDC), each footing:
+- "Governing loads" table: every RCDC check with its critical column, L/C / STAAD combination, the combination text and P, Mx, My,
+  Vx, Vy (service for soil pressure, sliding and overturning; factored Pu, Mux, Muy for flexure, shear, punching and load transfer;
+  factored checks with the same combination share one row) - FootingReport.GoverningLoads.
+- Figure "Governing loads in 3D": three views of the footing and column to scale - maximum soil pressure (service), sliding
+  (service) and design (factored) - with P down at the column top, Mx / My as double-headed moment vectors along x (L) and z (B),
+  Vx / Vy along the axes, the values as RCDC gives them and the combination under each view.
+
+Checked with the owner's three RCDC files (not committed) on the Linux harness (105 pages) and tests/FootingReportTests.cs
+(made-up data, 21 checks). Not verified on Windows. Not uploaded to the Microsoft Store.

@@ -1,0 +1,17 @@
+DTCE Tool Kit v16.4.11 (10 December 2026)
+
+Owner: "syempre ivisualize mo naman yung mga 3d diagrams na may load like sa base shear one way shear etc."
+
+Structural Report > Foundations (RCDC): each check's 3D view now shows what the check looks at, with RCDC's values:
+- Maximum / minimum soil pressure: the pressure block under the base from RCDC's P/A, Mx/Zx and My/Zy with the corner values.
+- Sliding: the friction at the base (μN) against the resultant of Vx and Vy.
+- Overturning along width / length: the toe edge the footing would turn about.
+- Flexure along L / B: the critical section at the column face and the loaded part of the base with its factored pressure qu.
+- One-way shear along L / B: the section at d from the face and the loaded part beyond it.
+- Punching: the perimeter b0 at d/2 (Leff x Beff) through d and the loaded base outside it.
+- Load transfer: A1 on the footing top with the lines from the column corners, A2 = the column.
+- Each view lists the loads (red) and what the check computes (orange: qmax / qmin, μ, N, μN, FS, Mstab, Mover, qu, Mu, d,
+  Vu, φVc, b0, A1, A2); axes at the top right.
+
+Checked with the owner's three RCDC files (not committed) on the Linux harness and tests/FootingReportTests.cs (made-up data,
+21 checks). Not verified on Windows. Not uploaded to the Microsoft Store.

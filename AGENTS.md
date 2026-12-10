@@ -1579,3 +1579,23 @@ toolbar groups are apart by space, never a "│" label. Not uploaded.
 New owner request (9 December 2026, "upload to microsoft store"): release v16.4.7 (User and Admin; bordered secondary buttons, dropdown text drawn
 once, even Purlin field spacing) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with
 replace_pending_store_submission=true per the standing rule; User visibility stays Public; no TestFlight). Later versions again need a new request.
+Done 9 December 2026: v16.4.7 merged to main (PR #81, Windows CI green; GitHub release v16.4.7-build-592). Store run 48334318181 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702655839; visibility Public) and Admin (1152921505702655696; visibility Private) submissions
+were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.4.8 and later need a
+new explicit request.
+v16.4.8 (owner, 10 December 2026, RCDC footing summary / calculation / pressure check files: "for structural report for foundation report";
+"with diagrams 3d, base preassures etc."): Foundations (RCDC) plan / section with dimension lines and a bar legend; per footing a 3D view
+with the base pressure block of the governing combination and the pressure along L / B (FootingReport.Draw3D / Corners: RCDC qmax / qmin
+shared by Mx / Zx and My / Zy, no tension). STAAD Foundation Advanced files will follow from the owner. Not uploaded.
+v16.4.9 (owner, 10 December 2026: "isama mo din yung governing loads"; "pagandahin mo yung report, lagyan mo ng diagrams, drawings"; "governing loads
+sa 3D"): Foundations (RCDC) per footing - governing loads table of every check (FootingReport.GoverningLoads: service / factored, same factored
+combination merged) and 3D views (maximum soil pressure, sliding, design) with P, Mx / My moment vectors and Vx / Vy at the column top. Not uploaded.
+v16.4.10 (owner, 10 December 2026: "walang symbol ang moment?"; "yung drawing per check sana huwag pagsamsamahin"): footing governing loads - moments
+drawn as curved arrows about their axes; one 3D drawing and one table row per check, never merged; values listed at the top of each view. Not uploaded.
+v16.4.11 (owner, 10 December 2026: "ivisualize mo naman yung mga 3d diagrams na may load like sa base shear one way shear etc."): each footing check's
+3D view shows its mechanism with RCDC's values (FootingReport.LoadView): soil pressure block, base friction, toe, critical section at the face / at d
+with the loaded base and qu, punching perimeter at d/2, bearing area A1. Not uploaded.
+New owner request (10 December 2026, "push at upload sa store"): release v16.4.11 (User and Admin; v16.4.8-v16.4.11: Foundations (RCDC) plan / section
+dimensions, 3D base pressure, governing loads table, one 3D view per check with moment symbols and the check mechanism) after its Windows CI passes (PR to
+main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule; User visibility stays
+Public; no TestFlight). Later versions again need a new explicit request.
