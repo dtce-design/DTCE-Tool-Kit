@@ -1,0 +1,19 @@
+DTCE Tool Kit v16.4.8 (10 December 2026)
+
+Owner (RCDC footing files: FOOTING DESIGN SUMMARY, FOOTING DESIGN CALCULATION, FOOTING PRESSURE CHECK): "for structural report for
+foundation report ... gawin mo muna yan"; then "with diagrams 3d, base preassures etc." STAAD Foundation Advanced files follow later.
+
+Structural Report > Foundations (RCDC):
+- Plan and section of each footing redrawn to scale: L / B / D / Dfd dimension lines, column centre lines, the columns named on
+  the plan, NGL, bottom bars along B as dots in the section, top mat drawn when RCDC gives it, and a legend with the bars of each
+  mat (no labels cut by a 10 pt text box).
+- New figure per footing: 3D view of the footing and column with the base pressure block of the governing combination (highest
+  qmax / permissible of the RCDC pressure check), corner values, and the pressure along L and along B at the edge with the larger
+  pressure, with the permissible pressure dashed. Corner pressures = RCDC qmax / qmin, the difference shared by Mx / Zx and
+  My / Zy; no tension (drawn at 0 where the base lifts).
+- "Design cross section by" no longer carries the next RCDC line ("Consider overburden pressure") in its label.
+- Code references: Av and Vs now have definitions.
+
+Checked with the owner's three RCDC files (20 footings, 86 pages, not committed) on the Linux harness, and tests/FootingReportTests.cs
+(made-up data, 20 checks). Linux renders misplace the Ø slot and hide text inside clipped figures (libgdiplus); not verified on
+Windows. Not uploaded to the Microsoft Store.

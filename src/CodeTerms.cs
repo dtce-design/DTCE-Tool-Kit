@@ -28,6 +28,8 @@ static class CodeTerms{
   new[]{@"^as\s*,?\s*min","Minimum steel (or 4/3 of As required)"},
   new[]{@"^vc\b","Shear strength of the concrete"},
   new[]{@"^asv\b","Stirrup area for shear and torsion"},
+  new[]{@"^av\b","Least shear reinforcement area Av,min (stirrups)"},
+  new[]{@"^vs\b","Shear strength provided by the shear reinforcement"},
   new[]{@"min(imum)?\s*shear","Minimum stirrup area"},
   new[]{@"max(imum)?\s*stirrup","Largest stirrup spacing"},
   new[]{@"torsion","Stirrups and longitudinal bars for torsion"},

@@ -90,7 +90,7 @@ static class RcdcFootings {
    foreach(var s in RcdcSheet.Split(r)){s.H1=h1;s.H2=h2;if(s.Label==""){var prev=f.Statements.LastOrDefault();if(prev!=null&&s.Op=="="&&prev.Op=="=")prev.Final=s.Value;continue;}f.Statements.Add(s);}}
   if(f!=null)Finish(f);
   return kind=="pressure"?"Pressure check for all load combinations":kind=="summary"?"Footing design summary":"Footing design calculations";}
- static List<KeyValuePair<string,string>> Pairs(string[] r){var l=new List<KeyValuePair<string,string>>();foreach(var s in RcdcSheet.Split(r))if((s.Op==":"||s.Op=="=")&&s.Label!="")l.Add(new KeyValuePair<string,string>(s.Label,s.Value));return l;}
+ static List<KeyValuePair<string,string>> Pairs(string[] r){var l=new List<KeyValuePair<string,string>>();foreach(var s in RcdcSheet.Split(r))if((s.Op==":"||s.Op=="=")&&s.Label!="")l.Add(new KeyValuePair<string,string>(/* RCDC runs the next line into this label */Regex.Replace(s.Label,@"^(Design cross section by)\s+Consider overburden pressure$","$1",RegexOptions.IgnoreCase),s.Value));return l;}
  internal static int Level(string t){t=t.Trim();if(Regex.IsMatch(t,@"^(Check For|Design For|Load Transfer)",RegexOptions.IgnoreCase))return 1;if(t.EndsWith(":"))return 2;return 0;}
 }
 sealed class FootingCheck {public string Name,Clause,Demand,Capacity;public double Ratio=double.NaN;public string Result="";}
@@ -135,7 +135,8 @@ static class FootingReport {
   rep.SideTab("DESIGN");rep.Heading(++sec+"  DESIGN CALCULATIONS");int fi=0;
   foreach(var f in list){fi++;if(fi>1)rep.Space();rep.SideTab(f.Mark);rep.GroupTitle(sec+"."+fi+"  Footing "+f.Mark).Paragraph("Columns "+f.Columns+(f.ColumnSize!=""?" ("+f.ColumnSize+")":"")+"  ·  "+(f.Type!=""?f.Type.ToLowerInvariant()+" footing":"footing")+"  ·  "+F(f.L,"0")+" × "+F(f.B,"0")+" × "+F(f.D,"0")+" mm",true);
    ColumnReport.Pairs(rep,f.Data.Where(kv=>kv.Value!=""&&!kv.Key.StartsWith("Design Code")&&!(kv.Key=="Size"&&f.Data.Any(x=>x.Key.StartsWith("Footing Size")))&&!(kv.Key=="Column No"&&f.Data.Count(x=>x.Key=="Column No")>1&&!kv.Value.Contains("("))).Select(kv=>new[]{kv.Key,kv.Value}).Take(24).ToList());
-   rep.Figure(190,(g,r)=>Draw(g,r,f),"Plan with the bottom bars both ways and the column, and the section along L with the top and bottom mats, to scale");
+   rep.Figure(230,(g,r)=>Draw(g,r,f),"Plan with the bottom bars both ways and the columns, and the section along L with the top and bottom mats, to scale");
+   var gov=Governing3D(f);if(gov!=null)rep.Figure(240,(g,r)=>Draw3D(g,r,f,gov),"3D view of the footing with the base pressure of the governing combination (L/C "+gov.Lc+", column "+gov.Column+"), and the pressure along each edge: corner pressures from the RCDC qmax and qmin, shared by Mx and My, no tension");
    var ck=Checks(f);if(ck.Count>0)rep.Paragraph("Checks",false,true).Table(new[]{"Check","Basis","Demand","Capacity / limit","Ratio","Result"},ck.Select(c=>new[]{c.Name,c.Clause,c.Demand,c.Capacity,F(c.Ratio,"0.000"),c.Result}),new float[]{34,12,16,16,9,13},x=>x[5]!="OK"&&x[5]!=""?Bad:(Color?)null);
    if(f.Pressures.Count>0){var top=f.Pressures.OrderByDescending(x=>x.Ratio).Take(Math.Max(1,rowsPerFooting)).ToList();rep.Paragraph("Soil pressure - governing combinations of "+f.Pressures.Count+" (all load combinations, RCDC pressure check)",false,true)
      .Table(new[]{"Col.","L/C","STAAD L/C","P (kN)","Mx (kNm)","My (kNm)","qmax (kN/m²)","qmin (kN/m²)","SBC incr. %","Perm. (kN/m²)","qmax / perm."},top.Select(x=>new[]{x.Column,x.Lc,x.Analysis,F(x.P),F(x.Mx),F(x.My),F(x.Max),F(x.Min),F(x.Increase,"0"),F(x.Allow),F(x.Ratio,"0.000")}),new float[]{8,6,8,9,9,9,10,10,8,11,10},x=>Rcdc.Num(x[10])>1?Bad:(Color?)null);}
@@ -144,26 +145,103 @@ static class FootingReport {
   return rep;}
  static string Bar(RcdcFooting f,string key,string part){string v;if(f.Bars.TryGetValue(key,out v)&&v!=""&&v!="-")return v;var s=f.Find(null,part,"Ast Prv");return s==null?"-":Rcdc.Dia(Regex.Replace(s.Value,@"\s*c/c\s*$","",RegexOptions.IgnoreCase)).Replace(" - ","-");}
  static int Count(string bars){var m=Regex.Match(bars??"",@"(\d+)\s*-");return m.Success?int.Parse(m.Groups[1].Value,Ci):0;}
- static void Draw(Graphics g,RectangleF r,RcdcFooting f){double L=f.L,B=f.B,D=f.D;if(!(L>0&&B>0&&D>0)){T(g,"Footing size not read",r.X,r.Y,r.Width,12);return;}var st=g.Save();g.SmoothingMode=SmoothingMode.AntiAlias;
-  /* plan */
-  var pr=new RectangleF(r.X+20,r.Y+16,r.Width*0.46f-30,r.Height-52);float sc=(float)Math.Min(pr.Width/L,pr.Height/B);float w=(float)L*sc,h=(float)B*sc,ox=pr.X+(pr.Width-w)/2,oy=pr.Y+(pr.Height-h)/2;
-  using(var fill=new SolidBrush(Concrete))g.FillRectangle(fill,ox,oy,w,h);using(var pen=new Pen(Ink,0.9f))g.DrawRectangle(pen,ox,oy,w,h);
-  string bl=Bar(f,"Bot @ L","Bottom Reinforcement Along L"),bb=Bar(f,"Bot @ B","Bottom Reinforcement Along B");int nl=Count(bl),nb=Count(bb);float c=(float)((double.IsNaN(f.Cover)?75:f.Cover)*sc);
-  using(var bp=new Pen(Steel,0.8f)){/* bars along L lie across B: nl bars spread over B */for(int i=0;i<nl;i++){float y=oy+c+(h-2*c)*(nl==1?0.5f:i/(float)(nl-1));g.DrawLine(bp,ox+c,y,ox+w-c,y);}
-   using(var bp2=new Pen(Color.FromArgb(150,150,40,40),0.8f){DashStyle=DashStyle.Dash})for(int i=0;i<nb;i++){float x=ox+c+(w-2*c)*(nb==1?0.5f:i/(float)(nb-1));g.DrawLine(bp2,x,oy+c,x,oy+h-c);}}
-  double cx=double.IsNaN(f.Cx)?400:f.Cx,cy=double.IsNaN(f.Cy)?400:f.Cy;float cw=(float)cx*sc,ch=(float)cy*sc;using(var cb=new SolidBrush(Color.FromArgb(120,124,132)))g.FillRectangle(cb,ox+w/2-cw/2,oy+h/2-ch/2,cw,ch);
-  T(g,"PLAN",pr.X-16,r.Y+1,80,10,7,true,Ink);T(g,"L = "+F(L,"0"),ox+w/2-40,oy+h+3,90,10,7,false,Ink);T(g,"Along L: "+bl,ox,oy+h+13,w+60,10,7,false,Steel);T(g,"Along B: "+bb+" (dashed)",ox,oy+h+22,w+60,10,7,false,Steel);
-  var sv=g.Save();g.TranslateTransform(ox-12,oy+h/2+30);g.RotateTransform(-90);T(g,"B = "+F(B,"0"),0,0,80,10,7,false,Ink);g.Restore(sv);
+ /* plan and section of one footing (owner, 10 December 2026, RCDC footing files: "for structural report for foundation report"): to scale, with the
+    L / B / D / Dfd dimension lines, the columns named on the plan and each mat called out with its bars */
+ static void DimH(Graphics g,float x1,float x2,float y,string t,float tick=3){using(var p=new Pen(Muted,0.5f)){g.DrawLine(p,x1,y,x2,y);g.DrawLine(p,x1,y-tick,x1,y+tick);g.DrawLine(p,x2,y-tick,x2,y+tick);}
+  using(var f=ReportPaperScope.MakeFont(7,FontStyle.Regular,GraphicsUnit.Point))using(var b=new SolidBrush(Ink))using(var sf=new StringFormat{Alignment=StringAlignment.Center}){var w=g.MeasureString(ReportPaperScope.Shown(t),f).Width+4;using(var wb=new SolidBrush(Color.White))g.FillRectangle(wb,(x1+x2)/2-w/2,y-5,w,10);ReportPaperScope.Draw(g,t,f,b,new RectangleF((x1+x2)/2-w/2-20,y-5.5f,w+40,13),sf);}}
+ static void DimV(Graphics g,float x,float y1,float y2,string t,bool left){using(var p=new Pen(Muted,0.5f)){g.DrawLine(p,x,y1,x,y2);g.DrawLine(p,x-3,y1,x+3,y1);g.DrawLine(p,x-3,y2,x+3,y2);}
+  using(var f=ReportPaperScope.MakeFont(7,FontStyle.Regular,GraphicsUnit.Point))using(var b=new SolidBrush(Ink))using(var sf=new StringFormat{Alignment=left?StringAlignment.Far:StringAlignment.Near}){ReportPaperScope.Draw(g,t,f,b,new RectangleF(left?x-124:x+4,(y1+y2)/2-6,120,13),sf);}}
+ /* one legend row: a short sample of the line (solid, dashed or dots) and its bars */
+ static void Legend(Graphics g,float x,float y,int kind,string t){using(var p=new Pen(Steel,kind==0?1f:0.8f){DashStyle=kind==1?DashStyle.Dash:DashStyle.Solid}){if(kind==2){using(var sb=new SolidBrush(Steel))for(int i=0;i<4;i++)g.FillEllipse(sb,x+1+i*5,y-1.1f,2.2f,2.2f);}else g.DrawLine(p,x,y,x+18,y);}
+  using(var f=ReportPaperScope.MakeFont(7,FontStyle.Regular,GraphicsUnit.Point))using(var b=new SolidBrush(Ink))using(var sf=new StringFormat{FormatFlags=StringFormatFlags.NoWrap})ReportPaperScope.Draw(g,t,f,b,new RectangleF(x+24,y-6.5f,260,13),sf);}
+ /* the base pressure of one combination at the four corners (owner, 10 December 2026: "with diagrams 3d, base preassures"): RCDC gives qmax and qmin;
+    the difference is shared by the moments in proportion to Mx / Zx and My / Zy (Mx varies the pressure along B, My along L); below zero the base
+    has lost contact and the drawing shows 0 there */
+ internal static FootingPressure Governing3D(RcdcFooting f){return f.Pressures.Where(x=>!double.IsNaN(x.Max)&&!double.IsNaN(x.Min)).OrderByDescending(x=>x.Ratio).ThenByDescending(x=>x.Max).FirstOrDefault();}
+ internal static double[] Corners(RcdcFooting f,FootingPressure p){double L=f.L,B=f.B,q0=(p.Max+p.Min)/2,d=(p.Max-p.Min)/2;
+  double kx=L>0&&B>0?Math.Abs(p.Mx)*6/(L*B*B):0,ky=L>0&&B>0?Math.Abs(p.My)*6/(B*L*L):0,sum=kx+ky;double ex=sum>0?d*kx/sum:d/2,ey=sum>0?d*ky/sum:d/2;
+  double sx=p.My>=0?1:-1,sz=p.Mx>=0?1:-1;
+  /* corners in order (x, z) = (0,0), (L,0), (L,B), (0,B) */
+  return new[]{q0-sx*ey-sz*ex,q0+sx*ey-sz*ex,q0+sx*ey+sz*ex,q0-sx*ey+sz*ex};}
+ static void Draw3D(Graphics g,RectangleF r,RcdcFooting f,FootingPressure p){double L=f.L,B=f.B,D=f.D;if(!(L>0&&B>0&&D>0))return;var st=g.Save();g.SmoothingMode=SmoothingMode.AntiAlias;
+  var q=Corners(f,p);double qmax=Math.Max(1e-6,q.Max());
+  double cx=double.IsNaN(f.Cx)?400:f.Cx,cy=double.IsNaN(f.Cy)?400:f.Cy,hc=Math.Max(D*1.6,Math.Min(L,B)*0.35),hp=Math.Max(L,B)*0.22;
+  /* isometric: x along L to the right and down, z along B to the left and down, y up */
+  float cos=(float)Math.Cos(Math.PI/6),sin=0.5f;var area=new RectangleF(r.X+60,r.Y+22,r.Width*0.56f-110,r.Height-50);
+  /* fit the whole drawing (column top to the pressure block bottom) in the area */
+  Func<double,double,double,PointF> U=(x,y,z)=>new PointF((float)((x-z)*cos),(float)((x+z)*sin-y));
+  var pts0=new[]{U(0,0,0),U(L,0,0),U(0,0,B),U(L,-D-hp,B),U(L,-D-hp,0),U(0,-D-hp,B),U(L/2-cx/2,hc,B/2-cy/2)};float minX=pts0.Min(t=>t.X),maxX=pts0.Max(t=>t.X),minY=pts0.Min(t=>t.Y),maxY=pts0.Max(t=>t.Y);
+  float s=Math.Min(area.Width/(maxX-minX),area.Height/(maxY-minY));float ox=area.X+(area.Width-(maxX-minX)*s)/2-minX*s,oy=area.Y+(area.Height-(maxY-minY)*s)/2-minY*s;
+  Func<double,double,double,PointF> P=(x,y,z)=>new PointF(ox+(float)((x-z)*cos*s),oy+(float)((x+z)*sin*s-y*s));
+  Func<double,double,double> Q=(x,z)=>{double u=x/L,v=z/B;return (1-u)*(1-v)*q[0]+u*(1-v)*q[1]+u*v*q[2]+(1-u)*v*q[3];};
+  Func<double,double> H=v=>-D-Math.Max(0,v)/qmax*hp;
+  T(g,"3D VIEW AND BASE PRESSURE",r.X+2,r.Y+1,240,14,7,true,Ink);
+  /* pressure block under the base: the far faces first */
+  using(var pf=new SolidBrush(Color.FromArgb(70,40,110,160)))using(var ab=new SolidBrush(Color.FromArgb(40,110,160)))using(var pl=new Pen(Color.FromArgb(40,110,160),0.8f)){
+   var top=new[]{P(0,H(q[0]),0),P(L,H(q[1]),0),P(L,H(q[2]),B),P(0,H(q[3]),B)};
+   g.FillPolygon(pf,new[]{P(0,-D,0),P(L,-D,0),P(L,-D,B),P(0,-D,B)});
+   g.FillPolygon(pf,new[]{P(L,-D,0),P(L,-D,B),top[2],top[1]});g.FillPolygon(pf,new[]{P(0,-D,B),P(L,-D,B),top[2],top[3]});
+   g.DrawPolygon(pl,top);g.DrawLine(pl,P(L,-D,0),top[1]);g.DrawLine(pl,P(L,-D,B),top[2]);g.DrawLine(pl,P(0,-D,B),top[3]);g.DrawLine(pl,P(0,-D,0),top[0]);
+   /* soil reaction arrows up to the base */
+   for(int i=0;i<=4;i++)for(int k=0;k<=4;k++){double x=L*i/4,z=B*k/4,v=Q(x,z);if(v<=0)continue;var a=P(x,H(v),z);var b=P(x,-D,z);if(a.Y-b.Y<4)continue;g.DrawLine(pl,a,b);
+    g.FillPolygon(ab,new[]{b,new PointF(b.X-1.6f,b.Y+3.2f),new PointF(b.X+1.6f,b.Y+3.2f)});}}
+  /* footing box and column */
+  using(var top=new SolidBrush(Color.FromArgb(238,240,243)))using(var left=new SolidBrush(Color.FromArgb(214,218,224)))using(var right=new SolidBrush(Color.FromArgb(196,201,209)))using(var pen=new Pen(Ink,0.8f)){
+   Action<double,double,double,double,double,double> Box=(x0,x1,y0,y1,z0,z1)=>{var t=new[]{P(x0,y1,z0),P(x1,y1,z0),P(x1,y1,z1),P(x0,y1,z1)};var fr=new[]{P(x0,y0,z1),P(x1,y0,z1),P(x1,y1,z1),P(x0,y1,z1)};var sd=new[]{P(x1,y0,z0),P(x1,y0,z1),P(x1,y1,z1),P(x1,y1,z0)};
+    g.FillPolygon(left,fr);g.FillPolygon(right,sd);g.FillPolygon(top,t);g.DrawPolygon(pen,fr);g.DrawPolygon(pen,sd);g.DrawPolygon(pen,t);};
+   Box(0,L,-D,0,0,B);Box(L/2-cx/2,L/2+cx/2,0,hc,B/2-cy/2,B/2+cy/2);}
+  /* corner values and axes */
+  for(int i=1;i<4;i++){/* the back corner is hidden behind the footing */double x=i==1||i==2?L:0,z=i>=2?B:0;var a=P(x,H(q[i]),z);bool rt=i==1||i==2;T(g,F(q[i],"0.0"),rt?a.X+3:a.X-40,a.Y-4,38,14,7,true,Color.FromArgb(40,110,160));}
+  var l0=P(0,0,0);var l1=P(L,0,0);T(g,"L = "+F(L,"0"),(l0.X+l1.X)/2-10,(l0.Y+l1.Y)/2-16,90,14,7,false,Ink);var b1=P(0,0,B);T(g,"B = "+F(B,"0"),(l0.X+b1.X)/2-64,(l0.Y+b1.Y)/2-16,90,14,7,false,Ink);
+  /* pressure along each edge (2D) */
+  var dr=new RectangleF(r.X+r.Width*0.58f,r.Y+18,r.Width*0.42f-14,r.Height-26);float half=(dr.Height-10)/2;
+  int zi=Math.Max(q[0]+q[1],q[3]+q[2])==q[0]+q[1]?0:1;/* the edge along L carrying the larger pressure */double a0=zi==0?q[0]:q[3],a1=zi==0?q[1]:q[2];
+  int xi=Math.Max(q[0]+q[3],q[1]+q[2])==q[0]+q[3]?0:1;double c0=xi==0?q[0]:q[1],c1=xi==0?q[3]:q[2];
+  Edge(g,new RectangleF(dr.X,dr.Y,dr.Width,half),"Along L, at the edge with the larger pressure",L,a0,a1,qmax,p.Allow);
+  Edge(g,new RectangleF(dr.X,dr.Y+half+10,dr.Width,half),"Along B, at the edge with the larger pressure",B,c0,c1,qmax,p.Allow);
+  T(g,"P = "+F(p.P)+" kN,  Mx = "+F(p.Mx)+",  My = "+F(p.My)+" kNm;  qmax / qmin = "+F(p.Max)+" / "+F(p.Min)+" kN/m²",r.X+2,r.Bottom-13,r.Width*0.58f,14,7,false,Muted);
+  g.Restore(st);}
+ /* one edge: the footing as a bar, the pressure trapezoid under it (no tension), the permissible pressure dashed */
+ static void Edge(Graphics g,RectangleF r,string title,double len,double q0,double q1,double qmax,double allow){T(g,title,r.X,r.Y,r.Width,14,7,true,Ink);
+  double top=Math.Max(qmax,double.IsNaN(allow)?0:allow);float x0=r.X+44,x1=r.Right-44,by=r.Y+22,fh=7,depth=r.Height-46;float k=(float)(depth/Math.Max(1e-6,top));
+  using(var fb=new SolidBrush(Color.FromArgb(214,218,224)))g.FillRectangle(fb,x0,by,x1-x0,fh);using(var pen=new Pen(Ink,0.8f))g.DrawRectangle(pen,x0,by,x1-x0,fh);
+  float y0=by+fh;Func<double,float> Y=v=>y0+(float)(Math.Max(0,v)*k);var pts=new List<PointF>{new PointF(x0,y0)};
+  if(q0*q1<0){double t=q0/(q0-q1);float xc=x0+(float)(t*(x1-x0));pts.Add(new PointF(x0,Y(q0)));pts.Add(new PointF(xc,y0));pts.Add(new PointF(x1,Y(q1)));}else{pts.Add(new PointF(x0,Y(q0)));pts.Add(new PointF(x1,Y(q1)));}
+  pts.Add(new PointF(x1,y0));using(var pb=new SolidBrush(Color.FromArgb(70,40,110,160)))g.FillPolygon(pb,pts.ToArray());using(var pl=new Pen(Color.FromArgb(40,110,160),0.9f))g.DrawPolygon(pl,pts.ToArray());
+  if(!double.IsNaN(allow)&&allow>0)using(var ap=new Pen(Color.FromArgb(180,60,50),0.7f){DashStyle=DashStyle.Dash}){float ya=Y(allow);g.DrawLine(ap,x0,ya,x1,ya);T(g,"perm. "+F(allow,"0.##"),x1-80,ya+1,80,14,7,false,Color.FromArgb(180,60,50));}
+  T(g,F(q0,"0.0"),r.X,Y(q0)-6,42,14,7,true,Color.FromArgb(40,110,160));T(g,F(q1,"0.0"),x1+3,Y(q1)-6,42,14,7,true,Color.FromArgb(40,110,160));
+  T(g,F(len,"0")+" mm",(x0+x1)/2-30,by-12,80,14,7,false,Muted);}
+ static void Draw(Graphics g,RectangleF r,RcdcFooting f){double L=f.L,B=f.B,D=f.D;if(!(L>0&&B>0&&D>0)){T(g,"Footing size not read",r.X,r.Y,r.Width,14);return;}var st=g.Save();g.SmoothingMode=SmoothingMode.AntiAlias;
+  string bl=Bar(f,"Bot @ L","Bottom Reinforcement Along L"),bb=Bar(f,"Bot @ B","Bottom Reinforcement Along B"),tl=Bar(f,"Top @ L","Top Steel Along L"),tb=Bar(f,"Top @ B","Top Steel Along B");
+  int nl=Math.Min(60,Count(bl)),nb=Math.Min(60,Count(bb)),ntl=Math.Min(60,Count(tl)),ntb=Math.Min(60,Count(tb));double cover=double.IsNaN(f.Cover)?75:f.Cover;
+  double cx=double.IsNaN(f.Cx)?400:f.Cx,cy=double.IsNaN(f.Cy)?400:f.Cy;
+  /* plan: room on the left for B, below for L and the callouts */
+  var pr=new RectangleF(r.X+44,r.Y+18,r.Width*0.44f-56,r.Height-70);float sc=(float)Math.Min(pr.Width/L,pr.Height/B);float w=(float)L*sc,h=(float)B*sc,ox=pr.X+(pr.Width-w)/2,oy=pr.Y+(pr.Height-h)/2;
+  using(var fill=new SolidBrush(Concrete))g.FillRectangle(fill,ox,oy,w,h);
+  float c=(float)(cover*sc);
+  using(var bp=new Pen(Steel,0.7f)){/* bars along L lie across B: nl bars spread over B */for(int i=0;i<nl;i++){float y=oy+c+(h-2*c)*(nl==1?0.5f:i/(float)(nl-1));g.DrawLine(bp,ox+c,y,ox+w-c,y);}}
+  using(var bp2=new Pen(Color.FromArgb(170,150,40,40),0.7f){DashStyle=DashStyle.Dash})for(int i=0;i<nb;i++){float x=ox+c+(w-2*c)*(nb==1?0.5f:i/(float)(nb-1));g.DrawLine(bp2,x,oy+c,x,oy+h-c);}
+  using(var pen=new Pen(Ink,0.9f))g.DrawRectangle(pen,ox,oy,w,h);
+  float cw=(float)cx*sc,ch=(float)cy*sc;var col=new RectangleF(ox+w/2-cw/2,oy+h/2-ch/2,cw,ch);using(var cb=new SolidBrush(Color.FromArgb(120,124,132)))g.FillRectangle(cb,col);using(var pen=new Pen(Ink,0.7f))g.DrawRectangle(pen,col.X,col.Y,col.Width,col.Height);
+  using(var cl=new Pen(Muted,0.4f){DashStyle=DashStyle.DashDot}){g.DrawLine(cl,ox-6,oy+h/2,ox+w+6,oy+h/2);g.DrawLine(cl,ox+w/2,oy-6,ox+w/2,oy+h+6);}
+  T(g,"PLAN",r.X+2,r.Y+1,80,14,7,true,Ink);T(g,f.Columns+(f.ColumnSize!=""?"  "+f.ColumnSize:""),ox,oy-15,Math.Max(w,160),14,7,false,Muted);
+  DimH(g,ox,ox+w,oy+h+12,"L = "+F(L,"0"));DimV(g,ox-12,oy,oy+h,"B = "+F(B,"0"),true);
+  float ly=oy+h+30;Legend(g,ox,ly,0,"bottom bars along L   "+bl);Legend(g,ox,ly+12,1,"bottom bars along B   "+bb);
   /* section along L */
-  var sr=new RectangleF(r.X+r.Width*0.50f,r.Y+30,r.Width*0.48f,r.Height-60);double dfd=Rcdc.Num(f.Value("Dfd"))*1000;if(double.IsNaN(dfd)||dfd<D)dfd=D+600;
-  float s2=(float)Math.Min(sr.Width/L,sr.Height/(dfd+200));float sw=(float)L*s2,sh=(float)D*s2,sx=sr.X+(sr.Width-sw)/2,sy=sr.Y+(float)(dfd-D)*s2;
-  using(var hb=new HatchBrush(HatchStyle.BackwardDiagonal,Color.FromArgb(200,190,170),Color.White))g.FillRectangle(hb,sr.X,sr.Y,sr.Width,(float)dfd*s2+6);
-  using(var gp=new Pen(Color.FromArgb(150,120,90),1f))g.DrawLine(gp,sr.X,sr.Y,sr.Right,sr.Y);
-  using(var fill=new SolidBrush(Concrete))g.FillRectangle(fill,sx,sy,sw,sh);float pw=(float)cx*s2;using(var fill=new SolidBrush(Concrete))g.FillRectangle(fill,sx+sw/2-pw/2,sr.Y-8,pw,sy-sr.Y+8);
-  using(var pen=new Pen(Ink,0.9f)){g.DrawRectangle(pen,sx,sy,sw,sh);g.DrawLine(pen,sx+sw/2-pw/2,sr.Y-8,sx+sw/2-pw/2,sy);g.DrawLine(pen,sx+sw/2+pw/2,sr.Y-8,sx+sw/2+pw/2,sy);}
-  float cv=(float)((double.IsNaN(f.Cover)?75:f.Cover)*s2);using(var bp=new Pen(Steel,1.3f)){g.DrawLine(bp,sx+cv,sy+sh-cv,sx+sw-cv,sy+sh-cv);g.DrawLine(bp,sx+cv,sy+sh-cv,sx+cv,sy+cv);g.DrawLine(bp,sx+sw-cv,sy+sh-cv,sx+sw-cv,sy+cv);g.DrawLine(bp,sx+cv,sy+cv,sx+sw-cv,sy+cv);}
-  T(g,"SECTION ALONG L",sr.X,r.Y+1,160,10,7,true,Ink);T(g,"D = "+F(D,"0"),sx+sw+3,sy+sh/2-5,70,10,7,false,Ink);T(g,"Dfd = "+F(dfd/1000,"0.00")+" m",sr.X,sr.Y+2,90,10,7,false,Muted);
-  T(g,"bottom "+bl,sx,sy+sh+3,sw+40,10,7,false,Steel);T(g,"top "+Bar(f,"Top @ L","Top Steel Along L"),sx,sy+sh+12,sw+40,10,7,false,Steel);
+  var sr=new RectangleF(r.X+r.Width*0.50f,r.Y+26,r.Width*0.50f-96,r.Height-70);double dfd=Rcdc.Num(f.Value("Dfd"))*1000;if(double.IsNaN(dfd)||dfd<D)dfd=D+600;
+  float s2=(float)Math.Min(sr.Width/L,sr.Height/(dfd+150));float sw=(float)L*s2,sh=(float)D*s2,sx=sr.X+(sr.Width-sw)/2,gy=sr.Y+8,sy=gy+(float)(dfd-D)*s2;
+  float soilL=sx-24,soilR=sx+sw+24;using(var hb=new HatchBrush(HatchStyle.BackwardDiagonal,Color.FromArgb(205,195,175),Color.White))g.FillRectangle(hb,soilL,gy,soilR-soilL,sy+sh+10-gy);
+  using(var gp=new Pen(Color.FromArgb(150,120,90),1f))g.DrawLine(gp,soilL,gy,soilR,gy);T(g,"NGL",soilR+2,gy-6,40,14,7,false,Muted);
+  float pw=(float)cx*s2;using(var fill=new SolidBrush(Concrete)){g.FillRectangle(fill,sx,sy,sw,sh);g.FillRectangle(fill,sx+sw/2-pw/2,sr.Y-10,pw,sy-sr.Y+10);}
+  using(var pen=new Pen(Ink,0.9f)){g.DrawRectangle(pen,sx,sy,sw,sh);g.DrawLine(pen,sx+sw/2-pw/2,sr.Y-10,sx+sw/2-pw/2,sy);g.DrawLine(pen,sx+sw/2+pw/2,sr.Y-10,sx+sw/2+pw/2,sy);}
+  float cv=Math.Max(2f,(float)(cover*s2)),dot=Math.Max(1.4f,Math.Min(2.2f,sh*0.05f));
+  using(var bp=new Pen(Steel,1.2f)){g.DrawLine(bp,sx+cv,sy+sh-cv-dot,sx+sw-cv,sy+sh-cv-dot);g.DrawLine(bp,sx+cv,sy+sh-cv-dot,sx+cv,sy+cv+dot);g.DrawLine(bp,sx+sw-cv,sy+sh-cv-dot,sx+sw-cv,sy+cv+dot);
+   if(ntl>0)g.DrawLine(bp,sx+cv,sy+cv+dot,sx+sw-cv,sy+cv+dot);}
+  using(var db=new SolidBrush(Steel)){for(int i=0;i<nb;i++){float x=sx+cv+dot+(sw-2*cv-2*dot)*(nb==1?0.5f:i/(float)(nb-1));g.FillEllipse(db,x-dot/2,sy+sh-cv-dot*1.5f-dot/2,dot,dot);}
+   for(int i=0;i<ntb;i++){float x=sx+cv+dot+(sw-2*cv-2*dot)*(ntb==1?0.5f:i/(float)(ntb-1));g.FillEllipse(db,x-dot/2,sy+cv+dot*1.5f-dot/2,dot,dot);}}
+  T(g,"SECTION ALONG L",sr.X,r.Y+1,160,14,7,true,Ink);
+  DimV(g,sx+sw+14,sy,sy+sh,"D = "+F(D,"0"),false);DimV(g,soilL-8,gy,sy+sh,"Dfd = "+F(dfd,"0"),true);DimH(g,sx,sx+sw,sy+sh+18,"L = "+F(L,"0"));
+  float cy2=sy+sh+34;Legend(g,sx,cy2,0,"bars along L (bottom "+bl+(ntl>0?",  top "+tl:"")+")");Legend(g,sx,cy2+12,2,"bars along B (bottom "+bb+(ntb>0?",  top "+tb:"")+")");
   g.Restore(st);}
 }
 }

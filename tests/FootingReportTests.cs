@@ -34,6 +34,10 @@ static class FootingReportTests {
   Check(Math.Abs(c("Sliding").Ratio-1.5/2.4)<1e-9&&c("Sliding").Result=="OK","sliding FS 2.4 >= 1.5");Check(c("Overturning along width").Result=="OK","overturning");
   Check(Math.Abs(c("Flexure, bottom along L").Ratio-1200/2010.62)<1e-9,"flexure ratio");Check(Math.Abs(c("One-way shear along L").Ratio-0.6)<1e-9,"one-way shear 180/300");
   Check(Math.Abs(c("Punching").Ratio-500/800.0)<1e-9&&Math.Abs(c("Bearing").Ratio-0.1)<1e-9,"punching and bearing");
+  /* base pressure corners: the RCDC qmax / qmin at the corners, the difference shared by Mx / Zx and My / Zy */
+  var gp=FootingReport.Governing3D(f);Check(gp==f.Pressures[1],"governing pressure row for the 3D view");
+  var qc=FootingReport.Corners(f,new FootingPressure{Max=150,Min=50,Mx=0,My=10});Check(Math.Abs(qc.Max()-150)<1e-9&&Math.Abs(qc.Min()-50)<1e-9&&Math.Abs(qc[0]-qc[3])<1e-9&&qc[1]>qc[0],"My alone varies the pressure along L: "+string.Join(", ",qc));
+  qc=FootingReport.Corners(f,new FootingPressure{Max=150,Min=50,Mx=-5,My=5});Check(Math.Abs(qc.Max()-150)<1e-9&&Math.Abs(qc.Min()-50)<1e-9,"both moments: corners reach qmax and qmin");
   var doc=FootingReport.Build(p,true,5).Build();Check(doc.Sheets.Count>=3,"report pages ("+doc.Sheets.Count+")");
   Check(RcdcFootings.IsFooting(calc)&&RcdcFootings.IsFooting(press)&&!RcdcBeams.IsBeam(calc),"files told apart by title");
   Console.WriteLine("FootingReportTests: "+checks+" checks passed");}

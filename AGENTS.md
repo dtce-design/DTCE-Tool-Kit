@@ -1583,3 +1583,7 @@ Done 9 December 2026: v16.4.7 merged to main (PR #81, Windows CI green; GitHub r
 replace_pending_store_submission=true): new User (1152921505702655839; visibility Public) and Admin (1152921505702655696; visibility Private) submissions
 were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.4.8 and later need a
 new explicit request.
+v16.4.8 (owner, 10 December 2026, RCDC footing summary / calculation / pressure check files: "for structural report for foundation report";
+"with diagrams 3d, base preassures etc."): Foundations (RCDC) plan / section with dimension lines and a bar legend; per footing a 3D view
+with the base pressure block of the governing combination and the pressure along L / B (FootingReport.Draw3D / Corners: RCDC qmax / qmin
+shared by Mx / Zx and My / Zy, no tension). STAAD Foundation Advanced files will follow from the owner. Not uploaded.
