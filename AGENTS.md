@@ -1590,3 +1590,5 @@ shared by Mx / Zx and My / Zy, no tension). STAAD Foundation Advanced files will
 v16.4.9 (owner, 10 December 2026: "isama mo din yung governing loads"; "pagandahin mo yung report, lagyan mo ng diagrams, drawings"; "governing loads
 sa 3D"): Foundations (RCDC) per footing - governing loads table of every check (FootingReport.GoverningLoads: service / factored, same factored
 combination merged) and 3D views (maximum soil pressure, sliding, design) with P, Mx / My moment vectors and Vx / Vy at the column top. Not uploaded.
+v16.4.10 (owner, 10 December 2026: "walang symbol ang moment?"; "yung drawing per check sana huwag pagsamsamahin"): footing governing loads - moments
+drawn as curved arrows about their axes; one 3D drawing and one table row per check, never merged; values listed at the top of each view. Not uploaded.

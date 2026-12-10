@@ -138,9 +138,8 @@ static class FootingReport {
    rep.Figure(230,(g,r)=>Draw(g,r,f),"Plan with the bottom bars both ways and the columns, and the section along L with the top and bottom mats, to scale");
    var loads=GoverningLoads(f);if(loads.Count>0){rep.Paragraph("Governing loads (RCDC critical combinations; service loads for soil pressure, sliding and overturning, factored loads for the design)",false,true)
      .Table(new[]{"Check","Col.","L/C / STAAD","Combination","P (kN)","Mx (kNm)","My (kNm)","Vx (kN)","Vy (kN)"},loads.Select(x=>new[]{x.Check+(x.Factored?" (factored)":""),x.Column,Lc(x),ComboText(x),F(x.P),F(x.Mx),F(x.My),F(x.Vx),F(x.Vy)}),new float[]{19,6,9,30,8,7,7,7,7});
-    var vs=new List<GovLoad>();var ts=new List<string>();Action<string,string> pick=(k,t)=>{var x=loads.FirstOrDefault(y=>y.Check.StartsWith(k));if(x!=null){vs.Add(x);ts.Add(t);}};
-    pick("Maximum soil","Maximum soil pressure (service)");pick("Sliding","Sliding (service)");pick("Flexure","Design: flexure, shear (factored)");
-    if(vs.Count>0)rep.Figure(250,(g,r)=>DrawLoads(g,r,f,vs,ts.ToArray()),"Governing loads at the top of the column, in 3D: P down, the moments as double-headed vectors (right-hand rule) and the shears along x (L) and z (B), as RCDC reports them (sign as given; footing to scale)");}
+    for(int k=0;k<loads.Count;k+=3){var part=loads.Skip(k).Take(3).ToList();var ts=part.Select(x=>x.Check+(x.Factored?" (factored)":" (service)")).ToArray();
+     rep.Figure(205,(g,r)=>DrawLoads(g,r,f,part,ts,3),k==0?"Governing load of each check at the top of the column, in 3D: P down, the moments as curved arrows turning about their axes (right-hand rule) and the shears along x (L) and z (B), as RCDC reports them (sign as given; footing to scale)":null);}}
    var gov=Governing3D(f);if(gov!=null)rep.Figure(240,(g,r)=>Draw3D(g,r,f,gov),"3D view of the footing with the base pressure of the governing combination (L/C "+gov.Lc+", column "+gov.Column+"), and the pressure along each edge: corner pressures from the RCDC qmax and qmin, shared by Mx and My, no tension");
    var ck=Checks(f);if(ck.Count>0)rep.Paragraph("Checks",false,true).Table(new[]{"Check","Basis","Demand","Capacity / limit","Ratio","Result"},ck.Select(c=>new[]{c.Name,c.Clause,c.Demand,c.Capacity,F(c.Ratio,"0.000"),c.Result}),new float[]{34,12,16,16,9,13},x=>x[5]!="OK"&&x[5]!=""?Bad:(Color?)null);
    if(f.Pressures.Count>0){var top=f.Pressures.OrderByDescending(x=>x.Ratio).Take(Math.Max(1,rowsPerFooting)).ToList();rep.Paragraph("Soil pressure - governing combinations of "+f.Pressures.Count+" (all load combinations, RCDC pressure check)",false,true)
@@ -177,8 +176,8 @@ static class FootingReport {
   add("One-way shear along B","Shear","Along B",true,"Pu","Mux","Muy",null,null);
   add("Punching shear","Punching",null,true,"Pu","Mux","Muy",null,null);
   add("Load transfer (bearing)","Load Transfer",null,true,"Pu","Mux","Muy",null,null);
-  /* factored checks with the same combination and forces share one row */
-  var m=new List<GovLoad>();foreach(var g in l){var same=m.FirstOrDefault(x=>x.Factored&&g.Factored&&x.Key==g.Key&&x.Combo==g.Combo);if(same!=null)same.Check+=", "+g.Check.ToLowerInvariant();else m.Add(g);}
+  /* one row and one drawing per check, never merged (owner, 10 December 2026: "yung drawing per check sana huwag pagsamsamahin") */
+  var m=l;
   /* RCDC leaves the factored Pu out of some parts: take it from another part with the same combination */
   foreach(var g in m.Where(x=>x.Factored&&double.IsNaN(x.P))){var o=l.FirstOrDefault(x=>x.Factored&&x.Analysis==g.Analysis&&!double.IsNaN(x.P));if(o!=null)g.P=o.P;}
   return m;}
@@ -187,7 +186,10 @@ static class FootingReport {
  /* one 3D view of the footing with the loads at the top of the column: P down, the moments as double-headed vectors, the shears along the axes */
  static void LoadView(Graphics g,RectangleF r,RcdcFooting f,string title,GovLoad ld){double L=f.L,B=f.B,D=f.D;double cx=double.IsNaN(f.Cx)?400:f.Cx,cy=double.IsNaN(f.Cy)?400:f.Cy,hc=Math.Max(D*1.6,Math.Min(L,B)*0.45);
   float cos=(float)Math.Cos(Math.PI/6),sin=0.5f;T(g,title,r.X,r.Y,r.Width,14,7,true,Ink);T(g,"L/C "+Lc(ld)+(ld.Column!=""?"  ·  "+ld.Column:""),r.X,r.Y+11,r.Width,14,7,false,Muted);
-  var area=new RectangleF(r.X+20,r.Y+62,r.Width-40,r.Height-112);
+  var vals=new List<string>();Action<string,double,string> val=(n0,v,u)=>{if(!double.IsNaN(v))vals.Add(n0+" = "+F(v)+" "+u);};
+  val(ld.Factored?"Pu":"P",ld.P,"kN");val(ld.Factored?"Mux":"Mx",ld.Mx,"kNm");val(ld.Factored?"Muy":"My",ld.My,"kNm");val("Vx",ld.Vx,"kN");val("Vy",ld.Vy,"kN");
+  T(g,string.Join("   ",vals),r.X,r.Y+22,r.Width,14,7,true,Color.FromArgb(190,50,40));
+  var area=new RectangleF(r.X+20,r.Y+72,r.Width-40,r.Height-104);
   Func<double,double,double,PointF> U=(x,y,z)=>new PointF((float)((x-z)*cos),(float)((x+z)*sin-y));
   var pts0=new[]{U(0,0,0),U(L,-D,0),U(0,-D,B),U(L,-D,B),U(L/2,hc,B/2)};float minX=pts0.Min(t=>t.X),maxX=pts0.Max(t=>t.X),minY=pts0.Min(t=>t.Y),maxY=pts0.Max(t=>t.Y);
   float s=Math.Min(area.Width/(maxX-minX),area.Height/(maxY-minY));float ox=area.X+(area.Width-(maxX-minX)*s)/2-minX*s,oy=area.Y+(area.Height-(maxY-minY)*s)/2-minY*s;
@@ -198,19 +200,27 @@ static class FootingReport {
    Box(0,L,-D,0,0,B);Box(L/2-cx/2,L/2+cx/2,0,hc,B/2-cy/2,B/2+cy/2);}
   var c=P(L/2,hc,B/2);var red=Color.FromArgb(190,50,40);var dx=new PointF(cos,sin);var dz=new PointF(-cos,sin);float len=Math.Min(70,r.Width*0.26f);
   /* axes at the back corner */
-  /* axes beside the footing, bottom left */var o0=new PointF(r.X+30,r.Bottom-64);using(var ap=new Pen(Muted,0.6f)){Arrow(g,ap,o0,new PointF(o0.X+dx.X*16,o0.Y+dx.Y*16),false);Arrow(g,ap,o0,new PointF(o0.X+dz.X*16,o0.Y+dz.Y*16),false);Arrow(g,ap,o0,new PointF(o0.X,o0.Y-14),false);}
+  /* axes beside the footing, bottom left */var o0=new PointF(r.X+16,r.Bottom-40);using(var ap=new Pen(Muted,0.6f)){Arrow(g,ap,o0,new PointF(o0.X+dx.X*16,o0.Y+dx.Y*16),false);Arrow(g,ap,o0,new PointF(o0.X+dz.X*16,o0.Y+dz.Y*16),false);Arrow(g,ap,o0,new PointF(o0.X,o0.Y-14),false);}
   T(g,"x (L)",o0.X+dx.X*16+2,o0.Y+dx.Y*16-6,40,14,7,false,Muted);T(g,"z (B)",r.X,o0.Y+dz.Y*16+2,40,14,7,false,Muted);T(g,"y",o0.X+2,o0.Y-24,20,14,7,false,Muted);
   using(var lp=new Pen(red,1.2f)){
-   if(!double.IsNaN(ld.P)){var a0=new PointF(c.X,c.Y-44);Arrow(g,lp,a0,new PointF(c.X,c.Y-2),false);T(g,(ld.Factored?"Pu = ":"P = ")+F(ld.P)+" kN",c.X+4,a0.Y-2,110,14,7,true,red);}
-   Action<double,PointF,string> Vec=(v,d,name)=>{if(double.IsNaN(v)||Math.Abs(v)<1e-9)return;float sg=v>=0?1:-1;var e=new PointF(c.X+d.X*len*sg,c.Y+d.Y*len*sg);Arrow(g,lp,c,e,name.StartsWith("M"));
-    bool rt=e.X>=c.X;float want=rt?e.X+2:e.X-92,lx=Math.Max(r.X,Math.Min(r.Right-92,want));/* pushed back inside the panel: under the arrow, clear of the P arrow */
-    T(g,name+" = "+F(v)+(name.StartsWith("M")?" kNm":" kN"),lx,e.Y+(e.Y>c.Y||Math.Abs(lx-want)>1?3:-14),92,14,7,true,red);};
+   if(!double.IsNaN(ld.P)){var a0=new PointF(c.X,c.Y-44);Arrow(g,lp,a0,new PointF(c.X,c.Y-2),false);T(g,ld.Factored?"Pu":"P",c.X+3,a0.Y-2,30,14,7,true,red);}
+   Action<double,PointF,string> Vec=(v,d,name)=>{if(double.IsNaN(v)||Math.Abs(v)<1e-9)return;float sg=v>=0?1:-1;var e=new PointF(c.X+d.X*len*sg,c.Y+d.Y*len*sg);bool mom=name.StartsWith("M");
+    if(!mom)Arrow(g,lp,c,e,false);else{/* the moment symbol (owner: "walang symbol ang moment?"): a curved arrow turning about the moment axis (right-hand rule),
+      drawn round the axis line near its end; the thin axis keeps the double head */
+     using(var thin=new Pen(red,0.6f){DashStyle=DashStyle.Dash})g.DrawLine(thin,c,e);
+     var other=d.X>0?new PointF(-cos,sin):new PointF(cos,sin);/* the two directions across the axis: up (y) and the other plan axis */
+     var m=new PointF(c.X+(e.X-c.X)*0.72f,c.Y+(e.Y-c.Y)*0.72f);float R=9;var arc=new List<PointF>();int n2=28;
+     for(int k=0;k<=n2;k++){double t=(0.15+1.55*k/(double)n2)*Math.PI*sg;arc.Add(new PointF(m.X+R*(float)(Math.Cos(t)*0+Math.Sin(t)*other.X)*1f+0,m.Y+R*(float)(-Math.Cos(t)+Math.Sin(t)*other.Y)));}
+     using(var ap=new Pen(red,1.2f))g.DrawLines(ap,arc.ToArray());var a1=arc[arc.Count-2];var a2=arc[arc.Count-1];float ang=(float)Math.Atan2(a2.Y-a1.Y,a2.X-a1.X);
+     using(var br=new SolidBrush(red))g.FillPolygon(br,new[]{new PointF(a2.X+(float)Math.Cos(ang)*3,a2.Y+(float)Math.Sin(ang)*3),new PointF(a2.X-(float)Math.Cos(ang-0.5)*5,a2.Y-(float)Math.Sin(ang-0.5)*5),new PointF(a2.X-(float)Math.Cos(ang+0.5)*5,a2.Y-(float)Math.Sin(ang+0.5)*5)});}
+    bool rt=e.X>=c.X;
+    /* only the name at the arrow; the values are listed at the top of the view */if(mom){var mm=new PointF(c.X+(e.X-c.X)*0.72f,c.Y+(e.Y-c.Y)*0.72f);T(g,name,rt?mm.X+11:mm.X-32,mm.Y-16,30,14,7,true,red);}else T(g,name,rt?e.X+2:e.X-24,e.Y-6,30,14,7,true,red);};
    Vec(ld.Mx,dx,ld.Factored?"Mux":"Mx");Vec(ld.My,dz,ld.Factored?"Muy":"My");Vec(ld.Vx,dx,"Vx");Vec(ld.Vy,dz,"Vy");}
-  using(var fnt=ReportPaperScope.MakeFont(7,FontStyle.Regular,GraphicsUnit.Point))using(var b=new SolidBrush(Muted))ReportPaperScope.Draw(g,ComboText(ld),fnt,b,new RectangleF(r.X,r.Bottom-44,r.Width,44));}
+  using(var fnt=ReportPaperScope.MakeFont(7,FontStyle.Regular,GraphicsUnit.Point))using(var b=new SolidBrush(Muted))ReportPaperScope.Draw(g,ComboText(ld),fnt,b,new RectangleF(r.X,r.Bottom-30,r.Width,30));}
  static void Arrow(Graphics g,Pen p,PointF a,PointF b,bool twin){g.DrawLine(p,a,b);float ang=(float)Math.Atan2(b.Y-a.Y,b.X-a.X);Action<float> head=back=>{var t=new PointF(b.X-(float)Math.Cos(ang)*back,b.Y-(float)Math.Sin(ang)*back);
    using(var br=new SolidBrush(p.Color))g.FillPolygon(br,new[]{t,new PointF(t.X-(float)Math.Cos(ang-0.4)*5,t.Y-(float)Math.Sin(ang-0.4)*5),new PointF(t.X-(float)Math.Cos(ang+0.4)*5,t.Y-(float)Math.Sin(ang+0.4)*5)});};
   head(0);if(twin)head(4.5f);}
- static void DrawLoads(Graphics g,RectangleF r,RcdcFooting f,List<GovLoad> views,string[] titles){float w=r.Width/views.Count;for(int i=0;i<views.Count;i++){var rr=new RectangleF(r.X+i*w+6,r.Y+4,w-12,r.Height-8);LoadView(g,rr,f,titles[i],views[i]);
+ static void DrawLoads(Graphics g,RectangleF r,RcdcFooting f,List<GovLoad> views,string[] titles,int per){float w=r.Width/per;for(int i=0;i<views.Count;i++){var rr=new RectangleF(r.X+i*w+6,r.Y+4,w-12,r.Height-8);LoadView(g,rr,f,titles[i],views[i]);
    if(i>0)using(var sp=new Pen(PowTheme.Line,0.5f))g.DrawLine(sp,r.X+i*w,r.Y+8,r.X+i*w,r.Bottom-8);}}
  /* the base pressure of one combination at the four corners (owner, 10 December 2026: "with diagrams 3d, base preassures"): RCDC gives qmax and qmin;
     the difference is shared by the moments in proportion to Mx / Zx and My / Zy (Mx varies the pressure along B, My along L); below zero the base

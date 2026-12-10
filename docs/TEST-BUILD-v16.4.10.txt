@@ -1,0 +1,15 @@
+DTCE Tool Kit v16.4.10 (10 December 2026)
+
+Owner: "walang symbol ang moment?"; "yung drawing per check sana huwag pagsamsamahin".
+
+Structural Report > Foundations (RCDC), governing loads:
+- Moments are drawn with the moment symbol: a curved arrow turning about the moment axis (right-hand rule, sign as RCDC gives it),
+  the axis shown dashed.
+- One 3D drawing per check (maximum / minimum soil pressure, sliding, overturning along width / length, flexure along L / B,
+  one-way shear along L / B, punching, load transfer), three to a row; the governing loads table also has one row per check
+  (no merged rows).
+- Each view lists its loads (P, Mx, My, Vx, Vy with values) under the L/C line; the arrows carry only their names, so no label
+  covers the footing or another arrow.
+
+Checked with the owner's three RCDC files (not committed) on the Linux harness and tests/FootingReportTests.cs (made-up data,
+21 checks). Not verified on Windows. Not uploaded to the Microsoft Store.
