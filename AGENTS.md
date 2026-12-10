@@ -1595,3 +1595,7 @@ drawn as curved arrows about their axes; one 3D drawing and one table row per ch
 v16.4.11 (owner, 10 December 2026: "ivisualize mo naman yung mga 3d diagrams na may load like sa base shear one way shear etc."): each footing check's
 3D view shows its mechanism with RCDC's values (FootingReport.LoadView): soil pressure block, base friction, toe, critical section at the face / at d
 with the loaded base and qu, punching perimeter at d/2, bearing area A1. Not uploaded.
+New owner request (10 December 2026, "push at upload sa store"): release v16.4.11 (User and Admin; v16.4.8-v16.4.11: Foundations (RCDC) plan / section
+dimensions, 3D base pressure, governing loads table, one 3D view per check with moment symbols and the check mechanism) after its Windows CI passes (PR to
+main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule; User visibility stays
+Public; no TestFlight). Later versions again need a new explicit request.
