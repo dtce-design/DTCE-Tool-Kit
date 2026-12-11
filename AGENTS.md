@@ -1629,3 +1629,7 @@ New owner request (11 December 2026, "push at upload sa store"): release v16.6.0
 PDF with design pages and contour / 3D graphics, Foundation Formatter) after its Windows CI passes (PR to main for the GitHub release, then
 publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule; User visibility stays Public; no TestFlight). Later
 versions again need a new explicit request.
+Done 11 December 2026: v16.6.0 merged to main (PR #83; the first Windows CI failed on a missing comma in scripts/Test.ps1 - fixed, CI green; GitHub
+release v16.6.0-build-599). Store run 48709773690 (first attempt, replace_pending_store_submission=true): new User (1152921505702673594; visibility Public)
+and Admin (1152921505702674083; visibility Private) submissions were created and committed; Partner Center reported "accepted for processing"
+(PreProcessing). Certification is not guaranteed. v16.6.1 and later need a new explicit request.
