@@ -68,12 +68,21 @@ internal static partial class PowTheme {
   // No fixed tab widths, abbreviated titles, or ellipsis drawing.
   tab.DrawItem+=(sender,e)=>FolderTabPainter.Draw(tab,e.Graphics,e.Index,e.Bounds);
  }
+ /* a table that fills its page is a white rounded card on the grey page, 16 px from its edges (mock-up 02, owner 11 December 2026: "dapat lahat") */
+ static readonly System.Runtime.CompilerServices.ConditionalWeakTable<DataGridView,object> carded=new System.Runtime.CompilerServices.ConditionalWeakTable<DataGridView,object>();
+ static void CardGrid(DataGridView grid){object o;if(carded.TryGetValue(grid,out o))return;carded.Add(grid,new object());
+  EventHandler round=(s,e)=>{if(grid.IsDisposed)return;var old=grid.Region;if(grid.Dock!=DockStyle.Fill||grid.Width<40||grid.Height<40){if(old!=null){grid.Region=null;old.Dispose();}return;}
+   using(var path=ModernUi.Rounded(new RectangleF(0,0,grid.Width,grid.Height),DisplayScale.Px(12f)))grid.Region=new Region(path);if(old!=null)old.Dispose();};
+  EventHandler host=(s,e)=>{var par=grid.Parent;if(grid.Dock!=DockStyle.Fill||par==null||par is Form||par is SplitContainer)return;if(!(par is TabPage||par is Panel))return;
+   par.BackColor=Background;int pad=DisplayScale.Px(16);var p=par.Padding;if(p.Left<pad||p.Right<pad||p.Bottom<pad)par.Padding=new Padding(Math.Max(p.Left,pad),Math.Max(p.Top,DisplayScale.Px(8)),Math.Max(p.Right,pad),Math.Max(p.Bottom,pad));round(s,e);};
+  grid.SizeChanged+=round;grid.DockChanged+=host;grid.ParentChanged+=host;host(grid,EventArgs.Empty);}
  static void StyleGrid(DataGridView grid) {
   GridAppearance.Apply(grid);ModernUi.Buffer(grid);
   grid.EnableHeadersVisualStyles=false;grid.BackgroundColor=ModernUi.Surface;grid.BorderStyle=BorderStyle.None;grid.GridColor=Line;
   /* the mock-up table (owner, 11 December 2026: "Gayahin yung mockup to the dot"): hairlines between rows only, grey uppercase column titles
      on white with a hairline under them, a 2 px rounded accent ring on the cell being typed in */
   grid.CellBorderStyle=DataGridViewCellBorderStyle.SingleHorizontal;grid.ColumnHeadersBorderStyle=DataGridViewHeaderBorderStyle.None;MockHeaders(grid);
+  CardGrid(grid);
   grid.ColumnHeadersDefaultCellStyle.BackColor=PremiumControls.Header;grid.ColumnHeadersDefaultCellStyle.ForeColor=Ink;
   grid.ColumnHeadersDefaultCellStyle.SelectionBackColor=PremiumControls.Header;grid.ColumnHeadersDefaultCellStyle.SelectionForeColor=Ink;
   grid.ColumnHeadersDefaultCellStyle.Font=ModernUi.Strong;grid.ColumnHeadersDefaultCellStyle.Padding=new Padding(8,8,8,8);grid.ColumnHeadersDefaultCellStyle.Alignment=DataGridViewContentAlignment.MiddleLeft;
