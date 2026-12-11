@@ -1606,3 +1606,6 @@ new explicit request.
 Owner (10 December 2026): STAAD Foundation Advanced (SFA) mat foundation report to follow the RCDC foundation report; the SFA PDF is about 1 GB (117,768
 pages, mostly detailed node reactions / displacements); the owner will export it to Excel (SFA exports PDF / Word / Excel only). Owner's SFA files are
 project data: never commit them.
+v16.4.12 (owner, 11 December 2026, SFA mat foundation): src/MatReport.cs builds the SFA mat foundation report (SfaMat model; plan / section / strips /
+punching / utilisation drawings; geotechnical, flexure, punching, load transfer, serviceability, summary, schedule) from the values SFA reported. No
+window tab or reader yet - waiting for the owner's SFA Excel export; the tab "Foundations (SFA)" will be v16.5.0. Not uploaded.
