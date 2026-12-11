@@ -99,12 +99,12 @@ static class InsetList {
  internal static void Caption(Label l,bool first){l.Text=(l.Text??"").ToUpperInvariant();l.Font=UiScale.Regular(UiScale.Small);l.ForeColor=DesktopAppearance.Palette.Muted;l.Tag=l.Tag??"inset-heading";l.Margin=new Padding(Inset,first?DisplayScale.Px(4):DisplayScale.Px(20),0,DisplayScale.Px(6));}
  /* a two-column form (label | input, headings spanning both): rows between headings are one rounded group */
  internal static void Table(TableLayoutPanel form,Func<Control,bool> heading){form.BackColor=DesktopAppearance.Palette.Background;form.Padding=new Padding(0,0,0,DisplayScale.Px(8));
-  bool first=true;foreach(Control c in form.Controls){if(heading(c)){Caption((Label)c,first);first=false;continue;}first=false;int col=form.GetColumn(c),span=form.GetColumnSpan(c);var m=c.Margin;
+  bool first=true;foreach(Control c in form.Controls){if(heading(c)){Caption((Label)c,first);first=false;continue;}first=false;int col=form.GetPositionFromControl(c).Column,span=form.GetColumnSpan(c);/* auto-placed controls have GetColumn -1 */var m=c.Margin;
    int left=col==0?Inset:0,right=col+span>=form.ColumnCount?Inset:DisplayScale.Px(8);c.Margin=new Padding(left,m.Top,right,m.Bottom);
    if(c is Label)c.BackColor=Color.Transparent;else if(c is CheckBox||c is Button||c is Panel)c.BackColor=DesktopAppearance.Palette.Surface;else Mark(c);}
   form.Paint+=(s,e)=>PaintTable(form,heading,e.Graphics);}
  static void PaintTable(TableLayoutPanel form,Func<Control,bool> heading,Graphics g){var pal=DesktopAppearance.Palette;int[] rows;try{rows=form.GetRowHeights();}catch(Exception){return;}if(rows.Length==0)return;
-  var isHead=new bool[rows.Length];var used=new bool[rows.Length];foreach(Control c in form.Controls){if(!c.Visible)continue;int r=form.GetRow(c);if(r<0||r>=rows.Length)continue;used[r]=true;if(heading(c))isHead[r]=true;}
+  var isHead=new bool[rows.Length];var used=new bool[rows.Length];foreach(Control c in form.Controls){if(!c.Visible)continue;int r=form.GetPositionFromControl(c).Row;/* auto-placed controls have GetRow -1 */if(r<0||r>=rows.Length)continue;used[r]=true;if(heading(c))isHead[r]=true;}
   var top=new int[rows.Length+1];top[0]=form.Padding.Top;for(int i=0;i<rows.Length;i++)top[i+1]=top[i]+rows[i];
   g.SmoothingMode=SmoothingMode.AntiAlias;int x0=form.Padding.Left,w=form.ClientSize.Width-form.Padding.Horizontal-1;
   for(int i=0;i<rows.Length;){if(isHead[i]||!used[i]||rows[i]==0){i++;continue;}int j=i;while(j+1<rows.Length&&!isHead[j+1]&&(used[j+1]||rows[j+1]==0))j++;

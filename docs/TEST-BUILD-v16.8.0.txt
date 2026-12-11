@@ -20,3 +20,11 @@ Design ...), with the app's own content, tabs and commands. Supersedes the Bahns
 
 Checked: whole app compiles (mono mcs, C# 5); AppearancePreferencesTests 44 checks (contrast limits 3:1 for grey / white-on-blue text as in the
 mock-up, ink 7:1); Workspaces home drawn under mono (Linux). The design sheets and workspace windows are checked from the Windows CI previews.
+
+Follow-up (same version, before release):
+- Inset grouped lists: controls placed automatically in a TableLayoutPanel report GetRow / GetColumn -1, so the white
+  rounded groups (Purlin inputs) were never painted and column-0 rows had no 16 px inset. The position now comes
+  from GetPositionFromControl.
+- Dropdowns draw their field and text on WM_PRINT / WM_PRINTCLIENT too (DrawToBitmap screenshots showed them empty).
+- Purlin support connection drawing: titles wrap in their own band, the labels are one coloured legend at the bottom
+  of the card (no text over the section), and the two views stack in a narrow card.

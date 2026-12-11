@@ -123,23 +123,32 @@ static class PurlinCleat {
   double hp=i.Profile.H,bp=i.Profile.B,tp=Math.Max(1,i.Profile.T),lip=i.Profile.Lip,leg=c.Angle.H,flat=c.Angle.B,ta=c.Angle.T,raf=Math.Max(bp+flat+60,160);
   string seatLabel=i.OnDoubleAngle?"top chord "+Short(i.ChordProfile)+" (2 angles)":i.OnTruss?"truss top chord":"rafter top flange";
   using(var f=ReportPaperScope.MakeFont(fontSize))using(var fb=ReportPaperScope.MakeFont(fontSize,FontStyle.Bold))using(var br=new SolidBrush(ink))using(var bb=new SolidBrush(boltC)){
-   float half=rc.Width/2-10;var left=new RectangleF(rc.X+6,rc.Y+18,half,rc.Height-40);var right=new RectangleF(rc.X+rc.Width/2+4,rc.Y+18,half,rc.Height-40);
-   g.DrawString("SECTION ACROSS THE PURLIN",fb,br,left.X,rc.Y);g.DrawString("VIEW ALONG THE PURLIN (on the cleat leg)",fb,br,right.X,rc.Y);
+   /* labels as one coloured legend at the bottom of the card (no text over the drawing); the views side by side when wide, one above the other in a narrow card */
+   var legend=new List<KeyValuePair<string,Color>>();float lh=f.GetHeight(g)+1;
+   legend.Add(new KeyValuePair<string,Color>("Purlin "+i.Profile.Name,Color.FromArgb(39,110,160)));legend.Add(new KeyValuePair<string,Color>("Cleat "+Short(c.Angle)+" x "+N(c.Length)+" long",cleatC));legend.Add(new KeyValuePair<string,Color>(N(c.Weld)+" mm fillet weld to the "+seatLabel+", both ends",ink));
+   legend.Add(new KeyValuePair<string,Color>(c.Welded?N(c.WebWeld)+" mm fillet welds to the web":c.Bolts+"-"+BoltName(c.Bolt)+" machine bolts",boltC));
+   if(c.Columns==2)legend.Add(new KeyValuePair<string,Color>("Purlin ends at the dashed line, 10 mm gap",ink));
+   float lw=Math.Max(40,rc.Width-24),need=0;var sizes=new List<float>();foreach(var it in legend){float hgt=g.MeasureString(it.Key,f,(int)lw).Height;sizes.Add(hgt);need+=hgt;}
+   {float y=rc.Bottom-need-2;for(int k=0;k<legend.Count;k++){using(var lb=new SolidBrush(legend[k].Value)){g.FillRectangle(lb,rc.X+6,y+lh/2-2,8,4);g.DrawString(legend[k].Key,f,lb,new RectangleF(rc.X+18,y,lw,sizes[k]+2));}y+=sizes[k];}}
+   var area=new RectangleF(rc.X,rc.Y,rc.Width,Math.Max(40,rc.Height-need-8));
+   bool stack=area.Width<460&&area.Height>area.Width*0.7f;string ttl1="SECTION ACROSS THE PURLIN",ttl2="VIEW ALONG THE PURLIN (on the cleat leg)";RectangleF left,right;
+   if(stack){float t1h=g.MeasureString(ttl1,fb,(int)(area.Width-12)).Height+2,t2h=g.MeasureString(ttl2,fb,(int)(area.Width-12)).Height+2,hh=(area.Height-t1h-t2h-8)/2;
+    g.DrawString(ttl1,fb,br,new RectangleF(area.X+6,area.Y,area.Width-12,t1h));left=new RectangleF(area.X+6,area.Y+t1h,area.Width-12,hh);
+    g.DrawString(ttl2,fb,br,new RectangleF(area.X+6,left.Bottom+8,area.Width-12,t2h));right=new RectangleF(area.X+6,left.Bottom+8+t2h,area.Width-12,hh);}
+   else{float half=area.Width/2-10;float th=Math.Max(g.MeasureString(ttl1,fb,(int)half).Height,g.MeasureString(ttl2,fb,(int)half).Height)+4;left=new RectangleF(area.X+6,area.Y+th,half,area.Height-th);right=new RectangleF(area.X+area.Width/2+4,area.Y+th,half,area.Height-th);g.DrawString(ttl1,fb,br,new RectangleF(left.X,area.Y,half,th));g.DrawString(ttl2,fb,br,new RectangleF(right.X,area.Y,half,th));}
    /* section: support at the bottom, the purlin channel to the right of the cleat leg */
    double w=raf,h=hp+40;float s=(float)Math.Min(left.Width/w,left.Height/h);float ox=left.X+(float)(left.Width-w*s)/2,oy=left.Bottom-(float)(20*s);Func<double,double,PointF> P=(x,y)=>new PointF(ox+(float)(x*s),oy-(float)(y*s));
-   using(var fill=new SolidBrush(steel))using(var pen=new Pen(ink,1.2f)){double st=Math.Max(6,i.SeatT>0?i.SeatT:12);var flange=new RectangleF(P(0,0).X,P(0,0).Y,(float)(raf*s),(float)(st*s));g.FillRectangle(fill,flange);g.DrawRectangle(pen,flange.X,flange.Y,flange.Width,flange.Height);g.DrawString(seatLabel,f,br,flange.X+2,flange.Bottom+1);
+   using(var fill=new SolidBrush(steel))using(var pen=new Pen(ink,1.2f)){double st=Math.Max(6,i.SeatT>0?i.SeatT:12);var flange=new RectangleF(P(0,0).X,P(0,0).Y,(float)(raf*s),(float)(st*s));g.FillRectangle(fill,flange);g.DrawRectangle(pen,flange.X,flange.Y,flange.Width,flange.Height);
     double cx=30+flat;/* cleat heel at x = cx, horizontal leg to the left */
     using(var cf=new SolidBrush(Color.FromArgb(70,cleatC)))using(var cp=new Pen(cleatC,1.5f)){var pts=new[]{P(cx-flat,0),P(cx,0),P(cx,leg),P(cx-ta,leg),P(cx-ta,ta),P(cx-flat,ta)};g.FillPolygon(cf,pts);g.DrawPolygon(cp,pts);}
     /* weld triangles at both toes */
     using(var wb=new SolidBrush(ink)){float wl=(float)(Math.Max(3,c.Weld)*s);var t0=P(cx-flat,0);g.FillPolygon(wb,new[]{t0,new PointF(t0.X-wl,t0.Y),new PointF(t0.X,t0.Y-wl)});var t1=P(cx,0);g.FillPolygon(wb,new[]{t1,new PointF(t1.X+wl,t1.Y),new PointF(t1.X,t1.Y-wl)});}
     /* purlin C: web against the leg face */
     double wx=cx;var cpts=new List<PointF>{P(wx+bp,lip),P(wx+bp,0),P(wx,0),P(wx,hp),P(wx+bp,hp),P(wx+bp,hp-lip)};using(var pp=new Pen(Color.FromArgb(39,110,160),Math.Max(1.5f,(float)(tp*s))))g.DrawLines(pp,cpts.ToArray());
-    var tag=P(wx+bp*0.45,hp*0.55);g.DrawString(i.Profile.Name,f,br,tag.X,tag.Y);string ctext=Short(c.Angle)+" x "+N(c.Length)+" long";var csz=g.MeasureString(ctext,f);var ct=P(cx-ta,leg*0.7);using(var cb=new SolidBrush(cleatC))g.DrawString(ctext,f,cb,Math.Max(left.X,ct.X-csz.Width-6),ct.Y-csz.Height/2);
-    string wtext=N(c.Weld)+" mm fillet, both ends";var wsz=g.MeasureString(wtext,f);var wt=P(cx-flat,ta);g.DrawString(wtext,f,br,Math.Max(left.X,wt.X),wt.Y-wsz.Height-3);
     if(c.Welded){var a0=P(cx,leg);using(var wp=new Pen(boltC,Math.Max(2.5f,(float)(c.WebWeld*s)))){var q0=P(cx+tp/2,ta);g.DrawLine(wp,q0,new PointF(q0.X,P(0,ta+c.WebWeldV).Y));var q1=P(cx-ta,leg);g.DrawLine(wp,q1,P(cx,leg+c.WebWeld));}
-     var bt=P(wx+bp+6,leg*0.5);g.DrawString(N(c.WebWeld)+" mm fillet welds to the web",f,bb,bt.X,bt.Y-6);}
+}
     else{for(int k=0;k<c.Bolts;k++){double z=c.FirstBolt+k*c.Pitch;var a=P(cx-ta-8,z);var b=P(wx+tp+8,z);using(var bp2=new Pen(boltC,(float)Math.Max(2,c.Bolt*s))){g.DrawLine(bp2,a,b);}}
-     var bt=P(wx+bp+6,c.FirstBolt);g.DrawString(c.Bolts+"-"+BoltName(c.Bolt)+" machine bolts",f,bb,bt.X,bt.Y-6);}}
+}}
    /* view along the purlin: the cleat leg Lc wide on the support in section */
    var ch=i.ChordProfile;double seatW=i.SeatWidth,chordD=ch!=null?ch.H:12;
    double w2=Math.Max(Math.Max(c.Length+80,seatW+60),200),h2=leg+30+chordD;float s2=(float)Math.Min(right.Width/w2,right.Height/h2);float ox2=right.X+(float)(right.Width-w2*s2)/2,oy2=right.Y+(float)((right.Height-h2*s2)/2+(leg+20)*s2);Func<double,double,PointF> Q=(x,y)=>new PointF(ox2+(float)(x*s2),oy2-(float)(y*s2));
@@ -151,7 +160,7 @@ static class PurlinCleat {
     else{double fw=seatW>0?seatW:w2;var fl=new RectangleF(Q(mid-fw/2,0).X,Q(0,0).Y,(float)(fw*s2),(float)(12*s2));g.FillRectangle(fill,fl);g.DrawRectangle(pen,fl.X,fl.Y,fl.Width,fl.Height);}}
    double x0=mid-c.Length/2;using(var cf=new SolidBrush(Color.FromArgb(70,cleatC)))using(var cp=new Pen(cleatC,1.5f)){var a=Q(x0,leg);g.FillRectangle(cf,a.X,a.Y,(float)(c.Length*s2),(float)(leg*s2));g.DrawRectangle(cp,a.X,a.Y,(float)(c.Length*s2),(float)(leg*s2));}
    using(var wb=new SolidBrush(ink)){float wl=(float)Math.Max(3,c.Weld*s2);foreach(var ex in new[]{x0,x0+c.Length}){var t0=Q(ex,0);float dir=ex<mid?-1:1;g.FillPolygon(wb,new[]{t0,new PointF(t0.X+dir*wl,t0.Y),new PointF(t0.X,t0.Y-wl)});}}
-   if(c.Columns==2)using(var jp=new Pen(ink,1){DashStyle=DashStyle.Dash}){var a=Q(mid,0);g.DrawLine(jp,a,Q(mid,Math.Min(i.Profile.H,leg+15)));g.DrawString("purlin ends, 10 mm gap",f,br,a.X+3,Q(0,leg+15).Y);}
+   if(c.Columns==2)using(var jp=new Pen(ink,1){DashStyle=DashStyle.Dash}){var a=Q(mid,0);g.DrawLine(jp,a,Q(mid,Math.Min(i.Profile.H,leg+15)));}
    if(c.Welded)using(var wp=new Pen(boltC,Math.Max(2.5f,(float)(c.WebWeld*s2)))){var ends=c.Columns==2?new[]{x0,x0+c.Length}:new[]{x0,x0+c.Length};foreach(var ex in ends)g.DrawLine(wp,Q(ex,ta),Q(ex,ta+c.WebWeldV));if(c.Columns==2){g.DrawLine(wp,Q(x0,leg),Q(mid-5,leg));g.DrawLine(wp,Q(mid+5,leg),Q(x0+c.Length,leg));}else g.DrawLine(wp,Q(x0,leg),Q(x0+c.Length,leg));}
    else{var cols=c.Columns==2?new[]{c.Length/2-5-1.5*c.Bolt,c.Length/2+5+1.5*c.Bolt}:new[]{c.Length/2};
     foreach(var cx2 in cols)for(int k=0;k<c.Bolts;k++){var p=Q(x0+cx2,c.FirstBolt+k*c.Pitch);float r=(float)Math.Max(2.5,c.Hole*s2/2);g.FillEllipse(bb,p.X-r,p.Y-r,2*r,2*r);}}
