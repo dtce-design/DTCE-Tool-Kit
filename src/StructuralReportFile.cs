@@ -15,13 +15,14 @@ partial class StructuralReportForm {
    Tuple.Create(0,"Column report",!project.Empty,(Action)(()=>Show(()=>{if(!built)BuildReport();return view.Document;}))),
    Tuple.Create(1,"Slab report",!slabs.Empty,(Action)(()=>Show(()=>{if(!slabBuilt)BuildSlabReport();return slabView.Document;}))),
    Tuple.Create(2,"Beam report",!beams.Empty,(Action)(()=>Show(()=>{if(!beamBuilt)BuildBeamReport();return beamView.Document;}))),
-   Tuple.Create(3,"Foundation report",!footings.Empty,(Action)(()=>Show(()=>{if(!footBuilt)BuildFootingReport();return footView.Document;})))};
+   Tuple.Create(3,"Foundation report",!footings.Empty,(Action)(()=>Show(()=>{if(!footBuilt)BuildFootingReport();return footView.Document;}))),
+   Tuple.Create(4,"Mat foundation report (SFA)",sfa!=null,(Action)(()=>Show(()=>{if(!sfaBuilt)BuildSfaReport();return sfaView.Document;})))};
   int open=main.SelectedIndex;var list=new List<KeyValuePair<string,Action>>();var cur=all.FirstOrDefault(t=>t.Item1==open);
   if(cur!=null)list.Add(ScopeBar.P("This report ("+cur.Item2.ToLowerInvariant()+")…",cur.Item3?cur.Item4:null));
   var rest=all.Where(t=>t.Item1!=open).ToList();if(rest.Count>0){list.Add(ScopeBar.Line);foreach(var t in rest)list.Add(ScopeBar.P(t.Item2+"…",t.Item3?t.Item4:null));}
-  if(all.All(t=>!t.Item3)){list.Add(ScopeBar.Line);list.Add(ScopeBar.P("Open the RCDC files first",null));}return list;}
+  if(all.All(t=>!t.Item3)){list.Add(ScopeBar.Line);list.Add(ScopeBar.P("Open the RCDC or SFA files first",null));}return list;}
  void Show(Func<CalculationDocument> doc){var d=doc();if(d!=null)CalculationReportView.ShowReport(this,d);}
- IEnumerable<string> Paths(){return project.Files.Concat(slabs.Files).Concat(beams.Files).Concat(footings.Files).Select(f=>f.Path).Concat(beams.StaadFiles).Concat(missing).Distinct(StringComparer.OrdinalIgnoreCase);}
+ IEnumerable<string> Paths(){return project.Files.Concat(slabs.Files).Concat(beams.Files).Concat(footings.Files).Select(f=>f.Path).Concat(beams.StaadFiles).Concat(sfaPath!=null?new[]{sfaPath}:new string[0]).Concat(missing).Distinct(StringComparer.OrdinalIgnoreCase);}
  internal string Xml(){try{var d=new XmlDocument();var root=d.CreateElement("StructuralReport");root.SetAttribute("version",Engine.Version);d.AppendChild(root);
    foreach(var p in Paths()){var f=d.CreateElement("File");f.SetAttribute("path",p);root.AppendChild(f);}
    foreach(var kv in project.Names.OrderBy(k=>k.Key,StringComparer.Ordinal)){var n=d.CreateElement("GroupName");n.SetAttribute("key",kv.Key);n.SetAttribute("name",kv.Value);root.AppendChild(n);}
@@ -39,6 +40,7 @@ partial class StructuralReportForm {
   project=new RcdcProject();slabs=new SlabProject();beams=new BeamProject();footings=new FootingProject();missing.Clear();built=slabBuilt=beamBuilt=footBuilt=false;
   missing.AddRange(files.Where(p=>!File.Exists(p)));var here=files.Where(File.Exists).ToArray();
   var p0=project;var s0=slabs;var b0=beams;var f0=footings;var errors=new List<string>();
+  var sfaFile=here.FirstOrDefault(IsPdf);here=here.Where(x=>!IsPdf(x)).ToArray();sfa=null;sfaPath=null;
   Action read=()=>{foreach(var p in here.Where(x=>!IsStaad(x))){try{string kind=FileKind(p);if(kind=="slab")RcdcSlabs.Read(s0,p);else if(kind=="beam")RcdcBeams.Read(b0,p);else if(kind=="footing")RcdcFootings.Read(f0,p);else Rcdc.Read(p0,p);}catch(Exception ex){errors.Add(Path.GetFileName(p)+": "+ex.Message);}}
    foreach(var p in here.Where(IsStaad).OrderBy(x=>Path.GetExtension(x).ToLowerInvariant()==".std"?0:1)){try{BeamDeflectionRc.ReadStaad(b0,p,File.ReadAllText(p));}catch(Exception ex){errors.Add(Path.GetFileName(p)+": "+ex.Message);}}};
   Action done=()=>{if(project!=p0)return;/* another file was opened meanwhile */
@@ -52,6 +54,7 @@ partial class StructuralReportForm {
    built=slabBuilt=beamBuilt=footBuilt=false;FillDeflectionInputs();Refill();UseWaitCursor=false;foreach(var b in busyButtons)b.Enabled=true;
    main.SelectedIndex=!project.Empty?0:!slabs.Empty?1:!beams.Empty?2:!footings.Empty?3:main.SelectedIndex;savedXml=Xml();
    var notes=new List<string>();if(missing.Count>0)notes.Add("Not found (moved or deleted; kept in the list):\n"+string.Join("\n",missing.Select(m=>"• "+m)));if(errors.Count>0)notes.Add("Not read:\n"+string.Join("\n",errors.Select(m=>"• "+m)));
+   if(sfaFile!=null)OpenSfa(sfaFile);else RefillSfa();
    if(notes.Count>0)AppMessage.Show(this,string.Join("\n\n",notes),"Structural Report");};
   if(!IsHandleCreated){read();done();return;}
   foreach(var b in busyButtons)b.Enabled=false;UseWaitCursor=true;status.Text="Reading the "+here.Length+" file(s) of "+Path.GetFileName(path)+" …";Refill();

@@ -1599,3 +1599,33 @@ New owner request (10 December 2026, "push at upload sa store"): release v16.4.1
 dimensions, 3D base pressure, governing loads table, one 3D view per check with moment symbols and the check mechanism) after its Windows CI passes (PR to
 main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule; User visibility stays
 Public; no TestFlight). Later versions again need a new explicit request.
+Done 10 December 2026: v16.4.11 merged to main (PR #82, Windows CI green; GitHub release v16.4.11-build-595). Store run 48674807017 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702672489; visibility Public) and Admin (1152921505702672176; visibility Private) submissions
+were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.4.12 and later need a
+new explicit request.
+Owner (10 December 2026): STAAD Foundation Advanced (SFA) mat foundation report to follow the RCDC foundation report; the SFA PDF is about 1 GB (117,768
+pages, mostly detailed node reactions / displacements); the owner will export it to Excel (SFA exports PDF / Word / Excel only). Owner's SFA files are
+project data: never commit them.
+v16.4.12 (owner, 11 December 2026, SFA mat foundation): src/MatReport.cs builds the SFA mat foundation report (SfaMat model; plan / section / strips /
+punching / utilisation drawings; geotechnical, flexure, punching, load transfer, serviceability, summary, schedule) from the values SFA reported. No
+window tab or reader yet - waiting for the owner's SFA Excel export; the tab "Foundations (SFA)" will be v16.5.0. Not uploaded.
+v16.5.0 (owner, 11 December 2026: "yung kayang basahin yung pdf igenerate ng app"): Structural Report main tab "Foundations (SFA)" reads the SFA calculation
+report PDF itself (src/PdfText.cs read-only PDF text reader; src/SfaPdf.cs skips the node-result pages in strides, reads geometry / soil / loads /
+combinations / settlement / design values by the SFA glossary names, keeps the other pages for Appendix B) and builds MatReport. Design pages
+(flexure, punching, stability) not yet seen in the owner's parts - check the reader when they come. Not uploaded.
+v16.5.1 (owner sent the MF1 design pages 117,676-117,768): src/SfaDesign.cs reads the SFA post analysis checks, Flexure, Punching Shear, Load Transfer
+Check, Crack Width and Result Summary pages as SFA prints them (Result Summary governs the post analysis checks and the C references); MatReport adds
+overturning / loss of contact; Appendix B leaves out the "Summary Per Load" pages. Values equal SFA's result summary. Not uploaded.
+v16.5.2 (owner, 11 December 2026: "create sample report"): the SFA mat report title is "MAT FOUNDATION DESIGN REPORT - <mat>"; design data leave out values SFA
+did not report (never "-"); the section uses the mat top as datum without a T.O.C.; plan station labels clear of columns with leaders. Not uploaded.
+v16.5.3 (owner, 11 December 2026: "wala kang diagram ng deflection base pressure etc?"): the SFA mat report reads the post analysis SBC /
+settlement / loss-of-contact rows of every service combination and the Node Displacements pages whole (src/MatContours.cs): base pressure =
+ks x settlement (no contact hatched), settlement contours and a 3D deflected mat of the governing combinations, plus bar / plan figures. Not uploaded.
+v16.6.0 (owner, 11 December 2026: "gawa ng schedule formatter for foundation"): Formatters tab "Foundation Formatter" (src/FootingFormatter.cs,
+FootingFormatterWindow.cs; Schedule Formatter access): RCDC FOOTING SCHEDULE DXF -> the owner's SCHEDULE OF FOUNDATION template (src/FoundationTemplate.dxf,
+slimmed copy without its unused table-style objects), F1, F2 ... merged, RCDC marks / columns at the right, bars as "n - %%C20mm C/C" (n over the other side,
+cover 75) or spacing. The owner's RCDC DXF is project data: never commit it. Not uploaded.
+New owner request (11 December 2026, "push at upload sa store"): release v16.6.0 (User and Admin; v16.4.12-v16.6.0: SFA mat foundation report from the
+PDF with design pages and contour / 3D graphics, Foundation Formatter) after its Windows CI passes (PR to main for the GitHub release, then
+publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule; User visibility stays Public; no TestFlight). Later
+versions again need a new explicit request.

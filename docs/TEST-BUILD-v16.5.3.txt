@@ -1,0 +1,18 @@
+DTCE Tool Kit v16.5.3 (11 December 2026)
+
+Owner: "wala kang diagram ng deflection base pressure etc?"; "ya na yun wala man lang graphics?"
+
+Structural Report > Foundations (SFA), mat foundation report:
+- 3.5 Base pressure and settlement of every service combination: the SFA post analysis summary tables (SBC check,
+  settlement check, loss of contact) are read per combination (src/SfaDesign.cs, SfaService).
+  Figures: peak base pressure / settlement of every combination (bars + dots, allowables dashed), plan of the peak
+  nodes, loss of contact of each combination against the permissible %, top-ten table.
+- Contours (src/MatContours.cs): the SFA "Node Displacements" pages are read whole (no longer skipped) and give the
+  settlement (-DY) and base pressure (ks x settlement, zero where the mat lifts, hatched = no contact) plans of the
+  governing bearing / settlement / loss-of-contact combinations, and a 3D deflected mat with the columns.
+  Checked on the owner's MF1 parts: C373 max 90.75 kPa at node 610243 from the contour vs SFA 90.62 kPa; 3 mm.
+- Without the node displacement pages the report says they are needed for the contours.
+- Plate moment contours need the plate result pages (Parts 26+), not yet read.
+
+Read time: about 3 min for the 13,000 displacement pages (Linux / Mono). Not verified on Windows.
+Tests: SfaPdfTests 28 checks (service rows, displacement pages), MatReportTests 10 checks.

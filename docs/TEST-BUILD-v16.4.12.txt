@@ -1,0 +1,18 @@
+DTCE Tool Kit v16.4.12 (11 December 2026)
+
+Owner: "ito ay sa SFA, ganiyan ang output niya gusto ko gawan mo din, yung una kong binigay e output ng RCDC".
+
+First step of the STAAD Foundation Advanced (SFA) mat foundation report (src/MatReport.cs), laid out from the MF1 summary the
+owner gave (the owner's SFA files and values are project data and are not committed):
+- Model SfaMat: plan extents, thickness, T.O.C. / soil / water levels, f'c / fy, covers, soil (qa, ks, mu, Kp, allowable
+  settlement), columns, bearing / sliding / settlement rows, flexure per face, punching per column, load transfer, crack width
+  and service stresses, load combinations.
+- Report: 1 design data with the mat plan to scale (columns, punching perimeters at d/2, governing flexure stations, bar grid
+  and legend) and the section (NGL, water table, T.O.C., top / bottom mats); 2 loads; 3 geotechnical checks (bearing with a
+  demand / capacity chart, sliding, settlement); 4 flexure with the 1 m strips and phiMn = 0.9 As fy (d - a/2), As,min; 5
+  punching with the three ACI 318-14 22.6.5.2 stresses; 6 load transfer; 7 crack width, fs and fc against 0.45 f'c; 8 summary
+  with a ratio chart; 9 reinforcement schedule; Appendix A load combinations. Values are SFA's; no approval text.
+- Not yet in the Structural Report window: the reader waits for the SFA Excel export (SFA exports PDF / Word / Excel; the
+  1 GB PDF is not read). The tab "Foundations (SFA)" will be v16.5.0.
+
+tests/MatReportTests.cs (made-up mat, 10 checks) passes on the Linux harness. Not verified on Windows. Not uploaded.
