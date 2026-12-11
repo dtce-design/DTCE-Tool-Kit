@@ -1625,3 +1625,7 @@ v16.6.0 (owner, 11 December 2026: "gawa ng schedule formatter for foundation"): 
 FootingFormatterWindow.cs; Schedule Formatter access): RCDC FOOTING SCHEDULE DXF -> the owner's SCHEDULE OF FOUNDATION template (src/FoundationTemplate.dxf,
 slimmed copy without its unused table-style objects), F1, F2 ... merged, RCDC marks / columns at the right, bars as "n - %%C20mm C/C" (n over the other side,
 cover 75) or spacing. The owner's RCDC DXF is project data: never commit it. Not uploaded.
+New owner request (11 December 2026, "push at upload sa store"): release v16.6.0 (User and Admin; v16.4.12-v16.6.0: SFA mat foundation report from the
+PDF with design pages and contour / 3D graphics, Foundation Formatter) after its Windows CI passes (PR to main for the GitHub release, then
+publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule; User visibility stays Public; no TestFlight). Later
+versions again need a new explicit request.
