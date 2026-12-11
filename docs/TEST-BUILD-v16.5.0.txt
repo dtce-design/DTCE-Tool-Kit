@@ -1,0 +1,24 @@
+DTCE Tool Kit v16.5.0 (11 December 2026)
+
+Owner: "hindi yan na yung pdf, yung kayang basahin yung pdf igenerate ng app" - the app reads the STAAD Foundation Advanced (SFA)
+calculation report PDF itself (the owner's is about 1 GB, 117,768 pages) and builds the mat foundation report.
+
+- Structural Report > new main tab "Foundations (SFA)": SFA report (PDF) (Open SFA report (PDF)…, Stop reading, Clear; what was read),
+  Checks, Calculation report (Build report, Export ▾). A PDF dropped on the window opens there too. The PDF is kept by path in the
+  Structural Report / project file (never copied) and read again on open. Print ▾ lists "Mat foundation report (SFA)".
+- src/PdfText.cs: a small read-only PDF text reader - cross-reference tables and streams, object streams, FlateDecode (PNG
+  predictors), page tree, Type0 / Identity-H fonts with ToUnicode CMaps (SFA's fonts), simple fonts, text positions and lines.
+  Pages are read at random, and a page can be read only in part.
+- src/SfaPdf.cs: the detailed node-result pages (support reactions, node displacements, shell stresses, the per-load summaries)
+  are recognised from their table rows and passed over in strides (only the ends of each run are read); every other page is
+  read whole. Read: mat name, thickness, T.O.C., soil and water levels, plan from the bounding nodes, soil support (mu, Kp,
+  subgrade modulus, bearing capacity), load cases, load combinations with their type, settlement from the node displacement
+  summary (largest downward DY); design / stability values by the SFA glossary names (BP Actual / Allowable, TRF / RF, FOS,
+  Δs Actual, Mu / MCap / Ast. req. / Ast. prov., Vu / Vc / bo). All kept pages are printed in Appendix B as SFA gave them.
+- MatReport: Appendix A load combinations with their type; Appendix B the SFA result / design pages.
+
+Checked with the owner's PDF parts 1-45 (not committed): every part reads in 0.1-2.6 s on Mono (about 1,000 pages each), only
+the analysis / summary pages kept; a 1,422-page merged sample read in 0.7 s. The parts received end before the design
+sections (flexure, punching, stability), so their values are read by the glossary names but not yet checked against real SFA
+design pages. tests/SfaPdfTests.cs writes a made-up SFA-style PDF (Identity-H font with ToUnicode, 300 node pages): 12 checks.
+The window was not verified on Windows (Mono runs the reader, not the window's callbacks). Not uploaded to the Microsoft Store.

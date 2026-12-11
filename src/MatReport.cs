@@ -15,7 +15,11 @@ sealed class SfaPunching {public string Column="",Perimeter="Interior",Lc="";pub
 sealed class SfaTransfer {public string Column="",Lc="";public double Nu=double.NaN,PhiPn=double.NaN;public double Ratio{get{return PhiPn>0?Nu/PhiPn:double.NaN;}}}
 sealed class SfaCrack {public string Face="",Lc="";public double W=double.NaN,Fs=double.NaN,Fc=double.NaN;}
 sealed class SfaMat {
- public string Name="MF1",Code="ACI 318-14-M",Source="";public double X0=double.NaN,X1=double.NaN,Z0=double.NaN,Z1=double.NaN,T=double.NaN,Toc=double.NaN,SoilLevel=double.NaN,Water=double.NaN;
+ public string Name="",Code="ACI 318-14-M",Source="";public int TotalPages,SkippedPages;
+ public readonly List<double[]> Bounds=new List<double[]>();public readonly List<SfaPage> Pages=new List<SfaPage>();
+ readonly Dictionary<string,Dictionary<string,string>> open=new Dictionary<string,Dictionary<string,string>>();
+ internal Dictionary<string,string> Open(string key){Dictionary<string,string> d;if(!open.TryGetValue(key,out d)){d=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);open[key]=d;}return d;}
+ internal IEnumerable<Dictionary<string,string>> OpenRecords{get{return open.Values;}}public double X0=double.NaN,X1=double.NaN,Z0=double.NaN,Z1=double.NaN,T=double.NaN,Toc=double.NaN,SoilLevel=double.NaN,Water=double.NaN;
  public double Fc=double.NaN,Fy=double.NaN,CoverTop=75,CoverBot=75,Qa=double.NaN,Ks=double.NaN,Mu=double.NaN,Kp=double.NaN,SettleAllow=double.NaN,CrackLimit=0.2,FsLimit=280;
  public readonly List<SfaColumn> Columns=new List<SfaColumn>();public readonly List<SfaBearing> Bearing=new List<SfaBearing>();public readonly List<SfaSliding> Sliding=new List<SfaSliding>();
  public readonly List<SfaSettlement> Settlement=new List<SfaSettlement>();public readonly List<SfaFlexure> Flexure=new List<SfaFlexure>();public readonly List<SfaPunching> Punching=new List<SfaPunching>();
@@ -110,8 +114,16 @@ static class MatReport {
   rep.SideTab("SCHEDULE");rep.Heading(++sec+"  REINFORCEMENT SCHEDULE - "+m.Name+" (t = "+F(m.T,"0")+" mm)");
   rep.Table(new[]{"Layer","Direction","Bars","As prov (mm²/m)"},m.Flexure.Select(x=>{var parts=x.Face.Split(' ');return new[]{parts[0],parts.Length>1?parts[1]:"",x.Bars,F(x.AsProv,"0")};}),new float[]{20,20,30,30});
   rep.Paragraph("Clear cover "+F(m.CoverTop,"0")+" mm top and "+F(m.CoverBot,"0")+" mm bottom.");
-  if(m.Combos.Count>0){rep.SideTab("APPENDIX A");rep.Heading("APPENDIX A  LOAD COMBINATIONS").Table(new[]{"L/C","Load definition"},m.Combos,new float[]{10,90});}
+  if(m.Combos.Count>0){rep.SideTab("APPENDIX A");rep.Heading("APPENDIX A  LOAD COMBINATIONS").Table(new[]{"L/C","Load definition","Type"},m.Combos.Select(c=>new[]{c[0],c.Length>1?c[1]:"",c.Length>2?c[2]:""}),new float[]{8,78,14});}
+  if(m.Pages.Count>0){rep.SideTab("APPENDIX B");rep.Heading("APPENDIX B  SFA RESULT AND DESIGN PAGES").Paragraph("The pages of the SFA report other than the detailed node results, as SFA printed them ("+m.Pages.Count+" pages"+(m.TotalPages>0?" of "+m.TotalPages.ToString("#,0",Ci):"")+").",true);
+   foreach(var pg in m.Pages){rep.SubTitle("SFA page "+pg.Number.ToString("#,0",Ci)+(pg.Section!=""?" - "+pg.Section:""));Lines(rep,pg.Lines);}}
   return rep;}
+ /* SFA page text: runs of rows with one cell count as tables (first row the header), "label = value" lines as pairs, other lines as text */
+ static void Lines(RichReport rep,List<string[]> lines){int i=0;while(i<lines.Count){var c=lines[i];
+   if(c.Length>=2&&!c.Any(x=>x.Contains("="))){int j=i;while(j<lines.Count&&lines[j].Length==c.Length&&!lines[j].Any(x=>x.Contains("=")))j++;
+    if(j-i>=2){var w=Enumerable.Repeat(1f,c.Length).ToArray();rep.Table(c,lines.Skip(i+1).Take(j-i-1),w);i=j;continue;}}
+   if(c.Any(x=>x.Contains("="))){var kv=new List<string[]>();while(i<lines.Count&&lines[i].Any(x=>x.Contains("="))){foreach(var x in lines[i]){int k=x.IndexOf('=');kv.Add(k>0?new[]{x.Substring(0,k).Trim(),x.Substring(k+1).Trim()}:new[]{x,""});}i++;}ColumnReport.Pairs(rep,kv);continue;}
+   rep.Paragraph(string.Join("   ",c));i++;}}
  /* plan: to scale in a box, X to the right, Z up */
  static void DrawPlan(Graphics g,RectangleF r,SfaMat m){if(!(m.Lx>0&&m.Lz>0)){T(g,"Mat size not read",r.X,r.Y,r.Width);return;}var st=g.Save();g.SmoothingMode=SmoothingMode.AntiAlias;
   var pr=new RectangleF(r.X+70,r.Y+22,r.Width*0.62f-90,r.Height-60);float sc=(float)Math.Min(pr.Width/m.Lx,pr.Height/m.Lz);float w=(float)m.Lx*sc,h=(float)m.Lz*sc,ox=pr.X+(pr.Width-w)/2,oy=pr.Y+(pr.Height-h)/2;
