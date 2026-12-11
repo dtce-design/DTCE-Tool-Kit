@@ -240,7 +240,7 @@ class WorkspaceWindow:Form {
   int need=best.GetPreferredSize(Size.Empty).Width,room=header.ClientSize.Width-header.Padding.Horizontal-title.Width-48;
   if(need<=room){if(best.Parent!=header){if(best.Parent!=null)best.Parent.Controls.Remove(best);best.Dock=DockStyle.Right;header.Controls.Add(best);}
    /* docking runs from the last child: the info icon at the far right, the commands left of it, the title at the left */
-   foreach(Control c in header.Controls)if(c is Button&&c!=best)header.Controls.SetChildIndex(c,header.Controls.Count-1);header.Controls.SetChildIndex(title,0);
+   foreach(Control c in header.Controls.Cast<Control>().ToList())if(c!=best&&c!=title)header.Controls.SetChildIndex(c,header.Controls.Count-1);/* the info icon (not a Button) too: far right */header.Controls.SetChildIndex(title,0);
    best.Padding=new Padding(0,(HeaderBar.Tall-PremiumControls.CommandHeight)/2-2,0,0);best.BackColor=header.BackColor;}
   else{if(best.Parent!=this){if(best.Parent!=null)best.Parent.Controls.Remove(best);best.Dock=DockStyle.Top;Controls.Add(best);}best.Padding=new Padding(16,4,16,4);
    /* docking runs from the last child: the header first, the commands under it, the content fills the rest */Controls.SetChildIndex(header,Controls.Count-1);Controls.SetChildIndex(content,0);Controls.SetChildIndex(best,1);best.BackColor=header.BackColor;}}

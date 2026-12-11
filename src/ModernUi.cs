@@ -26,10 +26,13 @@ static class ModernUi {
    if(System.Threading.Thread.CurrentThread.ManagedThreadId!=ownerThread||applying)return; applying=true;
    try { foreach(Form form in Application.OpenForms) {
     UserCapturePolicy.Attach(form);object seen; if(windows.TryGetValue(form,out seen))continue;
-    windows.Add(form,new object()); PowTheme.Apply(form); DisplayScale.Window(form);
+    windows.Add(form,new object()); PowTheme.Apply(form); DisplayScale.Window(form); RoundCorners(form);
    } DisplayScale.Flush(); } finally { applying=false; }
   };
  }
+ /* rounded window corners (owner, 11 December 2026: "rounded yung windows", mock-up 07): Windows 11 DWM corner preference; older Windows ignore it */
+ [System.Runtime.InteropServices.DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr hwnd,int attribute,ref int value,int size);
+ internal static void RoundCorners(Form form){if(form==null||form.FormBorderStyle==FormBorderStyle.None||!form.TopLevel)return;Action set=()=>{try{int round=2;DwmSetWindowAttribute(form.Handle,33,ref round,4);}catch(DllNotFoundException){}catch(EntryPointNotFoundException){}catch(Exception){}};if(form.IsHandleCreated)set();form.HandleCreated+=(s,e)=>set();}
  internal static GraphicsPath Rounded(RectangleF bounds, float radius) {
   var path=new GraphicsPath(); float d=Math.Min(radius*2,Math.Min(bounds.Width,bounds.Height));
   path.AddArc(bounds.Left,bounds.Top,d,d,180,90);path.AddArc(bounds.Right-d,bounds.Top,d,d,270,90);
