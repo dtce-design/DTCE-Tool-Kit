@@ -1621,3 +1621,7 @@ did not report (never "-"); the section uses the mat top as datum without a T.O.
 v16.5.3 (owner, 11 December 2026: "wala kang diagram ng deflection base pressure etc?"): the SFA mat report reads the post analysis SBC /
 settlement / loss-of-contact rows of every service combination and the Node Displacements pages whole (src/MatContours.cs): base pressure =
 ks x settlement (no contact hatched), settlement contours and a 3D deflected mat of the governing combinations, plus bar / plan figures. Not uploaded.
+v16.6.0 (owner, 11 December 2026: "gawa ng schedule formatter for foundation"): Formatters tab "Foundation Formatter" (src/FootingFormatter.cs,
+FootingFormatterWindow.cs; Schedule Formatter access): RCDC FOOTING SCHEDULE DXF -> the owner's SCHEDULE OF FOUNDATION template (src/FoundationTemplate.dxf,
+slimmed copy without its unused table-style objects), F1, F2 ... merged, RCDC marks / columns at the right, bars as "n - %%C20mm C/C" (n over the other side,
+cover 75) or spacing. The owner's RCDC DXF is project data: never commit it. Not uploaded.

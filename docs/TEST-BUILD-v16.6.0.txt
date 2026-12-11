@@ -1,0 +1,20 @@
+DTCE Tool Kit v16.6.0 (11 December 2026)
+
+Owner: "gawa ng schedule formatter for foundation" (with the RCDC FOOTING_SCHEDULE_VERTICAL.dxf and the owner's Foundation_Template.dxf).
+
+Formatters > Foundation Formatter (new tab, Schedule Formatter access like the Slab / Column formatters):
+- src/FootingFormatter.cs reads the RCDC footing schedule DXF by its header captions (FOOTING NUMBERS, COLUMN NUMBERS, FOOTING TYPE,
+  STEP, L, B, D1, D2, BOTTOM / TOP ALONG B / ALONG L, STIRRUPS, SFR, REMARKS); ALONG B / L go to the nearest BOTTOM / TOP / STIRRUPS caption.
+- Written into the owner's SCHEDULE OF FOUNDATION template (src/FoundationTemplate.dxf: the owner's template with its unused AutoCAD
+  table-style objects removed, 2.7 MB -> 190 KB; its sample rows are not written). Columns: FOOTING MARK, FOOTING TYPE, STEP, B, L, D1, D2,
+  BOTTOM / TOP REINFORCEMENT PARALLEL TO B / L, SFR.
+- Identical footings merged and marked F1, F2 ... (prefix and merge editable); the RCDC marks and the columns of each row are written
+  outside the table on the right; the material note of the RCDC title (e.g. C34.5:Fy420) under the table.
+- RCDC "Pad" -> ISOLATED CONCENTRIC, "Combined" -> COMBINED RECTANGULAR (sloped / stepped / eccentric / strap likewise).
+- Bars in the template form "11 - %%C20mm C/C": bars parallel to B are spread over L (and the other way), n = ceil((width - 2 cover) / s) + 1
+  with cover 75 mm (editable); or the spacing form "%%C20mm @ 300mm C/C".
+- Stirrups have no column in the template: the status line names the footings that have them.
+- Export writes to a temp file, reads it back and compares every cell before replacing the target.
+
+Checked on the owner's 20-footing schedule (FC12-FC58): 20 rows, exported, ezdxf audit clean. The owner's DXFs are not committed.
+Tests: FootingFormatterTests 13 checks (made-up schedule). Not verified on Windows / AutoCAD.
