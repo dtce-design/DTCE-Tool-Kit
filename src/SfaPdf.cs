@@ -7,7 +7,7 @@ namespace BeamScheduleFormatter {
    combinations, the reaction summary and the design / stability pages, which are kept as text for the report and read for the values the
    summary uses (keys from the SFA glossary: BP Actual / Allowable, FOS, Mu, MCap, Ast. req. / prov., Vu, Vc, bo ...). */
 sealed class SfaPage {public int Number;public string Title="",Section="";public readonly List<string[]> Lines=new List<string[]>();}
-static class SfaPdf {
+static partial class SfaPdf {
  static readonly CultureInfo Ci=CultureInfo.InvariantCulture;
  internal static bool IsSfa(string firstPageText){return firstPageText.IndexOf("STAAD Foundation Advanced",StringComparison.OrdinalIgnoreCase)>=0;}
  /* a detailed-results page: the node table (reactions or displacements) */
@@ -32,7 +32,7 @@ static class SfaPdf {
  static double Num(string s){if(s==null)return double.NaN;var x=Regex.Match(s.Replace(",",""),@"-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?");double v;return x.Success&&double.TryParse(x.Value,NumberStyles.Float,Ci,out v)?v:double.NaN;}
  /* label = value of a line; several per line */
  static IEnumerable<KeyValuePair<string,string>> Pairs(string[] cells){foreach(var c in cells){int i=c.IndexOf('=');if(i<=0)continue;yield return new KeyValuePair<string,string>(c.Substring(0,i).Trim(),c.Substring(i+1).Trim());}}
- internal static void Parse(SfaMat m,List<SfaPage> pages){string section="",sub="";SfaColumn col=null;var tableHead=(string[])null;
+ internal static void Parse(SfaMat m,List<SfaPage> pages){string section="",sub="";var tableHead=(string[])null;var generic=new List<Dictionary<string,string>>();
   foreach(var pg in pages){pg.Section=section;foreach(var cells in pg.Lines){var line=string.Join(" ",cells).Trim();
     /* headings */
     if(cells.Length==1&&!line.Contains("=")&&!Regex.IsMatch(line,@"^-?\d")){
@@ -58,13 +58,18 @@ static class SfaPdf {
      if(row==null)m.Combos.Add(new[]{id,cm.Groups[2].Value+": "+def,type});else if(type!="")row[2]=type;continue;}
     /* design / stability tables: header row then rows of the same width */
     if(cells.Length>=3&&cells.All(c=>double.IsNaN(Num(c))||Regex.IsMatch(c,@"[A-Za-z]{2,}"))&&cells.Count(c=>Regex.IsMatch(c,@"^[A-Za-zΔσεФφ]"))>=cells.Length-1){tableHead=cells;continue;}
-    if(tableHead!=null&&cells.Length==tableHead.Length){var rec=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);for(int i=0;i<cells.Length;i++)rec[Norm(tableHead[i])]=cells[i];rec["#section"]=section;rec["#sub"]=sub;Record(m,rec);continue;}
+    if(tableHead!=null&&cells.Length==tableHead.Length){var rec=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);for(int i=0;i<cells.Length;i++)rec[Norm(tableHead[i])]=cells[i];rec["#section"]=section;rec["#sub"]=sub;generic.Add(rec);continue;}
     /* key = value blocks build one record per sub heading */
     var pairs=Pairs(cells).ToList();if(pairs.Count>0){var rec=m.Open(section+"|"+sub);foreach(var kv in pairs)rec[Norm(kv.Key)]=kv.Value;rec["#section"]=section;rec["#sub"]=sub;}}}
-  foreach(var r in m.OpenRecords)Record(m,r);
+  /* the post analysis checks and the design pages (flexure, punching, load transfer, crack width, result summary) in the layout SFA prints them;
+     the generic records are only a fallback for reports without those pages */
+  if(!Design(m,pages)){foreach(var r in generic)Record(m,r);foreach(var r in m.OpenRecords)Record(m,r);}
   var data=new[]{"Geometry","Bounding Nodes","Supports","Soil Supports","Loads","Load Cases","Load Combinations"};
-  m.Pages.AddRange(pages.Where(pg=>pg.Lines.Count>0&&!pg.Section.StartsWith("Glossary")&&!data.Contains(pg.Section)&&!(pg.Title!=""&&data.Contains(pg.Title))));
+  m.Pages.AddRange(pages.Where(pg=>pg.Lines.Count>0&&!pg.Section.StartsWith("Glossary")&&!data.Contains(pg.Section)&&!(pg.Title!=""&&data.Contains(pg.Title))&&!PerLoad(pg)));
+  m.PerLoadPages=pages.Count(PerLoad);
   if(m.Name=="")m.Name="Mat";}
+ /* a page that is mostly one row per load combination (the "Summary Per Load" tables): left out of Appendix B, the governing values are in the report */
+ static bool PerLoad(SfaPage pg){int rows=pg.Lines.Count(c=>c.Length>0&&Regex.IsMatch(c[0],@"^C\d+(\s|$)")||c.Length==1&&Regex.IsMatch(c[0],@"^\d{5,}$"));return rows>=8&&rows*2>=pg.Lines.Count;}
  static string Norm(string h){return Regex.Replace(h.Replace("[","(").Replace("]",")"),@"\s+"," ").Trim();}
  static string Find(Dictionary<string,string> r,params string[] keys){foreach(var k in keys){var t=k.Trim();foreach(var kv in r){var h=Regex.Replace(kv.Key,@"\s*\(.*\)$","");if(string.Equals(h,t,StringComparison.OrdinalIgnoreCase))return kv.Value;}}
   foreach(var k in keys){if(k.Trim().Length<3)continue;foreach(var kv in r)if(kv.Key.StartsWith(k,StringComparison.OrdinalIgnoreCase))return kv.Value;}return null;}

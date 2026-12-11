@@ -13,18 +13,19 @@ sealed class SfaFlexure {public string Face="",Lc="",Bars="";public double X=dou
  public double Ratio{get{return PhiMn>0?Math.Abs(Mu)/PhiMn:double.NaN;}}}
 sealed class SfaPunching {public string Column="",Perimeter="Interior",Lc="";public double D=double.NaN,Bo=double.NaN,Nu=double.NaN,Vu=double.NaN,PhiVc=double.NaN;public double Ratio{get{return PhiVc>0?Vu/PhiVc:double.NaN;}}}
 sealed class SfaTransfer {public string Column="",Lc="";public double Nu=double.NaN,PhiPn=double.NaN;public double Ratio{get{return PhiPn>0?Nu/PhiPn:double.NaN;}}}
+sealed class SfaStability {public string Name="",Lc="",Unit="";public double Capacity=double.NaN,Demand=double.NaN,Fos=double.NaN,Required=1.5;}
 sealed class SfaCrack {public string Face="",Lc="";public double W=double.NaN,Fs=double.NaN,Fc=double.NaN;}
 sealed class SfaMat {
- public string Name="",Code="ACI 318-14-M",Source="";public int TotalPages,SkippedPages;
+ public string Name="",Code="ACI 318-14-M",Source="";public int TotalPages,SkippedPages,PerLoadPages;
  public readonly List<double[]> Bounds=new List<double[]>();public readonly List<SfaPage> Pages=new List<SfaPage>();
  readonly Dictionary<string,Dictionary<string,string>> open=new Dictionary<string,Dictionary<string,string>>();
  internal Dictionary<string,string> Open(string key){Dictionary<string,string> d;if(!open.TryGetValue(key,out d)){d=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);open[key]=d;}return d;}
  internal IEnumerable<Dictionary<string,string>> OpenRecords{get{return open.Values;}}public double X0=double.NaN,X1=double.NaN,Z0=double.NaN,Z1=double.NaN,T=double.NaN,Toc=double.NaN,SoilLevel=double.NaN,Water=double.NaN;
- public double Fc=double.NaN,Fy=double.NaN,CoverTop=75,CoverBot=75,Qa=double.NaN,Ks=double.NaN,Mu=double.NaN,Kp=double.NaN,SettleAllow=double.NaN,CrackLimit=0.2,FsLimit=280;
+ public double Fc=double.NaN,Fy=double.NaN,CoverTop=75,CoverBot=75,Qa=double.NaN,Ks=double.NaN,Mu=double.NaN,Kp=double.NaN,SettleAllow=double.NaN,CrackLimit=0.2,FsLimit=280,FcAllow=double.NaN,SbcGross=double.NaN,SbcMult=double.NaN,Area=double.NaN,SelfWeight=double.NaN,CgX=double.NaN,CgZ=double.NaN;
  public readonly List<SfaColumn> Columns=new List<SfaColumn>();public readonly List<SfaBearing> Bearing=new List<SfaBearing>();public readonly List<SfaSliding> Sliding=new List<SfaSliding>();
  public readonly List<SfaSettlement> Settlement=new List<SfaSettlement>();public readonly List<SfaFlexure> Flexure=new List<SfaFlexure>();public readonly List<SfaPunching> Punching=new List<SfaPunching>();
- public readonly List<SfaTransfer> Transfer=new List<SfaTransfer>();public readonly List<SfaCrack> Crack=new List<SfaCrack>();public readonly List<string[]> Combos=new List<string[]>();public readonly List<string> Cases=new List<string>();
- public double Lx{get{return X1-X0;}}public double Lz{get{return Z1-Z0;}}public double FcLimit{get{return 0.45*Fc;}}
+ public readonly List<SfaTransfer> Transfer=new List<SfaTransfer>();public readonly List<SfaCrack> Crack=new List<SfaCrack>();public readonly List<SfaStability> Stability=new List<SfaStability>();public readonly List<string[]> Combos=new List<string[]>();public readonly List<string> Cases=new List<string>();
+ public double Lx{get{return X1-X0;}}public double Lz{get{return Z1-Z0;}}public double FcLimit{get{return FcAllow>0?FcAllow:0.45*Fc;}}
  public string Bars(string face){var f=Flexure.FirstOrDefault(x=>string.Equals(x.Face,face,StringComparison.OrdinalIgnoreCase));return f==null||f.Bars==""?"-":f.Bars;}}
 /* one line of the summary: the check, its governing combination, the demand / capacity text, the ratio (1.0 = limit) and the result */
 sealed class MatCheck {public string Name="",Lc="",Text="";public double Ratio=double.NaN;public string Result{get{return double.IsNaN(Ratio)?"-":Ratio<=1+1e-9?"PASS":"FAIL";}}}
@@ -38,6 +39,7 @@ static class MatReport {
  internal static List<MatCheck> Checks(SfaMat m){var l=new List<MatCheck>();
   var b=m.Bearing.Where(x=>!double.IsNaN(x.Fos)).OrderBy(x=>x.Fos).FirstOrDefault();if(b!=null)l.Add(new MatCheck{Name="Bearing pressure",Lc=b.Lc,Text=F(b.Demand)+" / "+F(b.Capacity)+" kPa (FOS "+F(b.Fos,"0.00")+")",Ratio=b.Demand/b.Capacity});
   var s=m.Sliding.Where(x=>!double.IsNaN(x.Fos)).OrderBy(x=>x.Fos).FirstOrDefault();if(s!=null)l.Add(new MatCheck{Name="Sliding",Lc=s.Lc,Text="FOS "+F(s.Fos,"0.00")+" ≥ "+F(s.Required,"0.0#"),Ratio=s.Required/s.Fos});
+  foreach(var st in m.Stability.Where(x=>!double.IsNaN(x.Fos)))l.Add(new MatCheck{Name=st.Name,Lc=st.Lc,Text=st.Unit=="%"?F(st.Demand)+" % / "+F(st.Capacity)+" % (FOS "+F(st.Fos,"0.00")+")":"FOS "+F(st.Fos,"0.00")+" ≥ "+F(st.Required,"0.0#"),Ratio=st.Fos>0?Math.Max(0,st.Required)/st.Fos:double.NaN});
   var t=m.Settlement.Where(x=>!double.IsNaN(x.Demand)).OrderByDescending(x=>x.Demand).FirstOrDefault();if(t!=null){double al=double.IsNaN(t.Allow)?m.SettleAllow:t.Allow;l.Add(new MatCheck{Name="Settlement",Lc=t.Lc,Text=F(t.Demand)+" / "+F(al)+" mm",Ratio=al>0?t.Demand/al:double.NaN});}
   foreach(var f in m.Flexure)l.Add(new MatCheck{Name="Flexure - "+f.Face,Lc=f.Lc,Text=F(Math.Abs(f.Mu))+" / "+F(f.PhiMn)+" kN·m/m",Ratio=f.Ratio});
   var p=m.Punching.Where(x=>!double.IsNaN(x.Ratio)).OrderByDescending(x=>x.Ratio).FirstOrDefault();if(p!=null)l.Add(new MatCheck{Name="Punching shear ("+p.Column+", "+p.Perimeter.ToLowerInvariant()+")",Lc=p.Lc,Text=F(p.Vu,"0.000")+" / "+F(p.PhiVc,"0.000")+" MPa",Ratio=p.Ratio});
@@ -69,12 +71,15 @@ static class MatReport {
   /* 3 geotechnical */
   rep.SideTab("SOIL");rep.Heading(++sec+"  GEOTECHNICAL CHECKS (SERVICE LOADS)");
   if(m.Bearing.Count>0){rep.SubTitle(sec+".1  Bearing pressure").Table(new[]{"Case","L/C","Node","Demand (kPa)","Capacity (kPa)","FOS","Status"},m.Bearing.Select(x=>new[]{x.Case,x.Lc,x.Node,F(x.Demand),F(x.Capacity),F(x.Fos,"0.00"),x.Fos>=1?"PASS":"FAIL"}),new float[]{30,8,10,13,13,10,10},x=>x[6]=="FAIL"?Bad:(Color?)null);
-   var g=m.Bearing.OrderBy(x=>x.Fos).First();rep.Calc("","Bearing, governing (L/C "+g.Lc+")","FOS = q_allow / q = "+F(g.Capacity)+" / "+F(g.Demand),F(g.Fos,"0.00")+" ≥ 1.0",true);
+   var g=m.Bearing.OrderBy(x=>x.Fos).First();if(m.SbcMult>0)rep.Calc("","Allowable bearing (SFA)","q_allow = multiplier × SBC (net) + soil weight × dead load factor; SBC (gross) = "+F(m.SbcGross)+" kPa, multiplier = "+F(m.SbcMult),F(g.Capacity)+" kPa");rep.Calc("","Bearing, governing (L/C "+g.Lc+")","FOS = q_allow / q = "+F(g.Capacity)+" / "+F(g.Demand),F(g.Fos,"0.00")+" ≥ 1.0",true);
    rep.Figure(120,(gr,r)=>Bars(gr,r,"BEARING PRESSURE (kPa)",m.Bearing.Select(x=>Tuple.Create(x.Case+" ("+x.Lc+")",x.Demand,x.Capacity)).ToList()),null);}
   if(m.Sliding.Count>0){rep.SubTitle(sec+".2  Sliding").Table(new[]{"L/C","Resisting μN + passive (kN)","Horizontal (kN)","FOS","Required","Status"},m.Sliding.Select(x=>new[]{x.Lc,F(x.Resist),F(x.Horizontal),F(x.Fos,"0.00"),F(x.Required,"0.0#"),x.Fos>=x.Required?"PASS":"FAIL"}),new float[]{12,24,18,12,12,12},x=>x[5]=="FAIL"?Bad:(Color?)null);
    var s=m.Sliding.Where(x=>!double.IsNaN(x.Fos)).OrderBy(x=>x.Fos).FirstOrDefault();if(s!=null)rep.Calc("","Sliding, governing (L/C "+s.Lc+")","FOS = HR / H = "+F(s.Resist)+" / "+F(s.Horizontal),F(s.Fos,"0.00")+" ≥ "+F(s.Required,"0.0#"),true);}
   if(m.Settlement.Count>0){rep.SubTitle(sec+".3  Settlement").Table(new[]{"L/C","Node","Settlement (mm)","Allowable (mm)","FOS","Status"},m.Settlement.Select(x=>{double al=double.IsNaN(x.Allow)?m.SettleAllow:x.Allow;return new[]{x.Lc,x.Node,F(x.Demand),F(al),F(al/x.Demand,"0.00"),x.Demand<=al?"PASS":"FAIL"};}),new float[]{14,18,18,18,14,14},x=>x[5]=="FAIL"?Bad:(Color?)null);
    var t=m.Settlement.OrderByDescending(x=>x.Demand).First();double al2=double.IsNaN(t.Allow)?m.SettleAllow:t.Allow;rep.Calc("","Settlement, governing (L/C "+t.Lc+(t.Node!=""?", node "+t.Node:"")+")","δ = "+F(t.Demand)+" mm ≤ δ_allow = "+F(al2)+" mm","FOS "+F(al2/t.Demand,"0.00"),true);}
+  if(m.Stability.Count>0){rep.SubTitle(sec+".4  Overturning and loss of contact").Table(new[]{"Check","L/C","Resisting / allowed","Overturning / actual","FOS","Required","Status"},
+    m.Stability.Select(x=>new[]{x.Name,x.Lc,F(x.Capacity)+" "+x.Unit,F(x.Demand)+" "+x.Unit,x.Fos>=1000?"> 1000":F(x.Fos,"0.00"),F(x.Required,"0.0#"),x.Fos>=x.Required?"PASS":"FAIL"}),new float[]{20,8,18,18,10,10,10},x=>x[6]=="FAIL"?Bad:(Color?)null);
+   foreach(var x in m.Stability)rep.Calc("",x.Name+" (L/C "+x.Lc+")",x.Unit=="%"?"FOS = allowed / actual = "+F(x.Capacity)+" / "+F(x.Demand):"FOS = |resisting / overturning| = "+F(Math.Abs(x.Capacity))+" / "+F(Math.Abs(x.Demand)),F(x.Fos,"0.00")+" ≥ "+F(x.Required,"0.0#"),true);}
   /* 4 flexure */
   rep.SideTab("FLEXURE");rep.Heading(++sec+"  FLEXURE (1 m DESIGN STRIP)");
   if(m.Flexure.Count>0){rep.Table(new[]{"Face","L/C","Station X, Z (m)","d (mm)","Mu (kN·m/m)","As req (mm²/m)","As prov (mm²/m)","Bars","φMn (kN·m/m)","Mu/φMn","Status"},
@@ -115,7 +120,7 @@ static class MatReport {
   rep.Table(new[]{"Layer","Direction","Bars","As prov (mm²/m)"},m.Flexure.Select(x=>{var parts=x.Face.Split(' ');return new[]{parts[0],parts.Length>1?parts[1]:"",x.Bars,F(x.AsProv,"0")};}),new float[]{20,20,30,30});
   rep.Paragraph("Clear cover "+F(m.CoverTop,"0")+" mm top and "+F(m.CoverBot,"0")+" mm bottom.");
   if(m.Combos.Count>0){rep.SideTab("APPENDIX A");rep.Heading("APPENDIX A  LOAD COMBINATIONS").Table(new[]{"L/C","Load definition","Type"},m.Combos.Select(c=>new[]{c[0],c.Length>1?c[1]:"",c.Length>2?c[2]:""}),new float[]{8,78,14});}
-  if(m.Pages.Count>0){rep.SideTab("APPENDIX B");rep.Heading("APPENDIX B  SFA RESULT AND DESIGN PAGES").Paragraph("The pages of the SFA report other than the detailed node results, as SFA printed them ("+m.Pages.Count+" pages"+(m.TotalPages>0?" of "+m.TotalPages.ToString("#,0",Ci):"")+").",true);
+  if(m.Pages.Count>0){rep.SideTab("APPENDIX B");rep.Heading("APPENDIX B  SFA RESULT AND DESIGN PAGES").Paragraph("The pages of the SFA report other than the detailed node results, as SFA printed them ("+m.Pages.Count+" pages"+(m.TotalPages>0?" of "+m.TotalPages.ToString("#,0",Ci):"")+")"+(m.PerLoadPages>0?"; the "+m.PerLoadPages+" pages listing every load combination are left out - their governing values are in sections 3 to 7":"")+".",true);
    foreach(var pg in m.Pages){rep.SubTitle("SFA page "+pg.Number.ToString("#,0",Ci)+(pg.Section!=""?" - "+pg.Section:""));Lines(rep,pg.Lines);}}
   return rep;}
  /* SFA page text: runs of rows with one cell count as tables (first row the header), "label = value" lines as pairs, other lines as text */

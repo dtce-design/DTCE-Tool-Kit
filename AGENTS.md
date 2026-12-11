@@ -1613,3 +1613,6 @@ v16.5.0 (owner, 11 December 2026: "yung kayang basahin yung pdf igenerate ng app
 report PDF itself (src/PdfText.cs read-only PDF text reader; src/SfaPdf.cs skips the node-result pages in strides, reads geometry / soil / loads /
 combinations / settlement / design values by the SFA glossary names, keeps the other pages for Appendix B) and builds MatReport. Design pages
 (flexure, punching, stability) not yet seen in the owner's parts - check the reader when they come. Not uploaded.
+v16.5.1 (owner sent the MF1 design pages 117,676-117,768): src/SfaDesign.cs reads the SFA post analysis checks, Flexure, Punching Shear, Load Transfer
+Check, Crack Width and Result Summary pages as SFA prints them (Result Summary governs the post analysis checks and the C references); MatReport adds
+overturning / loss of contact; Appendix B leaves out the "Summary Per Load" pages. Values equal SFA's result summary. Not uploaded.

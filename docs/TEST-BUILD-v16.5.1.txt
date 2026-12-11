@@ -1,0 +1,28 @@
+DTCE Tool Kit v16.5.1 (11 December 2026)
+
+Owner sent the SFA design pages of the MF1 report (pages 117,676-117,768). The Foundations (SFA) reader now reads them in the
+layout SFA prints (src/SfaDesign.cs):
+
+- Post Analysis Checks: basic data (centre of gravity, friction coefficient, area, self-weight) and the detailed sliding,
+  overturning, loss of contact, soil bearing (SBC gross, multiplier) and settlement (node) blocks.
+- "<mat>_DGN_n : Flexure": summary rows (L/C, Mu, Mucap, As prov., bars) and the detailed strip of each face (design station X / Z,
+  deff, Ast req. / prov., bars, MCap, steel strain).
+- ": Punching Shear": every perimeter of every column (location, d, bo, Nu, vu, phi vc - the last line of a continued value),
+  column position and size from the column centroid; ": Load Transfer Check" (Nu, phi Pnb); ": Crack Width" (concrete stress,
+  steel stress, crack width with their limits).
+- ": Result Summary": governs bearing, sliding, settlement, loss of contact and overturning, and gives the C reference of each
+  design check; the detailed pages' load numbers are tied to those C references (Appendix A keeps the definitions).
+- Cells that SFA runs together ("1820.23 7.6356") are read from the space-joined line; Greek letters without a ToUnicode entry
+  come out as "?" and the keys are compared that way.
+- Without the geometry pages the plan comes from the centre of gravity and the overturning lengths (rectangular mat).
+- MatReport: 3.4 overturning and loss of contact (table and FOS lines) and in the summary of checks; the allowable bearing line
+  with SBC gross and multiplier; service concrete stress limit as SFA gives it. Appendix B leaves out the pages listing every
+  load combination ("Summary Per Load"); the governing values are in the report (MF1 design pages: 83 -> 37 report pages).
+- The generic reading by glossary names stays only for SFA reports without these pages.
+
+Checked against the owner's MF1 design pages (not committed): bearing C373 90.62 / 193.33 kPa (FOS 2.13), sliding C347 FOS 7.64,
+overturning X 3.60 / Z 5.71, loss of contact 17.13 % (FOS 2.92), settlement 3 / 12 mm, flexure Top X 476.23 / 984.9, Bottom X
+482.81 / 817.11, Top Y 398.28 / 1124, Bottom Y 436.57 / 1207.01 kN·m, punching M54 1.082 / 1.474 MPa (0.73), load transfer
+9668.75 kN, crack width 0.16-0.20 / 0.2 mm - all equal to SFA's result summary. The same with part 1 + part 11 + the design pages
+merged (2,487 pages, 1.4 s). tests/SfaPdfTests.cs: made-up design pages in that layout, 26 checks. Report text not rendered on
+Linux (no Bahnschrift); the Windows CI renders it. Not uploaded to the Microsoft Store.
