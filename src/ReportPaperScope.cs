@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 namespace BeamScheduleFormatter {
 sealed class ReportPaperScope:IDisposable {
  [ThreadStatic]static int depth;internal static bool Active{get{return depth>0;}}internal static readonly DesktopPalette Palette=new DesktopPalette(false);bool disposed;
@@ -45,8 +45,9 @@ sealed class ReportPaperScope:IDisposable {
  /* the app's windows use Bahnschrift too (owner, 8 December 2026: "Palitan mo yung App font", chose Bahnschrift); Segoe UI where it is missing */
  static string uiFamily,uiSemibold;
  static string Installed(string name){try{using(var f=new System.Drawing.FontFamily(name))return f.Name==name?name:null;}catch(Exception){return null;}}
- internal static string UiFamily{get{return uiFamily??(uiFamily=Installed("Bahnschrift")??"Segoe UI");}}
- internal static string UiSemibold{get{return uiSemibold??(uiSemibold=UiFamily=="Bahnschrift"?(Installed("Bahnschrift SemiBold")??"Bahnschrift"):"Segoe UI Semibold");}}
+ /* Inter, the font of the iOS mock-up (owner, 11 December 2026: "Gayahin yung mockup to the dot"; supersedes Bahnschrift for the windows of 8 December) */
+ internal static string UiFamily{get{return uiFamily??(uiFamily=AppFonts.Available?AppFonts.Regular:Installed("Bahnschrift")??"Segoe UI");}}
+ internal static string UiSemibold{get{return uiSemibold??(uiSemibold=UiFamily==AppFonts.Regular?AppFonts.SemiBold:UiFamily=="Bahnschrift"?(Installed("Bahnschrift SemiBold")??"Bahnschrift"):"Segoe UI Semibold");}}
  internal static string Font{get{return Active?ReportFamily:UiFamily;}}
  /* the 7.5 pt body size of the older reports is 7 pt on paper */
  internal static float Body{get{return Active?7f:7.5f;}}
@@ -57,9 +58,9 @@ sealed class ReportPaperScope:IDisposable {
  /* 7 pt on paper (owner, 1 December 2026: "gawin pt 7"; supersedes the 6.5 pt of v14.1.6) */
  internal const float Ratio=1f;
  internal static float Size(float size){return Active?size*Ratio:size;}
- internal static System.Drawing.Font MakeFont(float size){return new System.Drawing.Font(Font,Size(size));}
- internal static System.Drawing.Font MakeFont(float size,System.Drawing.FontStyle style){return new System.Drawing.Font(Font,Size(size),style);}
- internal static System.Drawing.Font MakeFont(float size,System.Drawing.GraphicsUnit unit){return new System.Drawing.Font(Font,Size(size),unit);}
- internal static System.Drawing.Font MakeFont(float size,System.Drawing.FontStyle style,System.Drawing.GraphicsUnit unit){return new System.Drawing.Font(Font,Size(size),style,unit);}public void Dispose(){if(disposed)return;disposed=true;depth--;}
+ internal static System.Drawing.Font MakeFont(float size){return AppFonts.Make(Font,Size(size));}
+ internal static System.Drawing.Font MakeFont(float size,System.Drawing.FontStyle style){return AppFonts.Make(Font,Size(size),style);}
+ internal static System.Drawing.Font MakeFont(float size,System.Drawing.GraphicsUnit unit){return AppFonts.Make(Font,Size(size),System.Drawing.FontStyle.Regular,unit);}
+ internal static System.Drawing.Font MakeFont(float size,System.Drawing.FontStyle style,System.Drawing.GraphicsUnit unit){return AppFonts.Make(Font,Size(size),style,unit);}public void Dispose(){if(disposed)return;disposed=true;depth--;}
 }
 }

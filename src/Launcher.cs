@@ -6,69 +6,67 @@ class LauncherForm:Form {
  Form generator;
  #endif
  readonly Panel home=new Panel{Dock=DockStyle.Fill},groupHost=new Panel{Dock=DockStyle.Fill,Visible=false},groupContent=new Panel{Dock=DockStyle.Fill};
- readonly Label groupTitle=new Label{AutoSize=true,Padding=new Padding(18,8,0,0),Font=ReportPaperScope.MakeFont(UiScale.Heading,FontStyle.Bold)};
+ readonly Label groupTitle=new NavTitle{Padding=new Padding(18,8,0,0),Font=ReportPaperScope.MakeFont(UiScale.Heading,FontStyle.Bold)};
  readonly TabControl formatterTabs=new NavigationTabs{Dock=DockStyle.Fill},designTabs=new NavigationTabs{Dock=DockStyle.Fill};/* owner (26 November 2026, "Put Windload and Earthquake in a new main tab Design Loads including Load Combinations as sub tab") */readonly TabControl loadTabs=new NavigationTabs{Dock=DockStyle.Fill};/* owner (29 November 2026, "sa design sheets maglagay ng bagong tab Foundations, tapos ilipat yung strap foundation dito"): Strap Foundation and Pile Capacity as sub tabs of Foundations */readonly TabControl foundationTabs=new NavigationTabs{Dock=DockStyle.Fill};/* owner (1 December 2026, "truss support at truss connection pagsamahin na lang sa isang main tab"): Truss Connections and Truss Support on RC as sub tabs of Trusses */readonly TabControl trussTabs=new NavigationTabs{Dock=DockStyle.Fill};internal const string TrussGroup="Trusses";static readonly string[] TrussSheets={"Truss Connections","Truss Support on RC"};internal const string Foundations="Foundations";static readonly string[] FoundationSheets={"Strap Foundation","Pile Capacity"};internal const string DesignLoads="Design Loads";static readonly string[] LoadSheets={"Dead Loads (NSCP 2015)","Live Loads (NSCP 2015)","Wind Load (NSCP 2015)","Earthquake Load & RSA Curve Builder","Load Combinations (NSCP 2015)"};readonly Dictionary<string,Form> designModules=new Dictionary<string,Form>();readonly Dictionary<string,Action> designLoaders=new Dictionary<string,Action>();bool loadingDesign,loadingFormatter;readonly Dictionary<string,Action> formatterLoaders=new Dictionary<string,Action>();
  public LauncherForm(){AppBrand.Apply(this);Text="DTCE Tool Kit v"+Engine.Version;/* owner (19 November 2026, "mas compact na window sa startup 2 columns lang") */ClientSize=new Size(780,580);/* owner (20 November 2026, "alisin ang scroll, ifix ang size ng buttons, at window saka iadjust yung window if may additional workspace"): fixed window and card sizes, no maximize; the height follows the number of workspaces */Font=ReportPaperScope.MakeFont(UiScale.Body);StartPosition=FormStartPosition.CenterScreen;Controls.Add(home);Controls.Add(groupHost);
-  home.Padding=new Padding(24,20,24,0);
-  var dashboard=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=4,Margin=Padding.Empty,Padding=Padding.Empty};
-  dashboard.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
-  dashboard.RowStyles.Add(new RowStyle(SizeType.Absolute,124));/* +16 for the names under the icons */dashboard.RowStyles.Add(new RowStyle(SizeType.Absolute,116));
-  dashboard.RowStyles.Add(new RowStyle(SizeType.Percent,100));dashboard.RowStyles.Add(new RowStyle(SizeType.Absolute,38));home.Controls.Add(dashboard);
-  var hero=new Panel{Dock=DockStyle.Fill,BackColor=Color.White,Margin=Padding.Empty};dashboard.Controls.Add(hero,0,0);
-  hero.Controls.Add(new PictureBox{Image=AppBrand.Logo,SizeMode=PictureBoxSizeMode.Zoom,Left=22,Top=24,Width=76,Height=76,AccessibleName="DTCE logo"});
-  hero.Controls.Add(new Label{Text="DTCE Tool Kit",Left=140,Top=38,Width=570,Height=42,Font=ModernUi.Heading,ForeColor=PowTheme.Ink,Anchor=AnchorStyles.Left|AnchorStyles.Top|AnchorStyles.Right});
-  hero.Controls.Add(new Label{Text="Engineering calculations and quantity take-offs",Left=143,Top=84,Width=570,Height=28,ForeColor=PowTheme.Muted,Anchor=AnchorStyles.Left|AnchorStyles.Top|AnchorStyles.Right});
-  hero.Controls.Add(new Label{Text=
+  /* the Workspaces home as in the iOS mock-up 01 (owner, 11 December 2026: "Gayahin yung mockup to the dot"; supersedes the hero, the icon row and the
+     cards of 19 November - 8 December): a navigation header with the project commands as blue links, the open project as a card, the workspaces as
+     inset grouped lists (ESTIMATE, DESIGN, DRAWINGS, ACCESS) and a footer with the data folder and the version. The window height follows the lists,
+     never a scroll bar. */
+  home.Padding=Padding.Empty;var dashboard=new Panel{Dock=DockStyle.Fill,Margin=Padding.Empty};home.Controls.Add(dashboard);
+  var homeTitle=new NavTitle{Text="Workspaces",Subtitle="DTCE Tool Kit  ·  "+
    #if ADMIN_APP
-   "ADMIN EDITION"
+   "Admin edition"
    #else
-   "USER EDITION"
+   "User edition"
    #endif
-   ,Left=143,Top=16,Width=260,Height=20,Font=ReportPaperScope.MakeFont(UiScale.Small,FontStyle.Bold),ForeColor=PowTheme.Teal});
-  var intro=new Label{Text="Your workspaces",Dock=DockStyle.Top,Height=34,TextAlign=ContentAlignment.MiddleLeft,Font=ReportPaperScope.MakeFont(UiScale.Heading,FontStyle.Bold),ForeColor=PowTheme.Ink,Margin=Padding.Empty};var workspaceActions=new Panel{Dock=DockStyle.Fill,Margin=Padding.Empty,Padding=new Padding(0,10,0,10)};var preferences=new Button{Text="Workspace settings",Dock=DockStyle.Right,Width=190,AccessibleName="Workspace appearance settings"};preferences.Click+=(sender,args)=>DesktopAppearance.ShowSettings(this);/* owner (26 November 2026): "sa start na lang magoopen ng saved file tapos doon na din magsasave. Nakasave na din doon yung project" */var openSaved=new Button{Text="Open project…",Dock=DockStyle.Right,Width=190,AccessibleName="Open a project file (*.dtce)"};openSaved.Click+=(sender,args)=>OpenSavedProject();ProjectFileMenu.OpenHandler=o=>{if(!IsDisposed)OpenSavedProject();};
-  var saveAsBtn=new Button{Text="Save project as…",Dock=DockStyle.Right,Width=150,AccessibleName="Save the project in another file"};saveAsBtn.Click+=(sender,args)=>ProjectFileMenu.SaveAs(this);/* "Save project" saves every open workspace into the one project file (owner, 27 November 2026: "pano isasave sa isang file na lang") */
-  var saveAll=new Button{Text="Save project",Dock=DockStyle.Right,Width=150,AccessibleName="Save every open workspace in the project file"};saveAll.Click+=async(sender,args)=>{string msg=await ProjectSave.SaveAll(this);if(msg!="")SaveToast.Show(this,msg,!msg.Contains("Not saved"));};
-  var details=new Button{Text="Project details",Dock=DockStyle.Right,Width=150,AccessibleName="Project title, location, office and date of the open project"};details.Click+=async(sender,args)=>{string msg=await ProjectSave.DetailsAndFile(this);if(msg!="")SaveToast.Show(this,msg,!msg.Contains("not saved")&&!msg.Contains("Not saved"));};var detailsGap=new Panel{Dock=DockStyle.Right,Width=8};
-  var saveGap=new Panel{Dock=DockStyle.Right,Width=8};
-  var actionGap=new Panel{Dock=DockStyle.Right,Width=10};/* the four buttons in one row of equal width, from the left edge of the cards to their right edge (owner, 30 November 2026: "fix buttons din") */
-  /* icons only (owner, 2 December 2026: "icons na lang siguro sa workspace"): Open project, Save project, Save project as, Project details, Workspace
-     settings as icon buttons with their names in a tooltip, then the open project and its file on the same row */
-  var buttonRow=new Panel{Dock=DockStyle.Fill,Margin=Padding.Empty,Padding=Padding.Empty};var iconRow=new FlowLayoutPanel{Dock=DockStyle.Left,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,WrapContents=false,Margin=Padding.Empty,Padding=Padding.Empty};var iconTips=new ToolTip();
-  foreach(var it in new[]{new object[]{openSaved,"open","Open project…  (Ctrl+O)","Open"},new object[]{saveAll,"save","Save project  (Ctrl+S)","Save"},new object[]{saveAsBtn,"saveas","Save project as…  (Ctrl+Shift+S)","Save as"},new object[]{details,"details","Project details","Details"},new object[]{preferences,"settings","Workspace settings","Settings"}}){
-   var bt=(Button)it[0];bt.AccessibleName=(string)it[2];bt.Text="";bt.Tag="icon";bt.Dock=DockStyle.None;bt.Size=new Size(52,46);bt.Margin=new Padding(0,0,8,0);bt.Image=WorkspaceIcons.Make((string)it[1],PowTheme.Ink,26);bt.ImageAlign=ContentAlignment.MiddleCenter;iconTips.SetToolTip(bt,(string)it[2]);
-   /* a short name under each icon (owner, 8 December 2026, /ux-audit "Ayusin": icons alone did not say what they do) */
-   var cell=new Panel{Size=new Size(60,62),Margin=new Padding(0,0,4,0),Padding=Padding.Empty};bt.Location=new Point(4,0);bt.Margin=Padding.Empty;var cap=new Label{Text=(string)it[3],AutoSize=false,Bounds=new Rectangle(0,46,60,16),TextAlign=ContentAlignment.MiddleCenter,ForeColor=PowTheme.Muted,Font=ReportPaperScope.MakeFont(UiScale.Small)};cap.Click+=(s1,e1)=>bt.PerformClick();iconTips.SetToolTip(cap,(string)it[2]);cell.Controls.Add(bt);cell.Controls.Add(cap);iconRow.Controls.Add(cell);}
-  var projectLine=new Label{Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft,ForeColor=PowTheme.Muted,AutoEllipsis=true,Padding=new Padding(10,0,0,0),Text=ProjectFileMenu.StatusLine()};buttonRow.Controls.Add(projectLine);buttonRow.Controls.Add(iconRow);
-  var lineTimer=new Timer{Interval=1500};lineTimer.Tick+=(s0,e0)=>{if(!Visible)return;string t=ProjectFileMenu.StatusLine();if(projectLine.Text!=t)projectLine.Text=t;projectLine.ForeColor=t.Contains("unsaved")||t.Contains("not saved")?Color.FromArgb(176,96,0):PowTheme.Muted;};lineTimer.Start();FormClosed+=(s0,e0)=>lineTimer.Dispose();
-  workspaceActions.Controls.Add(buttonRow);/* the title on its own line above the buttons, never cut (owner screenshot, 29 November 2026) */workspaceActions.Controls.Add(intro);dashboard.Controls.Add(workspaceActions,0,1);
-  var cards=new FlowLayoutPanel{Dock=DockStyle.Fill,AutoScroll=false,WrapContents=true,Margin=Padding.Empty,Padding=new Padding(0,0,0,12)};dashboard.Controls.Add(cards,0,2);
-  /* owner (19 November 2026): Project Information always comes first */
-  /* no Project Information card (owner, 29 November 2026: "alisin na yung project information, open na lang ng existing tapos pwede na dumeretso sa
-     workspace"): the details are asked when a new project is first saved, and edited with "Project details" */
-  AddCard(cards,"Formatters","Beam, slab, column and foundation schedules from DXF drawings.",ShowFormatters);
-  AddCard(cards,"Bill of Quantities","Measure quantities and build the Bill of Quantities with its linked workbook.",()=>UseTool(ref works,()=>{var f=new ProgramOfWorksForm();ProgramOfWorksForm.Live=new WeakReference(f);GridFormulas.AttachAll(f);return f;},"Bill of Quantities",null,2));
-  /* owner (29 November 2026, "another workspace ... upload staad file tapos magoffset yung mga beams tapos copy yung offset sa staad na lang"; local build) - opens with the Beam Deflection Check access (STAAD post-processing tools) */
-  /* STAAD workspace: Beam Offsets and Floor Diaphragm on one .std (owner, 29 November 2026: "gawa ka ng Workspace STAAD ilipat mo dito yung beam offset include mo dito as main tab yung floor diaphragm at offset") */AddCard(cards,"STAAD","One .std file: Beam Offsets (MEMBER OFFSET) and Floor Diaphragm (control nodes).",()=>UseTool(ref beamOffsets,()=>new StaadToolsForm(),"STAAD",null,ProgramAccess.BeamDeflection));
-  /* Structural Report workspace (owner, 30 November 2026: "ANOTHER WORKSPACE STRUCTURAL REPORT. THIS IS FOR COLUMN REPORT GENERATOR ALL ARE INPUTS FROM STAAD"): illustrated column report from the RCDC HTML reports; STAAD post-processing, so the Beam Deflection Check access like the STAAD workspace */AddCard(cards,"Structural Report","Column, beam, slab and foundation reports from RCDC, with drawings and checks.",()=>UseTool(ref structuralReport,()=>new StructuralReportForm(),"Structural Report",null,ProgramAccess.BeamDeflection));
+   };
+  var bar=new HeaderBar{Dock=DockStyle.Top,Height=HeaderBar.Tall,Padding=new Padding(24,0,12,0),BackColor=DesktopAppearance.Palette.Chrome,Tag="appearance-header"};
+  homeTitle.Dock=DockStyle.Left;homeTitle.Font=UiScale.Semibold(UiScale.Heading,FontStyle.Bold);homeTitle.ForeColor=PowTheme.Ink;homeTitle.Tag="appearance-header-title";
+  var links=new FlowLayoutPanel{Dock=DockStyle.Right,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,WrapContents=false,Margin=Padding.Empty,Padding=new Padding(0,(HeaderBar.Tall-PremiumControls.CommandHeight)/2,0,0)};
+  var openSaved=new Button{Text="Open project",AccessibleName="Open project…  (Ctrl+O)"};openSaved.Click+=(sender,args)=>OpenSavedProject();ProjectFileMenu.OpenHandler=o=>{if(!IsDisposed)OpenSavedProject();};
+  var saveAll=new Button{Text="Save project",AccessibleName="Save project  (Ctrl+S)"};saveAll.Click+=async(sender,args)=>{string msg=await ProjectSave.SaveAll(this);if(msg!="")SaveToast.Show(this,msg,!msg.Contains("Not saved"));};
+  var saveAsBtn=new Button{Text="Save as",AccessibleName="Save project as…  (Ctrl+Shift+S)"};saveAsBtn.Click+=(sender,args)=>ProjectFileMenu.SaveAs(this);
+  var details=new Button{Text="Project details",AccessibleName="Project details"};details.Click+=async(sender,args)=>{string msg=await ProjectSave.DetailsAndFile(this);if(msg!="")SaveToast.Show(this,msg,!msg.Contains("not saved")&&!msg.Contains("Not saved"));};
+  var preferences=new Button{Text="Settings",AccessibleName="Workspace settings"};preferences.Click+=(sender,args)=>DesktopAppearance.ShowSettings(this);
+  var linkTips=new ToolTip();
+  foreach(var it in new[]{new object[]{openSaved,"open"},new object[]{saveAll,"download"},new object[]{saveAsBtn,"saveas"},new object[]{details,"info"},new object[]{preferences,"settings"}}){var bt=(Button)it[0];bt.Tag="link";bt.Image=WorkspaceIcons.Make((string)it[1],DesktopAppearance.Palette.Link,16);bt.Margin=new Padding(0,0,4,0);linkTips.SetToolTip(bt,bt.AccessibleName);links.Controls.Add(bt);}
+  bar.Controls.Add(homeTitle);bar.Controls.Add(links);
+  var body=new Panel{Dock=DockStyle.Fill,Margin=Padding.Empty,BackColor=DesktopAppearance.Palette.Background};
+  var foot=new HomeFooter{Dock=DockStyle.Bottom,Height=30};
+  dashboard.Controls.Add(body);dashboard.Controls.Add(foot);dashboard.Controls.Add(bar);
+  var projectCard=new ProjectCard();body.Controls.Add(projectCard);
+  var cardTimer=new Timer{Interval=1500};cardTimer.Tick+=(s0,e0)=>{if(Visible)projectCard.Poll();};cardTimer.Start();FormClosed+=(s0,e0)=>cardTimer.Dispose();
+  var groups=new List<KeyValuePair<ListCaption,WorkspaceList>>();
+  Func<string,WorkspaceList> group=name=>{var cap=new ListCaption(name);var list=new WorkspaceList();body.Controls.Add(cap);body.Controls.Add(list);groups.Add(new KeyValuePair<ListCaption,WorkspaceList>(cap,list));return list;};
+  Action<WorkspaceList,string,string,string,Color,Action> item=(list,t,s,glyph,tint,open)=>list.Items.Add(new HomeItem{Title=t,Sub=s,Glyph=glyph,Tint=tint,Open=open});
+  bool dark=DesktopAppearance.Palette.Dark;
+  var estimate=group("Estimate");var design=group("Design");var drawings=group("Drawings");var access=group("Access");
+  item(estimate,"Bill of Quantities","Quantities from schedules and drawings, linked workbook","grid",dark?Color.FromArgb(10,132,255):Color.FromArgb(0,122,255),()=>UseTool(ref works,()=>{var f=new ProgramOfWorksForm();ProgramOfWorksForm.Live=new WeakReference(f);GridFormulas.AttachAll(f);return f;},"Bill of Quantities",null,2));
   /* owner (20 November 2026, "gawin yung POW as separate worksheet walang password or code access"): opens without an access code */
-  AddCard(cards,"Program of Works (POW)","DPWH POW workbook: DUPA, Detailed, ABC and BOQ computed and printed in the app.",()=>{try{if(powWorkbook==null||powWorkbook.IsDisposed)powWorkbook=new PowWorkbookForm();ShowTool(powWorkbook,"Program of Works (POW)",null);}catch(Exception ex){AppMessage.Show(this,ex.Message,"Program of Works (POW)");}});
-  AddCard(cards,"Bar Bending Schedule","Cutting lists, bar bending and splice details with an interactive model.",()=>UseTool(ref cutting,()=>new CuttingListForm(),"Bar Bending Schedule",null,ProgramAccess.BarBendingSchedule));
-  AddCard(cards,"Design Sheets","Design loads, beams, foundations and piles, rebar, purlins, trusses, stairs.",ShowDesignSheets);
+  item(estimate,"Program of Works (POW)","POW Studio: DUPA, Detailed, ABC and BOQ","calc",dark?Color.FromArgb(48,209,88):Color.FromArgb(52,199,89),()=>{try{if(powWorkbook==null||powWorkbook.IsDisposed)powWorkbook=new PowWorkbookForm();ShowTool(powWorkbook,"Program of Works (POW)",null);}catch(Exception ex){AppMessage.Show(this,ex.Message,"Program of Works (POW)");}});
+  item(estimate,"Bar Bending Schedule","Cut lengths, shapes, splices and weights","lines",dark?Color.FromArgb(255,159,10):Color.FromArgb(255,149,0),()=>UseTool(ref cutting,()=>new CuttingListForm(),"Bar Bending Schedule",null,ProgramAccess.BarBendingSchedule));
+  item(design,"Design Sheets","Loads, beams, foundations, rebar, purlins, trusses, stairs","ruler",dark?Color.FromArgb(255,69,58):Color.FromArgb(255,59,48),ShowDesignSheets);
+  /* STAAD workspace: Beam Offsets and Floor Diaphragm on one .std (owner, 29 November 2026) - Beam Deflection Check access */
+  item(design,"STAAD","Beam offsets and floor diaphragm","cube",dark?Color.FromArgb(191,90,242):Color.FromArgb(175,82,222),()=>UseTool(ref beamOffsets,()=>new StaadToolsForm(),"STAAD",null,ProgramAccess.BeamDeflection));
+  /* Structural Report workspace (owner, 30 November 2026) - Beam Deflection Check access like the STAAD workspace */
+  item(design,"Structural Report","Column, beam, slab and foundation reports from RCDC","chart",dark?Color.FromArgb(64,200,224):Color.FromArgb(48,176,199),()=>UseTool(ref structuralReport,()=>new StructuralReportForm(),"Structural Report",null,ProgramAccess.BeamDeflection));
+  item(drawings,"Formatters","Beam, slab, column and foundation schedules from DXF","doc",dark?Color.FromArgb(100,210,255):Color.FromArgb(90,200,250),ShowFormatters);
   #if !ADMIN_APP
-  AddCard(cards,"Access Code","Request an access code from the owner, or enter the code you received to use the apps.",EnterAccessCode);((ToolModuleButton)cards.Controls[cards.Controls.Count-1]).Accent=true;
+  item(access,"Access Code","Request or enter your access code","key",dark?Color.FromArgb(255,214,10):Color.FromArgb(255,204,0),EnterAccessCode);access.Items[0].Value=()=>AccessCodes.Granted?"Active":"View only";
   #endif
   #if ADMIN_APP
-  AddCard(cards,"Access Code Generator","Manage program access and generate activation codes.",()=>UseTool(ref generator,()=>new CodeGeneratorForm(),"Access Code Generator",null,8));
+  item(access,"Access Code Generator","Program access and activation codes","key",dark?Color.FromArgb(255,214,10):Color.FromArgb(255,204,0),()=>UseTool(ref generator,()=>new CodeGeneratorForm(),"Access Code Generator",null,8));
   #endif
-  /* owner (19 November 2026, "hindi pantay yung edge niya sa right"): the last card of each row ends on the same right edge as the header and Workspace settings *//* fixed cards; columns follow the window width (owner: "pwedeng magdagdag ng column or rows pero hindi pwedeng magkascroll"),
-     the window height follows the rows, never a scroll bar *//* gaps on the 8 / 16 / 32 scale (owner, 8 December 2026) */const int cardW=359,cardH=86,gap=UiScale.Default,rowGap=UiScale.Default;bool fitting=false;
-  Action layoutCards=()=>{if(fitting)return;fitting=true;try{int avail=Math.Max(cardW,ClientSize.Width-home.Padding.Horizontal);int cols=Math.Max(1,(avail+gap)/(cardW+gap));int n=cards.Controls.Count;cols=Math.Min(cols,Math.Max(1,n));
-    for(int i=0;i<n;i++){var item=cards.Controls[i];item.Size=new Size(cardW,cardH);bool last=i%cols==cols-1;item.Margin=new Padding(0,0,last?0:gap,rowGap);cards.SetFlowBreak(item,last);}
-    int rows=(n+cols-1)/cols;/* the rows of the dashboard as laid out (the actions row is 100 px, not 58: the last card was cut, owner 30 November 2026) */int needed=home.Padding.Top+(int)dashboard.RowStyles[0].Height+(int)dashboard.RowStyles[1].Height+rows*(cardH+rowGap)+cards.Padding.Bottom+(int)dashboard.RowStyles[3].Height;
+  /* two columns side by side (ESTIMATE | DESIGN, DRAWINGS | ACCESS), one column when the window is narrow; the window height follows */
+  bool fitting=false;
+  Action layoutHome=()=>{if(fitting||body.ClientSize.Width<10)return;fitting=true;try{int pad=DisplayScale.Px(24),gap=DisplayScale.Px(16),w=body.ClientSize.Width-2*pad;int y=DisplayScale.Px(16);
+    projectCard.Bounds=new Rectangle(pad,y,w,ProjectCard.Tall);y+=ProjectCard.Tall+DisplayScale.Px(8);
+    bool two=w>=DisplayScale.Px(640);int colW=two?(w-gap)/2:w;
+    for(int i=0;i<groups.Count;i+=two?2:1){int rowBottom=y;for(int j=0;j<(two?2:1)&&i+j<groups.Count;j++){var gp=groups[i+j];int x=pad+j*(colW+gap);gp.Key.Bounds=new Rectangle(x,y,colW,ListCaption.Tall);gp.Value.Bounds=new Rectangle(x,y+ListCaption.Tall,colW,gp.Value.Needed);rowBottom=Math.Max(rowBottom,y+ListCaption.Tall+gp.Value.Needed);}y=rowBottom+DisplayScale.Px(8);}
+    int needed=bar.Height+y+DisplayScale.Px(16)+foot.Height;
     if(WindowState==FormWindowState.Normal&&ClientSize.Height!=needed){var area=Screen.FromControl(this).WorkingArea;int chrome=Height-ClientSize.Height;ClientSize=new Size(ClientSize.Width,Math.Min(needed,area.Height-chrome));}}finally{fitting=false;}};
-  ClientSize=new Size(home.Padding.Horizontal+2*cardW+gap,ClientSize.Height);MinimumSize=new Size(Width-ClientSize.Width+home.Padding.Horizontal+2*cardW+gap,0);layoutCards();Resize+=(sender,args)=>layoutCards();
-  /* after a resize the width snaps to whole columns, so the cards end on the same right edge as the header */ResizeEnd+=(sender,args)=>{if(WindowState!=FormWindowState.Normal)return;int avail=Math.Max(cardW,ClientSize.Width-home.Padding.Horizontal);int cols=Math.Max(2,Math.Min(Math.Max(2,cards.Controls.Count),(avail+gap)/(cardW+gap)));int w=home.Padding.Horizontal+cols*cardW+(cols-1)*gap;if(ClientSize.Width!=w)ClientSize=new Size(w,ClientSize.Height);layoutCards();};
-  dashboard.Controls.Add(new Label{Text="v"+Engine.Version+"  /  Developed by Engr. Daryl O. Tomaneng",Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft,ForeColor=PowTheme.Muted,Font=ReportPaperScope.MakeFont(UiScale.Small),Margin=Padding.Empty},0,3);
+  ClientSize=new Size(900,ClientSize.Height);MinimumSize=new Size(Width-ClientSize.Width+560,0);body.Resize+=(sender,args)=>layoutHome();layoutHome();
   var header=PremiumControls.WorkspaceHeader(groupTitle,ShowStart);groupHost.Controls.Add(groupContent);groupHost.Controls.Add(header);
   AddFormatterEntry("Beam Formatter",()=>UseTool(ref formatter,CreateBeam,"Beam Formatter",formatterTabs,1));AddFormatterEntry("Slab Formatter",()=>UseTool(ref slabFormatter,()=>new SlabFormatterForm(),"Slab Formatter",formatterTabs,ProgramAccess.SlabFormatter));AddFormatterEntry("Column Formatter",()=>UseTool(ref columnFormatter,()=>new ColumnFormatterForm(),"Column Formatter",formatterTabs,ProgramAccess.SlabFormatter));AddFormatterEntry("Foundation Formatter",()=>UseTool(ref footingFormatter,()=>new FootingFormatterForm(),"Foundation Formatter",formatterTabs,ProgramAccess.SlabFormatter));AddDesignEntry("Splice, Development & Hooks",()=>UseTool(ref lengths,()=>new RebarLengthForm(),"Splice, Development & Hooks",designTabs,4));AddDesignEntry("Purlin Design",()=>OpenDesign("Purlin Design",()=>new PurlinDesignForm()));AddTrussGroup();AddLoadsGroup();/* the Beam Deflection Check sheet is gone (owner, 3 December 2026: "alisin mo na din yung design sheet for deflection tapos sa design ng beam staad isama mo na yan deflection check"): Beam Design (STAAD) carries the check *//* owner, 2 December 2026: beam design from the STAAD forces */AddDesignEntry("Beam Design (STAAD)",()=>OpenDesign("Beam Design (STAAD)",()=>new BeamDesignForm()));AddDesignEntry("Staircase Design",()=>OpenDesign("Staircase Design",()=>new StaircaseForm()));AddFoundationsGroup();/* NSCP 2015 response spectrum for STAAD; uses the Wind Load (NSCP 2015) access */
   /* the tab groups live in their own workspace windows (19 November 2026) */formatterTabs.SelectedIndexChanged+=(s,e)=>{if(!loadingFormatter&&formatterTabs.FindForm() is WorkspaceWindow)LoadSelectedFormatter();};
@@ -214,7 +212,7 @@ class LauncherForm:Form {
 /* A workspace in its own window: the same header as before ("Workspaces" brings the start window to the front). Closing the
    window closes its tools with their usual save prompts; the tab groups are kept for the next time they are opened. */
 class WorkspaceWindow:Form {
- readonly LauncherForm launcher;readonly Panel content=new Panel{Dock=DockStyle.Fill};readonly Label title=new Label();Panel header;
+ readonly LauncherForm launcher;readonly Panel content=new Panel{Dock=DockStyle.Fill};readonly NavTitle title=new NavTitle();Panel header;
  /* the Program of Works command bar sits in the header beside the title (owner, 19 November 2026) and goes back on close */
  FlowLayoutPanel bar;Control barHome;int barIndex;
  public WorkspaceWindow(LauncherForm owner,string caption){launcher=owner;AppBrand.Apply(this);Text=caption+" - DTCE Tool Kit v"+Engine.Version;Font=owner.Font;StartPosition=FormStartPosition.CenterScreen;ClientSize=new Size(1280,820);MinimumSize=new Size(900,600);
@@ -232,10 +230,25 @@ class WorkspaceWindow:Form {
  bool OnPage(Form sheet){/* a page moved out of its sheet (Design Loads: Primary loads, Roof live load) still belongs to that sheet */var stack=new Stack<Control>(content.Controls.Cast<Control>());while(stack.Count>0){var c=stack.Pop();var page=c as TabPage;if(page!=null&&page.Tag==sheet&&Shown(page))return true;if(c is Form)continue;foreach(Control x in c.Controls)stack.Push(x);}return false;}
  internal void ShowCommands(){if(IsDisposed||Disposing)return;Control best=null;int depth=-1;
   foreach(var b in TopTabLayout.Bars.ToList()){if(b.Key.IsDisposed||b.Value.IsDisposed||Of(b.Value)!=this)continue;if(!(Shown(b.Value)&&b.Value.Visible)&&!OnPage(b.Value))continue;int d=0;for(var p=(Control)b.Value;p!=null;p=p.Parent)d++;if(d>depth){depth=d;best=b.Key;}}
-  if(best==shownBar&&(best==null||best.Parent==this))return;
-  SuspendLayout();try{if(shownBar!=null&&!shownBar.IsDisposed&&shownBar.Parent==this)Controls.Remove(shownBar);shownBar=best;
-   if(best!=null){if(best.Parent!=null)best.Parent.Controls.Remove(best);best.Dock=DockStyle.Top;Controls.Add(best);/* docking runs from the last child: the header first, the commands under it, the content fills the rest */Controls.SetChildIndex(header,Controls.Count-1);Controls.SetChildIndex(content,0);Controls.SetChildIndex(best,1);best.BackColor=PowTheme.Background;}}
-  finally{ResumeLayout(true);}}
+  if(best==shownBar&&(best==null||best.Parent==this||best.Parent==header)){Subtitle();return;}
+  SuspendLayout();try{if(shownBar!=null&&!shownBar.IsDisposed&&(shownBar.Parent==this||shownBar.Parent==header))shownBar.Parent.Controls.Remove(shownBar);shownBar=best;
+   if(best!=null){if(best.Parent!=null)best.Parent.Controls.Remove(best);PlaceBar(best);}}
+  finally{ResumeLayout(true);}Subtitle();}
+ /* the commands sit in the header row at the right of the title (the iOS mock-up, owner 11 December 2026: "Gayahin yung mockup to the dot");
+    a row too wide for it goes under the header as before */
+ void PlaceBar(Control best){var flow=best as FlowLayoutPanel;if(flow!=null){flow.WrapContents=false;flow.AutoSize=true;flow.AutoSizeMode=AutoSizeMode.GrowAndShrink;flow.MinimumSize=Size.Empty;}
+  int need=best.GetPreferredSize(Size.Empty).Width,room=header.ClientSize.Width-header.Padding.Horizontal-title.Width-48;
+  if(need<=room){if(best.Parent!=header){if(best.Parent!=null)best.Parent.Controls.Remove(best);best.Dock=DockStyle.Right;header.Controls.Add(best);}
+   /* docking runs from the last child: the info icon at the far right, the commands left of it, the title at the left */
+   foreach(Control c in header.Controls)if(c is Button&&c!=best)header.Controls.SetChildIndex(c,header.Controls.Count-1);header.Controls.SetChildIndex(title,0);
+   best.Padding=new Padding(0,(HeaderBar.Tall-PremiumControls.CommandHeight)/2-2,0,0);best.BackColor=header.BackColor;}
+  else{if(best.Parent!=this){if(best.Parent!=null)best.Parent.Controls.Remove(best);best.Dock=DockStyle.Top;Controls.Add(best);}best.Padding=new Padding(16,4,16,4);
+   /* docking runs from the last child: the header first, the commands under it, the content fills the rest */Controls.SetChildIndex(header,Controls.Count-1);Controls.SetChildIndex(content,0);Controls.SetChildIndex(best,1);best.BackColor=header.BackColor;}}
+ bool placing;protected override void OnResize(EventArgs e){base.OnResize(e);if(placing||shownBar==null||shownBar.IsDisposed||header==null)return;placing=true;try{SuspendLayout();PlaceBar(shownBar);ResumeLayout(true);}finally{placing=false;}}
+ /* the subtitle names the open tabs (Steel · Purlin Design) */
+ void Subtitle(){var parts=new List<string>();Control at=content;for(int guard=0;guard<8&&at!=null;guard++){var tabs=Next(at);if(tabs==null||tabs.SelectedTab==null)break;parts.Add(tabs.SelectedTab.Text);at=tabs.SelectedTab;}
+  if(parts.Count>0&&parts[0]==title.Text)parts.RemoveAt(0);title.Subtitle=string.Join(" · ",parts);}
+ static TabControl Next(Control root){var queue=new Queue<Control>();foreach(Control c in root.Controls)queue.Enqueue(c);while(queue.Count>0){var c=queue.Dequeue();if(!c.Visible&&c.IsHandleCreated)continue;var t=c as TabControl;if(t!=null)return t;foreach(Control x in c.Controls)queue.Enqueue(x);}return null;}
  void DockCommandBar(){
   if(bar!=null&&!bar.IsDisposed&&bar.Parent==header)return;
   var found=Find(content);if(found==null)return;

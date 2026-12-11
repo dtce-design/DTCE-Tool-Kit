@@ -1642,3 +1642,9 @@ title bar (minimize / maximize / close) stays; no macOS traffic lights. Font sta
 New owner request (11 December 2026, "Go push publish"): release v16.7.0 (User and Admin; iOS look) after its Windows CI passes (PR to main for the GitHub release, then
 publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule; User visibility stays Public; no TestFlight). Later versions again need a
 new explicit request.
+v16.8.0 (owner, 11 December 2026: "Masmagand ayung mockup bakit ganon"; "Gayahin yung mockup to the dot"; supersedes the Bahnschrift window font of
+8 December, the bordered fields / buttons of 8 - 9 December, the yellow input cells of 21 November and the 4.5:1 contrast values): the app follows the iOS
+mock-ups exactly in style - Inter window font (src/AppFonts.cs, OFL, resources), mock palette, one header row (title + grey tab path, commands at the right:
+blue links, filled blue Calculate, tinted capsules), fields filled without borders, switches, inset grouped lists (src/WorkspaceHome.cs InsetList; Workspaces
+home grouped by ESTIMATE / DESIGN / DRAWINGS / ACCESS with a project card), white inputs / grey computed cells, grid hairlines and upper-case headers. Reports
+keep Bahnschrift. Not uploaded; show the Windows screenshots before any Store upload.

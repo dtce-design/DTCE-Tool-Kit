@@ -1,0 +1,22 @@
+DTCE Tool Kit v16.8.0 (11 December 2026)
+
+Owner: "Masmagand ayung mockup bakit ganon"; "Gayahin yung mockup to the dot" - the app made like the iOS mock-ups (01 Workspaces, 07 Purlin
+Design ...), with the app's own content, tabs and commands. Supersedes the Bahnschrift window font and the bordered fields / buttons of
+8 - 9 December and the v16.7.0 palette. Reports keep Bahnschrift.
+
+- Window font Inter (SIL OFL 1.1, src/fonts, loaded for the process only: src/AppFonts.cs); scripts add the four TTF resources.
+- Mock-up palette: page F2F2F7, white surfaces, ink 000, muted 8A8A8E, hairlines C6C6C8, field fill E9E9EE, blue 007AFF; dark 000 / 1C1C1E / 0A84FF.
+- Workspace windows: one header row - large title with the tab path as a grey subtitle, the commands at the right of the same row
+  (blue links Save / Open / Print, Calculate as a filled blue capsule, others as tinted capsules); hairline under it.
+- Workspaces home (src/WorkspaceHome.cs): header with Open project / Save project / Save as / Project details / Settings links, the open
+  project as a card (location, FY, file, Saved hh:mm / Unsaved changes badge), inset grouped lists ESTIMATE / DESIGN / DRAWINGS / ACCESS with
+  coloured icon squares and chevrons, footer with Documents\DTCE Tool Kit and the version.
+- Fields: filled rounded boxes without a border, a 2 px blue ring while focused; dropdowns with the iOS up / down chevrons; check boxes are
+  iOS switches (green on).
+- Design sheet inputs as inset grouped lists: grey upper-case group captions, white rounded groups, label at the left, value at the right
+  without a box, hairlines inset 16 px (InsetList; standard sheets and the Purlin sheet); result cards 14 px rounded without a border.
+- Tabs: Inter Medium, compact; the chosen tab white semibold on its level colour (blue / green / orange).
+- Grids: hairlines between rows only, upper-case grey headers, white input cells, grey computed cells, a rounded blue ring on the current cell.
+
+Checked: whole app compiles (mono mcs, C# 5); AppearancePreferencesTests 44 checks (contrast limits 3:1 for grey / white-on-blue text as in the
+mock-up, ink 7:1); Workspaces home drawn under mono (Linux). The design sheets and workspace windows are checked from the Windows CI previews.

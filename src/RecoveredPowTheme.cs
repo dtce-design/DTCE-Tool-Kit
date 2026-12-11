@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Linq;
 using System.Drawing.Drawing2D;
@@ -41,10 +41,10 @@ internal static partial class PowTheme {
    var grid=root as DataGridView;if(grid!=null)StyleGrid(grid);
    var text=root as TextBox;/* grid cell editors keep their plain cell look */if(text is IDataGridViewEditingControl||text!=null&&text.Parent is UpDownBase)text=null;if(text!=null){if(!ControlChrome.Drawn(text))text.BorderStyle=BorderStyle.FixedSingle;
     // Report editors retain their fixed-width typography and custom foregrounds.
-    text.BackColor=text.ReadOnly?ModernUi.Surface:ModernUi.Field;text.ForeColor=Ink;ControlChrome.Border(text);}
+    text.BackColor=text.ReadOnly||InsetList.Marked(text)?ModernUi.Surface:ModernUi.Field;text.ForeColor=Ink;ControlChrome.Border(text);}
    var numeric=root as NumericUpDown;if(numeric!=null){numeric.BorderStyle=BorderStyle.FixedSingle;numeric.BackColor=ModernUi.Field;numeric.ForeColor=Ink;ControlChrome.Spin(numeric);ControlChrome.Border(numeric);}
    var toggle=root as ButtonBase;if(toggle is CheckBox||toggle is RadioButton)ControlChrome.Check(toggle);
-   var combo=root as ComboBox;if(combo!=null){combo.FlatStyle=FlatStyle.Standard;DropdownChrome.Attach(combo);combo.BackColor=ModernUi.Field;combo.ForeColor=Ink;}
+   var combo=root as ComboBox;if(combo!=null){combo.FlatStyle=FlatStyle.Standard;DropdownChrome.Attach(combo);combo.BackColor=InsetList.Marked(combo)?ModernUi.Surface:ModernUi.Field;combo.ForeColor=Ink;}
    var list=root as ListBox;if(list!=null){list.BackColor=ModernUi.Input;list.ForeColor=Ink;}
    var tree=root as TreeView;if(tree!=null){tree.BackColor=ModernUi.Surface;tree.ForeColor=Ink;tree.LineColor=Line;}
    var group=root as GroupBox;if(group!=null)group.ForeColor=Ink;
@@ -63,7 +63,7 @@ internal static partial class PowTheme {
  static int NavigationDepth(TabControl tab){int depth=0;for(Control parent=tab.Parent;parent!=null;parent=parent.Parent)if(parent is TabControl)depth++;return depth;}
  static void PrepareSelectedTab(TabControl tab){if(tab.SelectedTab==null)return;Apply(tab.SelectedTab);InputFocus.Apply(tab.SelectedTab);}
  static void StyleTabs(TabControl tab) {
-  ModernUi.Navigation(tab);tab.Font=NavigationDepth(tab)==0?ModernUi.Strong:ModernUi.Body;tab.DrawMode=TabDrawMode.OwnerDrawFixed;tab.ShowToolTips=true;ModernUi.Buffer(tab);
+  ModernUi.Navigation(tab);/* Inter Medium, the chosen tab drawn semibold (the mock-up) */tab.Font=UiScale.Medium(UiScale.Body);tab.DrawMode=TabDrawMode.OwnerDrawFixed;tab.ShowToolTips=true;ModernUi.Buffer(tab);
   // Native variable-width tabs measure the complete caption and wrap onto more rows.
   // No fixed tab widths, abbreviated titles, or ellipsis drawing.
   tab.DrawItem+=(sender,e)=>FolderTabPainter.Draw(tab,e.Graphics,e.Index,e.Bounds);
@@ -71,7 +71,9 @@ internal static partial class PowTheme {
  static void StyleGrid(DataGridView grid) {
   GridAppearance.Apply(grid);ModernUi.Buffer(grid);
   grid.EnableHeadersVisualStyles=false;grid.BackgroundColor=ModernUi.Surface;grid.BorderStyle=BorderStyle.None;grid.GridColor=Line;
-  grid.CellBorderStyle=DataGridViewCellBorderStyle.Single;grid.ColumnHeadersBorderStyle=DataGridViewHeaderBorderStyle.Single;
+  /* the mock-up table (owner, 11 December 2026: "Gayahin yung mockup to the dot"): hairlines between rows only, grey uppercase column titles
+     on white with a hairline under them, a 2 px rounded accent ring on the cell being typed in */
+  grid.CellBorderStyle=DataGridViewCellBorderStyle.SingleHorizontal;grid.ColumnHeadersBorderStyle=DataGridViewHeaderBorderStyle.None;MockHeaders(grid);
   grid.ColumnHeadersDefaultCellStyle.BackColor=PremiumControls.Header;grid.ColumnHeadersDefaultCellStyle.ForeColor=Ink;
   grid.ColumnHeadersDefaultCellStyle.SelectionBackColor=PremiumControls.Header;grid.ColumnHeadersDefaultCellStyle.SelectionForeColor=Ink;
   grid.ColumnHeadersDefaultCellStyle.Font=ModernUi.Strong;grid.ColumnHeadersDefaultCellStyle.Padding=new Padding(8,8,8,8);grid.ColumnHeadersDefaultCellStyle.Alignment=DataGridViewContentAlignment.MiddleLeft;
@@ -88,7 +90,14 @@ internal static partial class PowTheme {
   grid.ColumnAdded+=delegate(object s,DataGridViewColumnEventArgs e){StyleColumn(e.Column);};
   ApplyCompact(grid);
  }
- static void StyleColumn(DataGridViewColumn col){col.HeaderCell.Style=new DataGridViewCellStyle{Font=ModernUi.Strong,ForeColor=Ink,BackColor=PremiumControls.Header,Alignment=DataGridViewContentAlignment.MiddleLeft,Padding=new Padding(8,8,8,8),WrapMode=DataGridViewTriState.True};col.MinimumWidth=Math.Max(col.MinimumWidth,ModernUi.HeaderMinimum(col.HeaderText));col.SortMode=DataGridViewColumnSortMode.NotSortable;col.DefaultCellStyle.BackColor=col.ReadOnly?ModernUi.Surface:ModernUi.Input;if(col.ReadOnly)col.DefaultCellStyle.ForeColor=Ink;if(col.Name=="EditWallOpeningsAction"){col.MinimumWidth=38;col.Width=42;col.AutoSizeMode=DataGridViewAutoSizeColumnMode.None;col.HeaderCell.Style.Padding=new Padding(0);}}
+ static readonly ConditionalWeakTable<DataGridView,object> mockHeaders=new ConditionalWeakTable<DataGridView,object>();static Font headerFont;
+ static void MockHeaders(DataGridView grid){object seen;if(mockHeaders.TryGetValue(grid,out seen))return;mockHeaders.Add(grid,new object());
+  grid.CellPainting+=(s,e)=>{if(e.Handled||e.RowIndex!=-1||e.ColumnIndex<0)return;var pal=DesktopAppearance.Palette;var r=e.CellBounds;var g=e.Graphics;
+   using(var b=new SolidBrush(pal.Surface))g.FillRectangle(b,r);using(var pen=new Pen(pal.Line))g.DrawLine(pen,r.Left,r.Bottom-1,r.Right,r.Bottom-1);
+   var font=headerFont??(headerFont=UiScale.Semibold(UiScale.Small));string text=Convert.ToString(e.FormattedValue??e.Value)??"";text=text.ToUpper(System.Globalization.CultureInfo.CurrentCulture);
+   var align=e.CellStyle.Alignment;var flags=TextFormatFlags.NoPrefix|TextFormatFlags.WordBreak|TextFormatFlags.VerticalCenter|(align==DataGridViewContentAlignment.MiddleRight||align==DataGridViewContentAlignment.TopRight||align==DataGridViewContentAlignment.BottomRight?TextFormatFlags.Right:align==DataGridViewContentAlignment.MiddleCenter||align==DataGridViewContentAlignment.TopCenter||align==DataGridViewContentAlignment.BottomCenter?TextFormatFlags.HorizontalCenter:TextFormatFlags.Left);
+   TextRenderer.DrawText(g,text,font,Rectangle.Inflate(new Rectangle(r.X,r.Y,r.Width,r.Height-1),-8,-4),pal.Muted,flags);e.Handled=true;};}
+ static void StyleColumn(DataGridViewColumn col){col.HeaderCell.Style=new DataGridViewCellStyle{Font=ModernUi.Strong,ForeColor=Ink,BackColor=ModernUi.Surface,Alignment=DataGridViewContentAlignment.MiddleLeft,Padding=new Padding(8,8,8,8),WrapMode=DataGridViewTriState.True};col.MinimumWidth=Math.Max(col.MinimumWidth,ModernUi.HeaderMinimum(col.HeaderText));col.SortMode=DataGridViewColumnSortMode.NotSortable;col.DefaultCellStyle.BackColor=col.ReadOnly?WorksheetColors.Output:ModernUi.Surface;if(col.ReadOnly)col.DefaultCellStyle.ForeColor=Ink;if(col.Name=="EditWallOpeningsAction"){col.MinimumWidth=38;col.Width=42;col.AutoSizeMode=DataGridViewAutoSizeColumnMode.None;col.HeaderCell.Style.Padding=new Padding(0);}}
 
  static void FitGuide(Label label) {
   bool fitting=false;

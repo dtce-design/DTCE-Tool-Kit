@@ -21,13 +21,16 @@ sealed class DesktopPalette {
  public DesktopPalette(bool dark){Dark=dark;/* iOS look (owner, 11 December 2026: "Use apple interface guidleines", "Retain mo lang yung tabs pero gawin mong ios kamukha",
    "Iretain na lang yung dating tabs nested tabs gawin lang masmukhang ios", "Go push publish"): iOS system greys, white grouped surfaces,
    system blue accent, light navigation bar with dark title; the folder tabs keep their own colour per level */
-  if(dark){Background=C(28,28,30);Surface=C(44,44,46);Input=C(58,58,60);Ink=C(242,242,247);Muted=C(152,152,159);Line=C(72,72,74);Accent=C(0,102,214);AccentHover=C(0,88,190);Selected=C(26,54,92);Link=C(100,181,255);Soft=C(36,36,38);Header=C(46,46,48);Chrome=C(30,30,32);ChromeButton=C(62,62,65);TabMain=C(31,42,58);TabSub=C(29,46,36);TabNested=C(51,41,28);Field=C(56,56,58);}
-  else{Background=C(242,242,247);Surface=C(255,255,255);Input=C(252,252,253);Ink=C(28,28,30);Muted=C(108,108,112);Line=C(209,209,214);Accent=C(0,102,214);AccentHover=C(0,84,180);Selected=C(229,240,255);Link=C(0,102,214);Soft=C(246,246,249);Header=C(250,250,252);Chrome=C(248,248,250);ChromeButton=C(233,233,238);TabMain=C(220,232,247);TabSub=C(220,239,227);TabNested=C(246,234,214);Field=C(238,238,243);}}
+  /* the iOS mock-up to the dot (owner, 11 December 2026: "Gayahin yung mockup to the dot"): Apple system colours - grouped background #F2F2F7,
+     white cells, black label, secondary #8A8A8E, separator #C6C6C8, fill #E9E9EE, system blue #007AFF; tabs #DCE8F7 / #DCEFE3 / #F6EAD6 with
+     #007AFF / #248A3D / #C96A00 chosen. Every colour of a palette stays distinct (Translate maps by colour), hence the one-step nudges. */
+  if(dark){Background=C(0,0,0);Surface=C(28,28,30);Input=C(30,30,32);Ink=C(255,255,255);Muted=C(141,141,147);Line=C(56,56,58);Accent=C(10,132,255);AccentHover=C(64,156,255);Selected=C(10,42,82);Link=C(10,132,255);Soft=C(18,18,20);Header=C(2,2,2);Chrome=C(8,8,10);ChromeButton=C(58,58,60);TabMain=C(31,42,58);TabSub=C(29,46,36);TabNested=C(51,41,28);Field=C(44,44,46);}
+  else{Background=C(242,242,247);Surface=C(255,255,255);Input=C(253,253,254);Ink=C(0,0,0);Muted=C(138,138,142);Line=C(198,198,200);Accent=C(0,122,255);AccentHover=C(0,100,214);Selected=C(237,245,255);Link=C(0,122,255);Soft=C(247,247,250);Header=C(242,242,246);Chrome=C(243,243,248);ChromeButton=C(233,233,239);TabMain=C(220,232,247);TabSub=C(220,239,227);TabNested=C(246,234,214);Field=C(233,233,238);}}
  static Color C(int r,int g,int b){return Color.FromArgb(r,g,b);}
  /* a fourth tab level has its own colour (owner, 27 November 2026: "ibang color yung pang apat na sub tab") */
  public Color Tab(int depth){return depth==0?TabMain:depth==1?TabSub:depth==2?TabNested:Dark?C(40,38,60):C(232,231,248);}
- /* iOS blue / green / orange / indigo for the chosen tab of each level, deep enough for white text (4.5:1) */
- public Color ActiveTab(int depth){return depth==0?C(0,102,214):depth==1?C(31,122,54):depth==2?C(179,92,0):C(88,86,214);}
+ /* the chosen tab of each level as in the mock-up: blue #007AFF, green #248A3D, orange #C96A00, indigo */
+ public Color ActiveTab(int depth){return depth==0?(Dark?C(10,132,255):C(0,122,255)):depth==1?C(36,138,61):depth==2?C(201,106,0):C(88,86,214);}
  public Color ActiveTabText {get{return Color.White;}}
  public Color Translate(Color value,DesktopPalette from){if(value.IsEmpty||value.A==0)return value;Color[] before={from.Background,from.Surface,from.Input,from.Ink,from.Muted,from.Line,from.Accent,from.AccentHover,from.Selected,from.Link,from.Soft,from.Header,from.Chrome,from.ChromeButton,from.TabMain,from.TabSub,from.TabNested,from.Field};Color[] after={Background,Surface,Input,Ink,Muted,Line,Accent,AccentHover,Selected,Link,Soft,Header,Chrome,ChromeButton,TabMain,TabSub,TabNested,Field};for(int i=0;i<before.Length;i++)if(value.ToArgb()==before[i].ToArgb())return after[i];return value;}
 }

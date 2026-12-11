@@ -12,7 +12,7 @@ namespace BeamScheduleFormatter {
 static class ControlChrome {
  static readonly ConditionalWeakTable<Control,object> done=new ConditionalWeakTable<Control,object>();
  static bool Mark(Control c){object seen;if(done.TryGetValue(c,out seen))return false;done.Add(c,new object());return true;}
- internal const int Box=18,Gap=8,Radius=6;
+ internal const int Box=18,Gap=8,Radius=8;
 
  /* ---- check boxes and radio buttons ---- */
  internal static void Check(ButtonBase control){var check=control as CheckBox;var radio=control as RadioButton;
@@ -22,9 +22,9 @@ static class ControlChrome {
      screenshot, 8 December 2026: "bat ganon yung check box"); flat boxes are drawn only in OnPaint, which ours covers. The control is at least
      as tall as our box, never clipped */
   if(control.FlatStyle!=FlatStyle.Flat)control.FlatStyle=FlatStyle.Flat;control.FlatAppearance.BorderSize=0;
-  if(control.MinimumSize.Height<Box+4)control.MinimumSize=new Size(control.MinimumSize.Width,Box+4);
-  /* room for the larger box: the native glyph is 13 px, ours 16 px plus a 6 px gap */
-  var p=control.Padding;control.Padding=new Padding(Math.Max(p.Left,10),p.Top,p.Right,p.Bottom);
+  int high=check!=null?SwitchH:Box;if(control.MinimumSize.Height<high+4)control.MinimumSize=new Size(control.MinimumSize.Width,high+4);
+  /* room for our glyph: the native one is 13 px; a check box is an iOS switch (owner, 11 December 2026: "Gayahin yung mockup to the dot") */
+  var p=control.Padding;control.Padding=new Padding(Math.Max(p.Left,check!=null?SwitchW+Gap-13:10),p.Top,p.Right,p.Bottom);
   bool hover=false;control.MouseEnter+=(s,e)=>{hover=true;control.Invalidate();};control.MouseLeave+=(s,e)=>{hover=false;control.Invalidate();};
   control.EnabledChanged+=(s,e)=>control.Invalidate();control.GotFocus+=(s,e)=>control.Invalidate();control.LostFocus+=(s,e)=>control.Invalidate();
   control.Paint+=(s,e)=>Draw(control,check,radio,e.Graphics,hover);}
@@ -33,7 +33,8 @@ static class ControlChrome {
   var pal=DesktopAppearance.Palette;var r=c.ClientRectangle;using(var b=new SolidBrush(Back(c)))g.FillRectangle(b,r);
   var align=check!=null?check.CheckAlign:radio.CheckAlign;bool right=align==ContentAlignment.MiddleRight||align==ContentAlignment.TopRight||align==ContentAlignment.BottomRight;
   bool top=align==ContentAlignment.TopLeft||align==ContentAlignment.TopRight;
-  int by=top?Math.Max(0,(c.Font.Height-Box)/2+2):(r.Height-Box)/2;int bx=right?r.Width-Box-1:1;var box=new Rectangle(bx,by,Box,Box);
+  int bw=check!=null?SwitchW:Box,bh=check!=null?SwitchH:Box;
+  int by=top?Math.Max(0,(c.Font.Height-bh)/2+2):(r.Height-bh)/2;int bx=right?r.Width-bw-1:1;var box=new Rectangle(bx,by,bw,bh);
   bool on=check!=null?check.CheckState!=CheckState.Unchecked:radio.Checked;bool enabled=c.Enabled;
   Color accent=pal.Accent,border=!enabled?pal.Line:(hover||c.Focused?accent:pal.Muted);
   g.SmoothingMode=SmoothingMode.AntiAlias;
@@ -41,21 +42,28 @@ static class ControlChrome {
    using(var fill=new SolidBrush(enabled?pal.Input:pal.Soft))g.FillEllipse(fill,box);
    using(var pen=new Pen(on&&enabled?accent:border,on?2f:1.2f))g.DrawEllipse(pen,RectangleF.Inflate(box,on?-1f:-0.6f,on?-1f:-0.6f));
    if(on)using(var dot=new SolidBrush(enabled?accent:pal.Muted))g.FillEllipse(dot,RectangleF.Inflate(box,-5f,-5f));}
-  else{
-   /* round iOS check circles (owner, 11 December 2026: iOS look) */using(var path=Circle(new RectangleF(box.X+0.5f,box.Y+0.5f,Box-1,Box-1))){
-    if(on){using(var fill=new SolidBrush(enabled?accent:pal.Muted))g.FillPath(fill,path);}
-    else{using(var fill=new SolidBrush(enabled?pal.Surface:pal.Soft))g.FillPath(fill,path);using(var pen=new Pen(border,1.3f))g.DrawPath(pen,path);}}
-   if(on)using(var pen=new Pen(Color.White,2f){StartCap=LineCap.Round,EndCap=LineCap.Round,LineJoin=LineJoin.Round}){
-    if(check.CheckState==CheckState.Indeterminate)g.DrawLine(pen,box.X+5f,box.Y+9f,box.Right-5f,box.Y+9f);
-    else g.DrawLines(pen,new[]{new PointF(box.X+4.7f,box.Y+9.3f),new PointF(box.X+7.8f,box.Y+12.4f),new PointF(box.X+13.6f,box.Y+5.8f)});}}
-  if(c.Focused)using(var ring=new Pen(Color.FromArgb(90,accent),2f)){var f=RectangleF.Inflate(box,2.5f,2.5f);g.DrawEllipse(ring,f);}
+  else Switch(g,box,check.CheckState,enabled,hover);
+  if(c.Focused)using(var ring=new Pen(Color.FromArgb(90,accent),2f)){var f=RectangleF.Inflate(box,2.5f,2.5f);if(radio!=null)g.DrawEllipse(ring,f);else using(var rp=Round(f,f.Height/2f))g.DrawPath(ring,rp);}
   g.SmoothingMode=SmoothingMode.Default;
   string text=c.Text??"";if(text.Length==0)return;
-  int tx=right?0:Box+Gap+1;var area=new Rectangle(tx,0,Math.Max(0,r.Width-Box-Gap-1),r.Height);
+  int tx=right?0:bw+Gap+1;var area=new Rectangle(tx,0,Math.Max(0,r.Width-bw-Gap-1),r.Height);
   var flags=TextFormatFlags.NoPrefix|TextFormatFlags.Left|(c.AutoSize?TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter:TextFormatFlags.WordBreak|(top?TextFormatFlags.Top:TextFormatFlags.VerticalCenter));
   if(right)flags|=TextFormatFlags.Right;
   if(top)area=new Rectangle(area.X,Math.Max(0,by-2),area.Width,area.Height-Math.Max(0,by-2));
   TextRenderer.DrawText(g,text,c.Font,area,enabled?c.ForeColor:pal.Muted,flags);}
+ /* the iOS switch of the mock-up: a 51 x 31 track scaled to the 9 pt body (38 x 23), system green #34C759 when on, #E9E9EA off,
+    a white knob with a soft shadow */
+ internal const int SwitchW=38,SwitchH=23;
+ internal static void Switch(Graphics g,Rectangle box,CheckState state,bool enabled,bool hover){var pal=DesktopAppearance.Palette;bool on=state!=CheckState.Unchecked;
+  var old=g.SmoothingMode;g.SmoothingMode=SmoothingMode.AntiAlias;var track=new RectangleF(box.X+.5f,box.Y+.5f,box.Width-1,box.Height-1);
+  Color green=pal.Dark?Color.FromArgb(48,209,88):Color.FromArgb(52,199,89),off=pal.Dark?Color.FromArgb(57,57,61):Color.FromArgb(233,233,234);
+  Color fill=on?(enabled?green:Blend(green,pal.Surface)):(hover&&enabled?Blend(off,pal.Line):off);
+  using(var path=Round(track,track.Height/2f))using(var b=new SolidBrush(fill))g.FillPath(b,path);
+  float k=track.Height-4f;float kx=on?track.Right-2f-k:track.X+2f;var knob=new RectangleF(kx,track.Y+2f,k,k);
+  using(var sh=new SolidBrush(Color.FromArgb(enabled?40:20,0,0,0)))g.FillEllipse(sh,new RectangleF(knob.X,knob.Y+1.5f,knob.Width,knob.Height));
+  using(var b=new SolidBrush(enabled?Color.White:Color.FromArgb(245,245,245)))g.FillEllipse(b,knob);
+  if(state==CheckState.Indeterminate)using(var pen=new Pen(Color.White,2f){StartCap=LineCap.Round,EndCap=LineCap.Round})g.DrawLine(pen,track.X+6f,track.Y+track.Height/2f,track.X+track.Width/2f-4f,track.Y+track.Height/2f);
+  g.SmoothingMode=old;}
  static GraphicsPath Circle(RectangleF r){var path=new GraphicsPath();path.AddEllipse(r);return path;}
  internal static GraphicsPath Round(RectangleF r,float radius){var path=new GraphicsPath();float d=radius*2;
   path.AddArc(r.X,r.Y,d,d,180,90);path.AddArc(r.Right-d,r.Y,d,d,270,90);path.AddArc(r.Right-d,r.Bottom-d,d,d,0,90);path.AddArc(r.X,r.Bottom-d,d,d,90,90);path.CloseFigure();return path;}
@@ -93,7 +101,9 @@ static class ControlChrome {
   int h=tb.Height;if(!tb.Multiline)tb.AutoSize=false;tb.BorderStyle=BorderStyle.None;if(tb.Height!=h)tb.Height=h;}
  internal static Color FieldBorder(Control c){var pal=DesktopAppearance.Palette;var tb=c as TextBoxBase;bool readOnly=tb!=null&&tb.ReadOnly;
   /* a visible 1 px border always (owner, 8 December 2026: "mas okay if may border yung dropdown at yung isa"); accent while focused */
-  return !c.Enabled||readOnly?pal.Line:c.ContainsFocus?pal.Accent:Blend(pal.Line,pal.Muted);}
+  /* the iOS mock-up (owner, 11 December 2026: "Gayahin yung mockup to the dot"; supersedes the always-visible border of 8 December): filled
+     fields with no outline, a 2 px accent ring while focused; read-only boxes read as plain text on their panel */
+  return c.Enabled&&!readOnly&&c.ContainsFocus?pal.Accent:c.BackColor;}
  /* The native border is taken off the window (owner's Purlin screenshot, 8 December 2026: "di pa din maayos yung text box" - the
     Windows 1 px border still showed as dark lines and a bar at each side, cut by the rounded corners). WS_BORDER / WS_EX_CLIENTEDGE are
     removed and kept off (WM_STYLECHANGING), the client area is inset by our own frame (WM_NCCALCSIZE: side padding, single-line text
@@ -148,7 +158,7 @@ static class ControlChrome {
      /* the whole frame outside the real client rect, so no native edge can show through */
      var cr=new RECT();var cp=new Point(0,0);if(GetClientRect(owner.Handle,ref cr)){cp=owner.PointToScreen(Point.Empty);var wr=new RECT();if(GetWindowRect(owner.Handle,ref wr)){l=cp.X-wr.Left;t=cp.Y-wr.Top;r=w-l-(cr.Right-cr.Left);b=h-t-(cr.Bottom-cr.Top);}}
      using(var fill=new SolidBrush(owner.BackColor)){g.FillRectangle(fill,0,0,w,t);g.FillRectangle(fill,0,h-b,w,b);g.FillRectangle(fill,0,0,l,h);g.FillRectangle(fill,w-r,0,r,h);}
-     bool focus=color==DesktopAppearance.Palette.Accent;g.SmoothingMode=SmoothingMode.AntiAlias;float pw=focus?DisplayScale.Px(1.6f):Math.Max(1f,DisplayScale.Px(1f));
+     bool focus=color==DesktopAppearance.Palette.Accent;g.SmoothingMode=SmoothingMode.AntiAlias;float pw=focus?DisplayScale.Px(2f):Math.Max(1f,DisplayScale.Px(1f));
      using(var pen=new Pen(color,pw))using(var path=Round(new RectangleF(pw/2f,pw/2f,w-pw,h-pw),DisplayScale.Px((float)Radius)))g.DrawPath(pen,path);}}finally{ReleaseDC(owner.Handle,dc);}}
    catch(DllNotFoundException){noNative=true;}catch(EntryPointNotFoundException){noNative=true;}}
  }
