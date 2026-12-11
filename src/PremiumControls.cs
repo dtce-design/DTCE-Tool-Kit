@@ -33,9 +33,9 @@ static class PremiumControls {
    g.Clear(button.Parent==null?ModernUi.Surface:button.Parent.BackColor);
    bool hover=button.ClientRectangle.Contains(button.PointToClient(Cursor.Position));
    /* secondary buttons have their own fill and a clear border so they read as buttons on white panels (owner, 20 November 2026:
-      "di makita yung buttons", "parang di siya buttons") */var pal=DesktopAppearance.Palette;/* soft rounded (owner, 8 December 2026, chose "C Soft rounded"): secondary buttons are a soft fill; a thin border like the fields (owner, 9 December 2026: "dapat may border yung buttons") */Color face=pal.Dark?ModernUi.Surface:Color.FromArgb(228,236,232),faceHover=pal.Dark?pal.Soft:Color.FromArgb(216,228,222),faceDown=pal.Dark?pal.Selected:Color.FromArgb(202,218,210);
+      "di makita yung buttons", "parang di siya buttons") */var pal=DesktopAppearance.Palette;/* soft rounded (owner, 8 December 2026, chose "C Soft rounded"): secondary buttons are a soft fill; a thin border like the fields (owner, 9 December 2026: "dapat may border yung buttons") */Color face=pal.Dark?pal.Input:Color.FromArgb(233,233,238),faceHover=pal.Dark?pal.Line:Color.FromArgb(222,222,228),faceDown=pal.Dark?pal.Selected:Color.FromArgb(209,209,214);/* iOS grey (11 December 2026) */
    Color fill=chrome?(hover?pal.Selected:pal.ChromeButton):!button.Enabled?ModernUi.Soft:primary?(pressed?pal.AccentHover:hover?AccentHover:Accent):pressed?faceDown:hover?faceHover:face;
-   using(var path=ModernUi.Rounded(new RectangleF(.5f,.5f,button.Width-1,button.Height-1),8))using(var brush=new SolidBrush(fill))using(var border=new Pen(chrome?PowTheme.Line:primary?fill:button.Focused?Accent:!button.Enabled?PowTheme.Line:ControlChrome.Blend(PowTheme.Line,PowTheme.Muted),button.Focused&&!primary&&!chrome?1.6f:1f)){
+   using(var path=ModernUi.Rounded(new RectangleF(.5f,.5f,button.Width-1,button.Height-1),icon?8:(button.Height-1)/2f))/* iOS capsule buttons (11 December 2026) */using(var brush=new SolidBrush(fill))using(var border=new Pen(chrome?PowTheme.Line:primary?fill:button.Focused?Accent:!button.Enabled?PowTheme.Line:ControlChrome.Blend(PowTheme.Line,PowTheme.Muted),button.Focused&&!primary&&!chrome?1.6f:1f)){
     g.FillPath(brush,path);g.DrawPath(border,path);
    }
    var text=Rectangle.Inflate(button.ClientRectangle,-9,-3);
@@ -57,8 +57,8 @@ static class PremiumControls {
  internal static Panel WorkspaceHeader(Label title,Action back){
   var panel=new Panel{Dock=DockStyle.Top,Height=66,Padding=new Padding(20,13,20,13),BackColor=DesktopAppearance.Palette.Chrome,ForeColor=PowTheme.Ink,Tag="appearance-header"};
   /* No "Workspaces" back button: each workspace is its own window (owner, 19 November 2026). */
-  title.AutoSize=false;title.Dock=DockStyle.Fill;title.TextAlign=ContentAlignment.MiddleLeft;title.Padding=new Padding(0,0,0,0);title.Font=UiScale.Semibold(UiScale.Heading,FontStyle.Regular);title.ForeColor=Color.White;title.Tag="appearance-header-title";
-  /* the window's info icon replaces the "DTCE / ENGINEERING" caption (owner, 20 November 2026) */var info=InfoButton.Icon();info.Dock=DockStyle.Right;info.ForeColor=Color.White;
+  title.AutoSize=false;title.Dock=DockStyle.Fill;title.TextAlign=ContentAlignment.MiddleLeft;title.Padding=new Padding(0,0,0,0);title.Font=UiScale.Semibold(UiScale.Heading,FontStyle.Bold);title.ForeColor=PowTheme.Ink;title.Tag="appearance-header-title";
+  /* the window's info icon replaces the "DTCE / ENGINEERING" caption (owner, 20 November 2026) */var info=InfoButton.Icon();info.Dock=DockStyle.Right;info.ForeColor=DesktopAppearance.Palette.Accent;
   panel.Controls.Add(title);panel.Controls.Add(info);return panel;
  }
 }

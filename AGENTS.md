@@ -1633,3 +1633,12 @@ Done 11 December 2026: v16.6.0 merged to main (PR #83; the first Windows CI fail
 release v16.6.0-build-599). Store run 48709773690 (first attempt, replace_pending_store_submission=true): new User (1152921505702673594; visibility Public)
 and Admin (1152921505702674083; visibility Private) submissions were created and committed; Partner Center reported "accepted for processing"
 (PreProcessing). Certification is not guaranteed. v16.6.1 and later need a new explicit request.
+v16.7.0 (owner, 11 December 2026: "Use apple interface guidleines" for the Windows desktop app, mock-ups first; "Retain mo lang yung tabs pero gawin mong ios
+kamukha"; "Basta meron yung maximize minimize close"; "Iretain na lang yung dating tabs nested tabs gawin lang masmukhang ios"; "masyadong nangangain ng space";
+"Lagyan mo siguro ng border yung tabs na di naka highlight ng slight"; supersedes the green / navy palette and "huwag mo na palitan yun UI" of 8 December): iOS look on
+the same layout - iOS greys, blue accent 0066D6 (white text 4.5:1), light header with a dark title, capsule buttons (secondary grey with a border), round check circles;
+the folder tabs stay (top, full captions, wrapping, one colour per level) with rounded tops, a slight border on tabs not chosen and a compact 30 px height. The Windows
+title bar (minimize / maximize / close) stays; no macOS traffic lights. Font stays Bahnschrift.
+New owner request (11 December 2026, "Go push publish"): release v16.7.0 (User and Admin; iOS look) after its Windows CI passes (PR to main for the GitHub release, then
+publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule; User visibility stays Public; no TestFlight). Later versions again need a
+new explicit request.

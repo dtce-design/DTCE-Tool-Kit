@@ -42,13 +42,13 @@ static class ControlChrome {
    using(var pen=new Pen(on&&enabled?accent:border,on?2f:1.2f))g.DrawEllipse(pen,RectangleF.Inflate(box,on?-1f:-0.6f,on?-1f:-0.6f));
    if(on)using(var dot=new SolidBrush(enabled?accent:pal.Muted))g.FillEllipse(dot,RectangleF.Inflate(box,-5f,-5f));}
   else{
-   using(var path=Round(new RectangleF(box.X+0.5f,box.Y+0.5f,Box-1,Box-1),5f)){
+   /* round iOS check circles (owner, 11 December 2026: iOS look) */using(var path=Circle(new RectangleF(box.X+0.5f,box.Y+0.5f,Box-1,Box-1))){
     if(on){using(var fill=new SolidBrush(enabled?accent:pal.Muted))g.FillPath(fill,path);}
     else{using(var fill=new SolidBrush(enabled?pal.Surface:pal.Soft))g.FillPath(fill,path);using(var pen=new Pen(border,1.3f))g.DrawPath(pen,path);}}
    if(on)using(var pen=new Pen(Color.White,2f){StartCap=LineCap.Round,EndCap=LineCap.Round,LineJoin=LineJoin.Round}){
     if(check.CheckState==CheckState.Indeterminate)g.DrawLine(pen,box.X+5f,box.Y+9f,box.Right-5f,box.Y+9f);
     else g.DrawLines(pen,new[]{new PointF(box.X+4.7f,box.Y+9.3f),new PointF(box.X+7.8f,box.Y+12.4f),new PointF(box.X+13.6f,box.Y+5.8f)});}}
-  if(c.Focused)using(var ring=new Pen(Color.FromArgb(90,accent),2f)){var f=RectangleF.Inflate(box,2.5f,2.5f);if(radio!=null)g.DrawEllipse(ring,f);else using(var path=Round(f,7f))g.DrawPath(ring,path);}
+  if(c.Focused)using(var ring=new Pen(Color.FromArgb(90,accent),2f)){var f=RectangleF.Inflate(box,2.5f,2.5f);g.DrawEllipse(ring,f);}
   g.SmoothingMode=SmoothingMode.Default;
   string text=c.Text??"";if(text.Length==0)return;
   int tx=right?0:Box+Gap+1;var area=new Rectangle(tx,0,Math.Max(0,r.Width-Box-Gap-1),r.Height);
@@ -56,6 +56,7 @@ static class ControlChrome {
   if(right)flags|=TextFormatFlags.Right;
   if(top)area=new Rectangle(area.X,Math.Max(0,by-2),area.Width,area.Height-Math.Max(0,by-2));
   TextRenderer.DrawText(g,text,c.Font,area,enabled?c.ForeColor:pal.Muted,flags);}
+ static GraphicsPath Circle(RectangleF r){var path=new GraphicsPath();path.AddEllipse(r);return path;}
  internal static GraphicsPath Round(RectangleF r,float radius){var path=new GraphicsPath();float d=radius*2;
   path.AddArc(r.X,r.Y,d,d,180,90);path.AddArc(r.Right-d,r.Y,d,d,270,90);path.AddArc(r.Right-d,r.Bottom-d,d,d,0,90);path.AddArc(r.X,r.Bottom-d,d,d,90,90);path.CloseFigure();return path;}
 

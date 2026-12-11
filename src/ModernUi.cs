@@ -38,7 +38,7 @@ static class ModernUi {
  internal static void Navigation(TabControl tabs) {
   var nav=tabs as NavigationTabs;if(nav!=null&&nav.StripHidden)return;
   tabs.Alignment=TabAlignment.Top;tabs.Multiline=true;tabs.SizeMode=TabSizeMode.Normal;
-  tabs.ItemSize=new Size(0,36);tabs.Padding=new Point(24,9);
+  /* compact tabs (owner, 11 December 2026: "masyadong nangangain ng space") */tabs.ItemSize=new Size(0,30);tabs.Padding=new Point(14,5);
   tabs.AccessibleName="Bill of Quantities sections";
  }
  internal static bool Primary(string text) {
