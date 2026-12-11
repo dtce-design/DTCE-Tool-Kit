@@ -1650,3 +1650,5 @@ home grouped by ESTIMATE / DESIGN / DRAWINGS / ACCESS with a project card), whit
 keep Bahnschrift. Not uploaded; show the Windows screenshots before any Store upload.
 v16.8.0 title bar (owner: "DTCE logo, dtce toolit - project name on center"): the Workspaces window and the workspace windows draw their own title bar
 (src/TitleChrome.cs: DTCE logo, "DTCE Tool Kit - <project>" centred, min / max / close; Windows caption behaviour kept); one status footer per workspace window.
+v16.8.0 (11 December 2026): "DTCE Tool Kit" beside the logo, project name centred in the title bar; purlin cleat leg within the purlin depth (one bolt
+per end on shallow purlins); tabs as mock-up 02 - grey tabs, level-colour chosen tab, rows kept in order (FolderTabPainter.Rows / Hit; never let the chosen row jump).

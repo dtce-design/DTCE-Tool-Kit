@@ -38,3 +38,9 @@ Title bar (owner, 11 December 2026: "yung shape ng windows, tittle bar status, g
 - Not verified on Windows by hand; the CI screenshots show the bar.
 Status bar: each workspace's status line shows in one footer at the bottom (left: status, right: version).
 Tabs: the empty space of every tab strip is the grey workspace background (no beige / yellow).
+Title bar (owner: "dtce tool kit sa tabi ng logo, project name sa center"): "DTCE Tool Kit" beside the logo, the project name alone centred.
+Purlin cleat (owner: "bakit yung purlin cleat masmalaki kesa sa purlin"): the cleat leg must end below the purlin top flange (leg <= h - t);
+  a shallow purlin (C75) takes one bolt per end when two do not fit - e.g. C3"x1.5"x0.5"x0.65 now L50x50x3 with 1-M12 (was L100x75x6, 25 mm above the purlin).
+Tabs (owner: "yung tabs sa ios gayahin mo"; "yung arrangement ng tabs sa BOQ ayusin mo"): tabs not chosen are one light grey, no border, dark text;
+  the chosen tab is its level colour with white text; small rounded tops. The rows keep their order (first row on top); the chosen row no longer
+  jumps to the bottom (FolderTabPainter.Rows / Hit / Mouse: own layout and clicks over the native strip).
