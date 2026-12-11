@@ -54,6 +54,9 @@ sealed class TitleBar:Control {
 static class TitleChrome {
  [StructLayout(LayoutKind.Sequential)] struct RECT{public int Left,Top,Right,Bottom;}
  [DllImport("user32.dll")] static extern int GetSystemMetrics(int index);
+ [DllImport("dwmapi.dll")] static extern int DwmIsCompositionEnabled(out bool enabled);
+ [DllImport("user32.dll")] static extern IntPtr GetWindowDC(IntPtr hWnd);[DllImport("user32.dll")] static extern int ReleaseDC(IntPtr hWnd,IntPtr hDC);
+ static bool Composed(){try{bool on;return DwmIsCompositionEnabled(out on)==0&&on;}catch(Exception){return false;}}
  [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr hWnd,IntPtr after,int x,int y,int cx,int cy,uint flags);
  static readonly bool mono=Type.GetType("Mono.Runtime")!=null;
  internal static TitleBar Attach(Form form){var bar=new TitleBar(form);form.Controls.Add(bar);Front(form);form.ControlAdded+=(s,e)=>{if(e.Control!=bar)Front(form);};
@@ -64,9 +67,16 @@ static class TitleChrome {
   readonly Form form;readonly TitleBar bar;
   internal Hook(Form f,TitleBar b){form=f;bar=b;f.HandleCreated+=(s,e)=>{AssignHandle(f.Handle);Frame();};f.HandleDestroyed+=(s,e)=>ReleaseHandle();if(f.IsHandleCreated){AssignHandle(f.Handle);Frame();}}
   void Frame(){try{SetWindowPos(form.Handle,IntPtr.Zero,0,0,0,0,0x0001|0x0002|0x0004|0x0010|0x0020|0x0200);}catch(Exception){}}
+  void PaintFrame(){IntPtr dc=GetWindowDC(form.Handle);if(dc==IntPtr.Zero)return;try{using(var g=Graphics.FromHdc(dc)){var win=form.Bounds;var client=form.RectangleToScreen(form.ClientRectangle);client.Offset(-win.X,-win.Y);
+    var outside=new Region(new Rectangle(0,0,win.Width,win.Height));outside.Exclude(client);using(outside)using(var b=new SolidBrush(DesktopAppearance.Palette.Line))g.FillRegion(b,outside);}}catch(Exception){}finally{ReleaseDC(form.Handle,dc);}}
   protected override void WndProc(ref Message m){
    if(m.Msg==0x0083&&m.WParam!=IntPtr.Zero){/* WM_NCCALCSIZE: no native caption; the side and bottom edges stay */var r=(RECT)Marshal.PtrToStructure(m.LParam,typeof(RECT));int top=r.Top;base.WndProc(ref m);
     var n=(RECT)Marshal.PtrToStructure(m.LParam,typeof(RECT));n.Top=top;if(form.WindowState==FormWindowState.Maximized){try{n.Top+=GetSystemMetrics(33)+GetSystemMetrics(92);}catch(Exception){}}Marshal.StructureToPtr(n,m.LParam,false);m.Result=IntPtr.Zero;return;}
+   /* WM_PRINT (DrawToBitmap, screenshots): the native frame and caption would be printed over the bar - print the client only */
+   if(m.Msg==0x0317){m.LParam=(IntPtr)(m.LParam.ToInt64()&~2L);base.WndProc(ref m);return;}
+   /* without desktop composition Windows paints the caption itself over the client: keep it from repainting, paint the thin frame here */
+   if(!Composed()){if(m.Msg==0x0086){m.LParam=(IntPtr)(-1);base.WndProc(ref m);m.Result=(IntPtr)1;bar.Invalidate();return;}
+    if(m.Msg==0x0085){PaintFrame();m.Result=IntPtr.Zero;return;}}
    base.WndProc(ref m);
    if(m.Msg==0x0084&&(int)(long)m.Result==1){/* WM_NCHITTEST in the client: top resize edge, then the title bar (outside its buttons) is the caption */
     long lp=m.LParam.ToInt64();var pt=form.PointToClient(new Point((short)(lp&0xFFFF),(short)((lp>>16)&0xFFFF)));

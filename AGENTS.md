@@ -1652,3 +1652,7 @@ v16.8.0 title bar (owner: "DTCE logo, dtce toolit - project name on center"): th
 (src/TitleChrome.cs: DTCE logo, "DTCE Tool Kit - <project>" centred, min / max / close; Windows caption behaviour kept); one status footer per workspace window.
 v16.8.0 (11 December 2026): "DTCE Tool Kit" beside the logo, project name centred in the title bar; purlin cleat leg within the purlin depth (one bolt
 per end on shallow purlins); tabs as mock-up 02 - grey tabs, level-colour chosen tab, rows kept in order (FolderTabPainter.Rows / Hit; never let the chosen row jump).
+v16.8.0 title bar: WM_PRINT (DrawToBitmap) prints the client only; without desktop composition the native caption is not repainted over the DTCE bar.
+New owner request (11 December 2026, "push at upload mo na nga sa store"): release v16.8.0 (User and Admin; iOS mock-up look, own title bar, iOS tabs in order,
+purlin cleat within the purlin depth) after its Windows CI passes (PR #84 to main for the GitHub release, then publish_microsoft_store=true with
+replace_pending_store_submission=true per the standing rule; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
