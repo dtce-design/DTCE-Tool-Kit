@@ -1,0 +1,16 @@
+DTCE Tool Kit v16.5.2 (11 December 2026)
+
+Owner: "create sample report" (SFA mat foundation report from the MF1 design pages).
+
+Foundations (SFA) report (src/MatReport.cs):
+- Title "MAT FOUNDATION DESIGN REPORT - <mat>" (the longer title was cut on the page).
+- Design data lists only the values SFA reported; unknown values (T.O.C., soil level, water table,
+  subgrade modulus, Kp) are left out instead of "-", and the water table note is given only with a T.O.C.
+- Section along X drawn with the mat top as the datum when SFA gives no T.O.C.; vertical dimension labels
+  turned along the line inside the figure.
+- Plan: flexure station labels outside the punching perimeter, away from the column, with a leader;
+  bar legend on two lines (bars, As prov) so nothing is cut.
+
+Checked on Linux (Mono) with the owner's MF1 design pages: 37 pages, all 15 checks PASS, values equal SFA's
+Result Summary; MatReportTests 10 and SfaPdfTests 26 pass. Windows rendering not verified. Not uploaded.
+The owner's SFA PDF is project data and is not committed.

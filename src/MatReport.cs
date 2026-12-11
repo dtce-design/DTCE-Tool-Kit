@@ -52,19 +52,23 @@ static class MatReport {
  /* ACI 318-14 22.6.5.2: the least of the three two-way shear stresses, times phi */
  internal static double[] PunchingStress(double fc,double d,double bo,double beta,double alpha){double r=Math.Sqrt(fc),phi=0.75;
   return new[]{phi*0.33*r,phi*0.17*(1+2/beta)*r,phi*0.083*(2+alpha*d/bo)*r};}
- internal static RichReport Build(SfaMat m){var rep=new RichReport("MAT FOUNDATION DESIGN REPORT (STAAD FOUNDATION ADVANCED)"){Compact=true,GroupRoom=300};int sec=0;var checks=Checks(m);
+ internal static RichReport Build(SfaMat m){var rep=new RichReport("MAT FOUNDATION DESIGN REPORT - "+m.Name){Compact=true,GroupRoom=300};int sec=0;var checks=Checks(m);
   rep.Table(new[]{"No.","Contents","Covers"},new[]{new[]{"1","Design data","geometry, materials, soil, columns"},new[]{"2","Loads","load cases and combinations"},new[]{"3","Geotechnical checks","bearing, sliding, settlement (service loads)"},
    new[]{"4","Flexure","each face, 1 m design strip"},new[]{"5","Punching shear","each column"},new[]{"6","Load transfer","column bearing on the mat"},new[]{"7","Serviceability","crack width, steel and concrete service stresses"},
    new[]{"8","Summary of checks","every check with its governing combination"},new[]{"9","Reinforcement schedule","top and bottom mats"}},new float[]{6,30,64});
   /* 1 design data */
   rep.SideTab("DATA");rep.Heading(++sec+"  DESIGN DATA").Paragraph("Mat foundation "+m.Name+" designed in STAAD Foundation Advanced to "+m.Code+(m.Source!=""?" ("+m.Source+")":"")+". The values below and every demand and capacity in this report are the values SFA reported; the drawings illustrate them to scale.");
-  ColumnReport.Pairs(rep,new List<string[]>{new[]{"Plan","Lx × Lz = "+F(m.Lx)+" × "+F(m.Lz)+" m (X "+F(m.X0)+" to "+F(m.X1)+", Z "+F(m.Z0)+" to "+F(m.Z1)+")"},new[]{"Area",F(m.Lx*m.Lz,"0.#")+" m²"},new[]{"Thickness","t = "+F(m.T,"0")+" mm"},
-   new[]{"Top of concrete",F(m.Toc)+" m"},new[]{"Soil level",F(m.SoilLevel)+" m (soil above the mat "+F(m.SoilLevel-m.Toc)+" m)"},new[]{"Water table",F(m.Water)+" m"+(m.Water<m.Toc-m.T/1000?" (mat not submerged)":" (mat submerged)")},
-   new[]{"Concrete",F(m.Fc)+" MPa"},new[]{"Reinforcement",F(m.Fy)+" MPa"},new[]{"Clear cover top / bottom",F(m.CoverTop,"0")+" / "+F(m.CoverBot,"0")+" mm"},
-   new[]{"Allowable bearing (SLS)",F(m.Qa)+" kPa"},new[]{"Subgrade modulus",F(m.Ks,"#,0")+" kN/m²/m"},new[]{"Friction coefficient μ",F(m.Mu)},new[]{"Passive pressure Kp",F(m.Kp)},new[]{"Allowable settlement",F(m.SettleAllow)+" mm"},
-   new[]{"Columns",m.Columns.Count==0?"-":string.Join(", ",m.Columns.Select(c=>c.Name+" ("+F(c.Bx,"0")+"×"+F(c.Bz,"0")+")"))}});
+  /* only the values SFA reported (owner's MF1 design pages give no T.O.C., soil level, water table, ks or Kp): an unknown value is left out, never shown as "-" */
+  var data=new List<string[]>{new[]{"Plan","Lx × Lz = "+F(m.Lx)+" × "+F(m.Lz)+" m (X "+F(m.X0)+" to "+F(m.X1)+", Z "+F(m.Z0)+" to "+F(m.Z1)+")"},new[]{"Area",F(m.Lx*m.Lz,"0.#")+" m²"},new[]{"Thickness","t = "+F(m.T,"0")+" mm"}};
+  Action<string,double,string> add=(label,v,text)=>{if(!double.IsNaN(v))data.Add(new[]{label,text});};
+  add("Top of concrete",m.Toc,F(m.Toc)+" m");add("Soil level",m.SoilLevel,F(m.SoilLevel)+" m"+(double.IsNaN(m.Toc)?"":" (soil above the mat "+F(m.SoilLevel-m.Toc)+" m)"));
+  add("Water table",m.Water,F(m.Water)+" m"+(double.IsNaN(m.Toc)?"":m.Water<m.Toc-m.T/1000?" (mat not submerged)":" (mat submerged)"));
+  add("Concrete",m.Fc,F(m.Fc)+" MPa");add("Reinforcement",m.Fy,F(m.Fy)+" MPa");add("Cover top / bottom",m.CoverTop,F(m.CoverTop,"0")+" / "+F(m.CoverBot,"0")+" mm");
+  add("Allowable bearing (SLS)",m.Qa,F(m.Qa)+" kPa");add("Subgrade modulus",m.Ks,F(m.Ks,"#,0")+" kN/m²/m");add("Friction coefficient μ",m.Mu,F(m.Mu));add("Passive pressure Kp",m.Kp,F(m.Kp));add("Allowable settlement",m.SettleAllow,F(m.SettleAllow)+" mm");
+  if(m.Columns.Count>0)data.Add(new[]{"Columns",string.Join(", ",m.Columns.Select(c=>c.Name+" ("+F(c.Bx,"0")+"×"+F(c.Bz,"0")+")"))});
+  ColumnReport.Pairs(rep,data);
   rep.Figure(300,(g,r)=>DrawPlan(g,r,m),"Plan of the mat to scale with the columns, the punching perimeters at d/2 and the stations of the governing flexure (orange); bars of each mat in the legend");
-  rep.Figure(150,(g,r)=>DrawSection(g,r,m),"Section along X to scale: soil above the mat, water table, top and bottom mats");
+  rep.Figure(150,(g,r)=>DrawSection(g,r,m),"Section along X to scale: "+(double.IsNaN(m.SoilLevel)?"":"soil above the mat, ")+(double.IsNaN(m.Water)?"":"water table, ")+"top and bottom mats");
   /* 2 loads */
   rep.SideTab("LOADS");rep.Heading(++sec+"  LOADS");if(m.Cases.Count>0)rep.Paragraph("Primary load cases: "+string.Join(", ",m.Cases)+".");
   rep.Paragraph("Strength design uses the factored combinations; bearing, sliding, settlement and the service stresses use the service combinations, as SFA reports them."+(m.Combos.Count>0?" The combinations are listed in Appendix A.":""));
@@ -145,13 +149,27 @@ static class MatReport {
    using(var op=new Pen(Orange,0.8f){DashStyle=DashStyle.Dash})g.DrawRectangle(op,pp.X,pp.Y,pp.Width,pp.Height);
    using(var cb=new SolidBrush(Color.FromArgb(120,124,132)))g.FillRectangle(cb,cp.X-cw/2,cp.Y-ch/2,cw,ch);T(g,c.Name,cp.X+pw/2+2,cp.Y-ph/2-12,60,14,7,true,Ink);}
   /* governing flexure stations */
-  using(var ob=new SolidBrush(Orange))foreach(var f in m.Flexure.Where(x=>!double.IsNaN(x.X)&&!double.IsNaN(x.Z))){var p=P(f.X,f.Z);g.FillEllipse(ob,p.X-2.5f,p.Y-2.5f,5,5);T(g,f.Face,p.X+4,p.Y-6,70,14,6.5f,false,Orange);}
+  /* labels below the station on a light plate, stacked when stations share a column, never over the column names */
+  var placed=new List<RectangleF>();foreach(var c in m.Columns.Where(c=>!double.IsNaN(c.X)&&!double.IsNaN(c.Z))){var cp=P(c.X,c.Z);float pw=(float)((c.Bx+dAvg)/1000*sc),ph=(float)((c.Bz+dAvg)/1000*sc);placed.Add(new RectangleF(cp.X+pw/2+2,cp.Y-ph/2-12,40,12));placed.Add(new RectangleF(cp.X-pw/2,cp.Y-ph/2,pw,ph));}
+  using(var ob=new SolidBrush(Orange))using(var plate=new SolidBrush(Color.FromArgb(225,255,255,255)))foreach(var f in m.Flexure.Where(x=>!double.IsNaN(x.X)&&!double.IsNaN(x.Z))){var p=P(f.X,f.Z);g.FillEllipse(ob,p.X-2.5f,p.Y-2.5f,5,5);
+   float lw;using(var lf=ReportPaperScope.MakeFont(7f,FontStyle.Regular,GraphicsUnit.Point))lw=g.MeasureString(ReportPaperScope.Shown(f.Face),lf).Width+4;
+   /* outside the punching perimeter, on the side of the station away from its column centre; a leader joins label and station */
+   var col=m.Columns.Where(c=>!double.IsNaN(c.X)&&!double.IsNaN(c.Z)).OrderBy(c=>Math.Abs(c.X-f.X)+Math.Abs(c.Z-f.Z)).FirstOrDefault();
+   float dx=0,dy=1,half=0;if(col!=null){var cp=P(col.X,col.Z);dx=p.X-cp.X;dy=p.Y-cp.Y;half=(float)((Math.Max(col.Bx,col.Bz)+dAvg)/2000*sc);if(Math.Abs(dx)<0.5f&&Math.Abs(dy)<0.5f)dy=1;p=new PointF(p.X,p.Y);}
+   var cands=new List<RectangleF>();var c0=col==null?p:P(col.X,col.Z);float gap=half+4;
+   Func<float,float,RectangleF> at=(ux,uy)=>{float cx=c0.X+ux*(gap+lw/2),cy=c0.Y+uy*(gap+6);return new RectangleF(cx-lw/2,cy-5.5f,lw,11);};
+   if(Math.Abs(dx)>Math.Abs(dy)){cands.Add(at(Math.Sign(dx),0));cands.Add(at(Math.Sign(dx),Math.Sign(dy==0?-1:dy)));}else{cands.Add(at(0,Math.Sign(dy)));cands.Add(at(Math.Sign(dx==0?-1:dx),Math.Sign(dy)));}
+   cands.Add(at(-1,0));cands.Add(at(1,0));cands.Add(at(0,1));cands.Add(at(0,-1));
+   var inside=new RectangleF(ox+1,oy+1,w-2,h-2);var lr=cands.FirstOrDefault(q=>inside.Contains(q)&&!placed.Any(o=>o.IntersectsWith(q)));
+   if(lr.Width==0){lr=cands[0];for(int k=0;k<8&&placed.Any(q=>q.IntersectsWith(lr));k++)lr.Y+=11;}
+   placed.Add(lr);{float nx=Math.Max(lr.Left,Math.Min(p.X,lr.Right)),ny=Math.Max(lr.Top,Math.Min(p.Y,lr.Bottom));if(Math.Abs(nx-p.X)+Math.Abs(ny-p.Y)>3)using(var lp=new Pen(Orange,0.6f))g.DrawLine(lp,p.X,p.Y,nx,ny);}g.FillRectangle(plate,lr);T(g,f.Face,lr.X+2,lr.Y-1.5f,lw,13,7,false,Orange);}
   Dim(g,ox,oy+h+14,ox+w,oy+h+14,"Lx = "+F(m.Lx)+" m");DimV(g,ox-14,oy,oy+h,"Lz = "+F(m.Lz)+" m");
   T(g,"X "+F(m.X0),ox-12,oy+h+22,50,14,6.5f,false,Muted);T(g,"X "+F(m.X1),ox+w-24,oy+h+22,50,14,6.5f,false,Muted);T(g,"Z "+F(m.Z1),ox-52,oy-2,40,14,6.5f,false,Muted);T(g,"Z "+F(m.Z0),ox-52,oy+h-12,40,14,6.5f,false,Muted);
   T(g,"PLAN - "+m.Name,r.X+2,r.Y+1,200,14,7,true,Ink);
   /* axes and legend on the right */
   float lx=r.X+r.Width*0.64f,ly=r.Y+30;using(var ap=new Pen(Ink,0.8f)){g.DrawLine(ap,lx,ly+30,lx+24,ly+30);g.DrawLine(ap,lx,ly+30,lx,ly+6);}T(g,"X",lx+26,ly+24,20);T(g,"Z",lx-3,ly-8,20);
-  ly+=48;foreach(var face in new[]{"Top X","Top Y","Bottom X","Bottom Y"}){T(g,face+":  "+m.Bars(face)+" (mm²/m "+F(m.Flexure.Where(x=>x.Face==face).Select(x=>x.AsProv).DefaultIfEmpty(double.NaN).First(),"0")+")",lx,ly,r.Right-lx-4,14,7,false,Ink);ly+=14;}
+  ly+=48;foreach(var face in new[]{"Top X","Top Y","Bottom X","Bottom Y"}){double asp=m.Flexure.Where(x=>x.Face==face).Select(x=>x.AsProv).DefaultIfEmpty(double.NaN).First();
+   T(g,face+":  "+m.Bars(face),lx,ly,r.Right-lx-4,14,7,true,Ink);ly+=12;if(!double.IsNaN(asp)){T(g,"As prov = "+F(asp,"0")+" mm²/m",lx+10,ly,r.Right-lx-14,14,7,false,Muted);ly+=14;}else ly+=2;}
   ly+=6;using(var op=new Pen(Orange,0.8f){DashStyle=DashStyle.Dash})g.DrawRectangle(op,lx,ly+2,14,9);T(g,"punching perimeter at d/2 (d ≈ "+F(dAvg,"0")+" mm)",lx+20,ly,r.Right-lx-24,14,7,false,Ink);ly+=14;
   using(var ob=new SolidBrush(Orange))g.FillEllipse(ob,lx+4,ly+3,6,6);T(g,"station of the governing flexure",lx+20,ly,r.Right-lx-24,14,7,false,Ink);ly+=14;
   using(var bp=new Pen(Color.FromArgb(110,Steel),0.5f))g.DrawLine(bp,lx,ly+7,lx+14,ly+7);T(g,"bottom bars (spacing to scale)",lx+20,ly,r.Right-lx-24,14,7,false,Ink);ly+=14;
@@ -160,7 +178,9 @@ static class MatReport {
  static double Spacing(string bars){var x=System.Text.RegularExpressions.Regex.Match(bars??"",@"@\s*(\d+(?:\.\d+)?)");return x.Success?double.Parse(x.Groups[1].Value,Ci):double.NaN;}
  static double Dia(string bars){var x=System.Text.RegularExpressions.Regex.Match(bars??"",@"[#Ø⌀]\s*(\d+)");return x.Success?double.Parse(x.Groups[1].Value,Ci):double.NaN;}
  /* section along X: soil above the mat, NGL, water table, mat with the top and bottom bars, column stubs */
- static void DrawSection(Graphics g,RectangleF r,SfaMat m){if(!(m.Lx>0&&m.T>0))return;var st=g.Save();g.SmoothingMode=SmoothingMode.AntiAlias;
+ /* T.O.C. not reported by SFA: the mat is drawn with its top as the datum and no level is labelled */
+ static void DrawSection(Graphics g,RectangleF r,SfaMat m){double toc=m.Toc;bool tocKnown=!double.IsNaN(toc);if(!tocKnown)m.Toc=0;try{DrawSection(g,r,m,tocKnown);}finally{m.Toc=toc;}}
+ static void DrawSection(Graphics g,RectangleF r,SfaMat m,bool tocKnown){if(!(m.Lx>0&&m.T>0))return;var st=g.Save();g.SmoothingMode=SmoothingMode.AntiAlias;
   double top=Math.Max(double.IsNaN(m.SoilLevel)?m.Toc:m.SoilLevel,m.Toc)+0.6,bot=Math.Min(m.Toc-m.T/1000-0.4,double.IsNaN(m.Water)?double.MaxValue:m.Water-0.2);
   var sr=new RectangleF(r.X+70,r.Y+16,r.Width-170,r.Height-36);float sx=(float)(sr.Width/m.Lx),sy=(float)(sr.Height/(top-bot));float s=Math.Min(sx,sy*4);/* vertical exaggerated when needed */float vs=Math.Min(sy,s*4);
   Func<double,double,PointF> P=(x,y)=>new PointF(sr.X+(float)((x-m.X0)*sx),sr.Y+(float)((top-y)*vs));
@@ -171,7 +191,7 @@ static class MatReport {
   float cv=Math.Max(2f,(float)(m.CoverTop/1000*vs)),cb=Math.Max(2f,(float)(m.CoverBot/1000*vs));using(var bp=new Pen(Steel,1.1f)){g.DrawLine(bp,ml.X+cv,ml.Y+cv,mr.X-cv,ml.Y+cv);g.DrawLine(bp,ml.X+cb,mr.Y-cb,mr.X-cb,mr.Y-cb);}
   foreach(var c in m.Columns.Where(c=>!double.IsNaN(c.X))){var a=P(c.X-c.Bx/2000,top-0.05);var b=P(c.X+c.Bx/2000,m.Toc);using(var cbr=new SolidBrush(Color.FromArgb(200,204,210)))g.FillRectangle(cbr,a.X,a.Y,b.X-a.X,b.Y-a.Y);using(var pen=new Pen(Ink,0.7f)){g.DrawLine(pen,a.X,a.Y,a.X,b.Y);g.DrawLine(pen,b.X,a.Y,b.X,b.Y);}}
   if(!double.IsNaN(m.Water)){var wl=P(m.X0,m.Water);using(var wp=new Pen(Blue,0.8f){DashStyle=DashStyle.Dash})g.DrawLine(wp,sr.X-20,wl.Y,sr.Right+20,wl.Y);T(g,"water table "+F(m.Water)+" m",sr.Right+22,wl.Y-6,100,14,7,false,Blue);}
-  T(g,"T.O.C. "+F(m.Toc)+" m",sr.Right+22,ml.Y-6,90);DimV(g,ml.X-10,ml.Y,mr.Y,"t = "+F(m.T,"0"));
+  if(tocKnown)T(g,"T.O.C. "+F(m.Toc)+" m",sr.Right+22,ml.Y-6,90);DimV(g,ml.X-10,ml.Y,mr.Y,"t = "+F(m.T,"0"));
   T(g,"top "+m.Bars("Top X")+",  bottom "+m.Bars("Bottom X"),ml.X+6,mr.Y+3,300,14,7,false,Steel);T(g,"SECTION ALONG X"+(vs>sx*1.05?" (vertical scale "+F(vs/sx,"0.#")+" ×)":""),r.X+2,r.Y+1,260,14,7,true,Ink);g.Restore(st);}
  /* 1 m strips: each face's section with its bars, and Mu against φMn */
  static void DrawStrips(Graphics g,RectangleF r,SfaMat m){var st=g.Save();g.SmoothingMode=SmoothingMode.AntiAlias;int n=Math.Max(1,m.Flexure.Count);float w=r.Width/n;double mx=m.Flexure.Select(x=>Math.Max(Math.Abs(x.Mu),x.PhiMn)).Where(x=>!double.IsNaN(x)).DefaultIfEmpty(1).Max();
@@ -207,6 +227,7 @@ static class MatReport {
     T(g,F(c.Ratio,"0.00"),r.X+lw+len+3,y-2,44,14,6.5f,false,Ink);}y+=13;}
   using(var lp=new Pen(Color.FromArgb(180,60,50),0.8f){DashStyle=DashStyle.Dash})g.DrawLine(lp,x1,r.Y+2,x1,y);T(g,"1.0",x1-6,y,30,14,6.5f,false,Color.FromArgb(180,60,50));g.Restore(st);}
  static void Dim(Graphics g,float x1,float y1,float x2,float y2,string t){using(var p=new Pen(Muted,0.5f)){g.DrawLine(p,x1,y1,x2,y2);g.DrawLine(p,x1,y1-3,x1,y1+3);g.DrawLine(p,x2,y2-3,x2,y2+3);}T(g,t,(x1+x2)/2-50,y1+2,100,14,7,false,Ink);}
- static void DimV(Graphics g,float x,float y1,float y2,string t){using(var p=new Pen(Muted,0.5f)){g.DrawLine(p,x,y1,x,y2);g.DrawLine(p,x-3,y1,x+3,y1);g.DrawLine(p,x-3,y2,x+3,y2);}T(g,t,x-64,(y1+y2)/2-7,60,14,7,false,Ink);}
+ static void DimV(Graphics g,float x,float y1,float y2,string t){using(var p=new Pen(Muted,0.5f)){g.DrawLine(p,x,y1,x,y2);g.DrawLine(p,x-3,y1,x+3,y1);g.DrawLine(p,x-3,y2,x+3,y2);}/* label turned along the dimension line, left of it, so it stays inside the figure */
+  var st=g.Save();g.TranslateTransform(x-3,(y1+y2)/2);g.RotateTransform(-90);using(var f=ReportPaperScope.MakeFont(7f,FontStyle.Regular,GraphicsUnit.Point))using(var b=new SolidBrush(Ink))using(var fmt=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Far})ReportPaperScope.Draw(g,t,f,b,new RectangleF(-80,-14,160,14),fmt);g.Restore(st);}
 }
 }

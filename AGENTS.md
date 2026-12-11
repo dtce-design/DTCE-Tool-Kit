@@ -1616,3 +1616,5 @@ combinations / settlement / design values by the SFA glossary names, keeps the o
 v16.5.1 (owner sent the MF1 design pages 117,676-117,768): src/SfaDesign.cs reads the SFA post analysis checks, Flexure, Punching Shear, Load Transfer
 Check, Crack Width and Result Summary pages as SFA prints them (Result Summary governs the post analysis checks and the C references); MatReport adds
 overturning / loss of contact; Appendix B leaves out the "Summary Per Load" pages. Values equal SFA's result summary. Not uploaded.
+v16.5.2 (owner, 11 December 2026: "create sample report"): the SFA mat report title is "MAT FOUNDATION DESIGN REPORT - <mat>"; design data leave out values SFA
+did not report (never "-"); the section uses the mat top as datum without a T.O.C.; plan station labels clear of columns with leaders. Not uploaded.
