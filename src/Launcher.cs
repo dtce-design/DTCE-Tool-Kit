@@ -1,6 +1,7 @@
 ﻿using System;using System.Drawing;using System.Linq;using System.Windows.Forms;using System.Collections.Generic;
 namespace BeamScheduleFormatter {
 class LauncherForm:Form {
+ TitleBar titleBar;
   Form formatter,slabFormatter,columnFormatter,footingFormatter,lengths,project,works,cutting,powWorkbook,beamOffsets,structuralReport;
  #if ADMIN_APP
  Form generator;
@@ -64,9 +65,9 @@ class LauncherForm:Form {
     projectCard.Bounds=new Rectangle(pad,y,w,ProjectCard.Tall);y+=ProjectCard.Tall+DisplayScale.Px(8);
     bool two=w>=DisplayScale.Px(640);int colW=two?(w-gap)/2:w;
     for(int i=0;i<groups.Count;i+=two?2:1){int rowBottom=y;for(int j=0;j<(two?2:1)&&i+j<groups.Count;j++){var gp=groups[i+j];int x=pad+j*(colW+gap);gp.Key.Bounds=new Rectangle(x,y,colW,ListCaption.Tall);gp.Value.Bounds=new Rectangle(x,y+ListCaption.Tall,colW,gp.Value.Needed);rowBottom=Math.Max(rowBottom,y+ListCaption.Tall+gp.Value.Needed);}y=rowBottom+DisplayScale.Px(8);}
-    int needed=bar.Height+y+DisplayScale.Px(16)+foot.Height;
+    int needed=(titleBar!=null?titleBar.Height:0)+bar.Height+y+DisplayScale.Px(16)+foot.Height;
     if(WindowState==FormWindowState.Normal&&ClientSize.Height!=needed){var area=Screen.FromControl(this).WorkingArea;int chrome=Height-ClientSize.Height;ClientSize=new Size(ClientSize.Width,Math.Min(needed,area.Height-chrome));}}finally{fitting=false;}};
-  ClientSize=new Size(900,ClientSize.Height);MinimumSize=new Size(Width-ClientSize.Width+560,0);body.Resize+=(sender,args)=>layoutHome();layoutHome();
+  ClientSize=new Size(900,ClientSize.Height);MinimumSize=new Size(Width-ClientSize.Width+560,0);titleBar=TitleChrome.Attach(this);body.Resize+=(sender,args)=>layoutHome();layoutHome();
   var header=PremiumControls.WorkspaceHeader(groupTitle,ShowStart);groupHost.Controls.Add(groupContent);groupHost.Controls.Add(header);
   AddFormatterEntry("Beam Formatter",()=>UseTool(ref formatter,CreateBeam,"Beam Formatter",formatterTabs,1));AddFormatterEntry("Slab Formatter",()=>UseTool(ref slabFormatter,()=>new SlabFormatterForm(),"Slab Formatter",formatterTabs,ProgramAccess.SlabFormatter));AddFormatterEntry("Column Formatter",()=>UseTool(ref columnFormatter,()=>new ColumnFormatterForm(),"Column Formatter",formatterTabs,ProgramAccess.SlabFormatter));AddFormatterEntry("Foundation Formatter",()=>UseTool(ref footingFormatter,()=>new FootingFormatterForm(),"Foundation Formatter",formatterTabs,ProgramAccess.SlabFormatter));AddDesignEntry("Splice, Development & Hooks",()=>UseTool(ref lengths,()=>new RebarLengthForm(),"Splice, Development & Hooks",designTabs,4));AddDesignEntry("Purlin Design",()=>OpenDesign("Purlin Design",()=>new PurlinDesignForm()));AddTrussGroup();AddLoadsGroup();/* the Beam Deflection Check sheet is gone (owner, 3 December 2026: "alisin mo na din yung design sheet for deflection tapos sa design ng beam staad isama mo na yan deflection check"): Beam Design (STAAD) carries the check *//* owner, 2 December 2026: beam design from the STAAD forces */AddDesignEntry("Beam Design (STAAD)",()=>OpenDesign("Beam Design (STAAD)",()=>new BeamDesignForm()));AddDesignEntry("Staircase Design",()=>OpenDesign("Staircase Design",()=>new StaircaseForm()));AddFoundationsGroup();/* NSCP 2015 response spectrum for STAAD; uses the Wind Load (NSCP 2015) access */
   /* the tab groups live in their own workspace windows (19 November 2026) */formatterTabs.SelectedIndexChanged+=(s,e)=>{if(!loadingFormatter&&formatterTabs.FindForm() is WorkspaceWindow)LoadSelectedFormatter();};
@@ -217,7 +218,7 @@ class WorkspaceWindow:Form {
  FlowLayoutPanel bar;Control barHome;int barIndex;
  public WorkspaceWindow(LauncherForm owner,string caption){launcher=owner;AppBrand.Apply(this);Text=caption+" - DTCE Tool Kit v"+Engine.Version;Font=owner.Font;StartPosition=FormStartPosition.CenterScreen;ClientSize=new Size(1280,820);MinimumSize=new Size(900,600);
   var area=Screen.FromControl(owner).WorkingArea;if(area.Width<1320||area.Height<880)WindowState=FormWindowState.Maximized;
-  title.Text=caption;Controls.Add(content);footer.Dock=DockStyle.Bottom;footer.Height=DisplayScale.Px(30);footer.RightText="v"+Engine.Version;Controls.Add(footer);header=PremiumControls.WorkspaceHeader(title,owner.ShowStart);Controls.Add(header);
+  title.Text=caption;Controls.Add(content);footer.Dock=DockStyle.Bottom;footer.Height=DisplayScale.Px(30);footer.RightText="v"+Engine.Version;Controls.Add(footer);header=PremiumControls.WorkspaceHeader(title,owner.ShowStart);Controls.Add(header);TitleChrome.Attach(this);
   FormClosing+=(s,e)=>{foreach(var child in Children().ToList()){child.Close();if(!child.IsDisposed){e.Cancel=true;return;}}if(!e.Cancel)Release();};}
  /* the tools hosted here (embedded forms, also inside the Formatter / Design Sheet tabs) */
  IEnumerable<Form> Children(){var stack=new Stack<Control>(content.Controls.Cast<Control>());while(stack.Count>0){var c=stack.Pop();var f=c as Form;if(f!=null){yield return f;continue;}foreach(Control x in c.Controls)stack.Push(x);}}
@@ -254,7 +255,7 @@ class WorkspaceWindow:Form {
    foreach(Control c in header.Controls.Cast<Control>().ToList())if(c!=best&&c!=title)header.Controls.SetChildIndex(c,header.Controls.Count-1);/* the info icon (not a Button) too: far right */header.Controls.SetChildIndex(title,0);
    best.Padding=new Padding(0,(HeaderBar.Tall-PremiumControls.CommandHeight)/2-2,0,0);best.BackColor=header.BackColor;}
   else{if(best.Parent!=this){if(best.Parent!=null)best.Parent.Controls.Remove(best);best.Dock=DockStyle.Top;Controls.Add(best);}best.Padding=new Padding(16,4,16,4);TopTabLayout.RightAlign(best);
-   /* docking runs from the last child: the header first, the commands under it, the content fills the rest */Controls.SetChildIndex(header,Controls.Count-1);Controls.SetChildIndex(content,0);Controls.SetChildIndex(best,1);best.BackColor=header.BackColor;}}
+   /* docking runs from the last child: the header first, the commands under it, the content fills the rest */Controls.SetChildIndex(header,Controls.Count-1);TitleChrome.Front(this);Controls.SetChildIndex(content,0);Controls.SetChildIndex(best,1);best.BackColor=header.BackColor;}}
  bool placing;protected override void OnResize(EventArgs e){base.OnResize(e);if(placing||shownBar==null||shownBar.IsDisposed||header==null)return;placing=true;try{SuspendLayout();PlaceBar(shownBar);ResumeLayout(true);}finally{placing=false;}}
  /* the subtitle names the open tabs (Steel · Purlin Design) */
  void Subtitle(){var parts=new List<string>();Control at=content;for(int guard=0;guard<8&&at!=null;guard++){var tabs=Next(at);if(tabs==null||tabs.SelectedTab==null)break;parts.Add(tabs.SelectedTab.Text);at=tabs.SelectedTab;}

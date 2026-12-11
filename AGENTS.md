@@ -1648,3 +1648,5 @@ mock-ups exactly in style - Inter window font (src/AppFonts.cs, OFL, resources),
 blue links, filled blue Calculate, tinted capsules), fields filled without borders, switches, inset grouped lists (src/WorkspaceHome.cs InsetList; Workspaces
 home grouped by ESTIMATE / DESIGN / DRAWINGS / ACCESS with a project card), white inputs / grey computed cells, grid hairlines and upper-case headers. Reports
 keep Bahnschrift. Not uploaded; show the Windows screenshots before any Store upload.
+v16.8.0 title bar (owner: "DTCE logo, dtce toolit - project name on center"): the Workspaces window and the workspace windows draw their own title bar
+(src/TitleChrome.cs: DTCE logo, "DTCE Tool Kit - <project>" centred, min / max / close; Windows caption behaviour kept); one status footer per workspace window.

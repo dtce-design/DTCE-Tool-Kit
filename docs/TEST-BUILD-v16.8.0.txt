@@ -28,3 +28,13 @@ Follow-up (same version, before release):
 - Dropdowns draw their field and text on WM_PRINT / WM_PRINTCLIENT too (DrawToBitmap screenshots showed them empty).
 - Purlin support connection drawing: titles wrap in their own band, the labels are one coloured legend at the bottom
   of the card (no text over the section), and the two views stack in a narrow card.
+
+Title bar (owner, 11 December 2026: "yung shape ng windows, tittle bar status, ganyan na ganyan"; "DTCE logo, dtce toolit - project name on center"):
+- src/TitleChrome.cs: the Workspaces window and every workspace window draw their own light title bar - DTCE logo at the left,
+  "DTCE Tool Kit - <project name>" centred (just "DTCE Tool Kit" without a project), minimize / maximize / close at the right (close turns red).
+- The window keeps its Windows caption style: WM_NCCALCSIZE removes the native caption only; WM_NCHITTEST makes the bar the caption,
+  so drag, double-click to maximize, snap, the system menu and the resize edges still come from Windows. Rounded Windows 11 corners stay.
+- Dialogs and other windows keep the native caption (light DWM colours).
+- Not verified on Windows by hand; the CI screenshots show the bar.
+Status bar: each workspace's status line shows in one footer at the bottom (left: status, right: version).
+Tabs: the empty space of every tab strip is the grey workspace background (no beige / yellow).
