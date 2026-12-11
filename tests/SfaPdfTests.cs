@@ -24,7 +24,8 @@ static class SfaPdfTests {
  /* made-up design pages in the layout SFA prints after the analysis: post analysis checks, flexure, punching, load transfer, crack width, result summary */
  static void Design(){var pages=new List<List<string[]>>();
   pages.Add(L(R("Post Analysis Checks"),R("Basic Data"),R("X Co-ord of Foundation CG = 16 m"),R("Z Co-ord of Foundation CG = 5 m"),R("Co-efficient of Friction (?) = 0.35"),R("Summary"),R("Sliding : SLS"),
-   R("L/C Ref.","FX  [kN]","FZ  [kN]","HR  [kN] FOS"),R("C21","200","10","1500 7.5"),R("Detailed"),R("Sliding"),R("Critical Load Combination =","S1 : 2001: 0.6DL+0.7EQX"),R("Input Data"),R("?","=","0.35"),R("Check"),R("RF","=","?(FX^2 + FZ^2)"),R("=","200 kN"),
+   R("L/C Ref.","FX  [kN]","FZ  [kN]","HR  [kN] FOS"),R("C21","200","10","1500 7.5"),R("SBC Check : SLS"),R("L/C Ref.","FY [kN]","MX","MZ","Node","X","Z","Y","Pressure","Mult","Allow","FOS"),R("C21","-8000","100","-200","AnNode_","12","3","-1","110.5","1.33","199.5","1.8"),R("610243"),
+   R("Settlement check : SLS"),R("C21","-8000","100","-200","AnNode_ 610243","12","3","-1","3.6","1","25","6.9"),R("Loss of Contact : SLS"),R("C21","2","1.7","50","29.4"),R("Detailed"),R("Sliding"),R("Critical Load Combination =","S1 : 2001: 0.6DL+0.7EQX"),R("Input Data"),R("?","=","0.35"),R("Check"),R("RF","=","?(FX^2 + FZ^2)"),R("=","200 kN"),
    R("Overturning"),R("LX eff.","=","12 m"),R("LZ eff.","=","10 m"),R("Check about X"),R("Critical Load Combination =","S1 : 2002: DL+0.7EQZ"),R("Soil Bearing Capacity"),R("Critical Load Combination =","S1 : 2003: DL+LL"),R("SBC (Gross)","=","150 kN/m2"),R("SBC Multipler","=","1.33"),
    R("Soil Settlement"),R("Critical Load Combination =","S1 : 2003: DL+LL"),R("Node Number","=","AnNode_77"),R("?s Allowable","=","25 mm")));
   pages.Add(L(R("MAT-X_DGN_1 : Flexure"),R("Summary"),R("Foundation Name = MAT-X"),R("Top X"),R("Name","L/C Ref.","Mu  [kN*m]","Mucap","Ast. Prov. Ast Prov. Reinforcement"),R("Top X","C20","210.5","400.2","1340 5 No. #20  @ 200 mm c/c"),
@@ -54,6 +55,7 @@ static class SfaPdfTests {
    var p=m.Punching.SingleOrDefault();Check(p!=null&&p.Column=="P1"&&p.Perimeter.StartsWith("Interior")&&p.Lc=="C20"&&p.D==510&&p.Bo==3640&&p.Nu==900&&p.Vu==0.62&&p.PhiVc==1.2,"punching: the last line of a continued value");
    Check(m.Columns.Count==1&&m.Columns[0].X==14&&m.Columns[0].Z==5&&m.Columns[0].Bx==400,"column from the punching data");
    Check(m.Transfer.Count==1&&m.Transfer[0].PhiPn==6000&&m.Transfer[0].Lc=="C20","load transfer");
+   var sv=m.Service.SingleOrDefault();Check(sv!=null&&sv.Lc=="C21"&&sv.Node=="610243"&&sv.Q==110.5&&sv.Settle==3.6&&sv.X==12&&sv.Z==3&&sv.Fy==-8000&&sv.LocPct==1.7&&sv.LocArea==2,"service rows: pressure, settlement and loss of contact of each combination");
    var c=m.Crack.SingleOrDefault();Check(c!=null&&c.W==0.12&&c.Fs==95.5&&m.CrackLimit==0.3&&m.FsLimit==240,"crack width and steel stress");
    Check(m.Combos.Any(x=>x[0]=="C20"&&x[1].StartsWith("1005:"))&&m.Combos.Any(x=>x[0]=="C23"&&x[1].StartsWith("2003:")),"C references carry the definitions of the detailed pages");
    Check(MatReport.Checks(m).Count>=9&&MatReport.Status(m)=="PASS","checks: "+string.Join(" / ",MatReport.Checks(m).Select(x=>x.Name+" "+x.Ratio)));
@@ -66,6 +68,7 @@ static class SfaPdfTests {
   pages.Add(new List<string[]>{new[]{"Supports"},new[]{"Soil Supports"},new[]{"Friction coefficient","=","0.35"},new[]{"Passive pressure coefficient","=","2.5"},new[]{"Subgrade Modulus (SLS)","=","20000 kN/m2/m"},new[]{"Bearing Capacity (SLS)","=","150 kN/m2"},
    new[]{"Loads"},new[]{"Load Cases"},new[]{"Name","Type"},new[]{"S1 : 9: DL","Dead"},new[]{"S1 : 10: LL","Live"}});
   for(int p=0;p<300;p++){var rows=new List<string[]>{new[]{"Analytical","L/C Ref.","FX  [kN]","FY  [kN]","FZ  [kN]"},new[]{"Node ID"}};for(int r=0;r<30;r++)rows.Add(new[]{(5000+p)+" C"+(r+1),"0","2.5","0"});pages.Add(rows);}
+  for(int p=0;p<3;p++){var rows=new List<string[]>{new[]{"Node","L/C Ref.","X [m]","Y [m]","Z [m]","DX [mm]","DY [mm]","DZ [mm]","RX","RY","RZ"}};for(int r=0;r<10;r++){int i=p*10+r;rows.Add(new[]{(7000+i)+"","C3",(10+i%6*2)+"","-1.5",(i/6*2)+"","0",(-1-i*0.1).ToString("0.0",System.Globalization.CultureInfo.InvariantCulture),"0","0","0","0"});}pages.Add(rows);}
   pages.Add(new List<string[]>{new[]{"MAT-X_SLS : Node Displacements"},new[]{"Summary"},new[]{"Type","Node","L/C","X","Y","Z","DX","DY"},new[]{"Max Y","77","C3","10","-1.5","0","0","1.2"},new[]{"Min Y","78","C4","10","-1.5","0","0","-6.5"}});
   var path=Path.Combine(Path.GetTempPath(),"sfa-made-up-"+Guid.NewGuid().ToString("N")+".pdf");try{Write(path,pages);
    using(var pdf=new PdfText(path)){Check(pdf.PageCount==pages.Count,"page count "+pdf.PageCount);var l=pdf.Lines(1);Check(l.Any(x=>x.Text.Contains("Thickness = 600 mm")),"2-byte font text through ToUnicode: "+string.Join(" / ",l.Select(x=>x.Text)));
@@ -76,6 +79,7 @@ static class SfaPdfTests {
    Check(m.Cases.Count==2&&m.Combos.Count==2&&m.Combos[1][1].StartsWith("1001"),"cases and combinations");
    Check(m.SkippedPages==300&&m.Pages.Any(x=>x.Section.Contains("Node Displacements")),"300 node pages skipped ("+m.SkippedPages+"), summary kept: "+string.Join(" / ",m.Pages.Select(x=>x.Number+" "+x.Section+" "+x.Title)));
    Check(m.Settlement.Count==1&&m.Settlement[0].Demand==6.5&&m.Settlement[0].Lc=="C4","settlement from the displacement summary");
+   Check(m.FieldPages==3&&m.Field.Has("C3")&&m.Field.Dy["C3"].Count==30&&Math.Abs(m.Field.Dy["C3"][m.Field.Ids.IndexOf("7029")]+3.9)<1e-9,"node displacement pages read whole for the contours ("+m.FieldPages+")");
    Check(calls>0,"progress reported");var doc=MatReport.Build(m).Build();Check(doc.Sheets.Count>=3,"report");}
   finally{try{File.Delete(path);}catch{}}
   Design();

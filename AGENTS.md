@@ -1618,3 +1618,6 @@ Check, Crack Width and Result Summary pages as SFA prints them (Result Summary g
 overturning / loss of contact; Appendix B leaves out the "Summary Per Load" pages. Values equal SFA's result summary. Not uploaded.
 v16.5.2 (owner, 11 December 2026: "create sample report"): the SFA mat report title is "MAT FOUNDATION DESIGN REPORT - <mat>"; design data leave out values SFA
 did not report (never "-"); the section uses the mat top as datum without a T.O.C.; plan station labels clear of columns with leaders. Not uploaded.
+v16.5.3 (owner, 11 December 2026: "wala kang diagram ng deflection base pressure etc?"): the SFA mat report reads the post analysis SBC /
+settlement / loss-of-contact rows of every service combination and the Node Displacements pages whole (src/MatContours.cs): base pressure =
+ks x settlement (no contact hatched), settlement contours and a 3D deflected mat of the governing combinations, plus bar / plan figures. Not uploaded.

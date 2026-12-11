@@ -26,9 +26,15 @@ static partial class SfaPdf {
   Func<int,string> key=i=>{var ls=pdf.Lines(i,12000);var k0=BulkKey(ls);if(k0==null&&ls.Any(l=>l.Text.Contains("L/C Ref.")))k0=BulkKey(pdf.Lines(i));return k0;};int p=0;
   while(p<n){cancel.ThrowIfCancellationRequested();if(progress!=null)progress(p,n);var k=key(p);
    if(k==null){var page=new SfaPage{Number=p+1};page.Lines.AddRange(Clean(pdf.Lines(p)));keep.Add(page);p++;continue;}
+   /* node displacements (X, Y, Z and DY of every node under every combination) are read whole - they give the settlement and base pressure
+      contours (owner, 11 December 2026: "wala kang diagram ng deflection base pressure etc?"); about 13,000 pages of the MF1 report */
+   if(k.Contains("DY")){while(p<n){cancel.ThrowIfCancellationRequested();var ls=pdf.Lines(p);if(BulkKey(ls)!=k)break;Displacements(m,ls);m.FieldPages++;if(progress!=null&&p%200==0)progress(p,n);p++;}continue;}
    m.SkippedPages++;/* stride over pages with the same node table; binary search the end of the run */int step=1,last=p;while(true){int q=Math.Min(n-1,last+step);if(q==last)break;if(key(q)==k){m.SkippedPages+=q-last;last=q;step=Math.Min(step*2,256);}else{if(step==1)break;step=1;}}
    p=last+1;}
   if(progress!=null)progress(n,n);Parse(m,keep);m.TotalPages=n;return m;}
+ /* "662260  C220  33.89  -1  12.5  0  -1.69  0  -0.0034  0  0.0002": node, combination, X, Y, Z, DX, DY, DZ, rotations */
+ static void Displacements(SfaMat m,List<PdfLine> lines){foreach(var l in lines){var tk=Regex.Split(l.Text.Trim(),@"\s+");if(tk.Length<8||!Regex.IsMatch(tk[0],@"^\d{3,}$")||!Regex.IsMatch(tk[1],@"^C\d+$"))continue;
+   double x=Num(tk[2]),z=Num(tk[4]),dy=Num(tk[6]);if(double.IsNaN(x)||double.IsNaN(z)||double.IsNaN(dy))continue;m.Field.Add(tk[0],tk[1],x,z,dy);}}
  static double Num(string s){if(s==null)return double.NaN;var x=Regex.Match(s.Replace(",",""),@"-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?");double v;return x.Success&&double.TryParse(x.Value,NumberStyles.Float,Ci,out v)?v:double.NaN;}
  /* label = value of a line; several per line */
  static IEnumerable<KeyValuePair<string,string>> Pairs(string[] cells){foreach(var c in cells){int i=c.IndexOf('=');if(i<=0)continue;yield return new KeyValuePair<string,string>(c.Substring(0,i).Trim(),c.Substring(i+1).Trim());}}

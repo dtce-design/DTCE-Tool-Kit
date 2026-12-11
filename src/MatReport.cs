@@ -5,6 +5,13 @@ namespace BeamScheduleFormatter {
    scale, geotechnical checks (bearing, sliding, settlement), flexure per face, punching per column, load transfer, crack width and service stresses, summary
    and reinforcement schedule. Every demand / capacity is the value SFA reported; the calculation lines show the code formula with those values. The SFA
    files are project data and are never committed; tests use made-up mats. No approval / review text (owner rule). */
+/* one service combination of the post analysis checks: SFA's resultant about the mat centre, the node of its peak base pressure and the peaks */
+sealed class SfaService {public string Lc="",Node="";public double Fy=double.NaN,Mx=double.NaN,Mz=double.NaN,X=double.NaN,Z=double.NaN,Q=double.NaN,Settle=double.NaN,LocArea=double.NaN,LocPct=double.NaN;}
+/* the node displacements SFA printed: node coordinates and the vertical displacement DY (mm, negative = settlement) of each node per combination */
+sealed class SfaField {public readonly List<string> Ids=new List<string>();public readonly List<double> X=new List<double>(),Z=new List<double>();readonly Dictionary<string,int> at=new Dictionary<string,int>();
+ public readonly Dictionary<string,Dictionary<int,double>> Dy=new Dictionary<string,Dictionary<int,double>>();
+ internal void Add(string node,string lc,double x,double z,double dy){int i;if(!at.TryGetValue(node,out i)){i=Ids.Count;at[node]=i;Ids.Add(node);X.Add(x);Z.Add(z);}Dictionary<int,double> d;if(!Dy.TryGetValue(lc,out d)){d=new Dictionary<int,double>();Dy[lc]=d;}d[i]=dy;}
+ internal bool Has(string lc){Dictionary<int,double> d;return lc!=null&&Dy.TryGetValue(lc,out d)&&d.Count>=20;}}
 sealed class SfaColumn {public string Name="";public double X=double.NaN,Z=double.NaN,Bx=500,Bz=500;}
 sealed class SfaBearing {public string Case="",Lc="",Node="";public double Demand=double.NaN,Capacity=double.NaN;public double Fos{get{return Demand>0?Capacity/Demand:double.NaN;}}}
 sealed class SfaSliding {public string Lc="";public double Resist=double.NaN,Horizontal=double.NaN,Required=1.5;public double Fos{get{return Horizontal>0?Resist/Horizontal:double.NaN;}}}
@@ -16,7 +23,7 @@ sealed class SfaTransfer {public string Column="",Lc="";public double Nu=double.
 sealed class SfaStability {public string Name="",Lc="",Unit="";public double Capacity=double.NaN,Demand=double.NaN,Fos=double.NaN,Required=1.5;}
 sealed class SfaCrack {public string Face="",Lc="";public double W=double.NaN,Fs=double.NaN,Fc=double.NaN;}
 sealed class SfaMat {
- public string Name="",Code="ACI 318-14-M",Source="";public int TotalPages,SkippedPages,PerLoadPages;
+ public string Name="",Code="ACI 318-14-M",Source="";public int TotalPages,SkippedPages,PerLoadPages,FieldPages;public readonly SfaField Field=new SfaField();
  public readonly List<double[]> Bounds=new List<double[]>();public readonly List<SfaPage> Pages=new List<SfaPage>();
  readonly Dictionary<string,Dictionary<string,string>> open=new Dictionary<string,Dictionary<string,string>>();
  internal Dictionary<string,string> Open(string key){Dictionary<string,string> d;if(!open.TryGetValue(key,out d)){d=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);open[key]=d;}return d;}
@@ -24,7 +31,7 @@ sealed class SfaMat {
  public double Fc=double.NaN,Fy=double.NaN,CoverTop=75,CoverBot=75,Qa=double.NaN,Ks=double.NaN,Mu=double.NaN,Kp=double.NaN,SettleAllow=double.NaN,CrackLimit=0.2,FsLimit=280,FcAllow=double.NaN,SbcGross=double.NaN,SbcMult=double.NaN,Area=double.NaN,SelfWeight=double.NaN,CgX=double.NaN,CgZ=double.NaN;
  public readonly List<SfaColumn> Columns=new List<SfaColumn>();public readonly List<SfaBearing> Bearing=new List<SfaBearing>();public readonly List<SfaSliding> Sliding=new List<SfaSliding>();
  public readonly List<SfaSettlement> Settlement=new List<SfaSettlement>();public readonly List<SfaFlexure> Flexure=new List<SfaFlexure>();public readonly List<SfaPunching> Punching=new List<SfaPunching>();
- public readonly List<SfaTransfer> Transfer=new List<SfaTransfer>();public readonly List<SfaCrack> Crack=new List<SfaCrack>();public readonly List<SfaStability> Stability=new List<SfaStability>();public readonly List<string[]> Combos=new List<string[]>();public readonly List<string> Cases=new List<string>();
+ public readonly List<SfaTransfer> Transfer=new List<SfaTransfer>();public readonly List<SfaCrack> Crack=new List<SfaCrack>();public readonly List<SfaStability> Stability=new List<SfaStability>();public readonly List<SfaService> Service=new List<SfaService>();public readonly List<string[]> Combos=new List<string[]>();public readonly List<string> Cases=new List<string>();
  public double Lx{get{return X1-X0;}}public double Lz{get{return Z1-Z0;}}public double FcLimit{get{return FcAllow>0?FcAllow:0.45*Fc;}}
  public string Bars(string face){var f=Flexure.FirstOrDefault(x=>string.Equals(x.Face,face,StringComparison.OrdinalIgnoreCase));return f==null||f.Bars==""?"-":f.Bars;}}
 /* one line of the summary: the check, its governing combination, the demand / capacity text, the ratio (1.0 = limit) and the result */
@@ -84,6 +91,25 @@ static class MatReport {
   if(m.Stability.Count>0){rep.SubTitle(sec+".4  Overturning and loss of contact").Table(new[]{"Check","L/C","Resisting / allowed","Overturning / actual","FOS","Required","Status"},
     m.Stability.Select(x=>new[]{x.Name,x.Lc,F(x.Capacity)+" "+x.Unit,F(x.Demand)+" "+x.Unit,x.Fos>=1000?"> 1000":F(x.Fos,"0.00"),F(x.Required,"0.0#"),x.Fos>=x.Required?"PASS":"FAIL"}),new float[]{20,8,18,18,10,10,10},x=>x[6]=="FAIL"?Bad:(Color?)null);
    foreach(var x in m.Stability)rep.Calc("",x.Name+" (L/C "+x.Lc+")",x.Unit=="%"?"FOS = allowed / actual = "+F(x.Capacity)+" / "+F(x.Demand):"FOS = |resisting / overturning| = "+F(Math.Abs(x.Capacity))+" / "+F(Math.Abs(x.Demand)),F(x.Fos,"0.00")+" ≥ "+F(x.Required,"0.0#"),true);}
+  /* every service combination as SFA reports it (owner, 11 December 2026: "wala kang diagram ng deflection base pressure etc?") - SFA's finite-element
+     peaks, not a rigid-mat estimate (a flexible mat: SFA reports loss of contact under combinations whose resultant stays inside the rigid kern) */
+  var svc=m.Service.Where(x=>!double.IsNaN(x.Q)).ToList();
+  if(svc.Count>0){rep.SubTitle(sec+".5  Base pressure and settlement of every service combination");
+   rep.Paragraph("Peak base pressure and peak settlement of each of the "+svc.Count+" service combinations, with the node where SFA found the peak. Values are SFA's finite-element results; settlement = pressure / subgrade modulus at that node.");
+   rep.Figure(150,(g,r)=>ServiceBars(g,r,m,svc),"Peak base pressure (bars, left scale) and peak settlement (dots, right scale) of every service combination, largest first; dashed lines = allowable");
+   rep.Figure(260,(g,r)=>PeakNodes(g,r,m,svc),"Plan: nodes where the peak base pressure of the combinations occurs; circle size = largest peak at that node, label = peak (kPa) / settlement (mm), governing combination and how many combinations peak there");
+   var loc=m.Service.Where(x=>x.LocPct>0).OrderByDescending(x=>x.LocPct).ToList();
+   if(loc.Count>0)rep.Figure(Math.Max(80,loc.Count*12+36),(g,r)=>LossOfContact(g,r,m,loc),"Loss of contact of every combination that lifts part of the mat (SFA contact area lost); dashed line = permissible");
+   /* contours from the node displacements: the governing bearing / settlement combination and the governing loss of contact */
+   var lcs=new List<string>();foreach(var lc in new[]{m.Bearing.Select(b=>b.Lc).FirstOrDefault(),m.Settlement.Select(b=>b.Lc).FirstOrDefault(),m.Stability.Where(b=>b.Unit=="%").Select(b=>b.Lc).FirstOrDefault()})if(m.Field.Has(lc)&&!lcs.Contains(lc))lcs.Add(lc);
+   if(lcs.Count>0){rep.Paragraph("Contours from the node displacements SFA printed ("+m.Field.Ids.Count.ToString("#,0",Ci)+" nodes, "+m.Field.Dy.Count+" combinations): settlement = -DY; base pressure q = ks × settlement with ks = "+F(MatContours.Ks(m),"#,0")+" kN/m³ where the node presses on the soil, zero where it lifts (no contact).");
+    foreach(var lc in lcs){rep.Figure(250,(g,r)=>MatContours.Plan(g,r,m,lc,true),"Base pressure under "+lc+" from SFA's node displacements (q = ks × settlement); hatched = no contact");
+     rep.Figure(250,(g,r)=>MatContours.Plan(g,r,m,lc,false),"Settlement under "+lc+" from SFA's node displacements");}
+    rep.Figure(260,(g,r)=>MatContours.Surface(g,r,m,lcs[0]),"Deflected shape of the mat under "+lcs[0]+" (settlement exaggerated), with the columns");}
+   else rep.Paragraph("Contours of settlement and base pressure need the node displacement pages of the SFA report (MF1_SLS : Node Displacements); the report read has none.");
+   var top=svc.OrderByDescending(x=>x.Q).Take(10).ToList();
+   rep.Table(new[]{"L/C","FY (kN)","MX (kN·m)","MZ (kN·m)","Peak node","X, Z (m)","q (kPa)","Settlement (mm)","Contact lost"},top.Select(x=>new[]{x.Lc,F(x.Fy),F(x.Mx),F(x.Mz),x.Node,F(x.X)+", "+F(x.Z),F(x.Q),F(x.Settle),double.IsNaN(x.LocPct)?"-":x.LocPct>0?F(x.LocPct,"0.0")+" %":"none"}),new float[]{8,11,11,11,11,12,10,12,14},null);
+   rep.Paragraph("The ten combinations with the largest peak base pressure; FY, MX and MZ are SFA's resultant about the mat centre ("+F(m.CgX)+", "+F(m.CgZ)+").");}
   /* 4 flexure */
   rep.SideTab("FLEXURE");rep.Heading(++sec+"  FLEXURE (1 m DESIGN STRIP)");
   if(m.Flexure.Count>0){rep.Table(new[]{"Face","L/C","Station X, Z (m)","d (mm)","Mu (kN·m/m)","As req (mm²/m)","As prov (mm²/m)","Bars","φMn (kN·m/m)","Mu/φMn","Status"},
@@ -201,7 +227,7 @@ static class MatReport {
    using(var sb=new SolidBrush(Steel))for(int j=0;j<nb;j++){float x=sx+(float)(((j+0.5)*sp)*k);if(sp>0)g.FillEllipse(sb,x-rr,cy-rr,2*rr,2*rr);}
    T(g,"1000 mm strip, d = "+F(f.D,"0.0"),c.X,sy+sh+2,c.Width,14,6.5f,false,Muted);
    float by=sy+sh+20,bw=c.Width-6;using(var b1=new SolidBrush(Color.FromArgb(70,Blue)))g.FillRectangle(b1,c.X,by,(float)(f.PhiMn/mx*bw),9);using(var b2=new SolidBrush(Orange))g.FillRectangle(b2,c.X,by+12,(float)(Math.Abs(f.Mu)/mx*bw),9);
-   T(g,"φMn "+F(f.PhiMn,"0"),c.X+2,by-1,bw,14,6.5f,false,Ink);T(g,"Mu "+F(Math.Abs(f.Mu),"0")+"  ("+F(f.Ratio,"0.00")+")",c.X+2,by+11,bw,14,6.5f,false,Ink);}
+   T(g,"φMn "+F(f.PhiMn,"0"),c.X+2,by-1,bw,14,6.5f,false,Ink);string mu="Mu "+F(Math.Abs(f.Mu),"0");T(g,mu,c.X+2,by+11,bw,14,6.5f,false,Ink);float rx=Math.Max(c.X+(float)(Math.Abs(f.Mu)/mx*bw),c.X+Measure7(g,mu)+4)+4;T(g,"("+F(f.Ratio,"0.00")+")",rx,by+11,c.Right-rx,14,6.5f,false,Ink);}
   g.Restore(st);}
  /* punching: each column (and perimeter kind) as a small plan with its critical perimeter, and vu against φvc */
  static void DrawPunching(Graphics g,RectangleF r,SfaMat m){var st=g.Save();g.SmoothingMode=SmoothingMode.AntiAlias;int n=Math.Max(1,m.Punching.Count);float w=r.Width/n;
@@ -227,6 +253,49 @@ static class MatReport {
     T(g,F(c.Ratio,"0.00"),r.X+lw+len+3,y-2,44,14,6.5f,false,Ink);}y+=13;}
   using(var lp=new Pen(Color.FromArgb(180,60,50),0.8f){DashStyle=DashStyle.Dash})g.DrawLine(lp,x1,r.Y+2,x1,y);T(g,"1.0",x1-6,y,30,14,6.5f,false,Color.FromArgb(180,60,50));g.Restore(st);}
  static void Dim(Graphics g,float x1,float y1,float x2,float y2,string t){using(var p=new Pen(Muted,0.5f)){g.DrawLine(p,x1,y1,x2,y2);g.DrawLine(p,x1,y1-3,x1,y1+3);g.DrawLine(p,x2,y2-3,x2,y2+3);}T(g,t,(x1+x2)/2-50,y1+2,100,14,7,false,Ink);}
+ /* peak pressure (bars) and settlement (dots) of every service combination, largest first */
+ static void ServiceBars(Graphics g,RectangleF r,SfaMat m,List<SfaService> svc){var st=g.Save();g.SmoothingMode=SmoothingMode.AntiAlias;var list=svc.OrderByDescending(x=>x.Q).ToList();
+  double qa=m.Bearing.Select(b=>b.Capacity).Where(v=>v>0).DefaultIfEmpty(m.Qa).Max(),sa=m.SettleAllow;double qMax=Math.Max(list[0].Q,double.IsNaN(qa)?0:qa)*1.08,sMax=Math.Max(list.Max(x=>double.IsNaN(x.Settle)?0:x.Settle),double.IsNaN(sa)?0:sa)*1.08;
+  var a=new RectangleF(r.X+44,r.Y+18,r.Width-92,r.Height-40);using(var ax=new Pen(Muted,0.6f)){g.DrawLine(ax,a.X,a.Bottom,a.Right,a.Bottom);g.DrawLine(ax,a.X,a.Y,a.X,a.Bottom);g.DrawLine(ax,a.Right,a.Y,a.Right,a.Bottom);}
+  Func<double,float> yq=v=>a.Bottom-(float)(v/qMax*a.Height);Func<double,float> ys=v=>a.Bottom-(float)(v/sMax*a.Height);
+  for(int i=0;i<=4;i++){double v=qMax/1.08*i/4;float y=yq(v);using(var gp=new Pen(Color.FromArgb(225,229,234),0.4f))g.DrawLine(gp,a.X,y,a.Right,y);T(g,F(v,"0"),a.X-40,y-7,36,14,7,false,Muted);}
+  if(sMax>0)for(int i=0;i<=4;i++){double v=sMax/1.08*i/4;T(g,F(v,"0.#"),a.Right+4,ys(v)-7,40,14,7,false,Blue);}
+  float bw=a.Width/list.Count;using(var bb=new SolidBrush(Color.FromArgb(150,180,205)))using(var gov=new SolidBrush(Orange))using(var sd=new SolidBrush(Blue))
+   for(int i=0;i<list.Count;i++){var x=list[i];float x0=a.X+i*bw;float y=yq(x.Q);g.FillRectangle(i==0?gov:bb,x0+bw*0.12f,y,Math.Max(0.6f,bw*0.76f),a.Bottom-y);
+    if(!double.IsNaN(x.Settle)&&sMax>0)g.FillEllipse(sd,x0+bw/2-1.6f,ys(x.Settle)-1.6f,3.2f,3.2f);}
+  if(!double.IsNaN(qa)){float y=yq(qa);using(var p=new Pen(Orange,0.8f){DashStyle=DashStyle.Dash})g.DrawLine(p,a.X,y,a.Right,y);T(g,"allowable "+F(qa)+" kPa",a.X+4,y-12,150,14,7,false,Orange);}
+  if(!double.IsNaN(sa)&&sMax>0){float y=ys(sa);using(var p=new Pen(Blue,0.8f){DashStyle=DashStyle.Dot})g.DrawLine(p,a.X,y,a.Right,y);T(g,"allowable "+F(sa)+" mm",a.Right-120,y-12,116,14,7,false,Blue);}
+  T(g,list[0].Lc+": "+F(list[0].Q)+" kPa",a.X+bw+3,yq(list[0].Q)-2,120,14,7,true,Orange);
+  T(g,"BASE PRESSURE (kPa)",r.X+2,r.Y+1,160,14,7,true,Ink);T(g,"SETTLEMENT (mm)",r.Right-104,r.Y+1,104,14,7,true,Blue);T(g,list.Count+" service combinations, largest peak first",a.X,a.Bottom+3,a.Width,14,7,false,Muted);g.Restore(st);}
+ /* plan of the nodes where the combinations reach their peak base pressure */
+ static void PeakNodes(Graphics g,RectangleF r,SfaMat m,List<SfaService> svc){if(!(m.Lx>0&&m.Lz>0))return;var st=g.Save();g.SmoothingMode=SmoothingMode.AntiAlias;
+  float sc=(float)Math.Min((r.Width*0.62)/m.Lx,(r.Height-50)/m.Lz);float w=(float)(m.Lx*sc),h=(float)(m.Lz*sc),ox=r.X+40,oy=r.Y+22;Func<double,double,PointF> P=(x,z)=>new PointF(ox+(float)((x-m.X0)*sc),oy+(float)((m.Z1-z)*sc));
+  using(var fill=new SolidBrush(Concrete))g.FillRectangle(fill,ox,oy,w,h);using(var pen=new Pen(Ink,1f))g.DrawRectangle(pen,ox,oy,w,h);
+  foreach(var c in m.Columns.Where(c=>!double.IsNaN(c.X)&&!double.IsNaN(c.Z))){var cp=P(c.X,c.Z);float cw=(float)(c.Bx/1000*sc),ch=(float)(c.Bz/1000*sc);using(var cb=new SolidBrush(Color.FromArgb(120,124,132)))g.FillRectangle(cb,cp.X-cw/2,cp.Y-ch/2,cw,ch);}
+  var groups=svc.Where(x=>!double.IsNaN(x.X)&&!double.IsNaN(x.Z)).GroupBy(x=>F(x.X)+"|"+F(x.Z)).Select(gp=>new{Top=gp.OrderByDescending(x=>x.Q).First(),Count=gp.Count()}).OrderByDescending(x=>x.Top.Q).ToList();
+  double qMax=groups.Count==0?1:groups[0].Top.Q;var placed=new List<RectangleF>();foreach(var c in m.Columns.Where(c=>!double.IsNaN(c.X)&&!double.IsNaN(c.Z))){var cp=P(c.X,c.Z);float cw=(float)(c.Bx/1000*sc),ch=(float)(c.Bz/1000*sc);placed.Add(new RectangleF(cp.X-Math.Max(cw/2,Measure7(g,c.Name)/2+2),cp.Y-ch/2,Math.Max(cw,Measure7(g,c.Name)+4),ch/2+cw/2+14));}
+  foreach(var gp in groups){var x=gp.Top;var p=P(x.X,x.Z);float rad=3f+9f*(float)Math.Sqrt(Math.Max(0,x.Q)/qMax);bool gov=gp==groups[0];
+   using(var b=new SolidBrush(Color.FromArgb(gov?220:150,gov?Orange:Blue)))g.FillEllipse(b,p.X-rad,p.Y-rad,2*rad,2*rad);using(var o=new Pen(Color.White,0.8f))g.DrawEllipse(o,p.X-rad,p.Y-rad,2*rad,2*rad);placed.Add(new RectangleF(p.X-rad,p.Y-rad,2*rad,2*rad));}
+  using(var plate=new SolidBrush(Color.FromArgb(230,255,255,255)))foreach(var gp in groups.Take(8)){var x=gp.Top;var p=P(x.X,x.Z);string t1=F(x.Q)+" kPa / "+F(x.Settle)+" mm",t2=x.Lc+(gp.Count>1?" (+"+(gp.Count-1)+")":"");
+   float lw=Math.Max(Measure7(g,t1),Measure7(g,t2))+6;RectangleF lr=RectangleF.Empty;
+   foreach(var d in new[]{new PointF(1,-1),new PointF(-1,-1),new PointF(1,1),new PointF(-1,1)}){var q=new RectangleF(d.X>0?p.X+12:p.X-12-lw,d.Y>0?p.Y+6:p.Y-28,lw,22);if(q.X<r.X||q.Right>ox+w+80||q.Y<r.Y+14||q.Bottom>oy+h+20)continue;if(!placed.Any(o=>o.IntersectsWith(q))){lr=q;break;}}
+   if(lr.IsEmpty)continue;placed.Add(lr);using(var lp=new Pen(Muted,0.5f))g.DrawLine(lp,p.X,p.Y,lr.X+(lr.X>p.X?0:lr.Width),lr.Y+11);g.FillRectangle(plate,lr);
+   bool gov=gp==groups[0];T(g,t1,lr.X+3,lr.Y,lw,12,7,true,gov?Orange:Ink);T(g,t2,lr.X+3,lr.Y+10,lw,12,7,false,Muted);}
+  /* column names over the circles, on a light plate */
+  using(var plate2=new SolidBrush(Color.FromArgb(220,255,255,255)))foreach(var c in m.Columns.Where(c=>!double.IsNaN(c.X)&&!double.IsNaN(c.Z))){var cp=P(c.X,c.Z);float cw=(float)(c.Bx/1000*sc);var lr=new RectangleF(cp.X-Measure7(g,c.Name)/2-2,cp.Y+cw/2+2,Measure7(g,c.Name)+4,11);g.FillRectangle(plate2,lr);T(g,c.Name,lr.X+2,lr.Y-1.5f,lr.Width,13,7,true,Ink);}
+  T(g,"PLAN - PEAK BASE PRESSURE NODES",r.X+2,r.Y+1,260,14,7,true,Ink);T(g,"X "+F(m.X0),ox-12,oy+h+14,50,14,7,false,Muted);T(g,"X "+F(m.X1),ox+w-24,oy+h+14,50,14,7,false,Muted);
+  T(g,"Z "+F(m.Z1),ox-38,oy-2,36,14,7,false,Muted);T(g,"Z "+F(m.Z0),ox-38,oy+h-12,36,14,7,false,Muted);
+  float lx=ox+w+90,ly=oy+10;T(g,groups.Count+" peak nodes",lx,ly,r.Right-lx,14,7,true,Ink);ly+=16;
+  foreach(var gp in groups.Take(12)){var x=gp.Top;T(g,"node "+x.Node+"  ("+F(x.X)+", "+F(x.Z)+")",lx,ly,r.Right-lx,14,7,false,Ink);T(g,F(x.Q)+" kPa, "+gp.Count+" L/C",lx+10,ly+10,r.Right-lx-10,14,7,false,Muted);ly+=22;if(ly>r.Bottom-20)break;}
+  g.Restore(st);}
+ static float Measure7(Graphics g,string s){using(var f=ReportPaperScope.MakeFont(7f,FontStyle.Bold,GraphicsUnit.Point))return g.MeasureString(ReportPaperScope.Shown(s),f).Width;}
+ /* contact area lost per combination against the permissible percentage */
+ static void LossOfContact(Graphics g,RectangleF r,SfaMat m,List<SfaService> loc){var st=g.Save();var stab=m.Stability.FirstOrDefault(x=>x.Unit=="%");double lim=stab!=null&&stab.Capacity>0?stab.Capacity:50;
+  var a=new RectangleF(r.X+60,r.Y+18,r.Width-150,r.Height-30);float rh=a.Height/loc.Count;Func<double,float> X=v=>a.X+(float)(v/Math.Max(lim*1.1,loc[0].LocPct*1.1)*a.Width);
+  using(var bb=new SolidBrush(Color.FromArgb(150,180,205)))using(var gov=new SolidBrush(Orange))for(int i=0;i<loc.Count;i++){var x=loc[i];float y=a.Y+i*rh;
+   g.FillRectangle(i==0?gov:bb,a.X,y+rh*0.15f,X(x.LocPct)-a.X,rh*0.7f);T(g,x.Lc,r.X+2,y+rh/2-7,56,14,7,false,Ink);T(g,F(x.LocPct,"0.0")+" %"+(double.IsNaN(x.LocArea)?"":"  ("+F(x.LocArea)+" m²)"),X(x.LocPct)+4,y+rh/2-7,110,14,7,i==0,i==0?Orange:Muted);}
+  using(var p=new Pen(Steel,0.8f){DashStyle=DashStyle.Dash}){float xl=X(lim);g.DrawLine(p,xl,a.Y-4,xl,a.Bottom);T(g,"permissible "+F(lim)+" %",xl-60,a.Y-16,120,14,7,false,Steel);}
+  T(g,"LOSS OF CONTACT (% of the base)",r.X+2,r.Y+1,240,14,7,true,Ink);g.Restore(st);}
  static void DimV(Graphics g,float x,float y1,float y2,string t){using(var p=new Pen(Muted,0.5f)){g.DrawLine(p,x,y1,x,y2);g.DrawLine(p,x-3,y1,x+3,y1);g.DrawLine(p,x-3,y2,x+3,y2);}/* label turned along the dimension line, left of it, so it stays inside the figure */
   var st=g.Save();g.TranslateTransform(x-3,(y1+y2)/2);g.RotateTransform(-90);using(var f=ReportPaperScope.MakeFont(7f,FontStyle.Regular,GraphicsUnit.Point))using(var b=new SolidBrush(Ink))using(var fmt=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Far})ReportPaperScope.Draw(g,t,f,b,new RectangleF(-80,-14,160,14),fmt);g.Restore(st);}
 }

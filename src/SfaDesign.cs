@@ -10,6 +10,8 @@ static partial class SfaPdf {
  const string N=@"-?\d+(?:\.\d+)?";
  static readonly Regex ResultRow=new Regex(@"^(?<n>.*?)\s*:?\s*(?<lc>C\d+)\s+(?<c>"+N+@")\s*(?<cu>[A-Za-z%][^\s]*)?\s+(?<d>"+N+@")\s*(?<du>[A-Za-z%][^\s]*)?\s+(?<r>>\s*\d+|\d+(?:\.\d+)?)\s+(?<a>\d+(?:\.\d+)?)\s+(?<s>Pass|Fail)$",RegexOptions.IgnoreCase);
  static readonly Regex FlexRow=new Regex(@"^(?<f>(?:Top|Bottom) ?[XYZ])\s+(?<lc>C\d+)\s+(?<mu>"+N+@")\s+(?<cap>"+N+@")\s+(?<as>"+N+@")\s+(?<bars>.+)$",RegexOptions.IgnoreCase);
+ /* "C373 -8461.54 1257.91 -5086.52 AnNode_ [610243] 47 -2 -1 90.62 1.33 193.33 2.1335" (SBC) or the settlement row in mm; the node id may follow on the next line */
+ static readonly Regex SvcRow=new Regex(@"^(?<lc>C\d+)\s+(?<fy>"+N+@")\s+(?<mx>"+N+@")\s+(?<mz>"+N+@")\s+AnNode_\s*(?<node>\d{4,})?\s+(?<x>"+N+@")\s+(?<z>"+N+@")\s+(?<y>"+N+@")\s+(?<d>"+N+@")\s+(?<mu>"+N+@")\s+(?<cap>"+N+@")\s+(?<f>>\s*\d+|"+N+@")$");
  static readonly Regex StressRow=new Regex(@"^(?<f>(?:Top|Bottom) ?[XYZ])\s+(?<lc>C\d+)\s+(?<mu>"+N+@")\s+(?<v>"+N+@")\s+(?<s>Pass|Fail)$",RegexOptions.IgnoreCase);
  static string Face(string s){var x=Regex.Match(s??"",@"(Top|Bottom) ?([XYZ])\s*$",RegexOptions.IgnoreCase);return x.Success?char.ToUpper(x.Groups[1].Value[0])+x.Groups[1].Value.Substring(1).ToLowerInvariant()+" "+x.Groups[2].Value.ToUpperInvariant():"";}
  sealed class ResultLine {public string Name="",Lc="",Cu="",Du="";public double Cap,Dem,Fos,Allow;}
@@ -25,6 +27,7 @@ static partial class SfaPdf {
   var flexLc=new Dictionary<string,string>();var critNo=new Dictionary<object,string>();Func<string,string> numOf=c=>{var x=Regex.Match(c??"",@"S\d+\s*:\s*(\d+)\s*:");return x.Success?x.Groups[1].Value:"";};
   Func<string,SfaFlexure> flex=f=>{var x=m.Flexure.FirstOrDefault(y=>y.Face==f);if(x==null){x=new SfaFlexure{Face=f};m.Flexure.Add(x);}return x;};
   Func<string,SfaCrack> crack=f=>{var x=m.Crack.FirstOrDefault(y=>y.Face==f);if(x==null){x=new SfaCrack{Face=f};m.Crack.Add(x);}return x;};
+  string table="";SfaService lastSvc=null;Func<string,SfaService> svc=lc=>{var x=m.Service.FirstOrDefault(y=>y.Lc==lc);if(x==null){x=new SfaService{Lc=lc};m.Service.Add(x);}return x;};
   Action<string> start=it=>{rec=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);items.Add(Tuple.Create(sec,it,rec));lastKey=null;};
   foreach(var pg in pages)foreach(var cells in pg.Lines){var t=K(string.Join(" ",cells));if(t=="")continue;
    /* sections, parts and items */
@@ -39,6 +42,17 @@ static partial class SfaPdf {
      open=new ResultLine{Name=rr.Groups["n"].Value.Trim(),Lc=rr.Groups["lc"].Value,Cap=Num(rr.Groups["c"].Value),Dem=Num(rr.Groups["d"].Value),Fos=fos,Allow=Num(rr.Groups["a"].Value),Cu=rr.Groups["cu"].Value,Du=rr.Groups["du"].Value};results.Add(open);continue;}
     if(open!=null&&!t.StartsWith("Check ")&&t!="Ratio"&&t!="Factor of Safety"&&t!="Design"&&t!="Post Analysis Checks"&&t.Split(' ').Length<=4){open.Name=(open.Name+" "+t).Trim();continue;}
     open=null;continue;}
+   /* the service checks of every combination (Post Analysis Checks, Summary and Summary Per Load): resultant FY / MX / MZ, the node of the peak
+      pressure with its coordinates, the peak pressure, the peak settlement and the loss of contact (owner, 11 December 2026: "wala kang diagram ng
+      deflection base pressure etc?") */
+   if(sec=="Post"&&(part=="Summary"||part=="Summary Per Load")){var tb=Regex.Match(t,@"^(SBC Check|Settlement check|Loss of Contact|Sliding|Overturning about [XZ])\s*:\s*SLS$",RegexOptions.IgnoreCase);
+    if(tb.Success){table=tb.Groups[1].Value.ToLowerInvariant();lastSvc=null;continue;}
+    if(table=="sbc check"||table=="settlement check"){var sr=SvcRow.Match(t);if(sr.Success){var v=svc(sr.Groups["lc"].Value);
+      if(table=="sbc check"){v.Fy=Num(sr.Groups["fy"].Value);v.Mx=Num(sr.Groups["mx"].Value);v.Mz=Num(sr.Groups["mz"].Value);v.X=Num(sr.Groups["x"].Value);v.Z=Num(sr.Groups["z"].Value);v.Q=Num(sr.Groups["d"].Value);}
+      else v.Settle=Num(sr.Groups["d"].Value);
+      if(sr.Groups["node"].Value!="")v.Node=sr.Groups["node"].Value;lastSvc=table=="sbc check"?v:null;continue;}
+     if(Regex.IsMatch(t,@"^\d{4,}$")){if(lastSvc!=null&&lastSvc.Node=="")lastSvc.Node=t;continue;}}
+    if(table=="loss of contact"){var lr=Regex.Match(t,@"^(C\d+)\s+("+N+@")\s+("+N+@")\s+("+N+@")\s+(>\s*\d+|"+N+@")$");if(lr.Success){var v=svc(lr.Groups[1].Value);v.LocArea=Num(lr.Groups[2].Value);v.LocPct=Num(lr.Groups[3].Value);continue;}}}
    if(part=="Summary Per Load")continue;
    if(part=="Summary"){
     if(sec=="Flexure"){var fr=FlexRow.Match(t);if(fr.Success){var f=flex(Face(fr.Groups["f"].Value));flexLc[f.Face]=fr.Groups["lc"].Value;f.Lc=fr.Groups["lc"].Value;
