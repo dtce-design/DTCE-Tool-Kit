@@ -39,7 +39,7 @@ static class PurlinCleat {
  internal static PurlinCleatDesign Design(PurlinDesignInput i,PurlinDesignResult r){
   var best=(PurlinCleatDesign)null;bool weld=i.Welded;
   var angles=i.CleatAngle=="Automatic"||string.IsNullOrEmpty(i.CleatAngle)?Angles().ToList():new List<SteelProfile>{SteelCatalog.Find(i.CleatAngle)};
-  var bolts=weld?new[]{0.0}:i.CleatBolt>0?new[]{i.CleatBolt}:BoltSizes.Where(d=>d>=12).ToArray();var counts=weld?new[]{0}:i.CleatBolts>0?new[]{i.CleatBolts}:new[]{2,3,4};var lengths=i.CleatLength>0?new[]{i.CleatLength}:Lengths;
+  var bolts=weld?new[]{0.0}:i.CleatBolt>0?new[]{i.CleatBolt}:BoltSizes.Where(d=>d>=12).ToArray();var counts=weld?new[]{0}:i.CleatBolts>0?new[]{i.CleatBolts}:new[]{2,3,4,1};var lengths=i.CleatLength>0?new[]{i.CleatLength}:Lengths;
   bool auto=(i.CleatAngle=="Automatic"||string.IsNullOrEmpty(i.CleatAngle))&&(weld||i.CleatBolt<=0&&i.CleatBolts<=0)&&i.CleatLength<=0;
   /* the lightest cleat that passes (owner, 7 December 2026: "yung cleat leg yung lowest kg ang gagamitin"): least steel weight kg/m x length,
      then the smaller bolts / fewer bolts */
@@ -57,6 +57,9 @@ static class PurlinCleat {
   c.Support=(c.Columns==2?"two purlin ends on one cleat ("+(c.Welded?"each end welded separately":"one bolt line each")+")":i.Support=="Cantilever"?"cantilever root":"continuous purlin over the support")+", on the "+(i.OnDoubleAngle?"double angle top chord "+Short(i.ChordProfile)+" (gap "+N(i.ChordGap)+" mm)":i.OnTruss?"truss top chord":"rafter");
   /* the seat: rafter flange or top chord; the cleat length runs along the purlin, across the rafter / chord */
   double seat=i.SeatWidth,ts=i.SeatT;
+  /* the cleat stays within the purlin depth (owner, 11 December 2026: "bakit yung purlin cleat masmalaki kesa sa purlin"): its upstanding leg ends
+     below the purlin top flange, so it never stands above the purlin into the roofing; a shallow purlin takes one bolt per end when two do not fit */
+  if(leg>hp-tp+1e-6)c.Problems.Add("cleat leg "+N(leg)+" mm taller than the purlin ("+N(hp)+" mm): the cleat must end below the purlin top flange ("+N(hp-tp)+" mm)");
   if(seat>0&&len>seat+1e-6)c.Problems.Add("cleat length "+N(len)+" mm > "+(i.OnTruss?"top chord":"rafter flange")+" width "+N(seat)+" mm (the end welds must sit on the "+(i.OnTruss?"chord":"flange")+")");
   if(i.OnDoubleAngle&&len<i.ChordGap+2*20-1e-6)c.Problems.Add("cleat length "+N(len)+" mm too short for the gap of "+N(i.ChordGap)+" mm: each end weld must sit on an angle leg (at least 20 mm on each)");
   var end=Gov(r.SupportForces);var cl=Gov(r.CleatForces);c.EndForce=end;c.CleatForce=cl;double vMax=r.SupportForces.Max(f=>Math.Abs(f.Rn)),tMax=r.SupportForces.Max(f=>Math.Abs(f.Rt)),up=Math.Max(0,-r.SupportForces.Min(f=>f.Rn));
