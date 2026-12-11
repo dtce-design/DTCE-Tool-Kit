@@ -82,11 +82,14 @@ sealed class ListCaption:Label {
 /* the footer: data folder at the left, version and developer at the right, a hairline above */
 sealed class HomeFooter:Control {
  public HomeFooter(){SetStyle(ControlStyles.UserPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.AllPaintingInWmPaint|ControlStyles.ResizeRedraw,true);}
- Font f;
+ Font f;string left="Documents\\DTCE Tool Kit",right0;
+ /* the window status bar (mock-ups 02 / 07): status at the left, version at the right */
+ internal string LeftText{get{return left;}set{if(value==left)return;left=value??"";Invalidate();}}
+ internal string RightText{get{return right0;}set{right0=value;Invalidate();}}
  protected override void OnPaint(PaintEventArgs e){var g=e.Graphics;var pal=DesktopAppearance.Palette;g.Clear(pal.Background);if(f==null)f=UiScale.Regular(UiScale.Small);
   using(var pen=new Pen(pal.Line))g.DrawLine(pen,0,0,Width,0);int pad=DisplayScale.Px(24);const TextFormatFlags F=TextFormatFlags.NoPrefix|TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPadding;
-  string right="v"+Engine.Version+"  ·  Developed by Engr. Daryl O. Tomaneng";int rw=TextRenderer.MeasureText(g,right,f).Width;
-  TextRenderer.DrawText(g,"Documents\\DTCE Tool Kit",f,new Rectangle(pad,1,Math.Max(1,Width-2*pad-rw-DisplayScale.Px(16)),Height-1),pal.Muted,F|TextFormatFlags.Left|TextFormatFlags.EndEllipsis);
+  string right=right0??"v"+Engine.Version+"  ·  Developed by Engr. Daryl O. Tomaneng";int rw=TextRenderer.MeasureText(g,right,f).Width;
+  TextRenderer.DrawText(g,left,f,new Rectangle(pad,1,Math.Max(1,Width-2*pad-rw-DisplayScale.Px(16)),Height-1),pal.Muted,F|TextFormatFlags.Left|TextFormatFlags.EndEllipsis);
   TextRenderer.DrawText(g,right,f,new Rectangle(Width-pad-rw,1,rw+2,Height-1),pal.Muted,F|TextFormatFlags.Left);}
 }
 /* inset grouped lists for inputs (mock-up 07: SECTION / GEOMETRY / LOADS): white rounded groups on the grey page, the label at the left, the value

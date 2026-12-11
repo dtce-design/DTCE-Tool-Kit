@@ -217,7 +217,7 @@ class WorkspaceWindow:Form {
  FlowLayoutPanel bar;Control barHome;int barIndex;
  public WorkspaceWindow(LauncherForm owner,string caption){launcher=owner;AppBrand.Apply(this);Text=caption+" - DTCE Tool Kit v"+Engine.Version;Font=owner.Font;StartPosition=FormStartPosition.CenterScreen;ClientSize=new Size(1280,820);MinimumSize=new Size(900,600);
   var area=Screen.FromControl(owner).WorkingArea;if(area.Width<1320||area.Height<880)WindowState=FormWindowState.Maximized;
-  title.Text=caption;Controls.Add(content);header=PremiumControls.WorkspaceHeader(title,owner.ShowStart);Controls.Add(header);
+  title.Text=caption;Controls.Add(content);footer.Dock=DockStyle.Bottom;footer.Height=DisplayScale.Px(30);footer.RightText="v"+Engine.Version;Controls.Add(footer);header=PremiumControls.WorkspaceHeader(title,owner.ShowStart);Controls.Add(header);
   FormClosing+=(s,e)=>{foreach(var child in Children().ToList()){child.Close();if(!child.IsDisposed){e.Cancel=true;return;}}if(!e.Cancel)Release();};}
  /* the tools hosted here (embedded forms, also inside the Formatter / Design Sheet tabs) */
  IEnumerable<Form> Children(){var stack=new Stack<Control>(content.Controls.Cast<Control>());while(stack.Count>0){var c=stack.Pop();var f=c as Form;if(f!=null){yield return f;continue;}foreach(Control x in c.Controls)stack.Push(x);}}
@@ -233,11 +233,22 @@ class WorkspaceWindow:Form {
   if(best==shownBar&&(best==null||best.Parent==this||best.Parent==header)){Subtitle();return;}
   SuspendLayout();try{if(shownBar!=null&&!shownBar.IsDisposed&&(shownBar.Parent==this||shownBar.Parent==header))shownBar.Parent.Controls.Remove(shownBar);shownBar=best;
    if(best!=null){if(best.Parent!=null)best.Parent.Controls.Remove(best);PlaceBar(best);}}
-  finally{ResumeLayout(true);}Subtitle();}
+  finally{ResumeLayout(true);}Subtitle();MirrorStatus();}
+ /* the window status bar (mock-ups 02 / 07, owner 11 December 2026: "yung shape ng windows, tittle bar status, ganyan na ganyan"): the status line
+    at the bottom of the open sheet is shown in the window's status bar, at the left, with the version at the right */
+ readonly HomeFooter footer=new HomeFooter();Label mirrored;readonly HashSet<Control> hiddenStatus=new HashSet<Control>();
+ void MirrorStatus(){if(IsDisposed)return;Label best=null;int bestDepth=-1;var stack=new Stack<KeyValuePair<Control,int>>();stack.Push(new KeyValuePair<Control,int>(content,0));
+  while(stack.Count>0){var it=stack.Pop();var c=it.Key;var l=c as Label;if(l!=null&&l.Dock==DockStyle.Bottom&&!l.IsDisposed&&it.Value>bestDepth){best=l;bestDepth=it.Value;}
+   var tabs=c as TabControl;if(tabs!=null){if(tabs.SelectedTab!=null)stack.Push(new KeyValuePair<Control,int>(tabs.SelectedTab,it.Value+1));continue;}
+   foreach(Control x in c.Controls){if(x is Label&&!hiddenStatus.Contains(x)&&!x.Visible&&x.Parent!=null&&x.Parent.Visible)continue;stack.Push(new KeyValuePair<Control,int>(x,it.Value+1));}}
+  if(best==mirrored){if(best!=null)footer.LeftText=best.Text;return;}
+  if(mirrored!=null&&!mirrored.IsDisposed){mirrored.TextChanged-=MirrorText;hiddenStatus.Remove(mirrored);mirrored.Visible=true;}
+  mirrored=best;if(best!=null){best.TextChanged+=MirrorText;hiddenStatus.Add(best);best.Visible=false;footer.LeftText=best.Text;}else footer.LeftText="";}
+ void MirrorText(object s,EventArgs e){var l=s as Label;if(l!=null&&l==mirrored)footer.LeftText=l.Text;}
  /* the commands sit in the header row at the right of the title (the iOS mock-up, owner 11 December 2026: "Gayahin yung mockup to the dot");
     a row too wide for it goes under the header as before */
  void PlaceBar(Control best){var flow=best as FlowLayoutPanel;if(flow!=null){flow.WrapContents=false;flow.AutoSize=true;flow.AutoSizeMode=AutoSizeMode.GrowAndShrink;flow.MinimumSize=Size.Empty;}
-  int need=best.GetPreferredSize(Size.Empty).Width,room=header.ClientSize.Width-header.Padding.Horizontal-title.Width-48;
+  /* measured without the right-aligning left padding of a row under the header */int need=best.GetPreferredSize(Size.Empty).Width-best.Padding.Left+DisplayScale.Px(16),room=header.ClientSize.Width-header.Padding.Horizontal-title.Width-48;
   if(need<=room){if(best.Parent!=header){if(best.Parent!=null)best.Parent.Controls.Remove(best);best.Dock=DockStyle.Right;header.Controls.Add(best);}
    /* docking runs from the last child: the info icon at the far right, the commands left of it, the title at the left */
    foreach(Control c in header.Controls.Cast<Control>().ToList())if(c!=best&&c!=title)header.Controls.SetChildIndex(c,header.Controls.Count-1);/* the info icon (not a Button) too: far right */header.Controls.SetChildIndex(title,0);
