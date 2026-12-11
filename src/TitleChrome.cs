@@ -4,7 +4,7 @@ namespace BeamScheduleFormatter {
    project name on center"): the DTCE logo at the left, "DTCE Tool Kit - <project>" centred, minimize / maximize / close at the right. The window keeps
    its caption style, so dragging, double-click to maximize, the system menu, snapping and the resize edges still come from Windows. */
 sealed class TitleBar:Control {
- readonly Form form;int hover=-1,down=-1;Font font;
+ readonly Form form;int hover=-1,down=-1;Font font,bold;
  internal static int Tall{get{return DisplayScale.Px(34);}}
  internal TitleBar(Form f){form=f;Dock=DockStyle.Top;Height=Tall;TabStop=false;
   SetStyle(ControlStyles.UserPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.AllPaintingInWmPaint|ControlStyles.ResizeRedraw|ControlStyles.Selectable,true);SetStyle(ControlStyles.Selectable,false);
@@ -15,7 +15,7 @@ sealed class TitleBar:Control {
  /* 0 minimize, 1 maximize / restore, 2 close; a box the window turns off is not drawn */
  internal Rectangle Button(int i){if(!Has(i))return Rectangle.Empty;int slot=0;for(int k=i+1;k<3;k++)if(Has(k))slot++;return new Rectangle(Width-BW*(slot+1),0,BW,Height);}
  internal int HitButton(Point p){for(int i=0;i<3;i++)if(Has(i)&&Button(i).Contains(p))return i;return -1;}
- internal static string Caption(){string n=ProjectCaption.ProjectName;return string.IsNullOrEmpty(n)?"DTCE Tool Kit":"DTCE Tool Kit - "+n;}
+ internal static string Caption(){return ProjectCaption.ProjectName??"";}
  protected override void OnPaint(PaintEventArgs e){var g=e.Graphics;var pal=DesktopAppearance.Palette;bool active=Form.ActiveForm==form;g.Clear(pal.Surface);
   if(font==null)font=UiScale.Regular(UiScale.Body);
   using(var pen=new Pen(pal.Line))g.DrawLine(pen,0,Height-1,Width,Height-1);
@@ -23,11 +23,17 @@ sealed class TitleBar:Control {
   var at=new Rectangle(pad,(Height-icon)/2,icon,icon);bool drawn=false;
   try{var logo=AppBrand.Logo;if(logo!=null){g.InterpolationMode=InterpolationMode.HighQualityBicubic;float k=Math.Min((float)icon/logo.Width,(float)icon/logo.Height);float w=logo.Width*k,h=logo.Height*k;g.DrawImage(logo,at.X+(icon-w)/2,at.Y+(icon-h)/2,w,h);drawn=true;}}catch(Exception){}
   if(!drawn)try{if(form.Icon!=null)using(var ic=new Icon(form.Icon,icon,icon))g.DrawIcon(ic,at);}catch(Exception){}
-  int left=pad+icon+DisplayScale.Px(8),right=Width-Count*BW;string text=Caption();var color=active?pal.Ink:pal.Muted;
-  const TextFormatFlags F=TextFormatFlags.NoPrefix|TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.HorizontalCenter;
-  /* centred on the window; pushed aside only when it would run under the logo or the buttons */
-  int tw=TextRenderer.MeasureText(g,text,font).Width,cx=Width/2,x0=Math.Max(left,cx-tw/2),x1=Math.Min(right-DisplayScale.Px(8),x0+tw);if(x1-x0<tw)x0=Math.Max(left,x1-tw);
-  TextRenderer.DrawText(g,text,font,new Rectangle(x0,0,Math.Max(1,x1-x0),Height-1),color,F);
+  /* owner (11 December 2026): "dtce tool kit sa tabi ng logo, project name sa center" */
+  int left=pad+icon+DisplayScale.Px(8),right=Width-Count*BW;var color=active?pal.Ink:pal.Muted;
+  const TextFormatFlags L=TextFormatFlags.NoPrefix|TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter;
+  const TextFormatFlags F=L|TextFormatFlags.EndEllipsis|TextFormatFlags.HorizontalCenter;
+  if(bold==null)bold=UiScale.Semibold(UiScale.Body);
+  const string app="DTCE Tool Kit";int aw=TextRenderer.MeasureText(g,app,bold,Size.Empty,L).Width;
+  TextRenderer.DrawText(g,app,bold,new Rectangle(left,0,aw+2,Height-1),color,L);
+  string text=Caption();if(text.Length>0){int lo=left+aw+DisplayScale.Px(16),hi=right-DisplayScale.Px(8);
+   /* centred on the window; pushed aside only when it would run under the name or the buttons */
+   int tw=TextRenderer.MeasureText(g,text,font).Width,cx=Width/2,x0=Math.Max(lo,cx-tw/2),x1=Math.Min(hi,x0+tw);if(x1-x0<tw)x0=Math.Max(lo,x1-tw);
+   if(x1>x0)TextRenderer.DrawText(g,text,font,new Rectangle(x0,0,x1-x0,Height-1),color,F);}
   for(int i=0;i<3;i++){if(!Has(i))continue;var r=Button(i);bool hot=hover==i,press=down==i&&hot;
    if(hot){var back=i==2?Color.FromArgb(press?241:232,press?112:17,press?122:35):Color.FromArgb(press?40:22,pal.Dark?Color.White:Color.Black);using(var b=new SolidBrush(back))g.FillRectangle(b,r);}
    var glyph=hot&&i==2?Color.White:active?pal.Ink:pal.Muted;float s=DisplayScale.Px(10f),cxb=r.X+r.Width/2f,cy=r.Y+r.Height/2f;g.SmoothingMode=SmoothingMode.AntiAlias;
