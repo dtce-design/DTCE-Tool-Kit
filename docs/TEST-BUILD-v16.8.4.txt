@@ -9,5 +9,8 @@ Owner: "yung scroll bar ang pangit"; "ayusin mo lahat".
   what is left, and the rows scroll under a fixed header - no more "ACT..." / "R..." or hidden last rows.
 - Active tab staying in its row: fixed in v16.8.2 / v16.8.3 (not yet in the Store build v16.8.0).
 
+- Wind load cases tab: turning building pressures off (or an error) now forgets the drawn cases, so they are drawn again when
+  they come back (WindCasesTabTests caught the empty tab).
+
 Not verified on a Windows desktop here; check the scroll bars and the tab strip on Windows.
 Not uploaded to the Microsoft Store.
