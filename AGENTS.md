@@ -1696,3 +1696,7 @@ v16.8.5 (owner: "gawan mo ng ibang paraan para ok tignan"): multi-row tab groups
 v16.8.5 (owner: "Yung 3rd line ng tab ilagay sa taas"): the last (short) tab row goes to the top, the others in order, the chosen row at the bottom (FolderTabPainter.Rows).
 v16.8.5 (owner: "Pero di kasi mukhang tabs ng folder"; supersedes the grey pills / tray): folder tabs - slanted, rounded tops, outlined, tabs not chosen lower and overlapping behind, the chosen tab full height in its level colour joined to its page; upper rows on a thin neutral edge (FolderTabPainter).
 v16.8.5 (owner: "Make it ios version"): the folder tabs in iOS style - soft rounded tops, no outlines, systemGray5 tabs with gaps, the chosen tab in its level colour with a soft shadow (FolderTabPainter.Draw).
+New owner request (12 December 2026, "Upload"): release v16.8.5 (User and Admin; tab switch 0.3 s, chosen tab row at the bottom with the short row on top,
+iOS scroll indicators and title bar, iOS folder tabs, SummaryTable / grid combo / BOQ search fixes) after its Windows CI passes (PR #86 to main for the GitHub
+release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule - the pending v16.8.4 submissions are replaced; User
+visibility stays Public; no TestFlight). Later versions again need a new explicit request.
