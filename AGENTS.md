@@ -1692,3 +1692,4 @@ v16.8.0 bar look): scroll indicators thin, dark see-through, at the edge, shown 
 as an iOS navigation bar - grey with hairline, centred semibold title (project, else the window name), rounded app icon, round window buttons
 (TitleChrome). Windows min / max / close stay (no traffic lights). Not uploaded.
 v16.8.5: a line under every tab row was tried and removed (owner: "Parang di ok nung nilagyan mo na ng line sa baba ng tabs") - one line under the last row only.
+v16.8.5 (owner: "gawan mo ng ibang paraan para ok tignan"): multi-row tab groups sit on a soft tray (iOS grouped fill) with thin neutral separators; level-colour line under the last row only.

@@ -16,3 +16,4 @@ Not verified on a Windows desktop. Not uploaded to the Microsoft Store.
   on hover); the Windows minimize / maximize / close functions stay.
 - Tabs: a line under every row was tried and removed (owner: "Parang di ok"); one line under the last row only.
 - Purlin: the checks table spans the full width; properties and support connection share the right column. Worksheet note: "White cells: enter values · Grey cells: computed automatically" (was yellow).
+- Tabs (owner: "gawan mo ng ibang paraan para ok tignan"): rows of one group sit on a soft grey tray with thin neutral separators; the level-colour line stays under the last row only.
