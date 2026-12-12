@@ -1651,7 +1651,7 @@ keep Bahnschrift. Not uploaded; show the Windows screenshots before any Store up
 v16.8.0 title bar (owner: "DTCE logo, dtce toolit - project name on center"): the Workspaces window and the workspace windows draw their own title bar
 (src/TitleChrome.cs: DTCE logo, "DTCE Tool Kit - <project>" centred, min / max / close; Windows caption behaviour kept); one status footer per workspace window.
 v16.8.0 (11 December 2026): "DTCE Tool Kit" beside the logo, project name centred in the title bar; purlin cleat leg within the purlin depth (one bolt
-per end on shallow purlins); tabs as mock-up 02 - grey tabs, level-colour chosen tab, rows kept in order (FolderTabPainter.Rows / Hit; never let the chosen row jump).
+per end on shallow purlins); tabs as mock-up 02 - grey tabs, level-colour chosen tab, rows in order (FolderTabPainter.Rows / Hit; superseded 12 December 2026, v16.8.5: the chosen row goes to the bottom).
 v16.8.0 title bar: WM_PRINT (DrawToBitmap) prints the client only; without desktop composition the native caption is not repainted over the DTCE bar.
 New owner request (11 December 2026, "push at upload mo na nga sa store"): release v16.8.0 (User and Admin; iOS mock-up look, own title bar, iOS tabs in order,
 purlin cleat within the purlin depth) after its Windows CI passes (PR #84 to main for the GitHub release, then publish_microsoft_store=true with
@@ -1676,3 +1676,27 @@ New owner request (12 December 2026, "push at upload sa store"): release v16.8.4
 order, no grey page on switch, dropdown / number box / search frame fixes, Workspaces title, thin rounded scroll bars, purlin checks table) after its
 Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing
 rule - the pending v16.8.0 submissions are replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+Done 12 December 2026: v16.8.4 merged to main (PR #85; the first Windows CI failed in WindCasesTabTests - the Wind load cases tab kept its case key
+after building pressures were turned off, so the cases were never drawn again; fixed, CI green; GitHub release v16.8.4-build-621). Store run
+48935380703 (first attempt, replace_pending_store_submission=true): User (1152921505702685074; visibility Public) and Admin (1152921505702685013;
+visibility Private) submissions were committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed.
+v16.8.5 and later need a new explicit request.
+v16.8.5 (owner, 12 December 2026: "Antagal ng 1.5sec"): tab switching thaws 0.3 s at the latest (was 1.5 s), drawn right after the selection
+handlers (one posted message), and the tab already chosen never freezes (NavigationTabs.Freeze / Thaw). Not uploaded.
+v16.8.5 also: SummaryTable value columns never cut (headers wrap, 90 px first column, sideways scroll); grid combo cells draw one chevron
+(DropdownChrome.Attach paints without the native button); BOQ search box placed on Layout.
+v16.8.5 (owner, 12 December 2026: "Diba sabi ko yung active tab bababa?"): the row of the chosen tab moves to the bottom, next to its page, the other
+rows keep their order (FolderTabPainter.Rows; clicks follow the same layout). Not uploaded.
+v16.8.5 (owner: "Yung scroll parang di ios"; "Yung title bar di din mukhang ios"; supersedes the always-visible grey capsule of v16.8.4 and the
+v16.8.0 bar look): scroll indicators thin, dark see-through, at the edge, shown while scrolling / hovered and 1.2 s after (ScrollChrome); title bar
+as an iOS navigation bar - grey with hairline, centred semibold title (project, else the window name), rounded app icon, round window buttons
+(TitleChrome). Windows min / max / close stay (no traffic lights). Not uploaded.
+v16.8.5: a line under every tab row was tried and removed (owner: "Parang di ok nung nilagyan mo na ng line sa baba ng tabs") - one line under the last row only.
+v16.8.5 (owner: "gawan mo ng ibang paraan para ok tignan"): multi-row tab groups sit on a soft tray (iOS grouped fill) with thin neutral separators; level-colour line under the last row only.
+v16.8.5 (owner: "Yung 3rd line ng tab ilagay sa taas"): the last (short) tab row goes to the top, the others in order, the chosen row at the bottom (FolderTabPainter.Rows).
+v16.8.5 (owner: "Pero di kasi mukhang tabs ng folder"; supersedes the grey pills / tray): folder tabs - slanted, rounded tops, outlined, tabs not chosen lower and overlapping behind, the chosen tab full height in its level colour joined to its page; upper rows on a thin neutral edge (FolderTabPainter).
+v16.8.5 (owner: "Make it ios version"): the folder tabs in iOS style - soft rounded tops, no outlines, systemGray5 tabs with gaps, the chosen tab in its level colour with a soft shadow (FolderTabPainter.Draw).
+New owner request (12 December 2026, "Upload"): release v16.8.5 (User and Admin; tab switch 0.3 s, chosen tab row at the bottom with the short row on top,
+iOS scroll indicators and title bar, iOS folder tabs, SummaryTable / grid combo / BOQ search fixes) after its Windows CI passes (PR #86 to main for the GitHub
+release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule - the pending v16.8.4 submissions are replaced; User
+visibility stays Public; no TestFlight). Later versions again need a new explicit request.

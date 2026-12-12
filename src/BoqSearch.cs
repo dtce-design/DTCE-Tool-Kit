@@ -16,6 +16,8 @@ partial class ProgramOfWorksForm {
   clear.Paint+=(s,e)=>{var g=e.Graphics;g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;int d=16;var r=new Rectangle((clear.Width-d)/2,(clear.Height-d)/2,d,d);
    using(var fill=new SolidBrush(hover?PowTheme.Ink:Color.FromArgb(150,PowTheme.Muted)))g.FillEllipse(fill,r);
    using(var pen=new Pen(ModernUi.Input,1.8f){StartCap=System.Drawing.Drawing2D.LineCap.Round,EndCap=System.Drawing.Drawing2D.LineCap.Round}){int c=r.Left+d/2,m=r.Top+d/2,k=4;g.DrawLine(pen,c-k,m-k,c+k,m+k);g.DrawLine(pen,c-k,m+k,c+k,m-k);}};
+  /* v16.8.5: placed on every layout too (the CI screenshot showed the text box over the magnifier, cut to a "C") */
+  box.Layout+=(s,e)=>{boqSearch.Width=Math.Max(60,box.ClientSize.Width-box.Padding.Left-clear.Width-6);boqSearch.Location=new Point(box.Padding.Left,Math.Max(0,(box.ClientSize.Height-boqSearch.Height)/2));};
   box.Resize+=(s,e)=>{boqSearch.Width=Math.Max(60,box.ClientSize.Width-box.Padding.Left-clear.Width-6);boqSearch.Location=new Point(box.Padding.Left,Math.Max(0,(box.ClientSize.Height-boqSearch.Height)/2));};
   var tips=new ToolTip();tips.SetToolTip(boqSearch,"Search item no. or description words, e.g. \"900 concrete\" or \"1032 painting\". Esc clears.");tips.SetToolTip(clear,"Clear search");Disposed+=(s,e)=>tips.Dispose();
   boqSearch.HandleCreated+=(s,e)=>{try{SendMessage(boqSearch.Handle,0x1501,(IntPtr)1,"Search item no. / description");}catch(Exception){}};

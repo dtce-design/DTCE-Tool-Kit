@@ -1,0 +1,26 @@
+DTCE Tool Kit v16.8.5 (12 December 2026)
+
+Owner: "Antagal ng 1.5sec" (tab switching).
+- Tab switch: the safety thaw is 0.3 s (was 1.5 s); the new page is drawn right after the selection handlers return
+  (one posted message instead of two); clicking the tab already chosen never freezes the strip.
+Not verified on a Windows desktop. Not uploaded to the Microsoft Store.
+- Tables (owner: "itsura ng buttons, scroll, tables"): design sheet summary tables (Purlin checks) never cut a value - value columns as wide as
+  their values, headers wrap word by word, first column at least 90 px, sideways scroll when the card is narrower than the table.
+- Grid dropdown cells: one chevron only (the native ▾ button was drawn under ours); text drawn by the app.
+- BOQ search: the text box is placed on every layout, so it no longer covers the magnifier.
+- Tabs (owner: "Diba sabi ko yung active tab bababa?"): the row of the chosen tab moves to the bottom, next to its page; other rows keep their order.
+- Scroll bars (owner: "Yung scroll parang di ios"): iOS scroll indicator - 3.5 px, black at 35 % (white on dark), at the outer edge, shown while
+  scrolling / pointing at the bar / dragging and 1.2 s after, otherwise hidden; 7 px while pointed at or held.
+- Title bar (owner: "Yung title bar di din mukhang ios"): iOS navigation bar - bar grey with a hairline, 40 px, the project (else the window
+  name) centred in semibold, rounded app icon with "DTCE Tool Kit" small in the secondary colour, round window buttons (grey fill, red close
+  on hover); the Windows minimize / maximize / close functions stay.
+- Tabs: a line under every row was tried and removed (owner: "Parang di ok"); one line under the last row only.
+- Purlin: the checks table spans the full width; properties and support connection share the right column. Worksheet note: "White cells: enter values · Grey cells: computed automatically" (was yellow).
+- Tabs (owner: "gawan mo ng ibang paraan para ok tignan"): rows of one group sit on a soft grey tray with thin neutral separators; the level-colour line stays under the last row only.
+- Tab rows (owner: "Yung 3rd line ng tab ilagay sa taas"): with three or more rows, the last (short) row is drawn at the top, the other rows
+  follow in order and the row of the chosen tab stays at the bottom (FolderTabPainter.Rows; clicks follow the same layout).
+Folder tabs (owner: "Pero di kasi mukhang tabs ng folder"): tabs are drawn as folder tabs - slanted sides with rounded tops and an outline; tabs not
+chosen sit a little lower, behind their neighbours; the chosen tab is full height in its level colour and joins the level-colour edge of its page.
+Upper rows stand on a thin neutral edge; the tray behind the rows is gone (FolderTabPainter.Draw / Strip).
+iOS folder tabs (owner: "Make it ios version"): soft rounded tops (radius 9) with a slight taper and no outlines; tabs not chosen in the iOS grey
+(systemGray5) with a small gap and a faint shadow; the chosen tab raised in its level colour with a soft shadow and a faint top sheen, joined to its page.

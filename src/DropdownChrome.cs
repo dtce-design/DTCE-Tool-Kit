@@ -52,6 +52,12 @@ static class DropdownChrome {
    string text=e.Index>=0&&e.Index<combo.Items.Count?combo.GetItemText(combo.Items[e.Index]):combo.Text;
    var r=new Rectangle(e.Bounds.Left+6,e.Bounds.Top,Math.Max(0,e.Bounds.Width-8),e.Bounds.Height);
    TextRenderer.DrawText(e.Graphics,text,combo.Font,r,fore,TextFormatFlags.Left|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);};}
- internal static void Attach(DataGridView grid){object marker;if(grids.TryGetValue(grid,out marker))return;grids.Add(grid,new object());grid.CellPainting+=(s,e)=>{if(e.RowIndex<0||e.ColumnIndex<0)return;var cell=grid.Rows[e.RowIndex].Cells[e.ColumnIndex] as DataGridViewComboBoxCell;if(cell==null||cell.ReadOnly||grid.ReadOnly||grid.IsCurrentCellInEditMode&&grid.CurrentCell==cell)return;if(!e.Handled)e.Paint(e.ClipBounds,e.PaintParts);var bounds=Rectangle.Inflate(e.CellBounds,-2,-3);bool focused=grid.ContainsFocus&&grid.CurrentCell==cell;Draw(e.Graphics,bounds,focused,grid.Enabled,grid.DeviceDpi/96f);e.Handled=true;};}
+ internal static void Attach(DataGridView grid){object marker;if(grids.TryGetValue(grid,out marker))return;grids.Add(grid,new object());grid.CellPainting+=(s,e)=>{if(e.RowIndex<0||e.ColumnIndex<0)return;var cell=grid.Rows[e.RowIndex].Cells[e.ColumnIndex] as DataGridViewComboBoxCell;if(cell==null||cell.ReadOnly||grid.ReadOnly||grid.IsCurrentCellInEditMode&&grid.CurrentCell==cell)return;/* v16.8.5 (owner: "itsura ng buttons, scroll, tables"; CI screenshot: the native ▾ button and our chevron drawn together): the cell paints its
+    background, border and selection only; the text and one chevron are ours */
+   if(!e.Handled){e.Paint(e.ClipBounds,e.PaintParts&~(DataGridViewPaintParts.ContentForeground|DataGridViewPaintParts.ContentBackground));
+    bool sel=(e.State&DataGridViewElementStates.Selected)!=0;float sc=grid.DeviceDpi/96f;int arrow=Math.Max(16,(int)(18*sc));
+    var tr=new Rectangle(e.CellBounds.Left+e.CellStyle.Padding.Left+4,e.CellBounds.Top,Math.Max(0,e.CellBounds.Width-arrow-10),e.CellBounds.Height-1);
+    TextRenderer.DrawText(e.Graphics,Convert.ToString(e.FormattedValue),e.CellStyle.Font??grid.Font,tr,sel?e.CellStyle.SelectionForeColor:e.CellStyle.ForeColor,TextFormatFlags.Left|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);}
+   var bounds=Rectangle.Inflate(e.CellBounds,-2,-3);bool focused=grid.ContainsFocus&&grid.CurrentCell==cell;Draw(e.Graphics,bounds,focused,grid.Enabled,grid.DeviceDpi/96f);e.Handled=true;};}
 }
 }
