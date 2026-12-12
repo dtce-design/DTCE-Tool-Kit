@@ -13,6 +13,10 @@ static class ControlChrome {
  static readonly ConditionalWeakTable<Control,object> done=new ConditionalWeakTable<Control,object>();
  static bool Mark(Control c){object seen;if(done.TryGetValue(c,out seen))return false;done.Add(c,new object());return true;}
  internal const int Box=18,Gap=8,Radius=8;
+ /* a text box that sits in its own drawn frame (the BOQ search): no second frame from the chrome (owner's BOQ screenshot, 12 December 2026) */
+ static readonly ConditionalWeakTable<Control,object> plain=new ConditionalWeakTable<Control,object>();
+ internal static void MarkPlain(Control c){object seen;if(!plain.TryGetValue(c,out seen))plain.Add(c,new object());}
+ internal static bool Plain(Control c){object seen;return c!=null&&plain.TryGetValue(c,out seen);}
 
  /* ---- check boxes and radio buttons ---- */
  internal static void Check(ButtonBase control){var check=control as CheckBox;var radio=control as RadioButton;
@@ -76,6 +80,11 @@ static class ControlChrome {
 
  /* ---- number spinners: flat arrows on the field colour ---- */
  internal static void Spin(NumericUpDown numeric){if(numeric.Controls.Count==0)return;var buttons=numeric.Controls[0];if(buttons is TextBoxBase||!Mark(buttons))return;
+  /* the field behind the text part is repainted whenever the text part moves or the box changes size, so no stale text is left above it
+     (owner's Splice screenshot, 12 December 2026: faint ghost text over the numbers) */
+  numeric.Paint+=(s,e)=>{using(var b=new SolidBrush(numeric.BackColor))e.Graphics.FillRectangle(b,numeric.ClientRectangle);};
+  numeric.SizeChanged+=(s,e)=>numeric.Invalidate();numeric.BackColorChanged+=(s,e)=>numeric.Invalidate();
+  foreach(Control part in numeric.Controls){part.LocationChanged+=(s,e)=>numeric.Invalidate();part.SizeChanged+=(s,e)=>numeric.Invalidate();}
   int hot=-1;buttons.MouseMove+=(s,e)=>{int h=e.Y<buttons.Height/2?0:1;if(h!=hot){hot=h;buttons.Invalidate();}};buttons.MouseLeave+=(s,e)=>{hot=-1;buttons.Invalidate();};
   buttons.Paint+=(s,e)=>{var pal=DesktopAppearance.Palette;var g=e.Graphics;var r=buttons.ClientRectangle;using(var b=new SolidBrush(numeric.Enabled?pal.Field:pal.Soft))g.FillRectangle(b,r);
    if(hot>=0&&numeric.Enabled)using(var b=new SolidBrush(pal.Selected))g.FillRectangle(b,new Rectangle(r.X,hot==0?r.Y:r.Y+r.Height/2,r.Width,r.Height/2));

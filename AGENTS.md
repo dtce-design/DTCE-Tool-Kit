@@ -1660,3 +1660,8 @@ Done 12 December 2026: v16.8.0 merged to main (PR #84, Windows CI green; GitHub 
 replace_pending_store_submission=true): new User (1152921505702683107; visibility Public) and Admin (1152921505702684076; visibility Private) submissions
 were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.8.1 and later need a
 new explicit request.
+v16.8.1 (owner, 12 December 2026: "yung active tab bumababa ba yun pa din ang mechanism? pakiayos"; video "diko maclick yung iba, at bat ganon
+nagloload?"): NavigationTabs are TCS_RAGGEDRIGHT (natural widths, so FolderTabPainter.Rows / Hit match the click), painted through a bitmap
+(native strip + ours, no row-swap flash), frozen with WM_SETREDRAW from Selecting until the new page is built (1.5 s fallback); dropdowns stay
+FlatStyle.Flat on every theme pass (never Standard: the doubled text); NumericUpDown repaints its field when its parts move; text boxes marked
+ControlChrome.MarkPlain (BOQ search) get no chrome frame. Not uploaded.
