@@ -1,0 +1,8 @@
+DTCE Tool Kit v16.8.3 (12 December 2026)
+
+Owner's Workspaces screenshot: "Open project" cut at its left by the window title.
+
+- NavTitle takes only the room left of the commands docked at the right (never half the bar blindly); the commands stay in front.
+- Includes v16.8.1 / v16.8.2 (tabs in order with no row swap, frozen page switch, dropdown / number box / search frame fixes).
+
+Not verified on a Windows desktop here; Windows CI screenshots only.

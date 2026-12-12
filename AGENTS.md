@@ -1667,3 +1667,5 @@ FlatStyle.Flat on every theme pass (never Standard: the doubled text); NumericUp
 ControlChrome.MarkPlain (BOQ search) get no chrome frame. Not uploaded.
 v16.8.2 (owner, 12 December 2026: "kapag click ng tabs if multiple rows bumababa"): NavigationTabs ignore the native DrawItem (it drew each tab at
 the Windows place, the swapped row); FolderTabPainter.Strip alone draws the strip in tab order. Not uploaded.
+v16.8.3 (owner's Workspaces screenshot: "Open project" cut): NavTitle.Fit leaves the room of the right-docked commands; the commands are in front.
+Not uploaded.
