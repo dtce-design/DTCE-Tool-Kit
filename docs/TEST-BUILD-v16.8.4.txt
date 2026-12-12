@@ -1,0 +1,13 @@
+DTCE Tool Kit v16.8.4 (12 December 2026)
+
+Owner: "yung scroll bar ang pangit"; "ayusin mo lahat".
+- Scroll bars (src/ScrollChrome.cs): every scroll bar is drawn as a thin rounded thumb on the control's own background, no arrows
+  and no grey track; the thumb grows and darkens under the pointer and while dragged. Windows keeps the scroll bar itself (size,
+  hit testing, dragging, keyboard): window scroll bars are painted over after the non-client paint, the grid's ScrollBar controls
+  are painted whole in WM_PAINT (classic theme, so no hover animation is drawn outside it). Attached through PowTheme.Apply.
+- Purlin Design checks table (SummaryTable): the value columns take the width of their longest text, the check name wraps in
+  what is left, and the rows scroll under a fixed header - no more "ACT..." / "R..." or hidden last rows.
+- Active tab staying in its row: fixed in v16.8.2 / v16.8.3 (not yet in the Store build v16.8.0).
+
+Not verified on a Windows desktop here; check the scroll bars and the tab strip on Windows.
+Not uploaded to the Microsoft Store.

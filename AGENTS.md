@@ -1669,3 +1669,6 @@ v16.8.2 (owner, 12 December 2026: "kapag click ng tabs if multiple rows bumababa
 the Windows place, the swapped row); FolderTabPainter.Strip alone draws the strip in tab order. Not uploaded.
 v16.8.3 (owner's Workspaces screenshot: "Open project" cut): NavTitle.Fit leaves the room of the right-docked commands; the commands are in front.
 Not uploaded.
+v16.8.4 (owner, 12 December 2026: "yung scroll bar ang pangit"; "ayusin mo lahat"): scroll bars are thin rounded thumbs on the control's
+background, no arrows / track (src/ScrollChrome.cs via PowTheme.Apply; Windows keeps the hit testing); the Purlin checks table sizes its
+value columns to their text, wraps the check name and scrolls under a fixed header. Not uploaded.

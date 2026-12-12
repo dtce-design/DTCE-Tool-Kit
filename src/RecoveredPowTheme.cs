@@ -52,6 +52,7 @@ internal static partial class PowTheme {
    if(label!=null){if(label.ForeColor==Color.Black||label.ForeColor==SystemColors.ControlText||label.ForeColor==Color.FromArgb(28,43,61)||label.ForeColor==Color.FromArgb(36,36,36))label.ForeColor=Ink;if(label.BackColor==Color.White)label.BackColor=ModernUi.Surface;if(label.Dock==DockStyle.Top&&label.Image==null)FitGuide(label);}
    var strip=root as ToolStrip;if(strip!=null){strip.RenderMode=ToolStripRenderMode.Professional;strip.GripStyle=ToolStripGripStyle.Hidden;strip.BackColor=ModernUi.Surface;strip.ForeColor=Ink;}
    ApplyAppearanceRole(root);
+   /* thin rounded scroll bars (owner, 12 December 2026: "yung scroll bar ang pangit") */if(!(root is Form)&&!(root is UpDownBase))ScrollChrome.Attach(root);if(grid!=null)ScrollChrome.Grid(grid);
    /* one type scale and spacing scale (owner, 8 December 2026, /ux-audit) */UiScale.Apply(root);
    // Do not measure/style entire unvisited worksheets during workspace startup.
    if(tab!=null){PrepareSelectedTab(tab);tab.SelectedIndexChanged+=(s,e)=>PrepareSelectedTab(tab);}
