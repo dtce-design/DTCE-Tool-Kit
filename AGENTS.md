@@ -1656,3 +1656,7 @@ v16.8.0 title bar: WM_PRINT (DrawToBitmap) prints the client only; without deskt
 New owner request (11 December 2026, "push at upload mo na nga sa store"): release v16.8.0 (User and Admin; iOS mock-up look, own title bar, iOS tabs in order,
 purlin cleat within the purlin depth) after its Windows CI passes (PR #84 to main for the GitHub release, then publish_microsoft_store=true with
 replace_pending_store_submission=true per the standing rule; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+Done 12 December 2026: v16.8.0 merged to main (PR #84, Windows CI green; GitHub release v16.8.0-build-613). Store run 48908062118 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702683107; visibility Public) and Admin (1152921505702684076; visibility Private) submissions
+were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.8.1 and later need a
+new explicit request.
