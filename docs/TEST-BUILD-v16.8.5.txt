@@ -14,5 +14,5 @@ Not verified on a Windows desktop. Not uploaded to the Microsoft Store.
 - Title bar (owner: "Yung title bar di din mukhang ios"): iOS navigation bar - bar grey with a hairline, 40 px, the project (else the window
   name) centred in semibold, rounded app icon with "DTCE Tool Kit" small in the secondary colour, round window buttons (grey fill, red close
   on hover); the Windows minimize / maximize / close functions stay.
-- Tabs (owner: "lagyan ng line pa din kahit multiple rows"): the level-colour line is drawn under every row of tabs, not only the last.
+- Tabs: a line under every row was tried and removed (owner: "Parang di ok"); one line under the last row only.
 - Purlin: the checks table spans the full width; properties and support connection share the right column. Worksheet note: "White cells: enter values · Grey cells: computed automatically" (was yellow).
