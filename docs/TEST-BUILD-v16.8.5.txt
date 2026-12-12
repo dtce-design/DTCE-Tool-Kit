@@ -22,3 +22,5 @@ Not verified on a Windows desktop. Not uploaded to the Microsoft Store.
 Folder tabs (owner: "Pero di kasi mukhang tabs ng folder"): tabs are drawn as folder tabs - slanted sides with rounded tops and an outline; tabs not
 chosen sit a little lower, behind their neighbours; the chosen tab is full height in its level colour and joins the level-colour edge of its page.
 Upper rows stand on a thin neutral edge; the tray behind the rows is gone (FolderTabPainter.Draw / Strip).
+iOS folder tabs (owner: "Make it ios version"): soft rounded tops (radius 9) with a slight taper and no outlines; tabs not chosen in the iOS grey
+(systemGray5) with a small gap and a faint shadow; the chosen tab raised in its level colour with a soft shadow and a faint top sheen, joined to its page.

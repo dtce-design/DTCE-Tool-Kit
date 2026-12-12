@@ -3,17 +3,17 @@ namespace BeamScheduleFormatter {
 static class FolderTabPainter {
  static int Depth(TabControl tab){int depth=0;for(Control c=tab.Parent;c!=null;c=c.Parent)if(c is TabControl)depth++;return depth;}
  internal static void Draw(TabControl tab,Graphics g,int index,Rectangle bounds){if(index<0||index>=tab.TabCount||bounds.Width<3||bounds.Height<8)return;bool selected=index==tab.SelectedIndex;int depth=Depth(tab);var pal=DesktopAppearance.Palette;
-  /* folder tabs (owner, 12 December 2026: "Pero di kasi mukhang tabs ng folder"; supersedes the flat grey pills of the iOS mock-up 02): each tab is a
-     folder tab - slanted sides with rounded tops, outlined, the tabs not chosen a little lower and behind their neighbours (they overlap), the chosen
-     tab full height in the colour of its level and joined to the level-colour edge of its page (no line under it) */
-  int slant=DisplayScale.Px(4);int drop=selected?0:DisplayScale.Px(3);
-  float l=bounds.Left-slant+.5f,r=bounds.Right+slant-.5f,t=bounds.Top+drop+.5f,b=bounds.Bottom+(selected?2f:0f);float radius=Math.Min(DisplayScale.Px(6),(r-l)/4f),d=radius*2,k=slant;
+  /* iOS folder tabs (owner, 12 December 2026: "Make it ios version"): soft continuous-corner tops (radius 9) with only a slight taper, no outlines,
+     the iOS grey fill (systemGray5) for tabs not chosen with a small gap between them, the chosen tab raised in the colour of its level with a soft
+     shadow, as iOS cards are; the chosen tab still joins its page and the tabs not chosen sit a little lower */
+  int slant=DisplayScale.Px(2),gap=DisplayScale.Px(1);int drop=selected?0:DisplayScale.Px(3);
+  float l=bounds.Left+gap+.5f,r=bounds.Right-gap-.5f,t=bounds.Top+drop+.5f,b=bounds.Bottom+(selected?2f:0f);float radius=Math.Min(DisplayScale.Px(9),(r-l)/3f),d=radius*2,k=slant;
   var old=g.SmoothingMode;g.SmoothingMode=SmoothingMode.AntiAlias;
-  using(var path=new GraphicsPath()){path.AddLine(l,b,l+k,t+radius);path.AddArc(l+k-radius*.3f,t,d,d,180,90);path.AddArc(r-k-d+radius*.3f,t,d,d,270,90);path.AddLine(r-k,t+radius,r,b);
-   var fill=selected?pal.ActiveTab(depth):pal.Dark?Color.FromArgb(50,50,54):Color.FromArgb(232,232,237);
-   using(var brush=new SolidBrush(fill))g.FillPath(brush,path);
-   if(!selected){using(var edge=new Pen(pal.Dark?Color.FromArgb(70,255,255,255):Color.FromArgb(70,60,60,67),1f))g.DrawPath(edge,path);}
-   else using(var edge=new Pen(ControlPaint.Dark(pal.ActiveTab(depth),.08f),1f))g.DrawPath(edge,path);}
+  Func<float,GraphicsPath> shape=grow=>{var p=new GraphicsPath();float L0=l-grow,R0=r+grow,T0=t-grow;p.AddLine(L0,b,L0+k,T0+radius);p.AddArc(L0+k,T0,d,d,180,90);p.AddArc(R0-k-d,T0,d,d,270,90);p.AddLine(R0-k,T0+radius,R0,b);p.CloseFigure();return p;};
+  /* soft shadow: a few widening, fading outlines under the tab */
+  int[] alpha=selected?new[]{26,14,7}:new[]{14,6};for(int s=alpha.Length;s>=1;s--)using(var sp=shape(s*.9f))using(var sb=new SolidBrush(Color.FromArgb(pal.Dark?alpha[s-1]*2:alpha[s-1],0,0,0)))g.FillPath(sb,sp);
+  using(var path=shape(0)){var fill=selected?pal.ActiveTab(depth):pal.Dark?Color.FromArgb(58,58,60):Color.FromArgb(229,229,234);using(var brush=new SolidBrush(fill))g.FillPath(brush,path);
+   if(selected){/* the iOS sheen: a faint lighter band at the top of the chosen tab */using(var top=new LinearGradientBrush(new RectangleF(l,t,r-l,Math.Max(2f,(b-t)/2f)),Color.FromArgb(38,255,255,255),Color.FromArgb(0,255,255,255),LinearGradientMode.Vertical)){var c=g.Clip;g.SetClip(path,CombineMode.Intersect);g.FillRectangle(top,l,t,r-l,Math.Max(2f,(b-t)/2f));g.Clip=c;}}}
   g.SmoothingMode=old;var text=new Rectangle(bounds.Left+2,bounds.Top+drop,Math.Max(1,bounds.Width-4),Math.Max(1,bounds.Height-drop));
   TextRenderer.DrawText(g,tab.TabPages[index].Text,selected?PremiumControls.Bold(tab.Font):tab.Font,text,selected?pal.ActiveTabText:pal.Dark?Color.FromArgb(235,235,245):Color.FromArgb(60,60,67),TextFormatFlags.NoPrefix|TextFormatFlags.VerticalCenter|TextFormatFlags.HorizontalCenter|TextFormatFlags.SingleLine);}
  /* the tabs in their own order, row after row from the top (owner, 11 December 2026: "yung arrangement ng tabs sa BOQ ayusin mo", the iOS

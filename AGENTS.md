@@ -1695,3 +1695,4 @@ v16.8.5: a line under every tab row was tried and removed (owner: "Parang di ok 
 v16.8.5 (owner: "gawan mo ng ibang paraan para ok tignan"): multi-row tab groups sit on a soft tray (iOS grouped fill) with thin neutral separators; level-colour line under the last row only.
 v16.8.5 (owner: "Yung 3rd line ng tab ilagay sa taas"): the last (short) tab row goes to the top, the others in order, the chosen row at the bottom (FolderTabPainter.Rows).
 v16.8.5 (owner: "Pero di kasi mukhang tabs ng folder"; supersedes the grey pills / tray): folder tabs - slanted, rounded tops, outlined, tabs not chosen lower and overlapping behind, the chosen tab full height in its level colour joined to its page; upper rows on a thin neutral edge (FolderTabPainter).
+v16.8.5 (owner: "Make it ios version"): the folder tabs in iOS style - soft rounded tops, no outlines, systemGray5 tabs with gaps, the chosen tab in its level colour with a soft shadow (FolderTabPainter.Draw).
