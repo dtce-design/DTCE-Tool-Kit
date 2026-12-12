@@ -15,3 +15,4 @@ Not verified on a Windows desktop. Not uploaded to the Microsoft Store.
   name) centred in semibold, rounded app icon with "DTCE Tool Kit" small in the secondary colour, round window buttons (grey fill, red close
   on hover); the Windows minimize / maximize / close functions stay.
 - Tabs (owner: "lagyan ng line pa din kahit multiple rows"): the level-colour line is drawn under every row of tabs, not only the last.
+- Purlin: the checks table spans the full width; properties and support connection share the right column. Worksheet note: "White cells: enter values · Grey cells: computed automatically" (was yellow).

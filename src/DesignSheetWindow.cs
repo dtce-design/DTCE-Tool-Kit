@@ -250,10 +250,13 @@ class PurlinDesignForm:DesignSheetForm {
   /* section, properties and results */
   var right=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,RowCount=3,BackColor=Back,Padding=Padding.Empty};right.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,62));right.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,38));right.RowStyles.Add(new RowStyle(SizeType.Absolute,52));right.RowStyles.Add(new RowStyle(SizeType.Percent,55));right.RowStyles.Add(new RowStyle(SizeType.Percent,45));
   var band=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,BackColor=Card,Margin=new Padding(0,0,0,10)};band.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,55));band.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,45));band.Controls.Add(verdict,0,0);band.Controls.Add(verdictNote,1,0);Border(band);right.Controls.Add(band,0,0);right.SetColumnSpan(band,2);
-  /* owner (4 December 2026, "Iredraw din yung section niya with the loads sa purlin"): the section with its loads */var preview=new PurlinLoadsCanvas(Input,Inputs.Values.ToArray()){Dock=DockStyle.Fill};right.Controls.Add(CardOf("Section and loads",preview,new Padding(0,0,10,10)),0,1);right.Controls.Add(CardOf("Computed section properties",props,new Padding(0,0,0,10)),1,1);
-  var results=CardOf("Checks (ASD flexure, shear, deflection, support connection)",checks,new Padding(0,0,10,0));right.Controls.Add(results,0,2);
+  /* owner (4 December 2026, "Iredraw din yung section niya with the loads sa purlin"): the section with its loads */var preview=new PurlinLoadsCanvas(Input,Inputs.Values.ToArray()){Dock=DockStyle.Fill};right.Controls.Add(CardOf("Section and loads",preview,new Padding(0,0,10,10)),0,1);/* v16.8.5 (CI screenshot: the checks table cut / scrolled sideways in its card): properties and the support connection share the right
+     column, the checks take the full width under them */
+  var side=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=2,BackColor=Back,Padding=Padding.Empty,Margin=Padding.Empty};side.RowStyles.Add(new RowStyle(SizeType.Percent,50));side.RowStyles.Add(new RowStyle(SizeType.Percent,50));
+  side.Controls.Add(CardOf("Computed section properties",props,new Padding(0,0,0,10)),0,0);right.Controls.Add(side,1,1);
+  var results=CardOf("Checks (ASD flexure, shear, deflection, support connection)",checks,Padding.Empty);right.Controls.Add(results,0,2);right.SetColumnSpan(results,2);
   cleatView=new Panel{BackColor=Color.White};cleatView.Paint+=(s,e)=>{if(lastCleat==null||lastInput==null){e.Graphics.Clear(Color.White);return;}PurlinCleat.Draw(e.Graphics,new RectangleF(0,0,cleatView.Width,cleatView.Height),lastInput,lastCleat,8f);};cleatView.Resize+=(s,e)=>cleatView.Invalidate();
-  right.Controls.Add(CardOf("Support connection",cleatView,Padding.Empty),1,2);
+  side.Controls.Add(CardOf("Support connection",cleatView,new Padding(0,0,0,10)),0,1);
   /* inset grouped lists (mock-up 07) */InsetList.Table(form,c=>object.Equals(c.Tag,"inset-heading"));
   root.Controls.Add(left,0,0);root.Controls.Add(right,1,0);page.Controls.Add(root);
   live.Tick+=(s,e)=>{live.Stop();Evaluate();};FormClosed+=(s,e)=>live.Dispose();foreach(var c in Inputs.Values){c.TextChanged+=(s,e)=>Changed();var cb=c as CheckBox;if(cb!=null)cb.CheckedChanged+=(s,e)=>Changed();var co=c as ComboBox;if(co!=null)co.SelectedIndexChanged+=(s,e)=>Changed();}
