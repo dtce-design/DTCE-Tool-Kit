@@ -4,3 +4,7 @@ Owner: "Antagal ng 1.5sec" (tab switching).
 - Tab switch: the safety thaw is 0.3 s (was 1.5 s); the new page is drawn right after the selection handlers return
   (one posted message instead of two); clicking the tab already chosen never freezes the strip.
 Not verified on a Windows desktop. Not uploaded to the Microsoft Store.
+- Tables (owner: "itsura ng buttons, scroll, tables"): design sheet summary tables (Purlin checks) never cut a value - value columns as wide as
+  their values, headers wrap word by word, first column at least 90 px, sideways scroll when the card is narrower than the table.
+- Grid dropdown cells: one chevron only (the native ▾ button was drawn under ours); text drawn by the app.
+- BOQ search: the text box is placed on every layout, so it no longer covers the magnifier.

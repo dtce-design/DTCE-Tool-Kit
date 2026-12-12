@@ -336,29 +336,37 @@ sealed class SummaryTable:ScrollableControl {
  protected override void OnResize(EventArgs e){base.OnResize(e);Relayout();}
  protected override void OnFontChanged(EventArgs e){base.OnFontChanged(e);Relayout();}
  int View{get{return Math.Max(1,ClientSize.Width);}}
+ /* v16.8.5 (owner: "itsura ng buttons, scroll, tables"; the CI screenshot still showed "7.13" / ".85 mm" cut in a narrow card): a value column is
+    never narrower than its values, headers wrap word by word instead of "ACT...", the first column keeps at least 90 px, and a table wider than
+    its card scrolls sideways instead of cutting the numbers */
+ static readonly char[] Space={' '};
  float[] Edges(Graphics g,Font head,Font bold){int n=Columns.Length;var xs=new float[n+1];int width=View;
   if(n<=2){var w=Weights??Enumerable.Repeat(1f,n).ToArray();float total=w.Sum();for(int i=0;i<n;i++)xs[i+1]=xs[i]+width*w[i]/total;return xs;}
-  /* every column after the first as wide as its longest text (header included), the first takes the rest but at least 40 % */
-  var need=new float[n];for(int i=1;i<n;i++){float m=TextRenderer.MeasureText(g,Columns[i].ToUpperInvariant(),head,Size.Empty,One).Width;foreach(var r in rows)if(i<r.Length&&!string.IsNullOrEmpty(r[i]))m=Math.Max(m,TextRenderer.MeasureText(g,r[i],i==n-1?bold:Font,Size.Empty,One).Width);need[i]=m+16;}
-  float rest=need.Skip(1).Sum(),first=width-rest,min=width*.4f;if(first<min){float scale=(width-min)/Math.Max(1f,rest);for(int i=1;i<n;i++)need[i]*=scale;first=min;}
-  need[0]=first;for(int i=0;i<n;i++)xs[i+1]=xs[i]+need[i];return xs;}
- int[] Heights(Graphics g,float[] xs,Font head,out int headH){int baseH=Math.Max(26,Font.Height+12);headH=baseH;var hs=new int[rows.Count];
+  var need=new float[n];for(int i=1;i<n;i++){float m=0;foreach(var word in Columns[i].ToUpperInvariant().Split(Space,StringSplitOptions.RemoveEmptyEntries))m=Math.Max(m,TextRenderer.MeasureText(g,word,head,Size.Empty,One).Width);
+   foreach(var r in rows)if(i<r.Length&&!string.IsNullOrEmpty(r[i]))m=Math.Max(m,TextRenderer.MeasureText(g,r[i],i==n-1?bold:Font,Size.Empty,One).Width);need[i]=m+14;}
+  float rest=need.Skip(1).Sum(),min=Math.Max(90f,width*.3f);need[0]=Math.Max(min,width-rest);
+  for(int i=0;i<n;i++)xs[i+1]=xs[i]+need[i];return xs;}
+ const TextFormatFlags HeadWrap=TextFormatFlags.WordBreak|TextFormatFlags.Bottom|TextFormatFlags.NoPrefix|TextFormatFlags.TextBoxControl;
+ TextFormatFlags HeadAlign(int i,int n){return HeadWrap|(i>0&&n>2&&i<n-1?TextFormatFlags.Right:TextFormatFlags.Left);}
+ int[] Heights(Graphics g,float[] xs,Font head,out int headH){int baseH=Math.Max(26,Font.Height+12);headH=baseH;
+  for(int i=0;i<Columns.Length;i++){int w=Math.Max(10,(int)(xs[i+1]-xs[i])-12);headH=Math.Max(headH,TextRenderer.MeasureText(g,Columns[i].ToUpperInvariant(),head,new Size(w,0),HeadWrap).Height+12);}
+  var hs=new int[rows.Count];
   for(int r=0;r<rows.Count;r++){int h=baseH;string c0=rows[r].Length>0?rows[r][0]??"":"";int w0=Math.Max(10,(int)(xs[1]-xs[0])-12);int t=TextRenderer.MeasureText(g,c0,Font,new Size(w0,0),Wrap).Height+10;hs[r]=Math.Max(h,t);}return hs;}
  void Relayout(){if(!IsHandleCreated||Columns.Length==0){Invalidate();return;}
   using(var g=CreateGraphics())using(var head=UiScale.Semibold(8.5f))using(var bold=new Font(Font,FontStyle.Bold)){var xs=Edges(g,head,bold);int headH;var hs=Heights(g,xs,head,out headH);int total=headH+hs.Sum();
-   var size=new Size(0,total);if(AutoScrollMinSize!=size)AutoScrollMinSize=size;}Invalidate();}
+   int wide=(int)Math.Ceiling(xs[xs.Length-1]);var size=new Size(wide>View+1?wide:0,total);if(AutoScrollMinSize!=size)AutoScrollMinSize=size;}Invalidate();}
  protected override void OnHandleCreated(EventArgs e){base.OnHandleCreated(e);Relayout();}
- protected override void OnPaint(PaintEventArgs e){base.OnPaint(e);var g=e.Graphics;g.Clear(BackColor);int n=Columns.Length;if(n==0)return;int dy=AutoScrollPosition.Y;
+ protected override void OnPaint(PaintEventArgs e){base.OnPaint(e);var g=e.Graphics;g.Clear(BackColor);int n=Columns.Length;if(n==0)return;int dy=AutoScrollPosition.Y,dx=AutoScrollPosition.X;
   using(var head=UiScale.Semibold(8.5f))using(var bold=new Font(Font,FontStyle.Bold))using(var line=new Pen(Color.FromArgb(226,230,235))){
-   var xs=Edges(g,head,bold);int headH;var hs=Heights(g,xs,head,out headH);int y=dy;
+   var xs=Edges(g,head,bold);int headH;var hs=Heights(g,xs,head,out headH);int y=dy;int right=Math.Max(View,(int)xs[n]+dx);
    for(int r=0;r<rows.Count;r++){y=dy+headH+hs.Take(r).Sum();int rowH=hs[r];if(y+rowH<0||y>ClientSize.Height)continue;
-    for(int i=0;i<n&&i<rows[r].Length;i++){bool st=i==n-1&&status[r]!=Color.Empty;var cell=new Rectangle((int)xs[i]+6,y,Math.Max(1,(int)(xs[i+1]-xs[i])-12),rowH);
+    for(int i=0;i<n&&i<rows[r].Length;i++){bool st=i==n-1&&status[r]!=Color.Empty;var cell=new Rectangle((int)xs[i]+dx+6,y,Math.Max(1,(int)(xs[i+1]-xs[i])-12),rowH);
      TextRenderer.DrawText(g,rows[r][i]??"",st?bold:Font,cell,st?status[r]:PowTheme.Ink,i==0?Wrap:(i>0&&n>2&&i<n-1?TextFormatFlags.Right:TextFormatFlags.Left)|One);}
-    g.DrawLine(line,0,y+rowH-1,View,y+rowH-1);}
+    g.DrawLine(line,0,y+rowH-1,right,y+rowH-1);}
    /* the header stays at the top while the rows scroll under it */
-   using(var b=new SolidBrush(BackColor))g.FillRectangle(b,0,0,View,headH);
-   for(int i=0;i<n;i++)TextRenderer.DrawText(g,Columns[i].ToUpperInvariant(),head,new Rectangle((int)xs[i]+6,0,Math.Max(1,(int)(xs[i+1]-xs[i])-12),headH),PowTheme.Muted,(i>0&&n>2&&i<n-1?TextFormatFlags.Right:TextFormatFlags.Left)|One|TextFormatFlags.EndEllipsis);
-   g.DrawLine(line,0,headH-1,View,headH-1);}}
+   using(var b=new SolidBrush(BackColor))g.FillRectangle(b,0,0,right,headH);
+   for(int i=0;i<n;i++)TextRenderer.DrawText(g,Columns[i].ToUpperInvariant(),head,new Rectangle((int)xs[i]+dx+6,0,Math.Max(1,(int)(xs[i+1]-xs[i])-12),headH-6),PowTheme.Muted,HeadAlign(i,n));
+   g.DrawLine(line,0,headH-1,right,headH-1);}}
  protected override void OnScroll(ScrollEventArgs se){base.OnScroll(se);Invalidate();}
  protected override void OnMouseWheel(MouseEventArgs e){base.OnMouseWheel(e);Invalidate();}
 }

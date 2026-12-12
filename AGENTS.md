@@ -1683,3 +1683,5 @@ visibility Private) submissions were committed; Partner Center reported "accepte
 v16.8.5 and later need a new explicit request.
 v16.8.5 (owner, 12 December 2026: "Antagal ng 1.5sec"): tab switching thaws 0.3 s at the latest (was 1.5 s), drawn right after the selection
 handlers (one posted message), and the tab already chosen never freezes (NavigationTabs.Freeze / Thaw). Not uploaded.
+v16.8.5 also: SummaryTable value columns never cut (headers wrap, 90 px first column, sideways scroll); grid combo cells draw one chevron
+(DropdownChrome.Attach paints without the native button); BOQ search box placed on Layout.
