@@ -12,6 +12,8 @@ static class ProjectCaption {
  /* the title without the project suffix this class added (other text added to the title later is kept) */
  internal static string Base(string text,string suffix){text=text??"";if(!string.IsNullOrEmpty(suffix)){int i=text.LastIndexOf(suffix,StringComparison.Ordinal);if(i>=0)return text.Remove(i,suffix.Length);}return text;}
  static bool Dialog(Form f){return f.FormBorderStyle==FormBorderStyle.FixedDialog||f.FormBorderStyle==FormBorderStyle.FixedToolWindow||f.FormBorderStyle==FormBorderStyle.SizableToolWindow||f.FormBorderStyle==FormBorderStyle.None;}
+ /* the project name for the window title bars (TitleBar) */
+ internal static string ProjectName{get{if(current==null)current=Name();return current;}}
  static bool updating;
  internal static void Update(Form f){if(updating||f==null||f.IsDisposed)return;if(current==null)current=Name();var box=applied.GetOrCreateValue(f);string b=Base(f.Text,box.Suffix);string suffix=Dialog(f)||current.Length==0?"":Marker+current;string want=b+suffix;box.Suffix=suffix;if(f.Text!=want){updating=true;try{f.Text=want;}finally{updating=false;}}}
  static readonly System.Collections.Generic.List<WeakReference<Form>> windows=new System.Collections.Generic.List<WeakReference<Form>>();

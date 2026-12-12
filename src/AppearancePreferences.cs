@@ -18,12 +18,19 @@ static class AppearancePreferences {
 }
 sealed class DesktopPalette {
  public readonly bool Dark;public readonly Color Background,Surface,Input,Ink,Muted,Line,Accent,AccentHover,Selected,Link,Soft,Header,Chrome,ChromeButton,TabMain,TabSub,TabNested,Field;
- public DesktopPalette(bool dark){Dark=dark;/* soft rounded fields (owner, 8 December 2026, chose "C Soft rounded") */Field=dark?C(50,54,60):C(236,242,239);if(dark){/* neutral charcoal with the light theme's green accent (owner, 21 November 2026: "pangit ng dark mode") */Background=C(30,32,35);Surface=C(38,41,45);Input=C(47,51,56);Ink=C(230,233,236);Muted=C(158,166,174);Line=C(62,67,73);Accent=C(38,128,94);AccentHover=C(48,148,110);Selected=C(40,72,60);Link=C(110,200,160);Soft=C(34,37,40);Header=C(42,45,50);Chrome=C(22,32,46);ChromeButton=C(36,52,72);TabMain=C(48,56,68);TabSub=C(44,60,54);TabNested=C(66,58,46);}else{/* Studio look (owner, 20 November 2026: the whole app like POW Studio - "cohesive and professional", "hindi masakit sa
-   mata"): white work surfaces on a soft green-grey page, deep green chrome, one green accent, hairline dividers */Background=C(244,247,245);Surface=C(255,255,255);Input=C(250,252,251);Ink=C(32,49,46);Muted=C(88,103,96);Line=C(221,229,224);Accent=C(35,117,86);AccentHover=C(27,97,70);Selected=C(224,240,232);Link=C(35,117,86);Soft=C(240,245,242);Header=C(250,252,251);Chrome=C(27,48,76);ChromeButton=C(43,76,116);/* folder tabs keep their own tints (owner, 20 November 2026: "mas okay pa din yung folder tabs ang itsura") */TabMain=C(211,225,242);TabSub=C(215,235,225);TabNested=C(242,231,209);}}
+ public DesktopPalette(bool dark){Dark=dark;/* iOS look (owner, 11 December 2026: "Use apple interface guidleines", "Retain mo lang yung tabs pero gawin mong ios kamukha",
+   "Iretain na lang yung dating tabs nested tabs gawin lang masmukhang ios", "Go push publish"): iOS system greys, white grouped surfaces,
+   system blue accent, light navigation bar with dark title; the folder tabs keep their own colour per level */
+  /* the iOS mock-up to the dot (owner, 11 December 2026: "Gayahin yung mockup to the dot"): Apple system colours - grouped background #F2F2F7,
+     white cells, black label, secondary #8A8A8E, separator #C6C6C8, fill #E9E9EE, system blue #007AFF; tabs #DCE8F7 / #DCEFE3 / #F6EAD6 with
+     #007AFF / #248A3D / #C96A00 chosen. Every colour of a palette stays distinct (Translate maps by colour), hence the one-step nudges. */
+  if(dark){Background=C(0,0,0);Surface=C(28,28,30);Input=C(30,30,32);Ink=C(255,255,255);Muted=C(141,141,147);Line=C(56,56,58);Accent=C(10,132,255);AccentHover=C(64,156,255);Selected=C(10,42,82);Link=C(10,132,255);Soft=C(18,18,20);Header=C(2,2,2);Chrome=C(8,8,10);ChromeButton=C(58,58,60);TabMain=C(31,42,58);TabSub=C(29,46,36);TabNested=C(51,41,28);Field=C(44,44,46);}
+  else{Background=C(242,242,247);Surface=C(255,255,255);Input=C(253,253,254);Ink=C(0,0,0);Muted=C(138,138,142);Line=C(198,198,200);Accent=C(0,122,255);AccentHover=C(0,100,214);Selected=C(237,245,255);Link=C(0,122,255);Soft=C(247,247,250);Header=C(242,242,246);Chrome=C(243,243,248);ChromeButton=C(233,233,239);TabMain=C(220,232,247);TabSub=C(220,239,227);TabNested=C(246,234,214);Field=C(233,233,238);}}
  static Color C(int r,int g,int b){return Color.FromArgb(r,g,b);}
  /* a fourth tab level has its own colour (owner, 27 November 2026: "ibang color yung pang apat na sub tab") */
- public Color Tab(int depth){return depth==0?TabMain:depth==1?TabSub:depth==2?TabNested:Dark?C(54,52,68):C(233,231,243);}
- public Color ActiveTab(int depth){return depth==0?C(43,76,116):depth==1?C(40,94,76):depth==2?C(107,77,39):C(84,76,128);}
+ public Color Tab(int depth){return depth==0?TabMain:depth==1?TabSub:depth==2?TabNested:Dark?C(40,38,60):C(232,231,248);}
+ /* the chosen tab of each level as in the mock-up: blue #007AFF, green #248A3D, orange #C96A00, indigo */
+ public Color ActiveTab(int depth){return depth==0?(Dark?C(10,132,255):C(0,122,255)):depth==1?C(36,138,61):depth==2?C(201,106,0):C(88,86,214);}
  public Color ActiveTabText {get{return Color.White;}}
  public Color Translate(Color value,DesktopPalette from){if(value.IsEmpty||value.A==0)return value;Color[] before={from.Background,from.Surface,from.Input,from.Ink,from.Muted,from.Line,from.Accent,from.AccentHover,from.Selected,from.Link,from.Soft,from.Header,from.Chrome,from.ChromeButton,from.TabMain,from.TabSub,from.TabNested,from.Field};Color[] after={Background,Surface,Input,Ink,Muted,Line,Accent,AccentHover,Selected,Link,Soft,Header,Chrome,ChromeButton,TabMain,TabSub,TabNested,Field};for(int i=0;i<before.Length;i++)if(value.ToArgb()==before[i].ToArgb())return after[i];return value;}
 }

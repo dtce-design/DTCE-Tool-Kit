@@ -1,0 +1,46 @@
+DTCE Tool Kit v16.8.0 (11 December 2026)
+
+Owner: "Masmagand ayung mockup bakit ganon"; "Gayahin yung mockup to the dot" - the app made like the iOS mock-ups (01 Workspaces, 07 Purlin
+Design ...), with the app's own content, tabs and commands. Supersedes the Bahnschrift window font and the bordered fields / buttons of
+8 - 9 December and the v16.7.0 palette. Reports keep Bahnschrift.
+
+- Window font Inter (SIL OFL 1.1, src/fonts, loaded for the process only: src/AppFonts.cs); scripts add the four TTF resources.
+- Mock-up palette: page F2F2F7, white surfaces, ink 000, muted 8A8A8E, hairlines C6C6C8, field fill E9E9EE, blue 007AFF; dark 000 / 1C1C1E / 0A84FF.
+- Workspace windows: one header row - large title with the tab path as a grey subtitle, the commands at the right of the same row
+  (blue links Save / Open / Print, Calculate as a filled blue capsule, others as tinted capsules); hairline under it.
+- Workspaces home (src/WorkspaceHome.cs): header with Open project / Save project / Save as / Project details / Settings links, the open
+  project as a card (location, FY, file, Saved hh:mm / Unsaved changes badge), inset grouped lists ESTIMATE / DESIGN / DRAWINGS / ACCESS with
+  coloured icon squares and chevrons, footer with Documents\DTCE Tool Kit and the version.
+- Fields: filled rounded boxes without a border, a 2 px blue ring while focused; dropdowns with the iOS up / down chevrons; check boxes are
+  iOS switches (green on).
+- Design sheet inputs as inset grouped lists: grey upper-case group captions, white rounded groups, label at the left, value at the right
+  without a box, hairlines inset 16 px (InsetList; standard sheets and the Purlin sheet); result cards 14 px rounded without a border.
+- Tabs: Inter Medium, compact; the chosen tab white semibold on its level colour (blue / green / orange).
+- Grids: hairlines between rows only, upper-case grey headers, white input cells, grey computed cells, a rounded blue ring on the current cell.
+
+Checked: whole app compiles (mono mcs, C# 5); AppearancePreferencesTests 44 checks (contrast limits 3:1 for grey / white-on-blue text as in the
+mock-up, ink 7:1); Workspaces home drawn under mono (Linux). The design sheets and workspace windows are checked from the Windows CI previews.
+
+Follow-up (same version, before release):
+- Inset grouped lists: controls placed automatically in a TableLayoutPanel report GetRow / GetColumn -1, so the white
+  rounded groups (Purlin inputs) were never painted and column-0 rows had no 16 px inset. The position now comes
+  from GetPositionFromControl.
+- Dropdowns draw their field and text on WM_PRINT / WM_PRINTCLIENT too (DrawToBitmap screenshots showed them empty).
+- Purlin support connection drawing: titles wrap in their own band, the labels are one coloured legend at the bottom
+  of the card (no text over the section), and the two views stack in a narrow card.
+
+Title bar (owner, 11 December 2026: "yung shape ng windows, tittle bar status, ganyan na ganyan"; "DTCE logo, dtce toolit - project name on center"):
+- src/TitleChrome.cs: the Workspaces window and every workspace window draw their own light title bar - DTCE logo at the left,
+  "DTCE Tool Kit - <project name>" centred (just "DTCE Tool Kit" without a project), minimize / maximize / close at the right (close turns red).
+- The window keeps its Windows caption style: WM_NCCALCSIZE removes the native caption only; WM_NCHITTEST makes the bar the caption,
+  so drag, double-click to maximize, snap, the system menu and the resize edges still come from Windows. Rounded Windows 11 corners stay.
+- Dialogs and other windows keep the native caption (light DWM colours).
+- Not verified on Windows by hand; the CI screenshots show the bar.
+Status bar: each workspace's status line shows in one footer at the bottom (left: status, right: version).
+Tabs: the empty space of every tab strip is the grey workspace background (no beige / yellow).
+Title bar (owner: "dtce tool kit sa tabi ng logo, project name sa center"): "DTCE Tool Kit" beside the logo, the project name alone centred.
+Purlin cleat (owner: "bakit yung purlin cleat masmalaki kesa sa purlin"): the cleat leg must end below the purlin top flange (leg <= h - t);
+  a shallow purlin (C75) takes one bolt per end when two do not fit - e.g. C3"x1.5"x0.5"x0.65 now L50x50x3 with 1-M12 (was L100x75x6, 25 mm above the purlin).
+Tabs (owner: "yung tabs sa ios gayahin mo"; "yung arrangement ng tabs sa BOQ ayusin mo"): tabs not chosen are one light grey, no border, dark text;
+  the chosen tab is its level colour with white text; small rounded tops. The rows keep their order (first row on top); the chosen row no longer
+  jumps to the bottom (FolderTabPainter.Rows / Hit / Mouse: own layout and clicks over the native strip).

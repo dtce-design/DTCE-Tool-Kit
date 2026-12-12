@@ -12,7 +12,7 @@ partial class ProgramOfWorksForm {
  static Font boqHeadFont,boqDetailFont,boqItemFont,boqExcludedFont;
  Font BoqExcludedFont{get{return boqExcludedFont??(boqExcludedFont=new Font(boqGrid.Font,FontStyle.Bold|FontStyle.Strikeout));}}
  Font BoqHeadFont{get{return boqHeadFont??(boqHeadFont=new Font(boqGrid.Font,FontStyle.Bold));}}
- Font BoqDetailFont{get{return boqDetailFont??(boqDetailFont=new Font(boqGrid.Font.Name,Math.Max(7.5f,boqGrid.Font.SizeInPoints-0.75f),FontStyle.Regular,GraphicsUnit.Point));}}
+ Font BoqDetailFont{get{return boqDetailFont??(boqDetailFont=AppFonts.Make(boqGrid.Font.Name,Math.Max(7.5f,boqGrid.Font.SizeInPoints-0.75f)));}}
  internal Font BoqItemFont{get{return boqItemFont??(boqItemFont=new Font(boqGrid.Font,FontStyle.Bold));}}
  const int BoqHeadQuantityIndent=28,BoqDetailQuantityIndent=56;
  static Color BoqLevelBack{get{return DesktopAppearance.Palette.Dark?Color.FromArgb(48,54,62):Color.FromArgb(240,244,248);}}

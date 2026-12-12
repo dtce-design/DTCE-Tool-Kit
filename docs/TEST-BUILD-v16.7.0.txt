@@ -1,0 +1,18 @@
+DTCE Tool Kit v16.7.0 (11 December 2026)
+
+Owner: "Use apple interface guidleines" (Desktop app (Windows); mock-ups first), "Retain mo lang yung tabs pero gawin mong ios kamukha. Alisin mo
+yung 3dots na color", "Basta meron yung maximize minimize close", "Iretain na lang yung dating tabs nested tabs gawin lang masmukhang ios",
+"masyadong nangangain ng space", "Lagyan mo siguro ng border yung tabs na di naka highlight ng slight", "Go push publish".
+
+iOS look on the existing layout (no window, tab or command moved; the Windows title bar with minimize / maximize / close stays):
+- Palette (src/AppearancePreferences.cs): iOS system greys (page F2F2F7, white surfaces, hairlines D1D1D6), blue accent 0066D6 (iOS blue
+  deepened so white text keeps 4.5:1), light navigation header with a dark bold title (was the navy band), dark mode on iOS dark greys.
+- Folder tabs kept, one colour per level (blue / green / orange / indigo for the chosen tab, light tints for the others), drawn with rounded
+  top corners; tabs not chosen have a slight border in a deeper shade of their own colour (src/FolderTabPainter.cs). Navigation tabs are
+  more compact: 30 px high, 14 px side padding (src/ModernUi.cs; were 36 / 24).
+- Command buttons are capsules; secondary buttons iOS grey with their thin border (src/PremiumControls.cs).
+- Check boxes are round iOS check circles with a white tick (src/ControlChrome.cs); radio buttons unchanged.
+- Fonts unchanged (Bahnschrift, owner's choice of 8 December 2026).
+
+Checked: whole app compiles (mono mcs, C# 5); AppearancePreferencesTests 44 checks (contrast of every text / tab colour). The look on Windows
+is checked with the CI workspace previews only, not on the owner's PC.

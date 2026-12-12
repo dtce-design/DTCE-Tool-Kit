@@ -26,19 +26,23 @@ static class ModernUi {
    if(System.Threading.Thread.CurrentThread.ManagedThreadId!=ownerThread||applying)return; applying=true;
    try { foreach(Form form in Application.OpenForms) {
     UserCapturePolicy.Attach(form);object seen; if(windows.TryGetValue(form,out seen))continue;
-    windows.Add(form,new object()); PowTheme.Apply(form); DisplayScale.Window(form);
+    windows.Add(form,new object()); PowTheme.Apply(form); DisplayScale.Window(form); RoundCorners(form);
    } DisplayScale.Flush(); } finally { applying=false; }
   };
  }
+ /* rounded window corners (owner, 11 December 2026: "rounded yung windows", mock-up 07): Windows 11 DWM corner preference; older Windows ignore it */
+ [System.Runtime.InteropServices.DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr hwnd,int attribute,ref int value,int size);
+ static int Ref(Color c){return c.R|(c.G<<8)|(c.B<<16);}
+ internal static void RoundCorners(Form form){if(form==null||form.FormBorderStyle==FormBorderStyle.None||!form.TopLevel)return;Action set=()=>{try{int round=2;DwmSetWindowAttribute(form.Handle,33,ref round,4);/* a light title bar like the mock-ups: white caption, dark title text, hairline border (Windows 11) */var pal=DesktopAppearance.Palette;int cap=Ref(pal.Surface),txt=Ref(pal.Ink),edge=Ref(pal.Line);DwmSetWindowAttribute(form.Handle,35,ref cap,4);DwmSetWindowAttribute(form.Handle,36,ref txt,4);DwmSetWindowAttribute(form.Handle,34,ref edge,4);}catch(DllNotFoundException){}catch(EntryPointNotFoundException){}catch(Exception){}};if(form.IsHandleCreated)set();form.HandleCreated+=(s,e)=>set();}
  internal static GraphicsPath Rounded(RectangleF bounds, float radius) {
   var path=new GraphicsPath(); float d=Math.Min(radius*2,Math.Min(bounds.Width,bounds.Height));
   path.AddArc(bounds.Left,bounds.Top,d,d,180,90);path.AddArc(bounds.Right-d,bounds.Top,d,d,270,90);
   path.AddArc(bounds.Right-d,bounds.Bottom-d,d,d,0,90);path.AddArc(bounds.Left,bounds.Bottom-d,d,d,90,90);path.CloseFigure();return path;
  }
  internal static void Navigation(TabControl tabs) {
-  var nav=tabs as NavigationTabs;if(nav!=null&&nav.StripHidden)return;
+  var nav=tabs as NavigationTabs;if(nav!=null&&nav.StripHidden)return;FolderTabPainter.Attach(tabs);
   tabs.Alignment=TabAlignment.Top;tabs.Multiline=true;tabs.SizeMode=TabSizeMode.Normal;
-  tabs.ItemSize=new Size(0,36);tabs.Padding=new Point(24,9);
+  /* the mock-up tabs (owner, 11 December 2026: "masyadong nangangain ng space"; "Gayahin yung mockup to the dot"): 4 x 11 px padding around a 13 px caption, scaled to the 9 pt body */tabs.ItemSize=new Size(0,26);tabs.Padding=new Point(10,3);
   tabs.AccessibleName="Bill of Quantities sections";
  }
  internal static bool Primary(string text) {

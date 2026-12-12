@@ -1629,3 +1629,30 @@ New owner request (11 December 2026, "push at upload sa store"): release v16.6.0
 PDF with design pages and contour / 3D graphics, Foundation Formatter) after its Windows CI passes (PR to main for the GitHub release, then
 publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule; User visibility stays Public; no TestFlight). Later
 versions again need a new explicit request.
+Done 11 December 2026: v16.6.0 merged to main (PR #83; the first Windows CI failed on a missing comma in scripts/Test.ps1 - fixed, CI green; GitHub
+release v16.6.0-build-599). Store run 48709773690 (first attempt, replace_pending_store_submission=true): new User (1152921505702673594; visibility Public)
+and Admin (1152921505702674083; visibility Private) submissions were created and committed; Partner Center reported "accepted for processing"
+(PreProcessing). Certification is not guaranteed. v16.6.1 and later need a new explicit request.
+v16.7.0 (owner, 11 December 2026: "Use apple interface guidleines" for the Windows desktop app, mock-ups first; "Retain mo lang yung tabs pero gawin mong ios
+kamukha"; "Basta meron yung maximize minimize close"; "Iretain na lang yung dating tabs nested tabs gawin lang masmukhang ios"; "masyadong nangangain ng space";
+"Lagyan mo siguro ng border yung tabs na di naka highlight ng slight"; supersedes the green / navy palette and "huwag mo na palitan yun UI" of 8 December): iOS look on
+the same layout - iOS greys, blue accent 0066D6 (white text 4.5:1), light header with a dark title, capsule buttons (secondary grey with a border), round check circles;
+the folder tabs stay (top, full captions, wrapping, one colour per level) with rounded tops, a slight border on tabs not chosen and a compact 30 px height. The Windows
+title bar (minimize / maximize / close) stays; no macOS traffic lights. Font stays Bahnschrift.
+New owner request (11 December 2026, "Go push publish"): release v16.7.0 (User and Admin; iOS look) after its Windows CI passes (PR to main for the GitHub release, then
+publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule; User visibility stays Public; no TestFlight). Later versions again need a
+new explicit request.
+v16.8.0 (owner, 11 December 2026: "Masmagand ayung mockup bakit ganon"; "Gayahin yung mockup to the dot"; supersedes the Bahnschrift window font of
+8 December, the bordered fields / buttons of 8 - 9 December, the yellow input cells of 21 November and the 4.5:1 contrast values): the app follows the iOS
+mock-ups exactly in style - Inter window font (src/AppFonts.cs, OFL, resources), mock palette, one header row (title + grey tab path, commands at the right:
+blue links, filled blue Calculate, tinted capsules), fields filled without borders, switches, inset grouped lists (src/WorkspaceHome.cs InsetList; Workspaces
+home grouped by ESTIMATE / DESIGN / DRAWINGS / ACCESS with a project card), white inputs / grey computed cells, grid hairlines and upper-case headers. Reports
+keep Bahnschrift. Not uploaded; show the Windows screenshots before any Store upload.
+v16.8.0 title bar (owner: "DTCE logo, dtce toolit - project name on center"): the Workspaces window and the workspace windows draw their own title bar
+(src/TitleChrome.cs: DTCE logo, "DTCE Tool Kit - <project>" centred, min / max / close; Windows caption behaviour kept); one status footer per workspace window.
+v16.8.0 (11 December 2026): "DTCE Tool Kit" beside the logo, project name centred in the title bar; purlin cleat leg within the purlin depth (one bolt
+per end on shallow purlins); tabs as mock-up 02 - grey tabs, level-colour chosen tab, rows kept in order (FolderTabPainter.Rows / Hit; never let the chosen row jump).
+v16.8.0 title bar: WM_PRINT (DrawToBitmap) prints the client only; without desktop composition the native caption is not repainted over the DTCE bar.
+New owner request (11 December 2026, "push at upload mo na nga sa store"): release v16.8.0 (User and Admin; iOS mock-up look, own title bar, iOS tabs in order,
+purlin cleat within the purlin depth) after its Windows CI passes (PR #84 to main for the GitHub release, then publish_microsoft_store=true with
+replace_pending_store_submission=true per the standing rule; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.

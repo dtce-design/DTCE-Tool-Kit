@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Runtime.CompilerServices;
 using System.Windows.Forms;
@@ -11,24 +11,30 @@ static class DropdownChrome {
   if(!(combo is DataGridViewComboBoxEditingControl)){EventHandler shape=(s,e)=>ControlChrome.Rounded(combo,DisplayScale.Px(ControlChrome.Radius));combo.SizeChanged+=shape;combo.HandleCreated+=shape;shape(null,null);}}
  /* soft rounded field (owner, 8 December 2026, chose "C Soft rounded"): the whole dropdown is painted - soft fill, the chosen text,
     a thin chevron and an accent outline while focused; an editable dropdown keeps its native text box */
+ /* the iOS mock-up (owner, 11 December 2026: "Gayahin yung mockup to the dot"): a filled field (system fill #E9E9EE), the chosen text and
+    the up-down chevron pair; no border, a 2 px accent ring while focused (supersedes the always-visible border of 8 December) */
  static void DrawField(ComboBox c,Graphics g,float scale){var p=DesktopAppearance.Palette;var r=c.ClientRectangle;if(r.Width<26||r.Height<14)return;bool en=c.Enabled;
-  Color fill=en?p.Field:p.Soft;int arrow=Math.Max(24,(int)(26*scale));
-  if(c.DropDownStyle==ComboBoxStyle.DropDownList){using(var b=new SolidBrush(fill))g.FillRectangle(b,r);
-   TextRenderer.DrawText(g,c.Text,c.Font,new Rectangle(r.X+8,r.Y,Math.Max(0,r.Width-arrow-8),r.Height),en?c.ForeColor:p.Muted,fill,TextFormatFlags.Left|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);}
-  else{using(var b=new SolidBrush(fill))g.FillRectangle(b,new Rectangle(r.Right-arrow,r.Y,arrow,r.Height));using(var pen=new Pen(fill,2))g.DrawRectangle(pen,r.X+1,r.Y+1,r.Width-2,r.Height-2);}
-  ControlChrome.Chevron(g,r.Right-arrow/2f,r.Y+r.Height/2f+0.5f,4.5f*Math.Max(1f,scale),false,en?ControlChrome.Blend(p.Ink,p.Muted):p.Line,1.7f*Math.Max(1f,scale));
-  /* a visible 1 px border always, accent while focused (owner, 8 December 2026: "mas okay if may border yung dropdown") */
-  {bool focus=c.ContainsFocus&&en;g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;float pw=(focus?1.6f:1f)*Math.Max(1f,scale);
-   Color line=!en?p.Line:focus?p.Accent:ControlChrome.Blend(p.Line,p.Muted);
-   using(var pen=new Pen(line,pw))using(var path=ControlChrome.Round(new RectangleF(pw/2f,pw/2f,r.Width-pw,r.Height-pw),DisplayScale.Px((float)ControlChrome.Radius)-pw/2f))g.DrawPath(pen,path);
+  Color back=Back(c);bool plain=InsetList.Marked(c);Color fill=plain?back:en?p.Field:p.Soft;int arrow=Math.Max(22,(int)(24*scale));float rad=DisplayScale.Px((float)ControlChrome.Radius);
+  using(var b=new SolidBrush(back))g.FillRectangle(b,r);
+  g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+  using(var b=new SolidBrush(fill))using(var path=ControlChrome.Round(new RectangleF(0,0,r.Width,r.Height),rad))g.FillPath(b,path);
+  g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.Default;
+  if(c.DropDownStyle==ComboBoxStyle.DropDownList)
+   TextRenderer.DrawText(g,c.Text,c.Font,new Rectangle(r.X+10,r.Y,Math.Max(0,r.Width-arrow-10),r.Height),en&&!plain?c.ForeColor:p.Muted,fill,(plain?TextFormatFlags.Right:TextFormatFlags.Left)|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);
+  Pair(g,r.Right-arrow/2f,r.Y+r.Height/2f,scale,en?p.Muted:p.Line);
+  if(c.ContainsFocus&&en){g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;float pw=2f*Math.Max(1f,scale);
+   using(var pen=new Pen(p.Accent,pw))using(var path=ControlChrome.Round(new RectangleF(pw/2f,pw/2f,r.Width-pw,r.Height-pw),rad-pw/2f))g.DrawPath(pen,path);
    g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.Default;}}
- /* flat field: 1 px border (accent while focused), no arrow box, a thin chevron (owner, 8 December 2026: "Ang pangit ng design ng
-    checkbox, dropdown, arrows") */
- static void Draw(Graphics graphics,Rectangle bounds,bool focused,bool enabled,float scale){if(bounds.Width<26||bounds.Height<14)return;var p=DesktopAppearance.Palette;int arrow=Math.Max(20,(int)(22*scale));var button=new Rectangle(bounds.Right-arrow,bounds.Top+1,arrow-1,bounds.Height-2);using(var fill=new SolidBrush(enabled?p.Input:p.Soft))graphics.FillRectangle(fill,button);Color border=!enabled?p.Line:focused?p.Accent:ControlChrome.Blend(p.Line,p.Muted);using(var pen=new Pen(border))graphics.DrawRectangle(pen,bounds.Left,bounds.Top,bounds.Width-1,bounds.Height-1);ControlChrome.Chevron(graphics,button.Left+button.Width/2f,button.Top+button.Height/2f+0.5f,4.5f*Math.Max(1f,scale),false,enabled?ControlChrome.Blend(p.Ink,p.Muted):p.Line,1.7f*Math.Max(1f,scale));}
+ static Color Back(Control c){var x=c.Parent;while(x!=null&&x.BackColor.A<255)x=x.Parent;return x==null?DesktopAppearance.Palette.Surface:x.BackColor;}
+ /* the iOS pop-up button sign: a small chevron up over a chevron down */
+ internal static void Pair(Graphics g,float cx,float cy,float scale,Color color){float s=Math.Max(1f,scale);ControlChrome.Chevron(g,cx,cy-3.2f*s,3f*s,true,color,1.4f*s);ControlChrome.Chevron(g,cx,cy+3.2f*s,3f*s,false,color,1.4f*s);}
+ /* a dropdown cell of a table: the value and the chevron only, no box (the mock-up's Pay item column) */
+ static void Draw(Graphics graphics,Rectangle bounds,bool focused,bool enabled,float scale){if(bounds.Width<26||bounds.Height<14)return;var p=DesktopAppearance.Palette;int arrow=Math.Max(16,(int)(18*scale));
+  ControlChrome.Chevron(graphics,bounds.Right-arrow/2f,bounds.Top+bounds.Height/2f+0.5f,3.5f*Math.Max(1f,scale),false,enabled?p.Muted:p.Line,1.5f*Math.Max(1f,scale));}
  sealed class ChromeWindow:NativeWindow {
   readonly ComboBox owner;
   internal ChromeWindow(ComboBox combo){owner=combo;if(owner is DataGridViewComboBoxEditingControl){owner.FlatStyle=FlatStyle.Flat;owner.Margin=Padding.Empty;return;}/* no themed hover fade: it paints the native text outside WM_PAINT over the field text (the doubled, blurry look) */if(owner.FlatStyle!=FlatStyle.Flat)owner.FlatStyle=FlatStyle.Flat;owner.HandleCreated+=(s,e)=>AssignHandle(owner.Handle);owner.HandleDestroyed+=(s,e)=>ReleaseHandle();if(owner.IsHandleCreated)AssignHandle(owner.Handle);owner.GotFocus+=(s,e)=>owner.Invalidate();owner.LostFocus+=(s,e)=>owner.Invalidate();owner.DropDownClosed+=(s,e)=>owner.Invalidate();owner.EnabledChanged+=(s,e)=>owner.Invalidate();owner.SelectedIndexChanged+=(s,e)=>owner.Invalidate();owner.TextChanged+=(s,e)=>owner.Invalidate();}
-  protected override void WndProc(ref Message message){base.WndProc(ref message);if((message.Msg==0xF||message.Msg==0x85)&&owner.IsHandleCreated&&!owner.IsDisposed)using(var g=Graphics.FromHwnd(owner.Handle))DrawField(owner,g,owner.DeviceDpi/96f);}
+  protected override void WndProc(ref Message message){base.WndProc(ref message);if(!owner.IsHandleCreated||owner.IsDisposed)return;if(message.Msg==0xF||message.Msg==0x85){using(var g=Graphics.FromHwnd(owner.Handle))DrawField(owner,g,owner.DeviceDpi/96f);}else if((message.Msg==0x317||message.Msg==0x318)&&message.WParam!=IntPtr.Zero){/* WM_PRINT / WM_PRINTCLIENT (DrawToBitmap, screenshots): the field and its text on the given DC too */try{using(var g=Graphics.FromHdc(message.WParam))DrawField(owner,g,owner.DeviceDpi/96f);}catch(Exception){}}}
  }
  /* a dropdown in a bar with buttons stands as tall as the buttons, its text on their centre line (owner, 8 December 2026: "Check boxes,
     drop down, texts, buttons di maganda ang alignment"); the list items keep their usual height */
