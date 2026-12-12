@@ -323,17 +323,43 @@ class PurlinDesignForm:DesignSheetForm {
 namespace BeamScheduleFormatter {
 /* a small read-only table drawn by hand (results and properties summaries of the design sheets): header in muted capitals,
    hairline row dividers, numbers right-aligned, the last column may carry a status colour */
-sealed class SummaryTable:Control {
+sealed class SummaryTable:ScrollableControl {
+ /* v16.8.4 (owner: "ayusin mo lahat"; Purlin checks cut to "ACT..." / "R..." and the last rows hidden): the value columns take the width of their
+    longest text, the first column wraps in what is left, and the rows scroll when they do not fit the card */
  public string[] Columns=new string[0];public float[] Weights;readonly System.Collections.Generic.List<string[]> rows=new System.Collections.Generic.List<string[]>();readonly System.Collections.Generic.List<Color> status=new System.Collections.Generic.List<Color>();
- public SummaryTable(){DoubleBuffered=true;ResizeRedraw=true;BackColor=Color.White;Font=ReportPaperScope.MakeFont(9.5f);}
- public void Clear(){rows.Clear();status.Clear();Invalidate();}
- public void Add(string[] row,Color? last=null){rows.Add(row);status.Add(last??Color.Empty);Invalidate();}
+ public SummaryTable(){DoubleBuffered=true;ResizeRedraw=true;BackColor=Color.White;Font=ReportPaperScope.MakeFont(9.5f);AutoScroll=true;SetStyle(ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.UserPaint,true);}
+ public void Clear(){rows.Clear();status.Clear();Relayout();}
+ public void Add(string[] row,Color? last=null){rows.Add(row);status.Add(last??Color.Empty);Relayout();}
  internal int Count{get{return rows.Count;}}internal string Cell(int r,int c){return rows[r][c];}
- protected override void OnPaint(PaintEventArgs e){base.OnPaint(e);var g=e.Graphics;int n=Columns.Length;if(n==0)return;var w=Weights??Enumerable.Repeat(1f,n).ToArray();float total=w.Sum();float[] xs=new float[n+1];for(int i=0;i<n;i++)xs[i+1]=xs[i]+Width*w[i]/total;
-  int rowH=Math.Max(26,Font.Height+12),y=0;using(var head=UiScale.Semibold(8.5f))using(var bold=new Font(Font,FontStyle.Bold))using(var line=new Pen(Color.FromArgb(226,230,235))){
-   for(int i=0;i<n;i++)TextRenderer.DrawText(g,Columns[i].ToUpperInvariant(),head,new Rectangle((int)xs[i]+6,y,(int)(xs[i+1]-xs[i])-12,rowH),PowTheme.Muted,(i>0&&n>2&&i<n-1?TextFormatFlags.Right:TextFormatFlags.Left)|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);
-   y+=rowH;g.DrawLine(line,0,y-1,Width,y-1);
-   for(int r=0;r<rows.Count;r++){for(int i=0;i<n&&i<rows[r].Length;i++){bool st=i==n-1&&status[r]!=Color.Empty;TextRenderer.DrawText(g,rows[r][i]??"",st?bold:Font,new Rectangle((int)xs[i]+6,y,(int)(xs[i+1]-xs[i])-12,rowH),st?status[r]:PowTheme.Ink,(i>0&&n>2&&i<n-1?TextFormatFlags.Right:TextFormatFlags.Left)|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);}
-    y+=rowH;g.DrawLine(line,0,y-1,Width,y-1);}}}
+ const TextFormatFlags Wrap=TextFormatFlags.WordBreak|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPrefix|TextFormatFlags.TextBoxControl;
+ const TextFormatFlags One=TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPrefix;
+ protected override void OnResize(EventArgs e){base.OnResize(e);Relayout();}
+ protected override void OnFontChanged(EventArgs e){base.OnFontChanged(e);Relayout();}
+ int View{get{return Math.Max(1,ClientSize.Width);}}
+ float[] Edges(Graphics g,Font head,Font bold){int n=Columns.Length;var xs=new float[n+1];int width=View;
+  if(n<=2){var w=Weights??Enumerable.Repeat(1f,n).ToArray();float total=w.Sum();for(int i=0;i<n;i++)xs[i+1]=xs[i]+width*w[i]/total;return xs;}
+  /* every column after the first as wide as its longest text (header included), the first takes the rest but at least 40 % */
+  var need=new float[n];for(int i=1;i<n;i++){float m=TextRenderer.MeasureText(g,Columns[i].ToUpperInvariant(),head,Size.Empty,One).Width;foreach(var r in rows)if(i<r.Length&&!string.IsNullOrEmpty(r[i]))m=Math.Max(m,TextRenderer.MeasureText(g,r[i],i==n-1?bold:Font,Size.Empty,One).Width);need[i]=m+16;}
+  float rest=need.Skip(1).Sum(),first=width-rest,min=width*.4f;if(first<min){float scale=(width-min)/Math.Max(1f,rest);for(int i=1;i<n;i++)need[i]*=scale;first=min;}
+  need[0]=first;for(int i=0;i<n;i++)xs[i+1]=xs[i]+need[i];return xs;}
+ int[] Heights(Graphics g,float[] xs,Font head,out int headH){int baseH=Math.Max(26,Font.Height+12);headH=baseH;var hs=new int[rows.Count];
+  for(int r=0;r<rows.Count;r++){int h=baseH;string c0=rows[r].Length>0?rows[r][0]??"":"";int w0=Math.Max(10,(int)(xs[1]-xs[0])-12);int t=TextRenderer.MeasureText(g,c0,Font,new Size(w0,0),Wrap).Height+10;hs[r]=Math.Max(h,t);}return hs;}
+ void Relayout(){if(!IsHandleCreated||Columns.Length==0){Invalidate();return;}
+  using(var g=CreateGraphics())using(var head=UiScale.Semibold(8.5f))using(var bold=new Font(Font,FontStyle.Bold)){var xs=Edges(g,head,bold);int headH;var hs=Heights(g,xs,head,out headH);int total=headH+hs.Sum();
+   var size=new Size(0,total);if(AutoScrollMinSize!=size)AutoScrollMinSize=size;}Invalidate();}
+ protected override void OnHandleCreated(EventArgs e){base.OnHandleCreated(e);Relayout();}
+ protected override void OnPaint(PaintEventArgs e){base.OnPaint(e);var g=e.Graphics;g.Clear(BackColor);int n=Columns.Length;if(n==0)return;int dy=AutoScrollPosition.Y;
+  using(var head=UiScale.Semibold(8.5f))using(var bold=new Font(Font,FontStyle.Bold))using(var line=new Pen(Color.FromArgb(226,230,235))){
+   var xs=Edges(g,head,bold);int headH;var hs=Heights(g,xs,head,out headH);int y=dy;
+   for(int r=0;r<rows.Count;r++){y=dy+headH+hs.Take(r).Sum();int rowH=hs[r];if(y+rowH<0||y>ClientSize.Height)continue;
+    for(int i=0;i<n&&i<rows[r].Length;i++){bool st=i==n-1&&status[r]!=Color.Empty;var cell=new Rectangle((int)xs[i]+6,y,Math.Max(1,(int)(xs[i+1]-xs[i])-12),rowH);
+     TextRenderer.DrawText(g,rows[r][i]??"",st?bold:Font,cell,st?status[r]:PowTheme.Ink,i==0?Wrap:(i>0&&n>2&&i<n-1?TextFormatFlags.Right:TextFormatFlags.Left)|One);}
+    g.DrawLine(line,0,y+rowH-1,View,y+rowH-1);}
+   /* the header stays at the top while the rows scroll under it */
+   using(var b=new SolidBrush(BackColor))g.FillRectangle(b,0,0,View,headH);
+   for(int i=0;i<n;i++)TextRenderer.DrawText(g,Columns[i].ToUpperInvariant(),head,new Rectangle((int)xs[i]+6,0,Math.Max(1,(int)(xs[i+1]-xs[i])-12),headH),PowTheme.Muted,(i>0&&n>2&&i<n-1?TextFormatFlags.Right:TextFormatFlags.Left)|One|TextFormatFlags.EndEllipsis);
+   g.DrawLine(line,0,headH-1,View,headH-1);}}
+ protected override void OnScroll(ScrollEventArgs se){base.OnScroll(se);Invalidate();}
+ protected override void OnMouseWheel(MouseEventArgs e){base.OnMouseWheel(e);Invalidate();}
 }
 }

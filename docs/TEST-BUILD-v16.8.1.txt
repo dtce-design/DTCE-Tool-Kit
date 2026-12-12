@@ -1,0 +1,16 @@
+DTCE Tool Kit v16.8.1 (12 December 2026)
+
+Owner: "yung active tab bumababa ba yun pa din ang mechanism? pakiayos"; video "diko maclick yung iba, at bat ganon nagloload?"
+
+- Tabs: rows are ragged (TCS_RAGGEDRIGHT), so each tab keeps its own width and the laid-out rows match where the tab is clicked
+  (Windows stretched the rows differently after each choice, so some tabs could not be clicked or the next tab was chosen).
+- Tabs: the native strip is painted into a bitmap with our strip over it before it reaches the screen; the Windows row swap
+  (chosen row moved to the bottom) never flashes.
+- Page switch: the tab control is frozen (WM_SETREDRAW) from the click until the new page is built and laid out, then drawn once
+  (no grey half-built page); a 1.5 s fallback always redraws.
+- Dropdowns stay FlatStyle.Flat on every theme pass (the theme set Standard again, so Windows faded its own text in beside ours:
+  the doubled, bold "Light" in Workspace settings).
+- Number boxes repaint their field when the text part moves or the box resizes (no faint ghost text over the numbers).
+- The BOQ search box keeps only its own rounded frame (no second frame from the field chrome).
+
+Not verified on a Windows desktop here; Windows CI screenshots only.

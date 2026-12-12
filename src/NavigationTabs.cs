@@ -1,4 +1,4 @@
-using System;using System.Drawing;using System.Linq;using System.Runtime.InteropServices;using System.Windows.Forms;
+﻿using System;using System.Drawing;using System.Linq;using System.Runtime.InteropServices;using System.Windows.Forms;
 namespace BeamScheduleFormatter {
 class NavigationTabs:TabControl {
  bool sizing,measurePending,stripHidden;
@@ -11,14 +11,38 @@ class NavigationTabs:TabControl {
  void HideNativeFocus(){if(IsHandleCreated)SendMessage(Handle,0x128,new IntPtr(0x10001),IntPtr.Zero);}
  protected override void OnHandleCreated(EventArgs e){base.OnHandleCreated(e);HideNativeFocus();ScheduleCaptionMeasure();}
  protected override void OnGotFocus(EventArgs e){base.OnGotFocus(e);HideNativeFocus();}
- protected override void OnSelectedIndexChanged(EventArgs e){base.OnSelectedIndexChanged(e);HideNativeFocus();ScheduleCaptionMeasure();Invalidate();}
+ /* owner's video (12 December 2026: "bat ganon nagloload?"): the window is frozen from the click until the new page has been built and laid
+    out, then drawn once - no grey half-built page in between */
+ bool frozen;
+ void Freeze(){if(frozen||stripHidden||!IsHandleCreated||!Visible)return;frozen=true;SendMessage(Handle,0x0B,IntPtr.Zero,IntPtr.Zero);/* never left frozen */var t=new Timer{Interval=1500};t.Tick+=(a,b)=>{t.Stop();t.Dispose();Thaw();};t.Start();}
+ void Thaw(){if(!frozen)return;frozen=false;if(IsDisposed||!IsHandleCreated)return;SendMessage(Handle,0x0B,(IntPtr)1,IntPtr.Zero);try{RedrawWindow(Handle,IntPtr.Zero,IntPtr.Zero,0x0001|0x0004|0x0080|0x0100);}catch(Exception){Refresh();}}
+ [DllImport("user32.dll")]static extern bool RedrawWindow(IntPtr h,IntPtr rect,IntPtr region,uint flags);
+ protected override void OnSelecting(TabControlCancelEventArgs e){base.OnSelecting(e);if(!e.Cancel)Freeze();}
+ protected override void OnSelectedIndexChanged(EventArgs e){try{base.OnSelectedIndexChanged(e);}finally{if(frozen)try{BeginInvoke((Action)(()=>BeginInvoke((Action)Thaw)));}catch(InvalidOperationException){Thaw();}}HideNativeFocus();ScheduleCaptionMeasure();Invalidate();}
+ protected override void OnHandleDestroyed(EventArgs e){frozen=false;base.OnHandleDestroyed(e);}
  protected override void OnLayout(LayoutEventArgs e){base.OnLayout(e);ScheduleCaptionMeasure();}
  protected override void OnFontChanged(EventArgs e){base.OnFontChanged(e);ScheduleCaptionMeasure();}
  // Padding can recreate the native handle. Never change it inside handle creation,
  // layout or tab-selection notifications; wait until that native operation returns.
  void ScheduleCaptionMeasure(){if(sizing||measurePending||!IsHandleCreated||IsDisposed||Disposing)return;measurePending=true;try{BeginInvoke((Action)(()=>{measurePending=false;if(!IsDisposed&&!Disposing&&IsHandleCreated)EnsureCaptionRoom();}));}catch(InvalidOperationException){measurePending=false;}}
  void EnsureCaptionRoom(){if(stripHidden||sizing||!IsHandleCreated||TabCount==0||Width<200)return;sizing=true;try{for(int pass=0;pass<3;pass++){int deficit=0;for(int i=0;i<TabCount;i++){int needed=TextRenderer.MeasureText(TabPages[i].Text,Font,Size.Empty,TextFormatFlags.NoPrefix|TextFormatFlags.NoPadding|TextFormatFlags.SingleLine).Width+20;deficit=Math.Max(deficit,needed-GetTabRect(i).Width);}if(deficit<=0||Padding.X>=80)break;Padding=new Point(Math.Min(80,Padding.X+(deficit+1)/2+4),Padding.Y);}}finally{sizing=false;}}
- protected override void WndProc(ref Message m){if(!stripHidden&&FolderTabPainter.Mouse(this,ref m))return;base.WndProc(ref m);if(m.Msg==0x129)m.Result=new IntPtr(m.Result.ToInt64()|1);if(IsDisposed||!IsHandleCreated)return;if(stripHidden)return;if(m.Msg==0xF)using(var graphics=Graphics.FromHwnd(Handle))FolderTabPainter.Strip(this,graphics);else if((m.Msg==0x317||m.Msg==0x318)&&m.WParam!=IntPtr.Zero)try{using(var graphics=Graphics.FromHdc(m.WParam))FolderTabPainter.Strip(this,graphics);}catch(Exception){}/* WM_PRINT: screenshots too */else if((m.Msg==0x317||m.Msg==0x318)&&m.WParam!=IntPtr.Zero)using(var graphics=Graphics.FromHdc(m.WParam))FolderTabPainter.Strip(this,graphics);}
+ [StructLayout(LayoutKind.Sequential)]struct PAINTSTRUCT{public IntPtr hdc;public int fErase;public int l,t,r,b;public int fRestore,fIncUpdate;[MarshalAs(UnmanagedType.ByValArray,SizeConst=32)]public byte[] rgb;}
+ [DllImport("user32.dll")]static extern IntPtr BeginPaint(IntPtr h,out PAINTSTRUCT ps);
+ [DllImport("user32.dll")]static extern bool EndPaint(IntPtr h,ref PAINTSTRUCT ps);
+ /* rows wrap in their own order with their natural widths (no stretching): the laid-out rows of FolderTabPainter.Rows then fit */
+ protected override CreateParams CreateParams{get{var cp=base.CreateParams;cp.Style|=0x0800;/* TCS_RAGGEDRIGHT */return cp;}}
+ /* owner (12 December 2026: "yung active tab bumababa ba yun pa din ang mechanism?"): the native control is painted into a bitmap and our strip
+    over it before anything reaches the screen, so the Windows row swap (chosen row moved to the bottom) never flashes */
+ bool BufferedPaint(ref Message m){if(stripHidden||!IsHandleCreated||ClientSize.Width<1||ClientSize.Height<1||!PowTheme.IsPrepared(this))return false;
+  PAINTSTRUCT ps;IntPtr hdc;try{hdc=BeginPaint(Handle,out ps);}catch(Exception){return false;}
+  try{using(var bmp=new Bitmap(ClientSize.Width,ClientSize.Height))using(var g=Graphics.FromImage(bmp)){
+    using(var back=new SolidBrush(DesktopAppearance.Palette.Background))g.FillRectangle(back,0,0,bmp.Width,bmp.Height);
+    IntPtr mdc=g.GetHdc();try{var print=Message.Create(Handle,0x318,mdc,(IntPtr)0x14);base.WndProc(ref print);}finally{g.ReleaseHdc(mdc);}
+    FolderTabPainter.Strip(this,g);
+    using(var screen=Graphics.FromHdc(hdc))screen.DrawImageUnscaled(bmp,0,0);}}
+  catch(Exception){}finally{EndPaint(Handle,ref ps);}
+  m.Result=IntPtr.Zero;return true;}
+ protected override void WndProc(ref Message m){if(!stripHidden&&FolderTabPainter.Mouse(this,ref m))return;if(m.Msg==0xF&&BufferedPaint(ref m))return;if(m.Msg==0x14&&!stripHidden&&PowTheme.IsPrepared(this)){m.Result=(IntPtr)1;return;}base.WndProc(ref m);if(m.Msg==0x129)m.Result=new IntPtr(m.Result.ToInt64()|1);if(IsDisposed||!IsHandleCreated)return;if(stripHidden)return;if(m.Msg==0xF)using(var graphics=Graphics.FromHwnd(Handle))FolderTabPainter.Strip(this,graphics);else if((m.Msg==0x317||m.Msg==0x318)&&m.WParam!=IntPtr.Zero)try{using(var graphics=Graphics.FromHdc(m.WParam))FolderTabPainter.Strip(this,graphics);}catch(Exception){}/* WM_PRINT: screenshots too */else if((m.Msg==0x317||m.Msg==0x318)&&m.WParam!=IntPtr.Zero)using(var graphics=Graphics.FromHdc(m.WParam))FolderTabPainter.Strip(this,graphics);}
 }
 /* TabPages.Insert does nothing on Windows before the tab control has its handle (the Beam Design "STAAD beams" and Pile Cap "STAAD support"
    tabs never showed, owner, 5 December 2026: "asan diyan?"): the pages are put back in order with Add only. */

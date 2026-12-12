@@ -39,12 +39,12 @@ internal static partial class PowTheme {
    var tab=root as TabControl;if(tab!=null)StyleTabs(tab);
    var button=root as Button;if(button!=null&&!(button is ToolModuleButton))PremiumControls.StyleButton(button);
    var grid=root as DataGridView;if(grid!=null)StyleGrid(grid);
-   var text=root as TextBox;/* grid cell editors keep their plain cell look */if(text is IDataGridViewEditingControl||text!=null&&text.Parent is UpDownBase)text=null;if(text!=null){if(!ControlChrome.Drawn(text))text.BorderStyle=BorderStyle.FixedSingle;
+   var text=root as TextBox;/* grid cell editors keep their plain cell look */if(text is IDataGridViewEditingControl||text!=null&&text.Parent is UpDownBase||text!=null&&ControlChrome.Plain(text))text=null;if(text!=null){if(!ControlChrome.Drawn(text))text.BorderStyle=BorderStyle.FixedSingle;
     // Report editors retain their fixed-width typography and custom foregrounds.
     text.BackColor=text.ReadOnly||InsetList.Marked(text)?ModernUi.Surface:ModernUi.Field;text.ForeColor=Ink;ControlChrome.Border(text);}
    var numeric=root as NumericUpDown;if(numeric!=null){numeric.BorderStyle=BorderStyle.FixedSingle;numeric.BackColor=ModernUi.Field;numeric.ForeColor=Ink;ControlChrome.Spin(numeric);ControlChrome.Border(numeric);}
    var toggle=root as ButtonBase;if(toggle is CheckBox||toggle is RadioButton)ControlChrome.Check(toggle);
-   var combo=root as ComboBox;if(combo!=null){combo.FlatStyle=FlatStyle.Standard;DropdownChrome.Attach(combo);combo.BackColor=InsetList.Marked(combo)?ModernUi.Surface:ModernUi.Field;combo.ForeColor=Ink;}
+   var combo=root as ComboBox;if(combo!=null){/* flat always: a themed (Standard) dropdown fades its own text in outside WM_PAINT, beside ours - the doubled, bold "Light" of the owner's Workspace settings screenshot (12 December 2026) */combo.FlatStyle=FlatStyle.Flat;DropdownChrome.Attach(combo);combo.BackColor=InsetList.Marked(combo)?ModernUi.Surface:ModernUi.Field;combo.ForeColor=Ink;}
    var list=root as ListBox;if(list!=null){list.BackColor=ModernUi.Input;list.ForeColor=Ink;}
    var tree=root as TreeView;if(tree!=null){tree.BackColor=ModernUi.Surface;tree.ForeColor=Ink;tree.LineColor=Line;}
    var group=root as GroupBox;if(group!=null)group.ForeColor=Ink;
@@ -52,6 +52,7 @@ internal static partial class PowTheme {
    if(label!=null){if(label.ForeColor==Color.Black||label.ForeColor==SystemColors.ControlText||label.ForeColor==Color.FromArgb(28,43,61)||label.ForeColor==Color.FromArgb(36,36,36))label.ForeColor=Ink;if(label.BackColor==Color.White)label.BackColor=ModernUi.Surface;if(label.Dock==DockStyle.Top&&label.Image==null)FitGuide(label);}
    var strip=root as ToolStrip;if(strip!=null){strip.RenderMode=ToolStripRenderMode.Professional;strip.GripStyle=ToolStripGripStyle.Hidden;strip.BackColor=ModernUi.Surface;strip.ForeColor=Ink;}
    ApplyAppearanceRole(root);
+   /* thin rounded scroll bars (owner, 12 December 2026: "yung scroll bar ang pangit") */if(!(root is Form)&&!(root is UpDownBase))ScrollChrome.Attach(root);if(grid!=null)ScrollChrome.Grid(grid);
    /* one type scale and spacing scale (owner, 8 December 2026, /ux-audit) */UiScale.Apply(root);
    // Do not measure/style entire unvisited worksheets during workspace startup.
    if(tab!=null){PrepareSelectedTab(tab);tab.SelectedIndexChanged+=(s,e)=>PrepareSelectedTab(tab);}
@@ -66,7 +67,7 @@ internal static partial class PowTheme {
   ModernUi.Navigation(tab);/* Inter Medium, the chosen tab drawn semibold (the mock-up) */tab.Font=UiScale.Medium(UiScale.Body);tab.DrawMode=TabDrawMode.OwnerDrawFixed;tab.ShowToolTips=true;ModernUi.Buffer(tab);
   // Native variable-width tabs measure the complete caption and wrap onto more rows.
   // No fixed tab widths, abbreviated titles, or ellipsis drawing.
-  tab.DrawItem+=(sender,e)=>FolderTabPainter.Draw(tab,e.Graphics,e.Index,e.Bounds);
+  /* a NavigationTabs strip is drawn whole by FolderTabPainter.Strip in the order of the tabs; the native item callback would draw each tab where Windows puts it - the chosen row moved down (owner, 12 December 2026: "kapag click ng tabs if multiple rows bumababa") */tab.DrawItem+=(sender,e)=>{if(tab is NavigationTabs)return;FolderTabPainter.Draw(tab,e.Graphics,e.Index,e.Bounds);};
  }
  /* a table that fills its page is a white rounded card on the grey page, 16 px from its edges (mock-up 02, owner 11 December 2026: "dapat lahat") */
  static readonly System.Runtime.CompilerServices.ConditionalWeakTable<DataGridView,object> carded=new System.Runtime.CompilerServices.ConditionalWeakTable<DataGridView,object>();

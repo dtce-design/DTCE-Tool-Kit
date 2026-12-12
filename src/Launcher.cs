@@ -33,6 +33,9 @@ class LauncherForm:Form {
   var linkTips=new ToolTip();
   foreach(var it in new[]{new object[]{openSaved,"open"},new object[]{saveAll,"download"},new object[]{saveAsBtn,"saveas"},new object[]{details,"info"},new object[]{preferences,"settings"}}){var bt=(Button)it[0];bt.Tag="link";bt.Image=WorkspaceIcons.Make((string)it[1],DesktopAppearance.Palette.Link,16);bt.Margin=new Padding(0,0,4,0);linkTips.SetToolTip(bt,bt.AccessibleName);links.Controls.Add(bt);}
   bar.Controls.Add(homeTitle);bar.Controls.Add(links);
+  /* the title never runs under the project commands (owner's Workspaces screenshot, 12 December 2026: "Open project" cut at its left): it gets
+     only the room left of the commands, and the commands stay in front */
+  links.BringToFront();links.SizeChanged+=(s1,e1)=>homeTitle.Fit();
   var body=new Panel{Dock=DockStyle.Fill,Margin=Padding.Empty,BackColor=DesktopAppearance.Palette.Background};
   var foot=new HomeFooter{Dock=DockStyle.Bottom,Height=30};
   dashboard.Controls.Add(body);dashboard.Controls.Add(foot);dashboard.Controls.Add(bar);

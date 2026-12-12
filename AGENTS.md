@@ -1656,3 +1656,23 @@ v16.8.0 title bar: WM_PRINT (DrawToBitmap) prints the client only; without deskt
 New owner request (11 December 2026, "push at upload mo na nga sa store"): release v16.8.0 (User and Admin; iOS mock-up look, own title bar, iOS tabs in order,
 purlin cleat within the purlin depth) after its Windows CI passes (PR #84 to main for the GitHub release, then publish_microsoft_store=true with
 replace_pending_store_submission=true per the standing rule; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+Done 12 December 2026: v16.8.0 merged to main (PR #84, Windows CI green; GitHub release v16.8.0-build-613). Store run 48908062118 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702683107; visibility Public) and Admin (1152921505702684076; visibility Private) submissions
+were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.8.1 and later need a
+new explicit request.
+v16.8.1 (owner, 12 December 2026: "yung active tab bumababa ba yun pa din ang mechanism? pakiayos"; video "diko maclick yung iba, at bat ganon
+nagloload?"): NavigationTabs are TCS_RAGGEDRIGHT (natural widths, so FolderTabPainter.Rows / Hit match the click), painted through a bitmap
+(native strip + ours, no row-swap flash), frozen with WM_SETREDRAW from Selecting until the new page is built (1.5 s fallback); dropdowns stay
+FlatStyle.Flat on every theme pass (never Standard: the doubled text); NumericUpDown repaints its field when its parts move; text boxes marked
+ControlChrome.MarkPlain (BOQ search) get no chrome frame. Not uploaded.
+v16.8.2 (owner, 12 December 2026: "kapag click ng tabs if multiple rows bumababa"): NavigationTabs ignore the native DrawItem (it drew each tab at
+the Windows place, the swapped row); FolderTabPainter.Strip alone draws the strip in tab order. Not uploaded.
+v16.8.3 (owner's Workspaces screenshot: "Open project" cut): NavTitle.Fit leaves the room of the right-docked commands; the commands are in front.
+Not uploaded.
+v16.8.4 (owner, 12 December 2026: "yung scroll bar ang pangit"; "ayusin mo lahat"): scroll bars are thin rounded thumbs on the control's
+background, no arrows / track (src/ScrollChrome.cs via PowTheme.Apply; Windows keeps the hit testing); the Purlin checks table sizes its
+value columns to their text, wraps the check name and scrolls under a fixed header. Not uploaded.
+New owner request (12 December 2026, "push at upload sa store"): release v16.8.4 (User and Admin; v16.8.1-v16.8.4: tabs click where drawn and stay in
+order, no grey page on switch, dropdown / number box / search frame fixes, Workspaces title, thin rounded scroll bars, purlin checks table) after its
+Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing
+rule - the pending v16.8.0 submissions are replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.

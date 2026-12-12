@@ -90,7 +90,7 @@ class NavTitle:Label {
  protected override void OnFontChanged(EventArgs e){base.OnFontChanged(e);Fit();Invalidate();}
  const TextFormatFlags F=TextFormatFlags.NoPrefix|TextFormatFlags.SingleLine|TextFormatFlags.NoPadding|TextFormatFlags.Left|TextFormatFlags.Top;
  internal void Fit(){if(Dock!=DockStyle.Left)return;int w=TextRenderer.MeasureText(Text??"",Font,Size.Empty,F).Width;if(subtitle.Length>0)w+=12+TextRenderer.MeasureText(subtitle,Small,Size.Empty,F).Width;w+=Padding.Horizontal+8;
-  /* never wider than the room the commands leave */if(Parent!=null)w=Math.Min(w,Math.Max(120,Parent.ClientSize.Width/2));if(Width!=w)Width=w;}
+  /* never wider than the room the commands leave */if(Parent!=null){int right=0;foreach(Control c in Parent.Controls)if(c!=this&&c.Visible&&c.Dock==DockStyle.Right)right+=c.Width;int room=Parent.ClientSize.Width-Parent.Padding.Horizontal-right-16;/* the commands at the right are never covered (owner, 12 December 2026: "Open project" cut) */w=Math.Min(w,Math.Max(120,right>0?room:Parent.ClientSize.Width/2));}if(Width!=w)Width=w;}
  protected override void OnParentChanged(EventArgs e){base.OnParentChanged(e);if(Parent!=null)Parent.Resize+=(s,a)=>Fit();Fit();}
  static float Ascent(Font f,Graphics g){var fam=f.FontFamily;return f.GetHeight(g)*fam.GetCellAscent(f.Style)/fam.GetLineSpacing(f.Style);}
  protected override void OnPaint(PaintEventArgs e){var g=e.Graphics;using(var b=new SolidBrush(BackColor))g.FillRectangle(b,ClientRectangle);
