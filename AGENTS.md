@@ -1676,3 +1676,8 @@ New owner request (12 December 2026, "push at upload sa store"): release v16.8.4
 order, no grey page on switch, dropdown / number box / search frame fixes, Workspaces title, thin rounded scroll bars, purlin checks table) after its
 Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing
 rule - the pending v16.8.0 submissions are replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+Done 12 December 2026: v16.8.4 merged to main (PR #85; the first Windows CI failed in WindCasesTabTests - the Wind load cases tab kept its case key
+after building pressures were turned off, so the cases were never drawn again; fixed, CI green; GitHub release v16.8.4-build-621). Store run
+48935380703 (first attempt, replace_pending_store_submission=true): User (1152921505702685074; visibility Public) and Admin (1152921505702685013;
+visibility Private) submissions were committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed.
+v16.8.5 and later need a new explicit request.
