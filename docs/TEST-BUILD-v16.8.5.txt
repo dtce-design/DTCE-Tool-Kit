@@ -14,3 +14,4 @@ Not verified on a Windows desktop. Not uploaded to the Microsoft Store.
 - Title bar (owner: "Yung title bar di din mukhang ios"): iOS navigation bar - bar grey with a hairline, 40 px, the project (else the window
   name) centred in semibold, rounded app icon with "DTCE Tool Kit" small in the secondary colour, round window buttons (grey fill, red close
   on hover); the Windows minimize / maximize / close functions stay.
+- Tabs (owner: "lagyan ng line pa din kahit multiple rows"): the level-colour line is drawn under every row of tabs, not only the last.

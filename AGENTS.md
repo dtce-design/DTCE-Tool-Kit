@@ -1691,3 +1691,4 @@ v16.8.5 (owner: "Yung scroll parang di ios"; "Yung title bar di din mukhang ios"
 v16.8.0 bar look): scroll indicators thin, dark see-through, at the edge, shown while scrolling / hovered and 1.2 s after (ScrollChrome); title bar
 as an iOS navigation bar - grey with hairline, centred semibold title (project, else the window name), rounded app icon, round window buttons
 (TitleChrome). Windows min / max / close stay (no traffic lights). Not uploaded.
+v16.8.5 (owner: "lagyan ng line pa din kahit multiple rows yung group of tabs"): the level-colour line under every tab row (FolderTabPainter.Strip).
