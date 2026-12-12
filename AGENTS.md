@@ -1681,3 +1681,5 @@ after building pressures were turned off, so the cases were never drawn again; f
 48935380703 (first attempt, replace_pending_store_submission=true): User (1152921505702685074; visibility Public) and Admin (1152921505702685013;
 visibility Private) submissions were committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed.
 v16.8.5 and later need a new explicit request.
+v16.8.5 (owner, 12 December 2026: "Antagal ng 1.5sec"): tab switching thaws 0.3 s at the latest (was 1.5 s), drawn right after the selection
+handlers (one posted message), and the tab already chosen never freezes (NavigationTabs.Freeze / Thaw). Not uploaded.

@@ -1,0 +1,6 @@
+DTCE Tool Kit v16.8.5 (12 December 2026)
+
+Owner: "Antagal ng 1.5sec" (tab switching).
+- Tab switch: the safety thaw is 0.3 s (was 1.5 s); the new page is drawn right after the selection handlers return
+  (one posted message instead of two); clicking the tab already chosen never freezes the strip.
+Not verified on a Windows desktop. Not uploaded to the Microsoft Store.

@@ -13,13 +13,16 @@ class NavigationTabs:TabControl {
  protected override void OnGotFocus(EventArgs e){base.OnGotFocus(e);HideNativeFocus();}
  /* owner's video (12 December 2026: "bat ganon nagloload?"): the window is frozen from the click until the new page has been built and laid
     out, then drawn once - no grey half-built page in between */
- bool frozen;
- void Freeze(){if(frozen||stripHidden||!IsHandleCreated||!Visible)return;frozen=true;SendMessage(Handle,0x0B,IntPtr.Zero,IntPtr.Zero);/* never left frozen */var t=new Timer{Interval=1500};t.Tick+=(a,b)=>{t.Stop();t.Dispose();Thaw();};t.Start();}
- void Thaw(){if(!frozen)return;frozen=false;if(IsDisposed||!IsHandleCreated)return;SendMessage(Handle,0x0B,(IntPtr)1,IntPtr.Zero);try{RedrawWindow(Handle,IntPtr.Zero,IntPtr.Zero,0x0001|0x0004|0x0080|0x0100);}catch(Exception){Refresh();}}
+ bool frozen;Timer thawTimer;
+ /* owner (12 December 2026: "Antagal ng 1.5sec"): the safety thaw is 0.3 s (was 1.5 s), the page is drawn right after the selection
+    handlers return (one posted message, was two), and a click on the tab already chosen never freezes */
+ void Freeze(){if(frozen||stripHidden||!IsHandleCreated||!Visible)return;frozen=true;SendMessage(Handle,0x0B,IntPtr.Zero,IntPtr.Zero);if(thawTimer==null){thawTimer=new Timer{Interval=300};thawTimer.Tick+=(a,b)=>Thaw();}thawTimer.Stop();thawTimer.Start();}
+ void Thaw(){if(thawTimer!=null)thawTimer.Stop();if(!frozen)return;frozen=false;if(IsDisposed||!IsHandleCreated)return;SendMessage(Handle,0x0B,(IntPtr)1,IntPtr.Zero);try{RedrawWindow(Handle,IntPtr.Zero,IntPtr.Zero,0x0001|0x0004|0x0080|0x0100);}catch(Exception){Refresh();}}
  [DllImport("user32.dll")]static extern bool RedrawWindow(IntPtr h,IntPtr rect,IntPtr region,uint flags);
- protected override void OnSelecting(TabControlCancelEventArgs e){base.OnSelecting(e);if(!e.Cancel)Freeze();}
- protected override void OnSelectedIndexChanged(EventArgs e){try{base.OnSelectedIndexChanged(e);}finally{if(frozen)try{BeginInvoke((Action)(()=>BeginInvoke((Action)Thaw)));}catch(InvalidOperationException){Thaw();}}HideNativeFocus();ScheduleCaptionMeasure();Invalidate();}
- protected override void OnHandleDestroyed(EventArgs e){frozen=false;base.OnHandleDestroyed(e);}
+ protected override void OnSelecting(TabControlCancelEventArgs e){base.OnSelecting(e);if(!e.Cancel&&e.TabPageIndex!=SelectedIndex)Freeze();}
+ protected override void OnSelectedIndexChanged(EventArgs e){try{base.OnSelectedIndexChanged(e);}finally{if(frozen)try{BeginInvoke((Action)Thaw);}catch(InvalidOperationException){Thaw();}}HideNativeFocus();ScheduleCaptionMeasure();Invalidate();}
+ protected override void OnHandleDestroyed(EventArgs e){frozen=false;if(thawTimer!=null)thawTimer.Stop();base.OnHandleDestroyed(e);}
+ protected override void Dispose(bool disposing){if(disposing&&thawTimer!=null){thawTimer.Dispose();thawTimer=null;}base.Dispose(disposing);}
  protected override void OnLayout(LayoutEventArgs e){base.OnLayout(e);ScheduleCaptionMeasure();}
  protected override void OnFontChanged(EventArgs e){base.OnFontChanged(e);ScheduleCaptionMeasure();}
  // Padding can recreate the native handle. Never change it inside handle creation,
