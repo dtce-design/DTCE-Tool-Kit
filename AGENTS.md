@@ -1700,3 +1700,7 @@ New owner request (12 December 2026, "Upload"): release v16.8.5 (User and Admin;
 iOS scroll indicators and title bar, iOS folder tabs, SummaryTable / grid combo / BOQ search fixes) after its Windows CI passes (PR #86 to main for the GitHub
 release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule - the pending v16.8.4 submissions are replaced; User
 visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+Done 12 December 2026: v16.8.5 merged to main (PR #86, Windows CI green; GitHub release v16.8.5-build-635, reusing the PR packages). Store run 48970715696
+(first attempt, replace_pending_store_submission=true): new User (1152921505702686910; visibility Public) and Admin (1152921505702687135; visibility Private)
+submissions were created and committed; Partner Center reported "accepted for processing". Certification is not guaranteed. v16.8.6 and later need a new
+explicit request.
