@@ -1693,3 +1693,4 @@ as an iOS navigation bar - grey with hairline, centred semibold title (project, 
 (TitleChrome). Windows min / max / close stay (no traffic lights). Not uploaded.
 v16.8.5: a line under every tab row was tried and removed (owner: "Parang di ok nung nilagyan mo na ng line sa baba ng tabs") - one line under the last row only.
 v16.8.5 (owner: "gawan mo ng ibang paraan para ok tignan"): multi-row tab groups sit on a soft tray (iOS grouped fill) with thin neutral separators; level-colour line under the last row only.
+v16.8.5 (owner: "Yung 3rd line ng tab ilagay sa taas"): the last (short) tab row goes to the top, the others in order, the chosen row at the bottom (FolderTabPainter.Rows).

@@ -1,4 +1,4 @@
-﻿using System;using System.Drawing;using System.Drawing.Drawing2D;using System.Linq;using System.Windows.Forms;
+﻿using System;using System.Drawing;using System.Drawing.Drawing2D;using System.Collections.Generic;using System.Linq;using System.Windows.Forms;
 namespace BeamScheduleFormatter {
 static class FolderTabPainter {
  static int Depth(TabControl tab){int depth=0;for(Control c=tab.Parent;c!=null;c=c.Parent)if(c is TabControl)depth++;return depth;}
@@ -20,7 +20,10 @@ static class FolderTabPainter {
   /* v16.8.5 (owner, 12 December 2026: "Diba sabi ko yung active tab bababa?"; supersedes "the chosen tab stays where it is" of v16.8.0 / v16.8.2):
      the row of the chosen tab goes to the bottom, next to its page; the rows under it move up one and keep their order */
   int sel=tab.SelectedIndex,last=r.Length>0?(r.Max(q=>q.Top)-y0)/Math.Max(1,h):0;
-  if(sel>=0&&sel<n&&last>0){int sr=(r[sel].Top-y0)/Math.Max(1,h);if(sr<last)for(int i=0;i<n;i++){int k=(r[i].Top-y0)/Math.Max(1,h);int to=k==sr?last:k>sr?k-1:k;r[i].Y=y0+to*h;}}
+  /* owner (12 December 2026: "Yung 3rd line ng tab ilagay sa taas"): the last (short) row goes to the top, the other rows follow in order,
+     the chosen row stays at the bottom */
+  if(sel>=0&&sel<n&&last>0){int sr=(r[sel].Top-y0)/Math.Max(1,h);if(sr<last){var order=new List<int>();order.Add(last);for(int k=0;k<last;k++)if(k!=sr)order.Add(k);order.Add(sr);
+   var to=new int[last+1];for(int j=0;j<order.Count;j++)to[order[j]]=j;for(int i=0;i<n;i++){int k=(r[i].Top-y0)/Math.Max(1,h);r[i].Y=y0+to[k]*h;}}}
   return r;}
  internal static int Hit(TabControl tab,Point p){var r=Rows(tab);for(int i=0;i<r.Length;i++)if(r[i].Contains(p))return i;return -1;}
  /* a mouse press on the strip: true when it was handled here (the message is not passed on) */
