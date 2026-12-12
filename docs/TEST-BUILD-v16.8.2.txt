@@ -1,0 +1,10 @@
+DTCE Tool Kit v16.8.2 (12 December 2026)
+
+Owner: "kapag click ng tabs if multiple rows bumababa".
+
+- The tab strip of every NavigationTabs is drawn only by FolderTabPainter.Strip, in the order of the tabs. The native owner-draw
+  callback (DrawItem) no longer draws a tab at the place Windows gives it - that place is the swapped row (the chosen row moved
+  to the bottom), which showed on each click before the strip was drawn over it.
+- Includes v16.8.1 (ragged rows, buffered strip, frozen page switch, dropdown / number box / search frame fixes).
+
+Not verified on a Windows desktop here; Windows CI screenshots only.

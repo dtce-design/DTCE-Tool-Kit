@@ -1665,3 +1665,5 @@ nagloload?"): NavigationTabs are TCS_RAGGEDRIGHT (natural widths, so FolderTabPa
 (native strip + ours, no row-swap flash), frozen with WM_SETREDRAW from Selecting until the new page is built (1.5 s fallback); dropdowns stay
 FlatStyle.Flat on every theme pass (never Standard: the doubled text); NumericUpDown repaints its field when its parts move; text boxes marked
 ControlChrome.MarkPlain (BOQ search) get no chrome frame. Not uploaded.
+v16.8.2 (owner, 12 December 2026: "kapag click ng tabs if multiple rows bumababa"): NavigationTabs ignore the native DrawItem (it drew each tab at
+the Windows place, the swapped row); FolderTabPainter.Strip alone draws the strip in tab order. Not uploaded.

@@ -66,7 +66,7 @@ internal static partial class PowTheme {
   ModernUi.Navigation(tab);/* Inter Medium, the chosen tab drawn semibold (the mock-up) */tab.Font=UiScale.Medium(UiScale.Body);tab.DrawMode=TabDrawMode.OwnerDrawFixed;tab.ShowToolTips=true;ModernUi.Buffer(tab);
   // Native variable-width tabs measure the complete caption and wrap onto more rows.
   // No fixed tab widths, abbreviated titles, or ellipsis drawing.
-  tab.DrawItem+=(sender,e)=>FolderTabPainter.Draw(tab,e.Graphics,e.Index,e.Bounds);
+  /* a NavigationTabs strip is drawn whole by FolderTabPainter.Strip in the order of the tabs; the native item callback would draw each tab where Windows puts it - the chosen row moved down (owner, 12 December 2026: "kapag click ng tabs if multiple rows bumababa") */tab.DrawItem+=(sender,e)=>{if(tab is NavigationTabs)return;FolderTabPainter.Draw(tab,e.Graphics,e.Index,e.Bounds);};
  }
  /* a table that fills its page is a white rounded card on the grey page, 16 px from its edges (mock-up 02, owner 11 December 2026: "dapat lahat") */
  static readonly System.Runtime.CompilerServices.ConditionalWeakTable<DataGridView,object> carded=new System.Runtime.CompilerServices.ConditionalWeakTable<DataGridView,object>();
