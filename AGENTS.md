@@ -1651,7 +1651,7 @@ keep Bahnschrift. Not uploaded; show the Windows screenshots before any Store up
 v16.8.0 title bar (owner: "DTCE logo, dtce toolit - project name on center"): the Workspaces window and the workspace windows draw their own title bar
 (src/TitleChrome.cs: DTCE logo, "DTCE Tool Kit - <project>" centred, min / max / close; Windows caption behaviour kept); one status footer per workspace window.
 v16.8.0 (11 December 2026): "DTCE Tool Kit" beside the logo, project name centred in the title bar; purlin cleat leg within the purlin depth (one bolt
-per end on shallow purlins); tabs as mock-up 02 - grey tabs, level-colour chosen tab, rows kept in order (FolderTabPainter.Rows / Hit; never let the chosen row jump).
+per end on shallow purlins); tabs as mock-up 02 - grey tabs, level-colour chosen tab, rows in order (FolderTabPainter.Rows / Hit; superseded 12 December 2026, v16.8.5: the chosen row goes to the bottom).
 v16.8.0 title bar: WM_PRINT (DrawToBitmap) prints the client only; without desktop composition the native caption is not repainted over the DTCE bar.
 New owner request (11 December 2026, "push at upload mo na nga sa store"): release v16.8.0 (User and Admin; iOS mock-up look, own title bar, iOS tabs in order,
 purlin cleat within the purlin depth) after its Windows CI passes (PR #84 to main for the GitHub release, then publish_microsoft_store=true with
@@ -1685,3 +1685,5 @@ v16.8.5 (owner, 12 December 2026: "Antagal ng 1.5sec"): tab switching thaws 0.3 
 handlers (one posted message), and the tab already chosen never freezes (NavigationTabs.Freeze / Thaw). Not uploaded.
 v16.8.5 also: SummaryTable value columns never cut (headers wrap, 90 px first column, sideways scroll); grid combo cells draw one chevron
 (DropdownChrome.Attach paints without the native button); BOQ search box placed on Layout.
+v16.8.5 (owner, 12 December 2026: "Diba sabi ko yung active tab bababa?"): the row of the chosen tab moves to the bottom, next to its page, the other
+rows keep their order (FolderTabPainter.Rows; clicks follow the same layout). Not uploaded.

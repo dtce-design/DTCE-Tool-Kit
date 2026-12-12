@@ -16,7 +16,12 @@ static class FolderTabPainter {
     right, wrapping in order, and the chosen tab stays where it is. Clicks on the strip go through Hit, not the native control. */
  internal static Rectangle[] Rows(TabControl tab){int n=tab.TabCount;var r=new Rectangle[n];if(n==0)return r;var native=Enumerable.Range(0,n).Select(i=>tab.GetTabRect(i)).ToArray();
   int x0=native.Min(q=>q.Left),y0=native.Min(q=>q.Top),h=native.Max(q=>q.Height),rows=Math.Max(1,native.Select(q=>q.Top).Distinct().Count()),right=tab.ClientSize.Width-2;
-  int x=x0,row=0;for(int i=0;i<n;i++){int w=native[i].Width;if(x>x0&&x+w>right&&row<rows-1){row++;x=x0;}r[i]=new Rectangle(x,y0+row*h,w,h);x+=w;}return r;}
+  int x=x0,row=0;for(int i=0;i<n;i++){int w=native[i].Width;if(x>x0&&x+w>right&&row<rows-1){row++;x=x0;}r[i]=new Rectangle(x,y0+row*h,w,h);x+=w;}
+  /* v16.8.5 (owner, 12 December 2026: "Diba sabi ko yung active tab bababa?"; supersedes "the chosen tab stays where it is" of v16.8.0 / v16.8.2):
+     the row of the chosen tab goes to the bottom, next to its page; the rows under it move up one and keep their order */
+  int sel=tab.SelectedIndex,last=r.Length>0?(r.Max(q=>q.Top)-y0)/Math.Max(1,h):0;
+  if(sel>=0&&sel<n&&last>0){int sr=(r[sel].Top-y0)/Math.Max(1,h);if(sr<last)for(int i=0;i<n;i++){int k=(r[i].Top-y0)/Math.Max(1,h);int to=k==sr?last:k>sr?k-1:k;r[i].Y=y0+to*h;}}
+  return r;}
  internal static int Hit(TabControl tab,Point p){var r=Rows(tab);for(int i=0;i<r.Length;i++)if(r[i].Contains(p))return i;return -1;}
  /* a mouse press on the strip: true when it was handled here (the message is not passed on) */
  internal static bool Mouse(TabControl tab,ref Message m){if(m.Msg!=0x201&&m.Msg!=0x203||tab.TabCount==0||!PowTheme.IsPrepared(tab))return false;
