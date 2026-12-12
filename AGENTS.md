@@ -1672,3 +1672,7 @@ Not uploaded.
 v16.8.4 (owner, 12 December 2026: "yung scroll bar ang pangit"; "ayusin mo lahat"): scroll bars are thin rounded thumbs on the control's
 background, no arrows / track (src/ScrollChrome.cs via PowTheme.Apply; Windows keeps the hit testing); the Purlin checks table sizes its
 value columns to their text, wraps the check name and scrolls under a fixed header. Not uploaded.
+New owner request (12 December 2026, "push at upload sa store"): release v16.8.4 (User and Admin; v16.8.1-v16.8.4: tabs click where drawn and stay in
+order, no grey page on switch, dropdown / number box / search frame fixes, Workspaces title, thin rounded scroll bars, purlin checks table) after its
+Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing
+rule - the pending v16.8.0 submissions are replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
