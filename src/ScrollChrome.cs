@@ -1,4 +1,4 @@
-using System;using System.Drawing;using System.Drawing.Drawing2D;using System.Linq;using System.Runtime.InteropServices;using System.Windows.Forms;
+﻿using System;using System.Drawing;using System.Drawing.Drawing2D;using System.Linq;using System.Runtime.InteropServices;using System.Windows.Forms;
 namespace BeamScheduleFormatter {
 /* v16.8.4 (owner, 12 December 2026: "yung scroll bar ang pangit"): every scroll bar is drawn as a thin rounded thumb on the control's own
    background, without arrows or a grey track (iOS look). Windows keeps the scroll bar itself - its size, hit testing, dragging and
@@ -28,8 +28,13 @@ static class ScrollChrome {
  const int OBJID_HSCROLL=-6,OBJID_VSCROLL=-5,OBJID_CLIENT=-4,WS_HSCROLL=0x00100000,WS_VSCROLL=0x00200000,INVISIBLE=0x8000,UNAVAILABLE=0x1,SBS_VERT=0x1;
 
  sealed class Painter:NativeWindow {
-  readonly Control owner;readonly bool control;bool hot,drag;Timer leave;
-  internal Painter(Control c,bool bar){owner=c;control=bar;c.HandleCreated+=(s,e)=>Hook();if(c.IsHandleCreated)Hook();c.Disposed+=(s,e)=>{if(leave!=null)leave.Dispose();};}
+  readonly Control owner;readonly bool control;bool hot,drag;Timer leave,fade;DateTime shown=DateTime.Now;
+  /* v16.8.5 (owner: "Yung scroll parang di ios"): an iOS scroll indicator - thin, dark and see-through, at the edge of the bar, shown while
+     scrolling, while the pointer is on the bar or dragging, and for 1.2 s after; otherwise only the background */
+  const int Linger=1200;
+  void Show(){shown=DateTime.Now;if(fade==null){fade=new Timer{Interval=Linger+50};fade.Tick+=(s,e)=>{fade.Stop();if(!owner.IsDisposed&&owner.IsHandleCreated)Repaint();};}fade.Stop();fade.Start();}
+  bool Showing{get{return hot||drag||(DateTime.Now-shown).TotalMilliseconds<Linger;}}
+  internal Painter(Control c,bool bar){owner=c;control=bar;c.HandleCreated+=(s,e)=>Hook();if(c.IsHandleCreated)Hook();c.Disposed+=(s,e)=>{if(leave!=null)leave.Dispose();if(fade!=null)fade.Dispose();};Show();}
   void Hook(){if(off||owner.IsDisposed)return;try{if(Handle!=owner.Handle){if(Handle!=IntPtr.Zero)ReleaseHandle();AssignHandle(owner.Handle);}
     /* the classic scroll bar control has no hover animations drawn outside WM_PAINT */if(control)SetWindowTheme(owner.Handle,"","");}
    catch(DllNotFoundException){off=true;}catch(EntryPointNotFoundException){off=true;}}
@@ -42,9 +47,11 @@ static class ScrollChrome {
     base.WndProc(ref m);
     if(m.Msg==0x202||m.Msg==0x201)drag=false;/* the drag loop has ended when WM_LBUTTONDOWN returns */
     if(m.Msg==0x200&&!hot){hot=true;Watch();}
+    switch(m.Msg){case 0xE0:case 0xE2:case 0xE4:case 0xE6:case 0xE9:case 0x114:case 0x115:Show();break;}
     switch(m.Msg){case 0x200:case 0x201:case 0x202:case 0x2A3:case 0x0A:case 0xE0:case 0xE2:case 0xE4:case 0xE6:case 0xE9:case 0x05:case 0x47:Repaint();break;}
     return;}
    base.WndProc(ref m);
+   switch(m.Msg){case 0x114:case 0x115:case 0x20A:case 0x20E:case 0x2A2:case 0x100:Show();break;}
    switch(m.Msg){
     case 0x85:case 0x0F:case 0x114:case 0x115:case 0x20A:case 0x20E:case 0x05:case 0x47:case 0x100:case 0x101:case 0x0A1:case 0x0A2:case 0x2A2:case 0x86:Repaint();break;
     case 0xA0:if(!hot){hot=true;Watch();}Repaint();break;}}
@@ -70,10 +77,11 @@ static class ScrollChrome {
    using(var buffer=new Bitmap(r.Width,r.Height))using(var bg=Graphics.FromImage(buffer)){
     using(var b=new SolidBrush(back))bg.FillRectangle(b,0,0,r.Width,r.Height);
     bool usable=(s.rgstate[0]&UNAVAILABLE)==0&&s.xyThumbBottom>s.xyThumbTop;
-    if(usable&&owner.Enabled){bg.SmoothingMode=SmoothingMode.AntiAlias;float thick=DisplayScale.Px(hot||drag?9:6),pad=DisplayScale.Px(2);
-     float a=s.xyThumbTop+pad,z=s.xyThumbBottom-pad;if(z-a<thick)z=a+thick;
-     var thumb=vertical?new RectangleF((r.Width-thick)/2f,a,thick,z-a):new RectangleF(a,(r.Height-thick)/2f,z-a,thick);
-     var ink=hot||drag?Color.FromArgb(142,142,147):Color.FromArgb(199,199,204);/* iOS systemGray / systemGray3 */
+    if(usable&&owner.Enabled&&Showing){bg.SmoothingMode=SmoothingMode.AntiAlias;bool big=hot||drag;float thick=DisplayScale.Px(big?7f:3.5f),pad=DisplayScale.Px(3),edge=DisplayScale.Px(3);
+     float a=s.xyThumbTop+pad,z=s.xyThumbBottom-pad;if(z-a<DisplayScale.Px(30))z=Math.Min(vertical?r.Height-pad:r.Width-pad,a+DisplayScale.Px(30));
+     var thumb=vertical?new RectangleF(r.Width-edge-thick,a,thick,z-a):new RectangleF(a,r.Height-edge-thick,z-a,thick);
+     /* iOS indicator: black at 35 % (50 % while held), white in dark backgrounds */
+     bool darkBack=back.GetBrightness()<.45f;var ink=Color.FromArgb(big?128:90,darkBack?Color.White:Color.Black);
      using(var path=Capsule(thumb))using(var b=new SolidBrush(ink))bg.FillPath(b,path);}
     g.DrawImageUnscaled(buffer,r.Left,r.Top);}}
   static GraphicsPath Capsule(RectangleF r){var p=new GraphicsPath();float d=Math.Min(r.Width,r.Height);if(d<=0){p.AddRectangle(r);return p;}

@@ -9,3 +9,8 @@ Not verified on a Windows desktop. Not uploaded to the Microsoft Store.
 - Grid dropdown cells: one chevron only (the native ▾ button was drawn under ours); text drawn by the app.
 - BOQ search: the text box is placed on every layout, so it no longer covers the magnifier.
 - Tabs (owner: "Diba sabi ko yung active tab bababa?"): the row of the chosen tab moves to the bottom, next to its page; other rows keep their order.
+- Scroll bars (owner: "Yung scroll parang di ios"): iOS scroll indicator - 3.5 px, black at 35 % (white on dark), at the outer edge, shown while
+  scrolling / pointing at the bar / dragging and 1.2 s after, otherwise hidden; 7 px while pointed at or held.
+- Title bar (owner: "Yung title bar di din mukhang ios"): iOS navigation bar - bar grey with a hairline, 40 px, the project (else the window
+  name) centred in semibold, rounded app icon with "DTCE Tool Kit" small in the secondary colour, round window buttons (grey fill, red close
+  on hover); the Windows minimize / maximize / close functions stay.

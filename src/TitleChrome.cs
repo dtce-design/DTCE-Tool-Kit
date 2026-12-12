@@ -1,47 +1,57 @@
-using System;using System.Drawing;using System.Drawing.Drawing2D;using System.Runtime.InteropServices;using System.Windows.Forms;
+﻿using System;using System.Drawing;using System.Drawing.Drawing2D;using System.Runtime.InteropServices;using System.Windows.Forms;
 namespace BeamScheduleFormatter {
 /* the window's own title bar (owner, 11 December 2026: "yung shape ng windows, tittle bar status, ganyan na ganyan"; "DTCE logo, dtce toolkit -
    project name on center"): the DTCE logo at the left, "DTCE Tool Kit - <project>" centred, minimize / maximize / close at the right. The window keeps
    its caption style, so dragging, double-click to maximize, the system menu, snapping and the resize edges still come from Windows. */
 sealed class TitleBar:Control {
  readonly Form form;int hover=-1,down=-1;Font font,bold;
- internal static int Tall{get{return DisplayScale.Px(34);}}
+ internal static int Tall{get{return DisplayScale.Px(40);}}
  internal TitleBar(Form f){form=f;Dock=DockStyle.Top;Height=Tall;TabStop=false;
   SetStyle(ControlStyles.UserPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.AllPaintingInWmPaint|ControlStyles.ResizeRedraw|ControlStyles.Selectable,true);SetStyle(ControlStyles.Selectable,false);
   f.TextChanged+=(s,e)=>Invalidate();f.Resize+=(s,e)=>Invalidate();f.Activated+=(s,e)=>Invalidate();f.Deactivate+=(s,e)=>Invalidate();}
- int BW{get{return DisplayScale.Px(46);}}
+ int BW{get{return DisplayScale.Px(34);}}int RightPad{get{return DisplayScale.Px(8);}}
  bool Has(int i){return i==2||(i==1?form.MaximizeBox:form.MinimizeBox);}
  int Count{get{int n=0;for(int i=0;i<3;i++)if(Has(i))n++;return n;}}
  /* 0 minimize, 1 maximize / restore, 2 close; a box the window turns off is not drawn */
- internal Rectangle Button(int i){if(!Has(i))return Rectangle.Empty;int slot=0;for(int k=i+1;k<3;k++)if(Has(k))slot++;return new Rectangle(Width-BW*(slot+1),0,BW,Height);}
+ internal Rectangle Button(int i){if(!Has(i))return Rectangle.Empty;int slot=0;for(int k=i+1;k<3;k++)if(Has(k))slot++;return new Rectangle(Width-RightPad-BW*(slot+1),0,BW,Height);}
  internal int HitButton(Point p){for(int i=0;i<3;i++)if(Has(i)&&Button(i).Contains(p))return i;return -1;}
  internal static string Caption(){return ProjectCaption.ProjectName??"";}
- protected override void OnPaint(PaintEventArgs e){var g=e.Graphics;var pal=DesktopAppearance.Palette;bool active=Form.ActiveForm==form;g.Clear(pal.Surface);
-  if(font==null)font=UiScale.Regular(UiScale.Body);
-  using(var pen=new Pen(pal.Line))g.DrawLine(pen,0,Height-1,Width,Height-1);
-  int pad=DisplayScale.Px(12),icon=DisplayScale.Px(18);
-  var at=new Rectangle(pad,(Height-icon)/2,icon,icon);bool drawn=false;
-  try{var logo=AppBrand.Logo;if(logo!=null){g.InterpolationMode=InterpolationMode.HighQualityBicubic;float k=Math.Min((float)icon/logo.Width,(float)icon/logo.Height);float w=logo.Width*k,h=logo.Height*k;g.DrawImage(logo,at.X+(icon-w)/2,at.Y+(icon-h)/2,w,h);drawn=true;}}catch(Exception){}
+ /* v16.8.5 (owner: "Yung title bar di din mukhang ios"): an iOS navigation bar - bar grey with a hairline separator, the title centred in
+    semibold, the app name small in the secondary colour beside a rounded app icon, and round window buttons (grey fill, red close on hover) */
+ static Color BarColor(DesktopPalette pal){return pal.Dark?Color.FromArgb(28,28,30):Color.FromArgb(246,246,248);}
+ internal static string WindowName(Form f){string t=f.Text??"";int k=t.IndexOf('|');if(k<0)k=t.IndexOf(" - ",StringComparison.Ordinal);return (k>0?t.Substring(0,k):t).Trim();}
+ protected override void OnPaint(PaintEventArgs e){var g=e.Graphics;var pal=DesktopAppearance.Palette;bool active=Form.ActiveForm==form;g.Clear(BarColor(pal));
+  if(font==null)font=UiScale.Regular(UiScale.Small);if(bold==null)bold=UiScale.Semibold(UiScale.Body+1f);
+  using(var pen=new Pen(pal.Dark?Color.FromArgb(90,84,84,88):Color.FromArgb(74,60,60,67)))g.DrawLine(pen,0,Height-1,Width,Height-1);
+  int pad=DisplayScale.Px(12),icon=DisplayScale.Px(20);var at=new Rectangle(pad,(Height-icon)/2,icon,icon);bool drawn=false;
+  g.SmoothingMode=SmoothingMode.AntiAlias;g.InterpolationMode=InterpolationMode.HighQualityBicubic;
+  try{var logo=AppBrand.Logo;if(logo!=null){var st=g.Save();using(var clip=Rounded(at,icon*.23f)){g.SetClip(clip);using(var w=new SolidBrush(Color.White))g.FillRectangle(w,at);
+     float k=Math.Min((float)icon/logo.Width,(float)icon/logo.Height)*.86f;float lw=logo.Width*k,lh=logo.Height*k;g.DrawImage(logo,at.X+(icon-lw)/2,at.Y+(icon-lh)/2,lw,lh);}g.Restore(st);
+    using(var clip=Rounded(at,icon*.23f))using(var edge=new Pen(Color.FromArgb(40,0,0,0)))g.DrawPath(edge,clip);drawn=true;}}catch(Exception){}
   if(!drawn)try{if(form.Icon!=null)using(var ic=new Icon(form.Icon,icon,icon))g.DrawIcon(ic,at);}catch(Exception){}
-  /* owner (11 December 2026): "dtce tool kit sa tabi ng logo, project name sa center" */
-  int left=pad+icon+DisplayScale.Px(8),right=Width-Count*BW;var color=active?pal.Ink:pal.Muted;
+  int left=at.Right+DisplayScale.Px(8),right=Width-RightPad-Count*BW;
+  var ink=active?(pal.Dark?Color.White:Color.Black):Color.FromArgb(pal.Dark?150:120,pal.Dark?235:60,pal.Dark?235:60,pal.Dark?245:67);
+  var second=pal.Dark?Color.FromArgb(152,152,159):Color.FromArgb(138,138,142);
   const TextFormatFlags L=TextFormatFlags.NoPrefix|TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter;
   const TextFormatFlags F=L|TextFormatFlags.EndEllipsis|TextFormatFlags.HorizontalCenter;
-  if(bold==null)bold=UiScale.Semibold(UiScale.Body);
-  const string app="DTCE Tool Kit";int aw=TextRenderer.MeasureText(g,app,bold,Size.Empty,L).Width;
-  TextRenderer.DrawText(g,app,bold,new Rectangle(left,0,aw+2,Height-1),color,L);
-  string text=Caption();if(text.Length>0){int lo=left+aw+DisplayScale.Px(16),hi=right-DisplayScale.Px(8);
-   /* centred on the window; pushed aside only when it would run under the name or the buttons */
-   int tw=TextRenderer.MeasureText(g,text,font).Width,cx=Width/2,x0=Math.Max(lo,cx-tw/2),x1=Math.Min(hi,x0+tw);if(x1-x0<tw)x0=Math.Max(lo,x1-tw);
-   if(x1>x0)TextRenderer.DrawText(g,text,font,new Rectangle(x0,0,x1-x0,Height-1),color,F);}
-  for(int i=0;i<3;i++){if(!Has(i))continue;var r=Button(i);bool hot=hover==i,press=down==i&&hot;
-   if(hot){var back=i==2?Color.FromArgb(press?241:232,press?112:17,press?122:35):Color.FromArgb(press?40:22,pal.Dark?Color.White:Color.Black);using(var b=new SolidBrush(back))g.FillRectangle(b,r);}
-   var glyph=hot&&i==2?Color.White:active?pal.Ink:pal.Muted;float s=DisplayScale.Px(10f),cxb=r.X+r.Width/2f,cy=r.Y+r.Height/2f;g.SmoothingMode=SmoothingMode.AntiAlias;
-   using(var pen=new Pen(glyph,Math.Max(1f,DisplayScale.Px(1f)))){
+  const string app="DTCE Tool Kit";int aw=TextRenderer.MeasureText(g,app,font,Size.Empty,L).Width;
+  TextRenderer.DrawText(g,app,font,new Rectangle(left,0,aw+2,Height-1),second,L);
+  /* the title: the project, else the window's own name */
+  string text=Caption();if(text.Length==0)text=WindowName(form);if(text.Length>0){int lo=left+aw+DisplayScale.Px(16),hi=right-DisplayScale.Px(8);
+   int tw=TextRenderer.MeasureText(g,text,bold).Width,cx=Width/2,x0=Math.Max(lo,cx-tw/2),x1=Math.Min(hi,x0+tw);if(x1-x0<tw)x0=Math.Max(lo,x1-tw);
+   if(x1>x0)TextRenderer.DrawText(g,text,bold,new Rectangle(x0,0,x1-x0,Height-1),ink,F);}
+  for(int i=0;i<3;i++){if(!Has(i))continue;var r=Button(i);bool hot=hover==i,press=down==i&&hot;float d=DisplayScale.Px(24f),cxb=r.X+r.Width/2f,cy=r.Y+r.Height/2f;
+   var circle=new RectangleF(cxb-d/2,cy-d/2,d,d);
+   Color fill=hot&&i==2?Color.FromArgb(press?215:255,press?40:59,press?32:48):Color.FromArgb(hot?(press?72:52):(pal.Dark?40:28),118,118,128);
+   using(var b=new SolidBrush(fill))g.FillEllipse(b,circle);
+   var glyph=hot&&i==2?Color.White:active?(pal.Dark?Color.FromArgb(235,235,245):Color.FromArgb(60,60,67)):second;float s=DisplayScale.Px(8f);
+   using(var pen=new Pen(glyph,Math.Max(1.2f,DisplayScale.Px(1.5f))){StartCap=LineCap.Round,EndCap=LineCap.Round,LineJoin=LineJoin.Round}){
     if(i==0)g.DrawLine(pen,cxb-s/2,cy,cxb+s/2,cy);
-    else if(i==1){if(form.WindowState==FormWindowState.Maximized){float o=DisplayScale.Px(2f);g.DrawRectangle(pen,cxb-s/2,cy-s/2+o,s-o,s-o);g.DrawLine(pen,cxb-s/2+o,cy-s/2,cxb+s/2,cy-s/2);g.DrawLine(pen,cxb+s/2,cy-s/2,cxb+s/2,cy+s/2-o);}else g.DrawRectangle(pen,cxb-s/2,cy-s/2,s,s);}
-    else{g.DrawLine(pen,cxb-s/2,cy-s/2,cxb+s/2,cy+s/2);g.DrawLine(pen,cxb+s/2,cy-s/2,cxb-s/2,cy+s/2);}}
-   g.SmoothingMode=SmoothingMode.Default;}}
+    else if(i==1){if(form.WindowState==FormWindowState.Maximized){/* restore: two chevrons pointing in */float q=s*.45f;g.DrawLines(pen,new[]{new PointF(cxb-q,cy-s/2),new PointF(cxb-q,cy-q),new PointF(cxb-s/2,cy-q)});g.DrawLines(pen,new[]{new PointF(cxb+q,cy+s/2),new PointF(cxb+q,cy+q),new PointF(cxb+s/2,cy+q)});}
+     else{/* maximize: two corners pointing out */float q=s*.45f;g.DrawLines(pen,new[]{new PointF(cxb-s/2,cy-s/2+q),new PointF(cxb-s/2,cy-s/2),new PointF(cxb-s/2+q,cy-s/2)});g.DrawLines(pen,new[]{new PointF(cxb+s/2,cy+s/2-q),new PointF(cxb+s/2,cy+s/2),new PointF(cxb+s/2-q,cy+s/2)});}}
+    else{g.DrawLine(pen,cxb-s/2,cy-s/2,cxb+s/2,cy+s/2);g.DrawLine(pen,cxb+s/2,cy-s/2,cxb-s/2,cy+s/2);}}}
+  g.SmoothingMode=SmoothingMode.Default;}
+ static GraphicsPath Rounded(Rectangle r,float rad){var p=new GraphicsPath();float d=rad*2;p.AddArc(r.Left,r.Top,d,d,180,90);p.AddArc(r.Right-d,r.Top,d,d,270,90);p.AddArc(r.Right-d,r.Bottom-d,d,d,0,90);p.AddArc(r.Left,r.Bottom-d,d,d,90,90);p.CloseFigure();return p;}
  /* outside the buttons the bar is see-through for hit testing, so the window answers it as its caption (drag, double-click, snap, system menu) */
  protected override void WndProc(ref Message m){if(m.Msg==0x0084){long lp=m.LParam.ToInt64();var pt=PointToClient(new Point((short)(lp&0xFFFF),(short)((lp>>16)&0xFFFF)));if(HitButton(pt)<0){m.Result=(IntPtr)(-1);return;}}base.WndProc(ref m);}
  protected override void OnMouseMove(MouseEventArgs e){base.OnMouseMove(e);int h=HitButton(e.Location);if(h!=hover){hover=h;Invalidate();}}
