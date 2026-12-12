@@ -19,3 +19,6 @@ Not verified on a Windows desktop. Not uploaded to the Microsoft Store.
 - Tabs (owner: "gawan mo ng ibang paraan para ok tignan"): rows of one group sit on a soft grey tray with thin neutral separators; the level-colour line stays under the last row only.
 - Tab rows (owner: "Yung 3rd line ng tab ilagay sa taas"): with three or more rows, the last (short) row is drawn at the top, the other rows
   follow in order and the row of the chosen tab stays at the bottom (FolderTabPainter.Rows; clicks follow the same layout).
+Folder tabs (owner: "Pero di kasi mukhang tabs ng folder"): tabs are drawn as folder tabs - slanted sides with rounded tops and an outline; tabs not
+chosen sit a little lower, behind their neighbours; the chosen tab is full height in its level colour and joins the level-colour edge of its page.
+Upper rows stand on a thin neutral edge; the tray behind the rows is gone (FolderTabPainter.Draw / Strip).

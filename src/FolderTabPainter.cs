@@ -2,15 +2,20 @@
 namespace BeamScheduleFormatter {
 static class FolderTabPainter {
  static int Depth(TabControl tab){int depth=0;for(Control c=tab.Parent;c!=null;c=c.Parent)if(c is TabControl)depth++;return depth;}
- internal static void Draw(TabControl tab,Graphics g,int index,Rectangle bounds){if(index<0||index>=tab.TabCount||bounds.Width<3||bounds.Height<8)return;bool selected=index==tab.SelectedIndex;int depth=Depth(tab);/* the iOS mock-up 02 (owner, 11 December 2026: "yung tabs sa ios gayahin mo"): tabs not chosen are one light grey with dark text and no border, the chosen tab is the colour of its level with white text, small rounded tops, and the line under the row in the level colour */var pal0=DesktopAppearance.Palette;var color=selected?pal0.ActiveTab(depth):pal0.Dark?Color.FromArgb(44,44,46):Color.FromArgb(229,229,234);using(var fill=new SolidBrush(DesktopAppearance.Palette.Background))g.FillRectangle(fill,bounds);var face=new Rectangle(bounds.Left+1,bounds.Top+1,bounds.Width-2,bounds.Height-1);
-  /* iOS look (owner, 11 December 2026: "Iretain na lang yung dating tabs nested tabs gawin lang masmukhang ios"): the same folder tabs and colours per
-     level, with rounded top corners; tabs that are not chosen have a slight border in a deeper shade of their own colour (owner: "Lagyan mo siguro
-     ng border yung tabs na di naka highlight ng slight") */
-  float radius=Math.Min(5f,face.Width/3f);var old=g.SmoothingMode;g.SmoothingMode=SmoothingMode.AntiAlias;
-  using(var path=new GraphicsPath()){float l=face.Left+.5f,t=face.Top+.5f,r=face.Right-.5f,b=face.Bottom+1f,d=radius*2;
-   path.AddLine(l,b,l,t+radius);path.AddArc(l,t,d,d,180,90);path.AddArc(r-d,t,d,d,270,90);path.AddLine(r,t+radius,r,b);
-   using(var fill=new SolidBrush(color))g.FillPath(fill,path);}
-  g.SmoothingMode=old;/* the mock-up: Inter Medium in the secondary label colour, the chosen tab white semibold */var pal=DesktopAppearance.Palette;TextRenderer.DrawText(g,tab.TabPages[index].Text,selected?PremiumControls.Bold(tab.Font):tab.Font,new Rectangle(bounds.Left+4,bounds.Top+1,Math.Max(1,bounds.Width-8),Math.Max(1,bounds.Height-1)),selected?pal.ActiveTabText:pal.Dark?Color.FromArgb(235,235,245):Color.FromArgb(60,60,67),TextFormatFlags.NoPrefix|TextFormatFlags.VerticalCenter|TextFormatFlags.HorizontalCenter|TextFormatFlags.SingleLine);}
+ internal static void Draw(TabControl tab,Graphics g,int index,Rectangle bounds){if(index<0||index>=tab.TabCount||bounds.Width<3||bounds.Height<8)return;bool selected=index==tab.SelectedIndex;int depth=Depth(tab);var pal=DesktopAppearance.Palette;
+  /* folder tabs (owner, 12 December 2026: "Pero di kasi mukhang tabs ng folder"; supersedes the flat grey pills of the iOS mock-up 02): each tab is a
+     folder tab - slanted sides with rounded tops, outlined, the tabs not chosen a little lower and behind their neighbours (they overlap), the chosen
+     tab full height in the colour of its level and joined to the level-colour edge of its page (no line under it) */
+  int slant=DisplayScale.Px(4);int drop=selected?0:DisplayScale.Px(3);
+  float l=bounds.Left-slant+.5f,r=bounds.Right+slant-.5f,t=bounds.Top+drop+.5f,b=bounds.Bottom+(selected?2f:0f);float radius=Math.Min(DisplayScale.Px(6),(r-l)/4f),d=radius*2,k=slant;
+  var old=g.SmoothingMode;g.SmoothingMode=SmoothingMode.AntiAlias;
+  using(var path=new GraphicsPath()){path.AddLine(l,b,l+k,t+radius);path.AddArc(l+k-radius*.3f,t,d,d,180,90);path.AddArc(r-k-d+radius*.3f,t,d,d,270,90);path.AddLine(r-k,t+radius,r,b);
+   var fill=selected?pal.ActiveTab(depth):pal.Dark?Color.FromArgb(50,50,54):Color.FromArgb(232,232,237);
+   using(var brush=new SolidBrush(fill))g.FillPath(brush,path);
+   if(!selected){using(var edge=new Pen(pal.Dark?Color.FromArgb(70,255,255,255):Color.FromArgb(70,60,60,67),1f))g.DrawPath(edge,path);}
+   else using(var edge=new Pen(ControlPaint.Dark(pal.ActiveTab(depth),.08f),1f))g.DrawPath(edge,path);}
+  g.SmoothingMode=old;var text=new Rectangle(bounds.Left+2,bounds.Top+drop,Math.Max(1,bounds.Width-4),Math.Max(1,bounds.Height-drop));
+  TextRenderer.DrawText(g,tab.TabPages[index].Text,selected?PremiumControls.Bold(tab.Font):tab.Font,text,selected?pal.ActiveTabText:pal.Dark?Color.FromArgb(235,235,245):Color.FromArgb(60,60,67),TextFormatFlags.NoPrefix|TextFormatFlags.VerticalCenter|TextFormatFlags.HorizontalCenter|TextFormatFlags.SingleLine);}
  /* the tabs in their own order, row after row from the top (owner, 11 December 2026: "yung arrangement ng tabs sa BOQ ayusin mo", the iOS
     mock-up 02): Windows moves the row of the chosen tab to the bottom, so the rows jumped; here the native tab widths are laid out left to
     right, wrapping in order, and the chosen tab stays where it is. Clicks on the strip go through Hit, not the native control. */
@@ -31,12 +36,10 @@ static class FolderTabPainter {
   long lp=m.LParam.ToInt64();var p=new Point((short)(lp&0xFFFF),(short)((lp>>16)&0xFFFF));int bottom=Enumerable.Range(0,tab.TabCount).Max(i=>tab.GetTabRect(i).Bottom);if(p.Y>=bottom)return false;
   int i0=Hit(tab,p);if(i0>=0&&i0!=tab.SelectedIndex)tab.SelectedIndex=i0;if(tab.CanFocus)tab.Focus();m.Result=IntPtr.Zero;return true;}
  internal static void Strip(TabControl tab,Graphics g){if(!PowTheme.IsPrepared(tab)||tab.TabCount==0)return;var rects=Enumerable.Range(0,tab.TabCount).Select(i=>tab.GetTabRect(i)).ToArray();int bottom=Math.Min(tab.ClientSize.Height,rects.Max(r=>r.Bottom)+1);if(bottom<1)return;var state=g.Save();try{g.SetClip(new Rectangle(0,0,tab.ClientSize.Width,bottom));/* the empty part of the tab rows is the grey page of the mock-ups, never the native (yellowish) control colour (owner, 11 December 2026: "bat may yellow sa empty spaces ng tabs") */using(var fill=new SolidBrush(DesktopAppearance.Palette.Background))g.FillRectangle(fill,0,0,tab.ClientSize.Width,bottom);var laid=Rows(tab);
-   /* owner (12 December 2026: "gawan mo ng ibang paraan para ok tignan", after the coloured line under every row was removed): rows of one
-      group sit on one soft tray (iOS grouped fill) with thin neutral separators between the rows, the level-colour line only under the last */
+   /* folder rows (owner, 12 December 2026: "Pero di kasi mukhang tabs ng folder"; the tray of "gawan mo ng ibang paraan" removed): the tabs of each
+      upper row stand on a thin neutral folder edge, the level-colour edge only under the last row, where the chosen tab joins its page */
    var rowBottoms=laid.Select(q=>q.Bottom).Distinct().OrderBy(v=>v).ToList();
-   if(rowBottoms.Count>1){var pal0=DesktopAppearance.Palette;int top=laid.Min(q=>q.Top)-2;
-    using(var tray=new SolidBrush(pal0.Dark?Color.FromArgb(18,255,255,255):Color.FromArgb(16,118,118,128)))g.FillRectangle(tray,0,top,tab.ClientSize.Width,bottom-2-top);
-    using(var sep=new Pen(pal0.Dark?Color.FromArgb(40,255,255,255):Color.FromArgb(30,60,60,67)))foreach(int rb in rowBottoms)if(rb<bottom-3)g.DrawLine(sep,DisplayScale.Px(8),rb,tab.ClientSize.Width-DisplayScale.Px(8),rb);}
+   if(rowBottoms.Count>1){var pal0=DesktopAppearance.Palette;using(var sep=new Pen(pal0.Dark?Color.FromArgb(70,255,255,255):Color.FromArgb(70,60,60,67)))foreach(int rb in rowBottoms)if(rb<bottom-3)g.DrawLine(sep,0,rb,tab.ClientSize.Width,rb);}
    for(int i=0;i<laid.Length;i++)if(i!=tab.SelectedIndex)Draw(tab,g,i,laid[i]);if(tab.SelectedIndex>=0&&tab.SelectedIndex<laid.Length)Draw(tab,g,tab.SelectedIndex,laid[tab.SelectedIndex]);/* Owner (17 November 2026): keep a full-width line under the tabs, also when they wrap onto two or more rows. *//* owner (12 December 2026: "Parang di ok nung nilagyan mo na ng line sa baba ng tabs"): one line under the last row only, never under every row */
    using(var line=new SolidBrush(DesktopAppearance.Palette.ActiveTab(Depth(tab))))g.FillRectangle(line,0,bottom-2,tab.ClientSize.Width,2);}finally{g.Restore(state);}
   /* no frame lines at the left, right and bottom of the page (owner, 21 November 2026: "alisin na din yung maraming lines sa baba at
