@@ -31,7 +31,7 @@ sealed class TitleBar:Control {
   if(!drawn)try{if(form.Icon!=null)using(var ic=new Icon(form.Icon,icon,icon))g.DrawIcon(ic,at);}catch(Exception){}
   int left=at.Right+DisplayScale.Px(8),right=Width-RightPad-Count*BW;
   var ink=active?(pal.Dark?Color.White:Color.Black):Color.FromArgb(pal.Dark?150:120,pal.Dark?235:60,pal.Dark?235:60,pal.Dark?245:67);
-  var second=pal.Dark?Color.FromArgb(152,152,159):Color.FromArgb(138,138,142);
+  var second=pal.Dark?Color.FromArgb(152,152,159):Color.FromArgb(99,99,104);
   const TextFormatFlags L=TextFormatFlags.NoPrefix|TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter;
   const TextFormatFlags F=L|TextFormatFlags.EndEllipsis|TextFormatFlags.HorizontalCenter;
   const string app="DTCE Tool Kit";int aw=TextRenderer.MeasureText(g,app,font,Size.Empty,L).Width;
