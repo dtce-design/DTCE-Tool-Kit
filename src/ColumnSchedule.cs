@@ -219,7 +219,10 @@ static partial class ColumnFormatter {
     Quantities / BBS), marked ASSUMED after the C/C (the reader stops at C/C) - never "Lo = 0" */
  internal static string TieWords(ColumnCell c,double clearMm){if(Math.Abs(c.S1Main-c.S2)<.5)return "1 - 50mm, AND REST AT "+c.S2.ToString("0",Inv)+"mm C/C";bool assumed;double lo=c.LoFor(clearMm,out assumed);return ProgramOfWorksForm.ColumnTieText(c,clearMm)+(assumed?" (Lo "+lo.ToString("0",Inv)+" ASSUMED)":"");}
  internal static string CellText(ColumnCell c){return CellText(c,0);}
- internal static string CellText(ColumnCell c,double clearMm){var parts=c.Counts.Select(k=>k.Value+" - %%C"+k.Key+"mm");return string.Join(" + ",parts)+" MAIN BARS\nWITH %%C"+c.TieDia+"mm LATERAL TIES SPACED AT\n"+TieWords(c,clearMm)+"\n("+c.Links.Count+" TIES/SET)";}
+ internal static string CellText(ColumnCell c,double clearMm){var parts=c.Counts.Select(k=>k.Value+" - %%C"+k.Key+"mm");
+  /* RCDC gives no ties for some wall-like sections (owner's drawing, 13 December 2026: "WITH Ø0mm ... AT 0mm C/C"): say so, never print a 0 mm tie */
+  if(c.TieDia<=0)return string.Join(" + ",parts)+" MAIN BARS\n(LATERAL TIES NOT GIVEN IN THE RCDC DRAWING)";
+  return string.Join(" + ",parts)+" MAIN BARS\nWITH %%C"+c.TieDia+"mm LATERAL TIES SPACED AT\n"+TieWords(c,clearMm)+"\n("+c.Links.Count+" TIES/SET)";}
  static bool Uniform(ColumnSchedule s,Func<ColumnCell,string> f){return s.Cells.Values.Select(f).Distinct().Count()<=1;}
  static string Grade(double fy){int g=fy>=515?75:fy>=410?60:fy>=340?50:fy>=270?40:fy>=225?33:0;return g>0?" (GRADE "+g+")":"";}
  /* the continuation mark of the sample between neighbouring sections of a row */

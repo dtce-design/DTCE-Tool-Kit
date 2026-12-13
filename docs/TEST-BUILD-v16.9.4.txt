@@ -1,0 +1,8 @@
+DTCE Tool Kit v16.9.4 (13 December 2026)
+
+Owner: "BAT ANG GULO NG TEXT?" (preview of v16.9.3).
+- The messy text was in the PNG preview sent from the test machine (rough renderer, fonts drawn too large); the DXF text itself sits in
+  its cells. The previews are now drawn with a proper DXF renderer.
+- Column cells whose RCDC drawing gives no ties (wall-like sections) no longer print "WITH Ø0mm LATERAL TIES ... AT 0mm C/C"; they say
+  "(LATERAL TIES NOT GIVEN IN THE RCDC DRAWING)".
+Tests (mono): LayoutMarksTests 15 passed, ColumnScheduleTests 45 passed. Not uploaded to the Microsoft Store.
