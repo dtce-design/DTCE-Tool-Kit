@@ -27,13 +27,15 @@ class WallFootingFigure:Control {
     g.FillPolygon(Brushes.Gainsboro,pts);g.DrawPolygon(ink,pts);g.DrawString("FIN. FLR. LVL.",font,text,left,top-16);
     /* bars across: bottom, up the 45° sides, then the extension in the slab */float by=bottom-cov,slabBar=sb-cov*0.6f,ex=(float)(ext*s);
     float up=by-slabBar;var path=new[]{new PointF(cx-fw/2-up-ex,slabBar),new PointF(cx-fw/2-up,slabBar),new PointF(cx-fw/2+cov*0.4f,by),new PointF(cx+fw/2-cov*0.4f,by),new PointF(cx+fw/2+up,slabBar),new PointF(cx+fw/2+up+ex,slabBar)};g.DrawLines(bar,path);
-    /* bars along, as shown: two at the bottom, then up the sides */int n=XMode=="Number of bars"?Math.Max(1,Math.Min(10,(int)Math.Round(XValue))):6;
-    var dots=new[]{new PointF(cx-fw/2+cov*0.6f,by-5),new PointF(cx+fw/2-cov*0.6f,by-5),new PointF(cx-fw/2-up*0.5f,(by+slabBar)/2-5),new PointF(cx+fw/2+up*0.5f,(by+slabBar)/2-5),new PointF(cx-fw/2-up-ex*0.5f,slabBar-5),new PointF(cx+fw/2+up+ex*0.5f,slabBar-5),new PointF(cx-fw/4,by-5),new PointF(cx+fw/4,by-5),new PointF(cx-fw/2-up-ex*0.9f,slabBar-5),new PointF(cx+fw/2+up+ex*0.9f,slabBar-5)};
-    for(int i=0;i<n;i++)g.FillEllipse(Brushes.Firebrick,dots[i].X-3,dots[i].Y-3,6,6);
+    /* slab bars run on through the thickening */using(var sl=new Pen(Color.Firebrick,1.2f))g.DrawLine(sl,cx-fw/2-up-ex-20,slabBar,cx+fw/2+up+ex+20,slabBar);
+    /* bars along, as shown: top row in the upper bends and under the wall, bottom row in the lower bends and the middle */int n=XMode=="Number of bars"?Math.Max(1,Math.Min(12,(int)Math.Round(XValue))):6;
+    int nt=(n+1)/2,nb=n-nt;float tx0=cx-fw/2-up+3,tx1=cx+fw/2+up-3,bx0=cx-fw/2+cov*0.4f+3,bx1=cx+fw/2-cov*0.4f-3;PointF lead=new PointF(bx1,by-4);
+    for(int i=0;i<nt;i++){float x=nt==1?cx:tx0+i*(tx1-tx0)/(nt-1);g.FillEllipse(Brushes.Firebrick,x-3,slabBar+1,6,6);}
+    for(int i=0;i<nb;i++){float x=nb==1?cx:bx0+i*(bx1-bx0)/(nb-1);g.FillEllipse(Brushes.Firebrick,x-3,by-7,6,6);if(i==0)lead=new PointF(x,by-4);}
     /* the extension, dimensioned above the slab */if(ext>0)Dim(g,thin,font,text,cx-fw/2-up-ex,cx-fw/2-up,top-30,ext.ToString("0",Ci)+" (TYP.)");
     VDim(g,thin,font,text,Math.Max(30,cx-fw/2-run-16),top,bottom,t.ToString("0",Ci));
     float ly=bottom+gb+40;g.DrawLine(thin,cx+fw/4,by,cx+fw/2+40,ly+6);g.DrawString(AcrossText,font,text,new RectangleF(cx+fw/2+44,ly,W-cx-fw/2-48,32));
-    g.DrawLine(thin,cx-fw/2-up*0.5f,(by+slabBar)/2-5,cx-fw/2-60,ly+6);g.DrawString(AlongText,font,text,new RectangleF(6,ly,cx-fw/2-66,32),new StringFormat{Alignment=StringAlignment.Far});}
+    g.DrawLine(thin,lead.X,lead.Y,cx-fw/2-60,ly+6);g.DrawString(AlongText,font,text,new RectangleF(6,ly,cx-fw/2-66,32),new StringFormat{Alignment=StringAlignment.Far});}
    else{lx=Math.Max(W*0.64f,cx+fw/2+20);g.FillRectangle(Brushes.Gainsboro,cx-fw/2,top,fw,ft);g.DrawRectangle(ink,cx-fw/2,top,fw,ft);float ngl=top-Math.Max(24,(float)(350*s));
     using(var dash=new Pen(Color.FromArgb(120,120,120),1f){DashStyle=DashStyle.Dash})g.DrawLine(dash,6,ngl,lx-10,ngl);g.DrawString("NAT. GRD. LVL.",font,text,8,ngl-16);
     float by=bottom-cov;g.DrawLine(bar,cx-fw/2+cov*0.5f,by,cx+fw/2-cov*0.5f,by);
