@@ -45,7 +45,7 @@ static class FootingScheduleImportTests {
    Check(Convert.ToString(r1.Cells[2].Value)=="2.3"&&Convert.ToString(r1.Cells[4].Value)=="0.3"&&Convert.ToString(r1.Cells[11].Value)=="20"&&Convert.ToString(r1.Cells[13].Value)=="9","size and bars from the schedule mark: "+Convert.ToString(r1.Cells[13].Value));
    Check(r1.Tag!=null&&Convert.ToString(r1.Cells[g.Columns["ScheduleMark"].Index].Value)=="F1","row estimated and linked to its schedule mark");
    var wall=f.WallFootingSchedule;Check(wall!=null&&wall.Rows.Cast<System.Windows.Forms.DataGridViewRow>().Where(r=>!r.IsNewRow).Select(r=>Convert.ToString(r.Cells[0].Value)).SequenceEqual(new[]{"WF-1","WF-2"}),"standard wall footing types");
-   Check(Convert.ToString(wall.Rows[1].Cells[7].Value)=="6"&&Convert.ToString(wall.Rows[0].Cells[10].Value)=="300","WF-2 6-Ø10 along, Ø10 @ 300 across");
+   Check(Convert.ToString(wall.Rows[1].Cells[7].Value)=="5"&&Convert.ToString(wall.Rows[1].Cells[2].Value)=="0.30"&&Convert.ToString(wall.Rows[1].Cells[3].Value)=="200"&&Convert.ToString(wall.Rows[1].Cells[16].Value)=="100"&&Convert.ToString(wall.Rows[0].Cells[10].Value)=="300","WF-2 300 bottom, 200 from FFL, slab 100, 5-Ø10 along, Ø10 @ 300 across");
    Check(Convert.ToString(wall.Rows[1].Cells[15].Value)=="300"&&Convert.ToString(wall.Rows[0].Cells[15].Value)=="0"&&Convert.ToString(wall.Rows[1].Cells[14].Value)==WallFootingFigure.Thickened,"interior bars run 300 into the slab each side");}
   Console.WriteLine("FootingScheduleImportTests: "+checks+" checks passed");}
 }

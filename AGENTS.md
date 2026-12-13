@@ -1755,9 +1755,11 @@ replaced; User visibility stays Public; no TestFlight). Later versions again nee
 v16.10.2 (owner, 13 December 2026: "sa boq allow mag upload ng foundation schedule. estimate based on the schedule"; "isama ang wall footing ... standard
 ito pero pwedeng iedit"; "lagyan mo ng figure"; "extended na 300mm na wall footing rebar"): Footing Estimate "Load foundation schedule DXF"
 (src/FootingScheduleBoq.cs: Foundation Formatter output or RCDC schedule -> Manual footing schedules + one row per mark; isolated qty = columns);
-Wall Footing Estimate "Wall footing types (standard)" - WF-1 exterior embedded wall footing / WF-2 interior thickened slab (400 bottom at 250 from FFL, 45° sides, on gravel; 3 / 6-Ø10 (WF-2: 3 in the upper bends and under the wall, 3 in the lower bends and the middle, as the owner's detail),
+Wall Footing Estimate "Wall footing types (standard)" - WF-1 exterior embedded wall footing / WF-2 interior thickened slab (owner's detail of 13 December 2026: slab on fill 100 (variable), thickened 100 more to a 300 bottom,
+45° sides, 100 well-compacted gravel fill following the shape, dowel 200 above FFL; 3-Ø10 / 5-Ø10 (WF-2: upper bends and under the wall, lower bends);
 Ø10 @ 300 across, WF-2 bars bent up the sides and 300 into the slab each side), editable with the section figure (src/WallFootingFigure.cs; two
-styles only: embedded / thickened slab, owner "bat tatlo yung thickend salb"). Not uploaded.
+styles only: embedded / thickened slab, owner "bat tatlo yung thickend salb"). Cut length across = b - 2c + 2√2 d + 2 x 300 (typical, kept) with d = thickness - slab; the straight slab bars
+are the slab estimate, never in the footing computation. Not uploaded.
 Done 13 December 2026: v16.10.1 merged to main (PR #88, Windows CI green; GitHub release v16.10.1-build-664). Store run 49113751718 (first attempt,
 replace_pending_store_submission=true): new User (1152921505702695013; visibility Public) and Admin (1152921505702694885; visibility Private) submissions
 were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.10.2 and later need a
