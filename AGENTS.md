@@ -1746,4 +1746,5 @@ layouts of several floors at once, one row per floor with its own prefix / floor
 name, one DXF per floor; the Slab Schedule Formatter has "Load layout DXF" (S1, S2 ... on "Slab Nos" -> new slab marks, schedule beside it). Not uploaded.
 v16.10.1 (owner, 13 December 2026: "yung line sa itaas"; "mabagal lumipat sa kabilang tabs"; "parang malabo kasi tignan"): header hairline full width
 (HeaderBar.DisplayRectangle); one queued ShowCommands per loop (LauncherForm.QueueCommands); Live Loads list rebuilt only when needed; folder tabs print
-PRF_CLIENT only; secondary text darker (Muted 99,99,104); tests/TabSwitchProbe.cs writes Windows tab timings. Not uploaded.
+PRF_CLIENT only; NavigationTabs gets DrawMode / ShowToolTips / ItemSize / Padding 14 / font in its constructor (set later they recreated the tab
+control and its whole page on the first open; never set them after the window exists); secondary text darker (Muted 99,99,104); tests/TabSwitchProbe.cs writes Windows tab timings. Not uploaded.
