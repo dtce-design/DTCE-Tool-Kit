@@ -1736,3 +1736,7 @@ tabs / tables, SF Symbols icons, dark-mode captions, faster tab loading; v16.9.0
 original Drawing1 template with the old marks, columns without RCDC ties named, formatter preview D1 / D2, template layers and no annotative) after its Windows
 CI passes (PR #87 to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule; User
 visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+Done 13 December 2026: v16.9.6 merged to main (PR #87, Windows CI green; GitHub release v16.9.6-build-647). Store run 49069034224 (first attempt,
+replace_pending_store_submission=true): new Admin (1152921505702692298; visibility Private) and User (1152921505702692299; visibility Public) submissions
+were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.9.7 and later need a
+new explicit request.
