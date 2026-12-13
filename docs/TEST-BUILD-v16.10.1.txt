@@ -1,0 +1,21 @@
+DTCE Tool Kit v16.10.1 (13 December 2026) - test build notes
+
+Owner: "yung line sa itaas"; "mabagal lumipat sa kabilang tabs, super bagal din iload yung laman"; "parang malabo kasi tignan".
+
+- Header hairline: the docked title / commands of the header bar stop 1 px above its bottom (HeaderBar.DisplayRectangle), so the
+  line runs the whole width instead of showing only in the gaps.
+- Tab switching: one ShowCommands per message loop (LauncherForm.QueueCommands) instead of one per descendant VisibleChanged;
+  Live Loads rebuilds its list only on the first show or when LL3 changed; the folder tab control prints only its own client
+  (PRF_CLIENT) into its paint bitmap, not the whole page again.
+- First open of a sheet (Windows CI probe with a stack sampler): the tab controls were recreated with everything under them on their
+  first show - the theme set DrawMode / ShowToolTips / Padding after the window existed, and every tab was 3 px short of the caption room
+  (native width = text + 2 x padding - 7). NavigationTabs now gets the theme values in its constructor and the padding is 14.
+  First opens on the CI runner: Trusses 3.1 -> 0.5 s, Purlin 2.2 -> 1.05 s, Earthquake 2.2 -> 0.77 s, Load Combinations 1.8 -> 0.68 s,
+  Staircase 2.0 -> 0.72 s, Foundations 1.8 -> 0.35 s, Wind 1.8 -> 0.49 s; switching between opened tabs <= 0.4 s.
+- Sharper secondary text: light palette Muted and the title bar secondary text 99,99,104 (contrast 5.7:1, was 138,138,142).
+- tests/TabSwitchProbe.cs (Windows CI): timings of opening / switching the Design Sheets and Formatters tabs in
+  test-results/tab-switch-timings.txt; bounded (1 s settle, one nested level) with a 240 s watchdog that names a hung tab, the open breakdown (create / show / restore)
+  and a UI-thread stack sampler.
+- tests/WindCasesTabTests.cs: the "No wind load cases yet" check runs last, with the wind-model link emptied.
+
+Not verified on Windows by eye. Not uploaded to the Microsoft Store.

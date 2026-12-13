@@ -78,6 +78,9 @@ static class PremiumControls {
 class HeaderBar:Panel {
  internal const int Tall=52;
  public HeaderBar(){DoubleBuffered=true;ResizeRedraw=true;}
+ /* the docked title and commands stop 1 px above the bottom, so the hairline runs the whole width (owner's Workspaces screenshot, 13 December
+    2026: "yung line sa itaas" - the line showed only in the gaps between the title and the commands) */
+ public override Rectangle DisplayRectangle{get{var r=base.DisplayRectangle;r.Height=Math.Max(0,r.Height-1);return r;}}
  protected override void OnPaint(PaintEventArgs e){base.OnPaint(e);using(var pen=new Pen(DesktopAppearance.Palette.Line))e.Graphics.DrawLine(pen,0,Height-1,Width,Height-1);}
 }
 /* the large title and its subtitle on one baseline (the mock-up's "Design Sheets  Steel · Purlin Design") */

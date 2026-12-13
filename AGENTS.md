@@ -1736,3 +1736,19 @@ tabs / tables, SF Symbols icons, dark-mode captions, faster tab loading; v16.9.0
 original Drawing1 template with the old marks, columns without RCDC ties named, formatter preview D1 / D2, template layers and no annotative) after its Windows
 CI passes (PR #87 to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule; User
 visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+Done 13 December 2026: v16.9.6 merged to main (PR #87, Windows CI green; GitHub release v16.9.6-build-647). Store run 49069034224 (first attempt,
+replace_pending_store_submission=true): new Admin (1152921505702692298; visibility Private) and User (1152921505702692299; visibility Public) submissions
+were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.9.7 and later need a
+new explicit request.
+v16.10.0 (owner, 13 December 2026: "PWEDE NA BA MAG INSERT OR MAGLOAD NG MULTIPLE DXF, TAPOS PER FLOOR MAY KANYA KANYANG BEAM ID, GANON DIN
+SA SLAB?"; "GANON DIN SA LAYOUT, PAPALITAN YUNG SLAB MARK"): Beam and Slab Schedule Formatters "Multiple floors…" (src/FloorBatch.cs) - schedules and
+layouts of several floors at once, one row per floor with its own prefix / floor title (never the same prefix twice), layouts paired by level then file
+name, one DXF per floor; the Slab Schedule Formatter has "Load layout DXF" (S1, S2 ... on "Slab Nos" -> new slab marks, schedule beside it). Not uploaded.
+v16.10.1 (owner, 13 December 2026: "yung line sa itaas"; "mabagal lumipat sa kabilang tabs"; "parang malabo kasi tignan"): header hairline full width
+(HeaderBar.DisplayRectangle); one queued ShowCommands per loop (LauncherForm.QueueCommands); Live Loads list rebuilt only when needed; folder tabs print
+PRF_CLIENT only; NavigationTabs gets DrawMode / ShowToolTips / ItemSize / Padding 14 / font in its constructor (set later they recreated the tab
+control and its whole page on the first open; never set them after the window exists); secondary text darker (Muted 99,99,104); tests/TabSwitchProbe.cs writes Windows tab timings. Not uploaded.
+New owner request (13 December 2026, "push at upload sa store"): release v16.10.1 (User and Admin; v16.10.0 multiple floors in the Beam / Slab
+formatters and slab layout marks, v16.10.1 header line, faster first tab open, darker secondary text) after its Windows CI passes (PR #88 to main for the
+GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule - the pending v16.9.6 submissions are
+replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.

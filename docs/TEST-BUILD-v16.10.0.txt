@@ -1,0 +1,15 @@
+DTCE Tool Kit v16.10.0 (13 December 2026)
+
+Owner: "SA FORMATTER, PWEDE NA BA MAG INSERT OR MAGLOAD NG MULTIPLE DXF, TAPOS PER FLOOR MAY KANYA KANYANG BEAM ID, GANON DIN SA
+SLAB?"; "GANON DIN SA LAYOUT, PAPALITAN YUNG SLAB MARK".
+- Beam and Slab Schedule Formatters: "Multiple floors…" (src/FloorBatch.cs). Choose the schedule and layout DXFs of every floor at
+  once; each schedule is one floor row with its own prefix and floor title (2B / 3B ..., 2S / 3S ..., GB, RFB, URFB / URFS from the
+  file name, else numbered by level), so the marks of each floor are its own. A layout is paired with its schedule by the level in the
+  titles (RCDC "LEVEL : 12.6 M" / "PLAN AT 12.6 M"), else by the file name (UPPER_ROOF_SCHEDULE / UPPER_ROOF_LAYOUT); "Layout for
+  the floor…" / "No layout" change it. The same prefix on two floors is refused. "Export all floors…" writes one DXF per floor in a
+  chosen folder: the layout with the new marks and the schedule beside it, or the schedule alone.
+- Slab Schedule Formatter: "Load layout DXF" - the RCDC slab layout (S1, S2 ... on layer "Slab Nos") gets the new slab marks and the
+  revised slab schedule is added beside it in one DXF, as for beams and columns. Beam / column numbers of the layout stay.
+Checks (Linux): FloorBatchTests 15 (made-up samples), LayoutMarksTests 15, SlabFormatterTests 15, ColumnScheduleTests 45 passed.
+The owner's UPPER_ROOF schedule + layout: paired by level 12.6, prefix URFS, S1-S4 -> URFS-001, ezdxf audit clean. The owner's files are
+not committed. Not opened in AutoCAD; the window was not run on Windows here.
