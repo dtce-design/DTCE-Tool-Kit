@@ -1728,3 +1728,8 @@ schedule is the original Drawing1 template - four marks per block, blocks side b
 v16.9.4: column cells without RCDC ties say so (never "Ø0mm ... 0mm C/C"). Not uploaded.
 v16.9.5 (owner's Foundation Formatter screenshot "yung footing dimension D1 D2"): the formatter DXF preview strips MTEXT codes and shows stacked text
 (\S^ 1;) as its parts, so the template headers read D1 / D2. Not uploaded.
+New owner request (13 December 2026, "push at upload sa store"): release v16.9.5 (User and Admin; v16.8.6 roomier tabs / tables, SF Symbols icons, dark-mode
+captions, faster tab loading; v16.9.0-v16.9.5 layout DXF with revised beam / column marks, column schedule on the original Drawing1 template with the old
+marks, columns without RCDC ties named, formatter preview D1 / D2) after its Windows CI passes (PR #87 to main for the GitHub release, then
+publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule; User visibility stays Public; no TestFlight). Later versions
+again need a new explicit request.
