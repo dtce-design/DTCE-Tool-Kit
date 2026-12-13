@@ -18,6 +18,7 @@ Owner: "isama ang wall footing ... standard ito pero pwedeng iedit"; "lagyan mo 
   the sides and run 300 mm into the slab each side.
 - Add / edit types with the section figure beside the inputs (src/WallFootingFigure.cs): style embedded wall footing /
   thickened slab (two styles), width, thickness, bars and the extension, redrawn as typed.
+- WF-1 bars across: 90° hooks up at both ends, leg 12db = 120 mm (editable); cut = b - 2c + 2 x hook = 490 mm.
 - Cut length across = b - 2c + 2√2·d + 2 × extension (300 typical); the figure shows it. Straight slab bars are not in the footing take-off.
 - Thickened slab: concrete below the slab = (b + d) x d (d = thickness - slab); bars across lengthened by (2√2 - 1)d + 2 x extension.
 - The extension is added to the cut length of the bars across only (FootingTakeoff.Calculate acrossExtra).
