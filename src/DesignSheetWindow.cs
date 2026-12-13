@@ -351,7 +351,7 @@ sealed class SummaryTable:ScrollableControl {
   for(int i=0;i<n;i++)xs[i+1]=xs[i]+need[i];return xs;}
  const TextFormatFlags HeadWrap=TextFormatFlags.WordBreak|TextFormatFlags.Bottom|TextFormatFlags.NoPrefix|TextFormatFlags.TextBoxControl;
  TextFormatFlags HeadAlign(int i,int n){return HeadWrap|(i>0&&n>2&&i<n-1?TextFormatFlags.Right:TextFormatFlags.Left);}
- int[] Heights(Graphics g,float[] xs,Font head,out int headH){int baseH=Math.Max(DisplayScale.Px(44),Font.Height+16);/* Apple HIG 44 pt rows, v16.8.6 (owner: "huwag gawin compact") */headH=baseH;
+ int[] Heights(Graphics g,float[] xs,Font head,out int headH){int baseH=Math.Max(DisplayScale.Px(40),Font.Height+14);/* v16.8.6 (owner: "huwag gawin compact"; "SAKTO LANG") */headH=baseH;
   for(int i=0;i<Columns.Length;i++){int w=Math.Max(10,(int)(xs[i+1]-xs[i])-12);headH=Math.Max(headH,TextRenderer.MeasureText(g,Columns[i].ToUpperInvariant(),head,new Size(w,0),HeadWrap).Height+12);}
   var hs=new int[rows.Count];
   for(int r=0;r<rows.Count;r++){int h=baseH;string c0=rows[r].Length>0?rows[r][0]??"":"";int w0=Math.Max(10,(int)(xs[1]-xs[0])-12);int t=TextRenderer.MeasureText(g,c0,Font,new Size(w0,0),Wrap).Height+10;hs[r]=Math.Max(h,t);}return hs;}

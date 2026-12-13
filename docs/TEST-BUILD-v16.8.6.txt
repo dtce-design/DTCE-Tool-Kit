@@ -2,12 +2,15 @@ DTCE Tool Kit v16.8.6 (13 December 2026)
 
 Owner: "huwag gawin compact"; "hindi ako nagagandahan sa tables / tabs"; "ayusin based doon sa apple interface guidelines";
 "dark mdoe yan?"; "adjust mo lahat ng icons para tumama sa apple interface guidelines".
-- Tabs: 34 px high with 16 px side padding (was 26 / 10). Captions drawn crisp on their own box with the tab fill as back colour
+- Tabs: 30 px high with 12 px side padding (was 26 / 10; owner: "HUWAG MASYADONG MALUWAG NA PADDING YUNG SAKTO LANG"). Captions drawn crisp on their own box with the tab fill as back colour
   (the strip bitmap blurred ClearType text of the tabs not chosen); chosen tab semibold, others regular.
-- Tables: grid rows 44 px (Apple HIG), cell padding 12 x 6, header padding 12 x 10; design sheet summary tables rows 44 px with
+- Tables: grid rows 40 px, cell padding 10 x 4, header padding 10 x 8; design sheet summary tables rows 40 px with
   separators inset 16 px in the palette line colour (dark mode too).
 - Icons: one SF Symbols style set (src/SymbolIcons.cs: folder, tray + arrow, square.and.pencil, info, doc.text, printer, plus / minus,
   arrow.clockwise, gearshape), one tint, round caps; the Workspaces icons and the command button icons use it.
 - Dark mode: the Workspaces section captions (ESTIMATE, DESIGN ...) paint the page colour - they were white bands.
 - Workspaces header subtitle is only the edition (the title bar says DTCE Tool Kit), so it is no longer cut.
+- Tab loading (owner: "ayusin mo din yung mabagal na pag-load ng tabs"): the strip stays frozen until the new page has its scaling, all its
+  child windows and its layout, then it is drawn once; pages not shown get their child windows ahead of time while the app is idle
+  (TabWarm, at most 25 ms per tick).
 Not verified on a Windows desktop. Not uploaded to the Microsoft Store.

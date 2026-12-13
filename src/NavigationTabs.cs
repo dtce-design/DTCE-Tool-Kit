@@ -9,7 +9,7 @@ class NavigationTabs:TabControl {
  internal static bool KeyboardFocusVisible(TabControl tabs){return false;}
  public NavigationTabs(){SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer,false);SetStyle(ControlStyles.ResizeRedraw,true);Appearance=TabAppearance.Normal;Alignment=TabAlignment.Top;Multiline=true;SizeMode=TabSizeMode.Normal;}
  void HideNativeFocus(){if(IsHandleCreated)SendMessage(Handle,0x128,new IntPtr(0x10001),IntPtr.Zero);}
- protected override void OnHandleCreated(EventArgs e){base.OnHandleCreated(e);HideNativeFocus();ScheduleCaptionMeasure();}
+ protected override void OnHandleCreated(EventArgs e){base.OnHandleCreated(e);HideNativeFocus();ScheduleCaptionMeasure();TabWarm.Add(this);}
  protected override void OnGotFocus(EventArgs e){base.OnGotFocus(e);HideNativeFocus();}
  /* owner's video (12 December 2026: "bat ganon nagloload?"): the window is frozen from the click until the new page has been built and laid
     out, then drawn once - no grey half-built page in between */
@@ -17,7 +17,10 @@ class NavigationTabs:TabControl {
  /* owner (12 December 2026: "Antagal ng 1.5sec"): the safety thaw is 0.3 s (was 1.5 s), the page is drawn right after the selection
     handlers return (one posted message, was two), and a click on the tab already chosen never freezes */
  void Freeze(){if(frozen||stripHidden||!IsHandleCreated||!Visible)return;frozen=true;SendMessage(Handle,0x0B,IntPtr.Zero,IntPtr.Zero);if(thawTimer==null){thawTimer=new Timer{Interval=300};thawTimer.Tick+=(a,b)=>Thaw();}thawTimer.Stop();thawTimer.Start();}
- void Thaw(){if(thawTimer!=null)thawTimer.Stop();if(!frozen)return;frozen=false;if(IsDisposed||!IsHandleCreated)return;SendMessage(Handle,0x0B,(IntPtr)1,IntPtr.Zero);try{RedrawWindow(Handle,IntPtr.Zero,IntPtr.Zero,0x0001|0x0004|0x0080|0x0100);}catch(Exception){Refresh();}}
+ /* v16.8.6 (owner, 13 December 2026: "ayusin mo din yung mabagal na pag-load ng tabs"; video: pages painted as grey / white blocks): before
+    the strip is thawed, the new page gets its pending display scaling, every child window and its layout, so it is drawn once, whole */
+ void Ready(){var page=SelectedTab;if(page==null||page.IsDisposed)return;try{DisplayScale.Flush();TabWarm.Handles(page,int.MaxValue);page.PerformLayout();}catch(Exception){}}
+ void Thaw(){if(thawTimer!=null)thawTimer.Stop();if(!frozen)return;if(!IsDisposed&&IsHandleCreated)Ready();frozen=false;if(IsDisposed||!IsHandleCreated)return;SendMessage(Handle,0x0B,(IntPtr)1,IntPtr.Zero);try{RedrawWindow(Handle,IntPtr.Zero,IntPtr.Zero,0x0001|0x0004|0x0080|0x0100);}catch(Exception){Refresh();}}
  [DllImport("user32.dll")]static extern bool RedrawWindow(IntPtr h,IntPtr rect,IntPtr region,uint flags);
  protected override void OnSelecting(TabControlCancelEventArgs e){base.OnSelecting(e);if(!e.Cancel&&e.TabPageIndex!=SelectedIndex)Freeze();}
  protected override void OnSelectedIndexChanged(EventArgs e){try{base.OnSelectedIndexChanged(e);}finally{if(frozen)try{BeginInvoke((Action)Thaw);}catch(InvalidOperationException){Thaw();}}HideNativeFocus();ScheduleCaptionMeasure();Invalidate();}
@@ -46,6 +49,24 @@ class NavigationTabs:TabControl {
   catch(Exception){}finally{EndPaint(Handle,ref ps);}
   m.Result=IntPtr.Zero;return true;}
  protected override void WndProc(ref Message m){if(!stripHidden&&FolderTabPainter.Mouse(this,ref m))return;if(m.Msg==0xF&&BufferedPaint(ref m))return;if(m.Msg==0x14&&!stripHidden&&PowTheme.IsPrepared(this)){m.Result=(IntPtr)1;return;}base.WndProc(ref m);if(m.Msg==0x129)m.Result=new IntPtr(m.Result.ToInt64()|1);if(IsDisposed||!IsHandleCreated)return;if(stripHidden)return;if(m.Msg==0xF)using(var graphics=Graphics.FromHwnd(Handle))FolderTabPainter.Strip(this,graphics);else if((m.Msg==0x317||m.Msg==0x318)&&m.WParam!=IntPtr.Zero)try{using(var graphics=Graphics.FromHdc(m.WParam))FolderTabPainter.Strip(this,graphics);}catch(Exception){}/* WM_PRINT: screenshots too */else if((m.Msg==0x317||m.Msg==0x318)&&m.WParam!=IntPtr.Zero)using(var graphics=Graphics.FromHdc(m.WParam))FolderTabPainter.Strip(this,graphics);}
+}
+/* v16.8.6: the pages not shown get their child windows ahead of time, a few at a time while the app is idle (at most 25 ms per tick), so the
+   first click on a large tab (Foundations, Staircase, Beam Design) no longer builds hundreds of windows while the page paints */
+static class TabWarm {
+ static readonly System.Collections.Generic.List<WeakReference> queue=new System.Collections.Generic.List<WeakReference>();static Timer timer;
+ internal static void Add(TabControl tabs){if(tabs==null)return;foreach(TabPage p in tabs.TabPages)queue.Add(new WeakReference(p));
+  if(timer==null){timer=new Timer{Interval=60};timer.Tick+=(a,b)=>Step();}if(!timer.Enabled)timer.Start();}
+ static void Step(){var watch=System.Diagnostics.Stopwatch.StartNew();
+  while(queue.Count>0&&watch.ElapsedMilliseconds<25){var page=queue[0].Target as TabPage;
+   if(page==null||page.IsDisposed||page.Parent==null||!page.Parent.IsHandleCreated){queue.RemoveAt(0);continue;}
+   if(Handles(page,25-(int)watch.ElapsedMilliseconds))queue.RemoveAt(0);}
+  if(queue.Count==0&&timer!=null)timer.Stop();}
+ /* true when every control under the page has its window */
+ internal static bool Handles(Control c,int budgetMs){var watch=System.Diagnostics.Stopwatch.StartNew();var stack=new System.Collections.Generic.Stack<Control>();stack.Push(c);
+  while(stack.Count>0){var x=stack.Pop();if(x.IsDisposed||x.Disposing)continue;
+   if(!x.IsHandleCreated){if(watch.ElapsedMilliseconds>=budgetMs)return false;try{var h=x.Handle;}catch(Exception){continue;}}
+   foreach(Control child in x.Controls)stack.Push(child);}
+  return true;}
 }
 /* TabPages.Insert does nothing on Windows before the tab control has its handle (the Beam Design "STAAD beams" and Pile Cap "STAAD support"
    tabs never showed, owner, 5 December 2026: "asan diyan?"): the pages are put back in order with Add only. */

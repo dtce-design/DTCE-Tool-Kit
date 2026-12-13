@@ -3,7 +3,7 @@ namespace BeamScheduleFormatter {
 // Uniform row height on POW measurement sheets (owner, 17 November 2026): long text no longer grows a row.
 // Text that does not fit ends with "…" and the full text shows as a tooltip; input issues are also listed under the BOQ.
 internal static partial class PowTheme {
- internal const int CompactRowHeight=44;/* Apple HIG row height, v16.8.6 (owner, 13 December 2026: "huwag gawin compact") */
+ internal const int CompactRowHeight=40;/* v16.8.6 (owner, 13 December 2026: "huwag gawin compact"; then "HUWAG MASYADONG MALUWAG ... SAKTO LANG") */
  static readonly ConditionalWeakTable<DataGridView,object> compactGrids=new ConditionalWeakTable<DataGridView,object>();
  internal static void CompactRows(DataGridView grid){if(grid==null)return;object marker;if(!compactGrids.TryGetValue(grid,out marker))compactGrids.Add(grid,new object());ApplyCompact(grid);}
  internal static bool IsCompact(DataGridView grid){object marker;return grid!=null&&compactGrids.TryGetValue(grid,out marker);}
