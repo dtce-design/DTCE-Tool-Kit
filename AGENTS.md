@@ -1748,3 +1748,7 @@ v16.10.1 (owner, 13 December 2026: "yung line sa itaas"; "mabagal lumipat sa kab
 (HeaderBar.DisplayRectangle); one queued ShowCommands per loop (LauncherForm.QueueCommands); Live Loads list rebuilt only when needed; folder tabs print
 PRF_CLIENT only; NavigationTabs gets DrawMode / ShowToolTips / ItemSize / Padding 14 / font in its constructor (set later they recreated the tab
 control and its whole page on the first open; never set them after the window exists); secondary text darker (Muted 99,99,104); tests/TabSwitchProbe.cs writes Windows tab timings. Not uploaded.
+New owner request (13 December 2026, "push at upload sa store"): release v16.10.1 (User and Admin; v16.10.0 multiple floors in the Beam / Slab
+formatters and slab layout marks, v16.10.1 header line, faster first tab open, darker secondary text) after its Windows CI passes (PR #88 to main for the
+GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule - the pending v16.9.6 submissions are
+replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
