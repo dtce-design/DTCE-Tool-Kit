@@ -1,0 +1,10 @@
+DTCE Tool Kit v16.9.2 - test build notes (13 December 2026)
+
+Column schedule back on the owner's template (owner: "HINDI GANYAN YUNG STANDARD TEMPLATE NA BINIGAY KO"; supersedes the per-mark
+blocks of v16.9.1)
+- Drawing1 template again: four marks per block in order, one COLUMN MARKED / level header per block, a merged cell where a
+  mark keeps its section, X where the mark has no column.
+- Elevations not wide: in each block, neighbouring levels with the same section for all four marks are one header band
+  ("lowest TO highest"); the floor levels inside stay in the hidden data (LEVELS|) and read back for the BBS / BOQ.
+- Blocks wrap into rows about 1200 wide; the WALL block keeps its joined levels (v16.9.1).
+Tests: tests/LayoutMarksTests.cs. Not uploaded to the Store.

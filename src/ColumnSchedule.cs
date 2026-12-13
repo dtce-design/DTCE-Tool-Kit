@@ -236,18 +236,16 @@ static partial class ColumnFormatter {
   if(notes.Count>0)sh.Text("NOTES:    "+string.Join("\n              ",notes),0,top+9.76,2.5,1,false,"NOTES");
   sh.Text(s.OpenExtra?"EXTRA TIES: OPEN":"EXTRA TIES: CLOSED",0,top+1,1,1,false,Data);
   double x0=0,bottom=top-headH;var sizes=s.Cells.Values.SelectMany(c=>c.Bars).Select(b=>b.Dia).Distinct().OrderByDescending(d=>d).ToList();
-  /* each column's levels with the same section are one band (owner, 13 December 2026: "IHIWALAY MO YUNG COLUMNS, IMERGE MO YUNG LEVEL";
-     "IMERGE MO YUNG ELEVATIONS, PARA DI WIDE"): a block holds the marks (up to four, in order) whose bands break at the same levels, the
-     header names each band from its lowest to its highest level, and the levels inside a band stay in the hidden data (LEVELS|) */
-  var ord=Enumerable.Range(0,s.Levels.Count).OrderBy(l=>Math.Min(s.Levels[l].FromM,s.Levels[l].ToM)).ToList();
-  Func<ColumnGroup,List<List<int>>> runsOf=g=>{var runs=new List<List<int>>();int a=ord.FindIndex(l=>s.Cell(g.Source[0],l)!=null),b=ord.FindLastIndex(l=>s.Cell(g.Source[0],l)!=null);if(a<0)return runs;
-   for(int i=a;i<=b;i++){var c=s.Cell(g.Source[0],ord[i]);var last=runs.Count==0?null:runs[runs.Count-1];var pc=last==null?null:s.Cell(g.Source[0],last[0]);if(last!=null&&(c==null&&pc==null||c!=null&&pc!=null&&c.Signature()==pc.Signature()))last.Add(ord[i]);else runs.Add(new List<int>{ord[i]});}return runs;};
-  Func<List<List<int>>,string> breaks=r=>string.Join(";",r.Select(q=>q[0]+"-"+q[q.Count-1]));
+  /* the owner's template (four marks per block, one level header per block); neighbouring levels with the same section for every mark of
+     the block are one band (owner, 13 December 2026: "IMERGE MO YUNG ELEVATIONS, PARA DI WIDE"; "HINDI GANYAN YUNG STANDARD TEMPLATE NA
+     BINIGAY KO"): the header names the band from its lowest to its highest level, the levels inside stay in the hidden data (LEVELS|) */
   Func<ColumnLevel,string> lvText=lv=>Math.Min(lv.FromM,lv.ToM).ToString("0.00#",Inv)+" TO "+Math.Max(lv.FromM,lv.ToM).ToString("0.00#",Inv);
-  var blocks=new List<List<ColumnGroup>>();string lastKey=null;foreach(var g in groups){string key=breaks(runsOf(g));if(blocks.Count==0||key!=lastKey||blocks[blocks.Count-1].Count>=PerBlock)blocks.Add(new List<ColumnGroup>());blocks[blocks.Count-1].Add(g);lastKey=key;}
+  var blocks=new List<List<ColumnGroup>>();for(int b0=0;b0<groups.Count;b0+=PerBlock)blocks.Add(groups.Skip(b0).Take(PerBlock).ToList());
+  Func<List<ColumnGroup>,List<List<int>>> bandsOf=block=>{var used=Enumerable.Range(0,s.Levels.Count).Where(l=>block.Any(g=>s.Cell(g.Source[0],l)!=null)).OrderBy(l=>Math.Min(s.Levels[l].FromM,s.Levels[l].ToM)).ToList();var list=new List<List<int>>();
+   foreach(var l in used){var last=list.Count==0?null:list[list.Count-1];if(last!=null&&block.All(g=>{var c=s.Cell(g.Source[0],last[0]);var n=s.Cell(g.Source[0],l);return c==null&&n==null||c!=null&&n!=null&&c.Signature()==n.Signature();}))last.Add(l);else list.Add(new List<int>{l});}return list;};
   /* the blocks wrap into rows under each other, so the schedule does not run wide */
-  double rowW=Math.Max(1200,blocks.Max(b=>labelW+cellW*runsOf(b[0]).Count)),rowTop=top,maxRight=0;
-  foreach(var block in blocks){var bands=runsOf(block[0]);
+  double rowW=Math.Max(1200,blocks.Max(b=>labelW+cellW*bandsOf(b).Count)),rowTop=top,maxRight=0;
+  foreach(var block in blocks){var bands=bandsOf(block);
    double width=labelW+cellW*bands.Count;if(x0>0&&x0+width>rowW){x0=0;rowTop=bottom-3*gap;}double y=rowTop;
    sh.Rect(x0,y-headH,x0+width,y,"SCHEDULE");sh.Text("COLUMN MARKED",x0+labelW/2,y-headH/2,2.5,5,true,"HEAD");
    for(int k=0;k<bands.Count;k++){var lo=s.Levels[bands[k][0]];var hi=s.Levels[bands[k][bands[k].Count-1]];double cx=x0+labelW+k*cellW;sh.Line(cx,y,cx,y-headH,"SCHEDULE");
@@ -258,12 +256,12 @@ static partial class ColumnFormatter {
     sh.Text("ORIGINALS: "+g.Originals,x0+labelW/2,y-rowH/2-4,1,5,false,Data,labelW-4);
     /* the old (RCDC) column marks of the group under its new mark, as the beam schedule (owner, 13 December 2026: "YUNG OLD COLUMN ID OR MARK ILABAS SA TABLE") */
     if(g.Originals!=""&&g.Originals!=g.Mark)sh.Text("("+g.Originals+")",x0+labelW/2,y-rowH/2-3,1.8,2,false,"ORIGINALS",labelW-4);
-    int k=0;bool before=false;while(k<bands.Count){var c=s.Cell(g.Source[0],bands[k][0]);int span=1;
+    int k=0;bool before=false;while(k<bands.Count){var c=s.Cell(g.Source[0],bands[k][0]);int span=1;if(c!=null)while(k+span<bands.Count){var n=s.Cell(g.Source[0],bands[k+span][0]);if(n==null||n.Signature()!=c.Signature())break;span++;}
      double cx0=x0+labelW+k*cellW,cx1=cx0+span*cellW;if(k>0)sh.Line(cx0,y,cx0,y-rowH,"SCHEDULE");
      if(c==null){sh.Line(cx0,y,cx1,y-rowH,"SCHEDULE");sh.Line(cx0,y-rowH,cx1,y,"SCHEDULE");before=false;k++;continue;}
      if(before)Marker(sh,cx0,y);before=true;
      double w=c.B/Scale,h=c.H/Scale,sx=(cx0+cx1)/2-w/2,sy=y-secH/2-h/2;Sketch(sh,c,sx,sy,"",false);Dims(sh,c,sx,sy,w,h);
-     sh.Rect(cx0,y-rowH,cx1,y-rowH+textH,"CELLBOX");/* the tallest level of the cell for an assumed lo (safe side) */double cellClear=bands[k].Max(q=>s.Levels[q].Height)*1000;sh.Text(CellText(c,cellClear),(cx0+cx1)/2,y-rowH+textH/2,2,5,false,"CELLTEXT",cx1-cx0-1.7);
+     sh.Rect(cx0,y-rowH,cx1,y-rowH+textH,"CELLBOX");/* the tallest level of the cell for an assumed lo (safe side) */double cellClear=bands.Skip(k).Take(span).SelectMany(q=>q).Max(q=>s.Levels[q].Height)*1000;sh.Text(CellText(c,cellClear),(cx0+cx1)/2,y-rowH+textH/2,2,5,false,"CELLTEXT",cx1-cx0-1.7);
      sh.Text("Lo="+c.Lo.ToString("0",Inv)+";Z1O="+c.S1Other.ToString("0",Inv),(cx0+cx1)/2,y-rowH+textH/2,1,5,false,Data);
      if(!sameMat)sh.Text((c.Concrete==""?"-":c.Concrete)+"  fy "+c.Fy.ToString("0",Inv)+"  cover "+c.Cover.ToString("0",Inv),(cx0+cx1)/2,y-secH+1.5,1.8,5,false,"MATERIAL");
      k+=span;}

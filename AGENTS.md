@@ -1720,3 +1720,6 @@ v16.9.1 (owner, 13 December 2026: "IHIWALAY MO YUNG COLUMNS, IMERGE MO YUNG LEVE
 schedule each mark has its own level bands (levels with the same section = one band "lowest TO highest"; marks with the same breaks share a block of
 up to four); the floors of a band are kept in hidden data "LEVELS|" and read back (ReadRows); blocks wrap into rows about 1200 wide; the WALL block
 joins neighbouring levels with the same wall cells. Not uploaded.
+v16.9.2 (owner, 13 December 2026: "HINDI GANYAN YUNG STANDARD TEMPLATE NA BINIGAY KO"; supersedes the per-mark blocks of v16.9.1): the column schedule
+keeps the owner's Drawing1 template - four marks per block in order, one level header per block, merged cells, X for no column; only levels with the
+same section for every mark of the block join into one header band (LEVELS| hidden data). Keep the Drawing1 layout when changing the column schedule.
