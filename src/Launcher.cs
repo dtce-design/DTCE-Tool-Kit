@@ -15,7 +15,7 @@ class LauncherForm:Form {
      inset grouped lists (ESTIMATE, DESIGN, DRAWINGS, ACCESS) and a footer with the data folder and the version. The window height follows the lists,
      never a scroll bar. */
   home.Padding=Padding.Empty;var dashboard=new Panel{Dock=DockStyle.Fill,Margin=Padding.Empty};home.Controls.Add(dashboard);
-  var homeTitle=new NavTitle{Text="Workspaces",Subtitle="DTCE Tool Kit  ·  "+
+  var homeTitle=new NavTitle{Text="Workspaces",Subtitle=/* the title bar already says DTCE Tool Kit (owner, 13 December 2026: "Admin edi..." cut) */""+
    #if ADMIN_APP
    "Admin edition"
    #else

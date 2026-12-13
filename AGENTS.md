@@ -1704,3 +1704,8 @@ Done 12 December 2026: v16.8.5 merged to main (PR #86, Windows CI green; GitHub 
 (first attempt, replace_pending_store_submission=true): new User (1152921505702686910; visibility Public) and Admin (1152921505702687135; visibility Private)
 submissions were created and committed; Partner Center reported "accepted for processing". Certification is not guaranteed. v16.8.6 and later need a new
 explicit request.
+v16.8.6 (owner, 13 December 2026: "huwag gawin compact"; "hindi ako nagagandahan sa tables"; "ayusin based doon sa apple interface guidelines";
+"dark mdoe yan?"; "adjust mo lahat ng icons"; supersedes the compact 26 px tabs / 36 px rows of v16.8.0): tabs 34 px with 16 px padding, captions drawn
+with the tab fill as back colour (no ClearType blur in the strip bitmap); grid rows 44 px (PowTheme.CompactRowHeight), cell padding 12; summary tables
+44 px rows with 16 px inset separators; icons in one SF Symbols style (src/SymbolIcons.cs) - draw new icons there; Workspaces captions paint the palette
+background (dark mode). Not uploaded.

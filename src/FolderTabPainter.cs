@@ -15,7 +15,14 @@ static class FolderTabPainter {
   using(var path=shape(0)){var fill=selected?pal.ActiveTab(depth):pal.Dark?Color.FromArgb(58,58,60):Color.FromArgb(229,229,234);using(var brush=new SolidBrush(fill))g.FillPath(brush,path);
    if(selected){/* the iOS sheen: a faint lighter band at the top of the chosen tab */using(var top=new LinearGradientBrush(new RectangleF(l,t,r-l,Math.Max(2f,(b-t)/2f)),Color.FromArgb(38,255,255,255),Color.FromArgb(0,255,255,255),LinearGradientMode.Vertical)){var c=g.Clip;g.SetClip(path,CombineMode.Intersect);g.FillRectangle(top,l,t,r-l,Math.Max(2f,(b-t)/2f));g.Clip=c;}}}
   g.SmoothingMode=old;var text=new Rectangle(bounds.Left+2,bounds.Top+drop,Math.Max(1,bounds.Width-4),Math.Max(1,bounds.Height-drop));
-  TextRenderer.DrawText(g,tab.TabPages[index].Text,selected?PremiumControls.Bold(tab.Font):tab.Font,text,selected?pal.ActiveTabText:pal.Dark?Color.FromArgb(235,235,245):Color.FromArgb(60,60,67),TextFormatFlags.NoPrefix|TextFormatFlags.VerticalCenter|TextFormatFlags.HorizontalCenter|TextFormatFlags.SingleLine);}
+  /* crisp captions (owner, 13 December 2026: the captions of the tabs not chosen looked heavy and smeared): the strip is drawn into a 32-bit
+     bitmap, where ClearType text without a back colour blurs; the caption is drawn on its own measured box with the tab fill as back colour,
+     semibold for the chosen tab, regular in the iOS label grey for the others (Apple HIG: weight, not size, shows the selection) */
+  var font=selected?PremiumControls.Bold(tab.Font):tab.Font;var ink=selected?pal.ActiveTabText:pal.Dark?Color.FromArgb(235,235,245):Color.FromArgb(60,60,67);
+  var back=selected?pal.ActiveTab(depth):pal.Dark?Color.FromArgb(58,58,60):Color.FromArgb(229,229,234);string caption=tab.TabPages[index].Text;
+  const TextFormatFlags TF=TextFormatFlags.NoPrefix|TextFormatFlags.SingleLine|TextFormatFlags.NoPadding;var size=TextRenderer.MeasureText(g,caption,font,Size.Empty,TF);
+  int tw=Math.Min(size.Width,text.Width),th=Math.Min(size.Height,text.Height);var box=new Rectangle(text.Left+(text.Width-tw)/2,text.Top+(text.Height-th)/2,tw,th);
+  TextRenderer.DrawText(g,caption,font,box,ink,back,TF|TextFormatFlags.EndEllipsis);}
  /* the tabs in their own order, row after row from the top (owner, 11 December 2026: "yung arrangement ng tabs sa BOQ ayusin mo", the iOS
     mock-up 02): Windows moves the row of the chosen tab to the bottom, so the rows jumped; here the native tab widths are laid out left to
     right, wrapping in order, and the chosen tab stays where it is. Clicks on the strip go through Hit, not the native control. */
