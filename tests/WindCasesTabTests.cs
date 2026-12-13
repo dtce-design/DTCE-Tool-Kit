@@ -36,9 +36,11 @@ static class WindCasesTabTests {
    var own=typeof(WindDesignForm).GetField("lastCaseTypes",bf).GetValue(f2);
    Check(own==null?p2.Controls.Count==24:p2.Controls.Count>=24,"opened sheet, no Calculate: the cases show ("+(own==null?"from the wind-staad link":"recalculated from the model geometry")+", "+p2.Controls.Count+")");f2.Close();f2.Dispose();}
   /* owner (29 November 2026, "clinick ko naman calculate"): when Calculate cannot make the STAAD wind data, the tab says why */
-  {var bf=BindingFlags.Instance|BindingFlags.NonPublic;var f3=new WindDesignForm();Occ(f3);f3.Show();for(int i=0;i<20;i++)Application.DoEvents();
+  /* without a STAAD model: a new sheet with the linked model takes its building from it (v16.1.14) and may then make the cases, depending on
+     when Windows runs Shown / Activated (the test failed now and then) */
+  {var bf=BindingFlags.Instance|BindingFlags.NonPublic;var keepModel=DesignLoadsLink.Get("wind-model");DesignLoadsLink.Set("wind-model",new Dictionary<string,string>{{"nodes",""},{"beams",""}});var f3=new WindDesignForm();Occ(f3);f3.Show();for(int i=0;i<20;i++)Application.DoEvents();
    typeof(WindDesignForm).GetMethod("RefreshStaadWind",bf).Invoke(f3,null);var note=(Label)typeof(WindDesignForm).GetField("windCaseNote",bf).GetValue(f3);
-   Check(note.Text.StartsWith("No wind load cases yet: "),"Calculate stopped: the reason is on the tab ("+note.Text+")");f3.Close();f3.Dispose();}
+   Check(note.Text.StartsWith("No wind load cases yet: "),"Calculate stopped: the reason is on the tab ("+note.Text+")");f3.Close();f3.Dispose();DesignLoadsLink.Set("wind-model",keepModel);}
   /* each figure is its own case, read from its STAAD text (v10.0.39, owner: "isa isahin mo based din kung ilan wind load cases") */
   {var figs=(List<WindLoadCaseFigure>)typeof(WindDesignForm).GetField("loadFigs",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(form);
    /* 24 cases, or 28 when the sheet recalculated from the STAAD model geometry (v16.1.14) and its roof adds the four Case 1 -GCpi twins (1B) */
