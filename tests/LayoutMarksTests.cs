@@ -28,7 +28,7 @@ class LayoutMarksTests {
    string op=Path.Combine(dir,"combined.dxf");res.Drawing.Write(op);var back=Dxf.Read(op);var texts=back.ModelEntities().Where(e=>e.Get(8)=="TxtLevel-0").Select(e=>e.Get(1)).ToList();
    Check(texts.Contains("K1")&&texts.Contains("K2")&&!texts.Contains("C1")&&!texts.Contains("C3"),"layout labels now carry the new marks: "+string.Join(",",texts));
    Check(texts.Contains("C9")&&res.Unmatched.Contains("C9"),"a number not in the schedule is left and listed");
-   Check(back.ModelEntities().Count(e=>e.Get(8)=="MARK")>=2&&back.ModelEntities().Any(e=>e.Type=="CIRCLE"||e.Type=="LWPOLYLINE"),"the schedule is in the same file");
+   Check(back.ModelEntities().Count(e=>e.Type=="MTEXT"&&e.Get(8)=="Annotate")>=2&&back.ModelEntities().Any(e=>e.Type=="CIRCLE"||e.Type=="LWPOLYLINE"),"the schedule is in the same file");
    var handles=back.ModelEntities().Select(e=>e.Get(5)).Where(h=>!string.IsNullOrEmpty(h)).ToList();Check(handles.Count==handles.Distinct().Count(),"unique handles");}
   finally{try{Directory.Delete(dir,true);}catch(Exception){}}
   /* 4. the original template: one header per level (no joined bands), every level reads back */

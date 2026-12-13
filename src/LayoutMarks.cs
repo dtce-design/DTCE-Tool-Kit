@@ -37,8 +37,10 @@ static class LayoutMarks {
    else if(beamLayer.Count>0&&!res.Unmatched.Contains(key))res.Unmatched.Add(key);}
   res.Unmatched.Sort((a,b)=>{var x=Regex.Match(a,@"\d+");var y=Regex.Match(b,@"\d+");int c=x.Success&&y.Success?int.Parse(x.Value).CompareTo(int.Parse(y.Value)):0;return c!=0?c:string.CompareOrdinal(a,b);});
   /* 2. the schedule entities and the scale: the layout label height over the schedule mark height (schedule text 2.0 -> 200 mm labels = x100) */
-  var sched=schedule.ModelEntities().Where(e=>e.Type=="LINE"||e.Type=="LWPOLYLINE"||e.Type=="MTEXT"||e.Type=="TEXT"||e.Type=="HATCH"||e.Type=="CIRCLE"||e.Type=="ARC"||e.Type=="POINT").ToList();
-  foreach(var e in schedule.ModelEntities())if(!sched.Contains(e)&&!res.Skipped.Contains(e.Type))res.Skipped.Add(e.Type);
+  /* v16.9.6: a formatter schedule goes on the template layers (TemplateLayers), its hidden data stays out of the layout */
+  Func<Entity,string> layerOf=schedule.TemplateLayer??(e=>e.Get(8,"0"));if(schedule.TemplateLayer!=null)TemplateLayers.Prepare(schedule);
+  var sched=schedule.ModelEntities().Where(e=>e.Get(8)!=TemplateLayers.Data).Where(e=>e.Type=="LINE"||e.Type=="LWPOLYLINE"||e.Type=="MTEXT"||e.Type=="TEXT"||e.Type=="HATCH"||e.Type=="CIRCLE"||e.Type=="ARC"||e.Type=="POINT").ToList();
+  foreach(var e in schedule.ModelEntities())if(e.Get(8)!=TemplateLayers.Data&&!sched.Contains(e)&&!res.Skipped.Contains(e.Type))res.Skipped.Add(e.Type);
   var markSet=marks==null?null:new HashSet<string>(marks.Select(Key),StringComparer.OrdinalIgnoreCase);
   var markText=sched.Where(e=>IsLabel(e)&&(markSet!=null?markSet.Contains(Key(TextOf(e))):Regex.IsMatch(TextOf(e).Trim(),@"^\d*[A-Z]+-\d{3,}$"))).Select(e=>e.Num(40)).Where(h=>h>0).ToList();
   double k=100;if(heights.Count>0&&markText.Count>0){heights.Sort();double ratio=heights[heights.Count/2]/markText.Average();if(ratio>0)k=ratio>=2?Math.Round(ratio):Math.Round(ratio,3);}
@@ -52,7 +54,7 @@ static class LayoutMarks {
   int seed=layout.Records.SelectMany(e=>e.P).Where(p=>p.Code==5||p.Code==105).Select(p=>Hex(p.Value)).DefaultIfEmpty(0).Max()+1;
   Func<string> handle=()=>(seed++).ToString("X");
   string modelOwner=Owner(layout,model);
-  var layerNames=new HashSet<string>(sched.Select(e=>e.Get(8,"0")),StringComparer.OrdinalIgnoreCase);
+  var layerNames=new HashSet<string>(sched.Select(layerOf),StringComparer.OrdinalIgnoreCase);
   var styleNames=new HashSet<string>(sched.Where(IsLabel).Select(e=>e.Get(7,"Standard")),StringComparer.OrdinalIgnoreCase);
   var ltypes=new HashSet<string>(TableNames(layout,"LTYPE"),StringComparer.OrdinalIgnoreCase);
   CopyTable(layout,schedule,"STYLE",styleNames,handle,old,ltypes);
@@ -61,7 +63,7 @@ static class LayoutMarks {
   /* 4. the entities, moved and scaled */
   var added=new List<Entity>();
   foreach(var e in sched){if(e.Type=="HATCH"&&e.P.Any(p=>p.Code==72&&(p.Value.Trim()=="2"||p.Value.Trim()=="3"||p.Value.Trim()=="4"))){if(!res.Skipped.Contains("HATCH (curved)"))res.Skipped.Add("HATCH (curved)");continue;}
-   var c=Clean(e,old);bool firstPoint=e.Type=="HATCH";
+   var c=Clean(e,old);c.Set(8,layerOf(e));bool firstPoint=e.Type=="HATCH";
    for(int i=0;i<c.P.Count;i++){var p=c.P[i];int code=p.Code;double v=D(p.Value);if(double.IsNaN(v))continue;
     if(code==10||code==20){if(firstPoint){if(code==20)firstPoint=false;continue;}p.Value=F(code==10?X(v):Y(v));}
     else if((code==11||code==21)&&e.Type!="MTEXT")p.Value=F(code==11?X(v):Y(v));

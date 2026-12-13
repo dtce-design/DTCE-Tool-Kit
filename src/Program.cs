@@ -32,10 +32,13 @@ class Dxf {
   var d=new Dxf();Entity e=null;
   for(int i=0;i<len;i+=2){int c;if(!int.TryParse(lines[i].Trim(),out c))throw new Exception("The file is not a valid ASCII DXF. Line "+(i+1)+".");if(c==0||e==null){e=new Entity();d.Records.Add(e);}e.P.Add(new Pair(c,lines[i+1]));}
   if(!d.Records.Any(x=>x.Type=="EOF"))throw new Exception("The DXF is incomplete: no EOF.");
-  /* a schedule written with the ACI option reads as the standard wording */foreach(var r in d.Records)if(r.Type=="MTEXT"||r.Type=="TEXT")foreach(var p in r.P)if(p.Code==1&&p.Value.IndexOf("@",StringComparison.Ordinal)>=0)p.Value=AciDetailing.ToStandard(p.Value);return d;
+  /* a schedule written with the ACI option reads as the standard wording */foreach(var r in d.Records)if(r.Type=="MTEXT"||r.Type=="TEXT")foreach(var p in r.P)if(p.Code==1&&p.Value.IndexOf("@",StringComparison.Ordinal)>=0)p.Value=AciDetailing.ToStandard(p.Value);TemplateLayers.Restore(d);return d;
  }
  public List<Entity> ModelEntities(){bool inside=false;var result=new List<Entity>();foreach(var e in Records){if(e.Type=="SECTION"&&e.Get(2)=="ENTITIES"){inside=true;continue;}if(inside&&e.Type=="ENDSEC")break;if(inside&&e.Get(67,"0").Trim()!="1"&&e.Get(410,"Model")=="Model")result.Add(e);}return result;}
- public void Write(string path){using(var w=new StreamWriter(path,false,new UTF8Encoding(false))){foreach(var e in Records)foreach(var p in e.P){w.WriteLine(p.Code.ToString().PadLeft(3));w.WriteLine(p.Value);}}}
+ /* a formatter schedule: the template layer of each model entity (TemplateLayers), null = written as is */
+ public Func<Entity,string> TemplateLayer;
+ public void Write(string path){if(TemplateLayer!=null)TemplateLayers.Prepare(this);using(var w=new StreamWriter(path,false,new UTF8Encoding(false))){bool inside=false;foreach(var e in Records){if(e.Type=="SECTION")inside=e.Get(2)=="ENTITIES";else if(e.Type=="ENDSEC")inside=false;
+  foreach(var p in inside&&TemplateLayer!=null?TemplateLayers.Written(e,TemplateLayer):e.P){w.WriteLine(p.Code.ToString().PadLeft(3));w.WriteLine(p.Value);}}}}
 }
 class BeamRow {
  public string RevisedSpacing,RevisedReferences;
@@ -73,7 +76,7 @@ class TemplateLayout {
  public string LegText(string value){string raw=Leg.Get(1);return raw.StartsWith("{")&&raw.Contains(";")?raw.Substring(0,raw.LastIndexOf(';')+1)+value+"}":value;}
 }
 class Engine {
- public const string Version="16.9.5";
+ public const string Version="16.9.6";
  public static string Normal(string s){return Regex.Replace(s.ToUpperInvariant().Replace("%%C","Ø").Replace("\\U+2205","Ø").Replace("--","-"),@"\s+","");}
  public static string Format(string s){if(s=="-"||s=="--")return "--";s=s.Replace("#","%%C").Replace("\\U+2205","%%C").Replace("%%c","%%C");s=Regex.Replace(s,@"^(\d+)-","$1 - ");return Regex.Replace(s,@"(%%C\d+)(EF)$","$1 EF");}
  const string BeamToken=@"\d*[A-Z]+\d+";
@@ -154,7 +157,7 @@ class Engine {
   }
   for(int i=0;i<groups.Count;i++)groups[i].Mark=s.Prefix.ToUpperInvariant()+"-"+(i+1).ToString("000");return groups;
  }
- public static Dxf Standard(){using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("StandardTemplate.dxf"))using(var reader=new StreamReader(stream,Encoding.UTF8,true))return Dxf.Parse(reader.ReadToEnd());}
+ public static Dxf Standard(){using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("StandardTemplate.dxf"))using(var reader=new StreamReader(stream,Encoding.UTF8,true)){var d=Dxf.Parse(reader.ReadToEnd());TemplateLayers.NoAnnotative(d);return d;}}
  public static double RowHeight(BeamRow row){return 8;}
  static double LayerCenterY(Entity text){int anchor=(int)text.Num(71);return text.Num(20)+(anchor>=7?text.Num(40)/2:anchor<=3?-text.Num(40)/2:0);}
  public static Result Build(Analysis a,Settings s){

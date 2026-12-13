@@ -1728,8 +1728,11 @@ schedule is the original Drawing1 template - four marks per block, blocks side b
 v16.9.4: column cells without RCDC ties say so (never "Ø0mm ... 0mm C/C"). Not uploaded.
 v16.9.5 (owner's Foundation Formatter screenshot "yung footing dimension D1 D2"): the formatter DXF preview strips MTEXT codes and shows stacked text
 (\S^ 1;) as its parts, so the template headers read D1 / D2. Not uploaded.
-New owner request (13 December 2026, "push at upload sa store"): release v16.9.5 (User and Admin; v16.8.6 roomier tabs / tables, SF Symbols icons, dark-mode
-captions, faster tab loading; v16.9.0-v16.9.5 layout DXF with revised beam / column marks, column schedule on the original Drawing1 template with the old
-marks, columns without RCDC ties named, formatter preview D1 / D2) after its Windows CI passes (PR #87 to main for the GitHub release, then
-publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule; User visibility stays Public; no TestFlight). Later versions
-again need a new explicit request.
+v16.9.6 (owner, 13 December 2026: "YUNG LAYERS SUSUNDAN YUNG EXISTING HUWAG GAGAWIN ANNOTATIVE"): formatter schedules are written on the template's
+own layers (src/TemplateLayers.cs: Annotate, Annotate - 2, LW 0.30 / 0.15 / 0.09 of Drawing1; hidden data on Defpoints, invisible; roles kept as DTCE xdata
+and restored by Dxf.Parse); no annotative text / dimension styles. Never write app-made layers into a schedule DXF.
+New owner request (13 December 2026, "push at upload sa store"; then the layer / annotative fix before it ran): release v16.9.6 (User and Admin; v16.8.6 roomier
+tabs / tables, SF Symbols icons, dark-mode captions, faster tab loading; v16.9.0-v16.9.6 layout DXF with revised beam / column marks, column schedule on the
+original Drawing1 template with the old marks, columns without RCDC ties named, formatter preview D1 / D2, template layers and no annotative) after its Windows
+CI passes (PR #87 to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule; User
+visibility stays Public; no TestFlight). Later versions again need a new explicit request.
