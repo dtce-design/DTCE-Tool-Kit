@@ -102,6 +102,18 @@ static class FootingFormatter {
   var markHead=texts.First(e=>SlabFormatter.Plain(e).ToUpperInvariant().StartsWith("FOOTING")&&SlabFormatter.Plain(e).ToUpperInvariant().Contains("MARK"));double headLow=texts.Where(e=>e.Num(20)>markHead.Num(20)-5&&e.Num(20)<=markHead.Num(20)+8&&!SlabFormatter.Plain(e).ToUpperInvariant().Contains("SCHEDULE OF")).Min(e=>e.Num(20));
   double top=horizontals.Max(),dataTop=horizontals.Where(y=>y<headLow).Max();var xs=Rules(ents,top,dataTop);var rows=new List<string[]>();
   foreach(var m in texts.Where(e=>e.Num(20)<dataTop&&e.Num(10)>xs[0]&&e.Num(10)<xs[1]).OrderByDescending(e=>e.Num(20))){var cells=new string[12];for(int c=0;c<12;c++){var hit=texts.Where(e=>Math.Abs(e.Num(20)-m.Num(20))<0.01&&e.Num(10)>xs[c]&&e.Num(10)<xs[c+1]).ToList();if(hit.Count!=1)throw new Exception("Missing / ambiguous cell in the written schedule.");cells[c]=SlabFormatter.Plain(hit[0]);}rows.Add(cells);}return rows;}
+ /* the rows of a schedule read for the estimate (the owner may have edited it in AutoCAD): a missing cell is blank; the row centre,
+    its height between the rules and the right edge of the table, for the reference text beside it */
+ internal sealed class RevisedRow {public string[] Cells;public double Y,Height,Right;}
+ internal static List<RevisedRow> ReadRevisedCells(Dxf d){var ents=d.ModelEntities();var texts=ents.Where(e=>e.Type=="MTEXT").ToList();var horizontals=new List<double>();foreach(var e in ents){double x1,y1,x2,y2;if(Segment(e,out x1,out y1,out x2,out y2)&&Math.Abs(y1-y2)<0.01&&Math.Abs(x1-x2)>1)horizontals.Add(y1);}
+  var markHead=texts.FirstOrDefault(e=>SlabFormatter.Plain(e).ToUpperInvariant().StartsWith("FOOTING")&&SlabFormatter.Plain(e).ToUpperInvariant().Contains("MARK"));if(markHead==null||horizontals.Count<2)throw new Exception("The SCHEDULE OF FOUNDATION header (FOOTING MARK) was not found.");
+  double headLow=texts.Where(e=>e.Num(20)>markHead.Num(20)-5&&e.Num(20)<=markHead.Num(20)+8&&!SlabFormatter.Plain(e).ToUpperInvariant().Contains("SCHEDULE OF")).Min(e=>e.Num(20));
+  var under=horizontals.Where(y=>y<headLow).ToList();if(under.Count==0)throw new Exception("The SCHEDULE OF FOUNDATION rows were not found.");double top=horizontals.Max(),dataTop=under.Max();var xs=Rules(ents,top,dataTop);if(xs.Count<13)throw new Exception("The SCHEDULE OF FOUNDATION columns were not found ("+xs.Count+" rules).");
+  var rules=horizontals.Distinct().OrderByDescending(y=>y).ToList();var rows=new List<RevisedRow>();
+  foreach(var m in texts.Where(e=>e.Num(20)<dataTop&&e.Num(10)>xs[0]&&e.Num(10)<xs[1]&&SlabFormatter.Plain(e)!="").OrderByDescending(e=>e.Num(20))){double y=m.Num(20);double above=rules.Where(v=>v>y).DefaultIfEmpty(dataTop).Min(),below=rules.Where(v=>v<y).DefaultIfEmpty(y-(above-y)).Max();
+   var cells=new string[12];for(int c=0;c<12;c++){var hit=texts.Where(e=>e.Num(20)<above&&e.Num(20)>below&&e.Num(10)>xs[c]&&e.Num(10)<xs[c+1]).Select(SlabFormatter.Plain).ToList();cells[c]=string.Join(" ",hit).Trim();}
+   rows.Add(new RevisedRow{Cells=cells,Y=(above+below)/2,Height=above-below,Right=xs[xs.Count-1]});}
+  return rows;}
  public static void Export(FootingFormatResult result,string path){string temp=path+"."+Guid.NewGuid().ToString("N")+".tmp";try{result.Drawing.Write(temp);var rows=ReadRevised(Dxf.Read(temp));if(rows.Count!=result.Groups.Count)throw new Exception("Export verification failed.");
    for(int n=0;n<rows.Count;n++)for(int c=0;c<12;c++)if(rows[n][c]!=SlabFormatter.Plain(new Entity{P={new Pair(1,c==0?result.Groups[n].Mark:result.Groups[n].Cells[c])}}))throw new Exception("Footing schedule changed during export ("+result.Groups[n].Mark+").");File.Copy(temp,path,true);}finally{if(File.Exists(temp))File.Delete(temp);}}
 }

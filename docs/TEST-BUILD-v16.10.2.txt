@@ -1,0 +1,27 @@
+DTCE Tool Kit v16.10.2 (13 December 2026) - development branch, not released
+
+Owner: "sa boq allow mag upload ng foundation schedule. estimate based on the schedule"
+- Bill of Quantities > Footing Estimate > "Load foundation schedule DXF" (src/FootingScheduleBoq.cs).
+  Reads the Foundation Formatter output (SCHEDULE OF FOUNDATION, with the RCDC footing / columns beside each row) or the
+  RCDC FOOTING SCHEDULE itself (grouped like the formatter, bar counts over the width).
+- One Manual footing schedule type per mark (L, B, D1, the four bar groups as bars per footing or spacing) and one Footing
+  Estimate row per mark linked to it. Quantity: isolated footings one per column listed; combined / strap one per RCDC footing.
+- The excavation depth is asked once for new rows (rows already there keep theirs).
+- The input method of each bar group follows the schedule (mixed when other rows use the other method).
+- Notes: D2 (sloped) estimated flat at D1; steps and RCDC stirrups are not in the flat footing take-off.
+- Checked on the owner's Foundation Schedule - Revised.dxf (not committed): 20 marks, 52 footings.
+
+Owner: "isama ang wall footing ... standard ito pero pwedeng iedit"; "lagyan mo ng figure ... button na lang yan";
+"magdagdag ng another WF-3 mamimili kung ano ang kamukha"; "meron din yung extended na 300mm na wall footing rebar"
+- Wall Footing Estimate > "Wall footing types (standard)": WF-1 exterior (embedded wall footing) and WF-2 interior (thickened
+  slab: 400 bottom at 250 from FFL, 45° sides, on gravel), Ø10 @ 300 across, 3-Ø10 / 6-Ø10 along; WF-2 bars across are bent up
+  the sides and run 300 mm into the slab each side.
+- Add / edit types with the section figure beside the inputs (src/WallFootingFigure.cs): style embedded wall footing /
+  thickened slab (two styles), width, thickness, bars and the extension, redrawn as typed.
+- Thickened slab: concrete below the slab = (b + d) x d (d = thickness - slab); bars across lengthened by (2√2 - 1)d + 2 x extension.
+- The extension is added to the cut length of the bars across only (FootingTakeoff.Calculate acrossExtra).
+- New Wall Footing Estimate rows default to the standard (0.40 m, 250 mm, 3-Ø10, Ø10 @ 300).
+- Projects without wall footing types get the two standard types when opened.
+
+Tests: tests/FootingScheduleImportTests.cs (reader, quantity, bars, extension; the BOQ fill and wall types on Windows).
+Not checked on Windows yet; dowels to the CHB vertical bars are not in the footing take-off.
