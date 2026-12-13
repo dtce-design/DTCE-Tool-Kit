@@ -1744,3 +1744,6 @@ v16.10.0 (owner, 13 December 2026: "PWEDE NA BA MAG INSERT OR MAGLOAD NG MULTIPL
 SA SLAB?"; "GANON DIN SA LAYOUT, PAPALITAN YUNG SLAB MARK"): Beam and Slab Schedule Formatters "Multiple floors…" (src/FloorBatch.cs) - schedules and
 layouts of several floors at once, one row per floor with its own prefix / floor title (never the same prefix twice), layouts paired by level then file
 name, one DXF per floor; the Slab Schedule Formatter has "Load layout DXF" (S1, S2 ... on "Slab Nos" -> new slab marks, schedule beside it). Not uploaded.
+v16.10.1 (owner, 13 December 2026: "yung line sa itaas"; "mabagal lumipat sa kabilang tabs"; "parang malabo kasi tignan"): header hairline full width
+(HeaderBar.DisplayRectangle); one queued ShowCommands per loop (LauncherForm.QueueCommands); Live Loads list rebuilt only when needed; folder tabs print
+PRF_CLIENT only; secondary text darker (Muted 99,99,104); tests/TabSwitchProbe.cs writes Windows tab timings. Not uploaded.

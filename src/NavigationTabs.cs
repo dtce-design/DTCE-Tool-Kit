@@ -43,7 +43,7 @@ class NavigationTabs:TabControl {
   PAINTSTRUCT ps;IntPtr hdc;try{hdc=BeginPaint(Handle,out ps);}catch(Exception){return false;}
   try{using(var bmp=new Bitmap(ClientSize.Width,ClientSize.Height))using(var g=Graphics.FromImage(bmp)){
     using(var back=new SolidBrush(DesktopAppearance.Palette.Background))g.FillRectangle(back,0,0,bmp.Width,bmp.Height);
-    IntPtr mdc=g.GetHdc();try{var print=Message.Create(Handle,0x318,mdc,(IntPtr)0x14);base.WndProc(ref print);}finally{g.ReleaseHdc(mdc);}
+    IntPtr mdc=g.GetHdc();try{/* PRF_CLIENT only (v16.10.1): PRF_CHILDREN printed the whole page into the bitmap on every repaint, the children paint themselves */var print=Message.Create(Handle,0x318,mdc,(IntPtr)0x4);base.WndProc(ref print);}finally{g.ReleaseHdc(mdc);}
     FolderTabPainter.Strip(this,g);
     using(var screen=Graphics.FromHdc(hdc))screen.DrawImageUnscaled(bmp,0,0);}}
   catch(Exception){}finally{EndPaint(Handle,ref ps);}
