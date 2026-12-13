@@ -7,7 +7,11 @@ class NavigationTabs:TabControl {
  [DllImport("user32.dll")]static extern IntPtr SendMessage(IntPtr handle,int message,IntPtr wparam,IntPtr lparam);
  protected override bool ShowFocusCues{get{return false;}}
  internal static bool KeyboardFocusVisible(TabControl tabs){return false;}
- public NavigationTabs(){SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer,false);SetStyle(ControlStyles.ResizeRedraw,true);Appearance=TabAppearance.Normal;Alignment=TabAlignment.Top;Multiline=true;SizeMode=TabSizeMode.Normal;}
+ /* v16.10.1 (owner, 13 December 2026: "mabagal lumipat sa kabilang tabs, super bagal din iload yung laman"): the theme values are set here, before
+    the window exists - set later (PowTheme.StyleTabs / ModernUi.Navigation on the first visit of a page), DrawMode, ShowToolTips and Padding each
+    recreated the tab control with every control under it (about 60 % of a first open on the Windows CI probe). Keep them equal to StyleTabs. */
+ public NavigationTabs(){SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer,false);SetStyle(ControlStyles.ResizeRedraw,true);Appearance=TabAppearance.Normal;Alignment=TabAlignment.Top;Multiline=true;SizeMode=TabSizeMode.Normal;
+  DrawMode=TabDrawMode.OwnerDrawFixed;ShowToolTips=true;ItemSize=new Size(0,30);Padding=new Point(12,3);try{Font=UiScale.Medium(UiScale.Body);}catch(Exception){}}
  void HideNativeFocus(){if(IsHandleCreated)SendMessage(Handle,0x128,new IntPtr(0x10001),IntPtr.Zero);}
  protected override void OnHandleCreated(EventArgs e){base.OnHandleCreated(e);HideNativeFocus();ScheduleCaptionMeasure();TabWarm.Add(this);}
  protected override void OnGotFocus(EventArgs e){base.OnGotFocus(e);HideNativeFocus();}
