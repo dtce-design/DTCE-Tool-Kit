@@ -31,11 +31,11 @@ class LayoutMarksTests {
    Check(back.ModelEntities().Count(e=>e.Get(8)=="MARK")>=2&&back.ModelEntities().Any(e=>e.Type=="CIRCLE"||e.Type=="LWPOLYLINE"),"the schedule is in the same file");
    var handles=back.ModelEntities().Select(e=>e.Get(5)).Where(h=>!string.IsNullOrEmpty(h)).ToList();Check(handles.Count==handles.Distinct().Count(),"unique handles");}
   finally{try{Directory.Delete(dir,true);}catch(Exception){}}
-  /* 4. one band per column for levels with the same section; the floors stay in the hidden data and read back */
+  /* 4. the original template: one header per level (no joined bands), every level reads back */
   {var t=new ColumnSchedule();foreach(var l in new[]{new[]{0,4.0},new[]{4.0,8.0},new[]{8.0,11.0}})t.Levels.Add(new ColumnLevel{FromM=l[0],ToM=l[1]});t.Marks.Add("C1");t.Marks.Add("C2");
    var same=Cell(20);for(int l=0;l<3;l++)t.Cells[ColumnSchedule.Key("C1",l)]=same;t.Cells[ColumnSchedule.Key("C2",0)]=Cell(25);t.Cells[ColumnSchedule.Key("C2",1)]=Cell(20);t.Cells[ColumnSchedule.Key("C2",2)]=Cell(20);
    var tg=ColumnFormatter.Group(t,"C",true);var ts=ColumnFormatter.Layout(t,tg,"");var heads=ts.Items.Where(i=>i.Kind=="TEXT"&&i.Layer=="LEVEL").Select(i=>i.Text).ToList();
-   Check(heads.Contains("0.00 TO 4.00")&&heads.Contains("4.00 TO 11.00")&&heads.Count==2,"one header per block of four (owner's template), levels the same for every mark joined: "+string.Join(" | ",heads));
+   Check(heads.Contains("0.00 TO 4.00")&&heads.Contains("4.00 TO 8.00")&&heads.Contains("8.00 TO 11.00")&&heads.Count==3,"one header per level (owner's original template): "+string.Join(" | ",heads));
    string tp=Path.Combine(Path.GetTempPath(),"LayoutBands-"+Guid.NewGuid().ToString("N")+".dxf");try{ColumnFormatter.ToDxf(ts,t,tg).Write(tp);var tb=ColumnScheduleReader.Read(File.ReadAllText(tp));
-    Check(tb.Levels.Count==3&&Enumerable.Range(0,3).All(l=>tb.Cell("C1",l)!=null&&tb.Cell("C2",l)!=null),"the floors of a merged band read back: "+tb.Levels.Count);}finally{File.Delete(tp);}}
+    Check(tb.Levels.Count==3&&Enumerable.Range(0,3).All(l=>tb.Cell("C1",l)!=null&&tb.Cell("C2",l)!=null),"every level reads back: "+tb.Levels.Count);}finally{File.Delete(tp);}}
   Console.WriteLine("LayoutMarksTests: "+checks+" checks passed");}}

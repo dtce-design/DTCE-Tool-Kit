@@ -1723,3 +1723,5 @@ joins neighbouring levels with the same wall cells. Not uploaded.
 v16.9.2 (owner, 13 December 2026: "HINDI GANYAN YUNG STANDARD TEMPLATE NA BINIGAY KO"; supersedes the per-mark blocks of v16.9.1): the column schedule
 keeps the owner's Drawing1 template - four marks per block in order, one level header per block, merged cells, X for no column; only levels with the
 same section for every mark of the block join into one header band (LEVELS| hidden data). Keep the Drawing1 layout when changing the column schedule.
+v16.9.3 (owner, 13 December 2026: "GAMITIN YUNG ORIGINAL TEMPLATE"; supersedes the joined bands / wrapped rows of v16.9.1 / v16.9.2): the column
+schedule is the original Drawing1 template - four marks per block, blocks side by side, one header per level; old marks under each mark kept. Not uploaded.

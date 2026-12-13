@@ -236,21 +236,17 @@ static partial class ColumnFormatter {
   if(notes.Count>0)sh.Text("NOTES:    "+string.Join("\n              ",notes),0,top+9.76,2.5,1,false,"NOTES");
   sh.Text(s.OpenExtra?"EXTRA TIES: OPEN":"EXTRA TIES: CLOSED",0,top+1,1,1,false,Data);
   double x0=0,bottom=top-headH;var sizes=s.Cells.Values.SelectMany(c=>c.Bars).Select(b=>b.Dia).Distinct().OrderByDescending(d=>d).ToList();
-  /* the owner's template (four marks per block, one level header per block); neighbouring levels with the same section for every mark of
-     the block are one band (owner, 13 December 2026: "IMERGE MO YUNG ELEVATIONS, PARA DI WIDE"; "HINDI GANYAN YUNG STANDARD TEMPLATE NA
-     BINIGAY KO"): the header names the band from its lowest to its highest level, the levels inside stay in the hidden data (LEVELS|) */
-  Func<ColumnLevel,string> lvText=lv=>Math.Min(lv.FromM,lv.ToM).ToString("0.00#",Inv)+" TO "+Math.Max(lv.FromM,lv.ToM).ToString("0.00#",Inv);
+  /* the owner's original template (Drawing1; owner, 13 December 2026: "GAMITIN YUNG ORIGINAL TEMPLATE", supersedes the joined bands and the
+     wrapped rows of v16.9.1 / v16.9.2): four marks per block, the blocks side by side, one header column per level used by the block */
   var blocks=new List<List<ColumnGroup>>();for(int b0=0;b0<groups.Count;b0+=PerBlock)blocks.Add(groups.Skip(b0).Take(PerBlock).ToList());
-  Func<List<ColumnGroup>,List<List<int>>> bandsOf=block=>{var used=Enumerable.Range(0,s.Levels.Count).Where(l=>block.Any(g=>s.Cell(g.Source[0],l)!=null)).OrderBy(l=>Math.Min(s.Levels[l].FromM,s.Levels[l].ToM)).ToList();var list=new List<List<int>>();
-   foreach(var l in used){var last=list.Count==0?null:list[list.Count-1];if(last!=null&&block.All(g=>{var c=s.Cell(g.Source[0],last[0]);var n=s.Cell(g.Source[0],l);return c==null&&n==null||c!=null&&n!=null&&c.Signature()==n.Signature();}))last.Add(l);else list.Add(new List<int>{l});}return list;};
-  /* the blocks wrap into rows under each other, so the schedule does not run wide */
-  double rowW=Math.Max(1200,blocks.Max(b=>labelW+cellW*bandsOf(b).Count)),rowTop=top,maxRight=0;
+  Func<List<ColumnGroup>,List<List<int>>> bandsOf=block=>Enumerable.Range(0,s.Levels.Count).Where(l=>block.Any(g=>s.Cell(g.Source[0],l)!=null)).OrderBy(l=>Math.Min(s.Levels[l].FromM,s.Levels[l].ToM)).Select(l=>new List<int>{l}).ToList();
+  double rowW=double.MaxValue,rowTop=top,maxRight=0;
   foreach(var block in blocks){var bands=bandsOf(block);
    double width=labelW+cellW*bands.Count;if(x0>0&&x0+width>rowW){x0=0;rowTop=bottom-3*gap;}double y=rowTop;
    sh.Rect(x0,y-headH,x0+width,y,"SCHEDULE");sh.Text("COLUMN MARKED",x0+labelW/2,y-headH/2,2.5,5,true,"HEAD");
    for(int k=0;k<bands.Count;k++){var lo=s.Levels[bands[k][0]];var hi=s.Levels[bands[k][bands[k].Count-1]];double cx=x0+labelW+k*cellW;sh.Line(cx,y,cx,y-headH,"SCHEDULE");
     sh.Text(Math.Min(lo.FromM,lo.ToM).ToString("0.00#",Inv)+" TO "+Math.Max(hi.FromM,hi.ToM).ToString("0.00#",Inv),cx+cellW/2,y-headH/2,2.5,5,false,"LEVEL");
-    if(bands[k].Count>1)sh.Text("LEVELS|"+string.Join(";",bands[k].Select(l=>lvText(s.Levels[l]))),cx+cellW/2,y-headH/2,1,5,false,Data);}
+}
    y-=headH;
    foreach(var g in block){sh.Rect(x0,y-rowH,x0+width,y,"SCHEDULE");sh.Line(x0+labelW,y,x0+labelW,y-rowH,"SCHEDULE");sh.Text(g.Mark,x0+labelW/2,y-rowH/2,2.5,5,true,"MARK");
     sh.Text("ORIGINALS: "+g.Originals,x0+labelW/2,y-rowH/2-4,1,5,false,Data,labelW-4);
