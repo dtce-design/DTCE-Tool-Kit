@@ -28,7 +28,7 @@ class TabSwitchProbe {
  [STAThread] static int Main(){
   /* watchdog: a dialog or a hang must not stop the CI job - write what was measured and name the tab that hung */
   var dog=new System.Threading.Thread(()=>{System.Threading.Thread.Sleep(240000);lock(lines)lines.Add("HUNG (no answer after 240 s) at: "+current);Save();Environment.Exit(0);});dog.IsBackground=true;dog.Start();
-  Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);ModernUi.Install();AccessCodes.Granted=true;
+  Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);ModernUi.Install();AccessCodes.Granted=true;OpenTimings.On=true;
   ProjectInfoStore.Save("Test project","Test location","Test office","Test address","2026-12-13");
   long worst=0;string worstAt="";
   using(var launcher=new LauncherForm()){launcher.Show();Settle(Stopwatch.StartNew());
@@ -40,6 +40,7 @@ class TabSwitchProbe {
    foreach(var l in lines.Where(l=>l.Contains("(again)"))){long v=long.Parse(System.Text.RegularExpressions.Regex.Match(l,@"painted\s+(\d+)").Groups[1].Value);if(v>worst){worst=v;worstAt=l;}}
    foreach(Form f in Application.OpenForms.Cast<Form>().ToList())if(f!=launcher)try{f.Close();}catch(Exception){}
    launcher.Close();}
+  lock(lines){lines.Add("Opening breakdown:");lock(OpenTimings.Lines)lines.AddRange(OpenTimings.Lines.Select(l=>"  "+l));}
   lock(lines)lines.Add("Slowest switch between built tabs: "+worst+" ms - "+worstAt.Trim());
   Save();
   if(worst>700){Console.WriteLine("FAIL: a switch between built tabs took "+worst+" ms");return 1;}
