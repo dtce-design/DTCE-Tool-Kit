@@ -1700,3 +1700,39 @@ New owner request (12 December 2026, "Upload"): release v16.8.5 (User and Admin;
 iOS scroll indicators and title bar, iOS folder tabs, SummaryTable / grid combo / BOQ search fixes) after its Windows CI passes (PR #86 to main for the GitHub
 release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule - the pending v16.8.4 submissions are replaced; User
 visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+Done 12 December 2026: v16.8.5 merged to main (PR #86, Windows CI green; GitHub release v16.8.5-build-635, reusing the PR packages). Store run 48970715696
+(first attempt, replace_pending_store_submission=true): new User (1152921505702686910; visibility Public) and Admin (1152921505702687135; visibility Private)
+submissions were created and committed; Partner Center reported "accepted for processing". Certification is not guaranteed. v16.8.6 and later need a new
+explicit request.
+v16.8.6 (owner, 13 December 2026: "huwag gawin compact"; "hindi ako nagagandahan sa tables"; "ayusin based doon sa apple interface guidelines";
+"dark mdoe yan?"; "adjust mo lahat ng icons"; supersedes the compact 26 px tabs / 36 px rows of v16.8.0): tabs 30 px with 12 px padding (owner: "HUWAG MASYADONG MALUWAG NA PADDING YUNG SAKTO LANG"), captions drawn
+with the tab fill as back colour (no ClearType blur in the strip bitmap); grid rows 40 px (PowTheme.CompactRowHeight), cell padding 10; summary tables
+40 px rows with 16 px inset separators; icons in one SF Symbols style (src/SymbolIcons.cs) - draw new icons there; Workspaces captions paint the palette
+background (dark mode). Tab loading (owner: "ayusin mo din yung mabagal na pag-load ng tabs"): NavigationTabs.Thaw first gives the new page its
+scaling, child windows and layout (Ready), and TabWarm creates the hidden pages' windows while idle. Not uploaded.
+v16.9.0 (owner, 13 December 2026: "PALITAN YUNG BEAM NO. SA LAYOUT NG REVISED BEAM MARK"; "DALAWA ANG IUPLOAD SCHEDULE AT LAYOUT"; "HINDI NA HIWALAY
+NA COMBINED EXPORT"; "ISANG FILE NA AGAD"; "HOW ABOUT FOR COLUMN"): the Beam and Column Schedule Formatters have "Load layout DXF"; with a layout
+loaded, Export writes one DXF - the RCDC layout with the new marks in place of the RCDC numbers and the schedule beside it (src/LayoutMarks.cs,
+BeamLayoutExport.cs, ColumnLayoutExport.cs); no separate combined button. RCDC column drawings: blank level bands merged (a column runs on with the
+section above; same bands joined, ColumnScheduleReader.Continue; owner: "IMERGE NIYA YUNG BLANGKONG ELEV NA LABELS"), the old column marks shown
+under each new mark (owner: "YUNG OLD COLUMN ID OR MARK ILABAS SA TABLE"). The owner's DXF files are project data: never commit them. Not uploaded.
+v16.9.1 (owner, 13 December 2026: "IHIWALAY MO YUNG COLUMNS, IMERGE MO YUNG LEVEL"; "IMERGE MO YUNG ELEVATIONS, PARA DI WIDE"): in the column
+schedule each mark has its own level bands (levels with the same section = one band "lowest TO highest"; marks with the same breaks share a block of
+up to four); the floors of a band are kept in hidden data "LEVELS|" and read back (ReadRows); blocks wrap into rows about 1200 wide; the WALL block
+joins neighbouring levels with the same wall cells. Not uploaded.
+v16.9.2 (owner, 13 December 2026: "HINDI GANYAN YUNG STANDARD TEMPLATE NA BINIGAY KO"; supersedes the per-mark blocks of v16.9.1): the column schedule
+keeps the owner's Drawing1 template - four marks per block in order, one level header per block, merged cells, X for no column; only levels with the
+same section for every mark of the block join into one header band (LEVELS| hidden data). Keep the Drawing1 layout when changing the column schedule.
+v16.9.3 (owner, 13 December 2026: "GAMITIN YUNG ORIGINAL TEMPLATE"; supersedes the joined bands / wrapped rows of v16.9.1 / v16.9.2): the column
+schedule is the original Drawing1 template - four marks per block, blocks side by side, one header per level; old marks under each mark kept. Not uploaded.
+v16.9.4: column cells without RCDC ties say so (never "Ø0mm ... 0mm C/C"). Not uploaded.
+v16.9.5 (owner's Foundation Formatter screenshot "yung footing dimension D1 D2"): the formatter DXF preview strips MTEXT codes and shows stacked text
+(\S^ 1;) as its parts, so the template headers read D1 / D2. Not uploaded.
+v16.9.6 (owner, 13 December 2026: "YUNG LAYERS SUSUNDAN YUNG EXISTING HUWAG GAGAWIN ANNOTATIVE"): formatter schedules are written on the template's
+own layers (src/TemplateLayers.cs: Annotate, Annotate - 2, LW 0.30 / 0.15 / 0.09 of Drawing1; hidden data on Defpoints, invisible; roles kept as DTCE xdata
+and restored by Dxf.Parse); no annotative text / dimension styles. Never write app-made layers into a schedule DXF.
+New owner request (13 December 2026, "push at upload sa store"; then the layer / annotative fix before it ran): release v16.9.6 (User and Admin; v16.8.6 roomier
+tabs / tables, SF Symbols icons, dark-mode captions, faster tab loading; v16.9.0-v16.9.6 layout DXF with revised beam / column marks, column schedule on the
+original Drawing1 template with the old marks, columns without RCDC ties named, formatter preview D1 / D2, template layers and no annotative) after its Windows
+CI passes (PR #87 to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule; User
+visibility stays Public; no TestFlight). Later versions again need a new explicit request.

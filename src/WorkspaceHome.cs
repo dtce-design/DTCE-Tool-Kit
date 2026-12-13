@@ -75,8 +75,12 @@ sealed class ProjectCard:Control {
   TextRenderer.DrawText(g,name,title,new Rectangle(tx,top,room,th),pal.Ink,F);TextRenderer.DrawText(g,string.Join("  ·  ",parts),sub,new Rectangle(tx,top+th+DisplayScale.Px(2),room,sh),pal.Muted,F|TextFormatFlags.PathEllipsis);}
 }
 /* the grey section caption above a list: 13 px uppercase muted, 16 px in */
-sealed class ListCaption:Label {
- public ListCaption(string text){Text=text.ToUpperInvariant();AutoSize=false;ForeColor=DesktopAppearance.Palette.Muted;Font=UiScale.Regular(UiScale.Small);TextAlign=ContentAlignment.BottomLeft;Padding=new Padding(DisplayScale.Px(16),0,0,DisplayScale.Px(5));Tag="appearance-muted";}
+sealed class ListCaption:Control {
+ /* drawn by itself on the page colour (owner, 13 December 2026, dark mode screenshot: "dark mdoe yan?"): the theme pass gave the Label a white
+    back colour, so the captions were white bands in dark mode; the caption now paints the current palette background and the muted text */
+ public ListCaption(string text){Text=text.ToUpperInvariant();SetStyle(ControlStyles.UserPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.AllPaintingInWmPaint|ControlStyles.ResizeRedraw,true);Font=UiScale.Regular(UiScale.Small);}
+ protected override void OnPaint(PaintEventArgs e){var pal=DesktopAppearance.Palette;e.Graphics.Clear(pal.Background);
+  TextRenderer.DrawText(e.Graphics,Text,Font,new Rectangle(DisplayScale.Px(16),0,Math.Max(1,Width-DisplayScale.Px(16)),Math.Max(1,Height-DisplayScale.Px(5))),pal.Muted,pal.Background,TextFormatFlags.NoPrefix|TextFormatFlags.SingleLine|TextFormatFlags.Bottom|TextFormatFlags.Left|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPadding);}
  internal static int Tall{get{return DisplayScale.Px(30);}}
 }
 /* the footer: data folder at the left, version and developer at the right, a hairline above */

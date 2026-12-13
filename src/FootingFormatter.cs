@@ -59,7 +59,7 @@ static class FootingFormatter {
   var groups=new List<FootingGroup>();var lookup=new Dictionary<string,FootingGroup>();foreach(var r in rows){var cells=Cells(r,cover,count);string key=string.Join("|",cells.Skip(1));FootingGroup g;
    if(!merge||!lookup.TryGetValue(key,out g)){g=new FootingGroup{Cells=cells};groups.Add(g);lookup[key]=g;}g.Source.Add(r);}
   for(int n=0;n<groups.Count;n++){groups[n].Mark=prefix+(n+1);groups[n].Cells[0]=groups[n].Mark;}return groups;}
- static Dxf Template(){using(var stream=typeof(FootingFormatter).Assembly.GetManifestResourceStream("FoundationTemplate.dxf")){if(stream==null)throw new Exception("Foundation template resource missing.");using(var reader=new StreamReader(stream,Encoding.UTF8,true))return Dxf.Parse(reader.ReadToEnd());}}
+ static Dxf Template(){using(var stream=typeof(FootingFormatter).Assembly.GetManifestResourceStream("FoundationTemplate.dxf")){if(stream==null)throw new Exception("Foundation template resource missing.");using(var reader=new StreamReader(stream,Encoding.UTF8,true)){var d=Dxf.Parse(reader.ReadToEnd());TemplateLayers.NoAnnotative(d);return d;}}}
  /* vertical rules of the template table, left to right */
  static List<double> Rules(List<Entity> ents,double top,double bottom){var xs=new List<double>();foreach(var e in ents){double x1,y1,x2,y2;if(!Segment(e,out x1,out y1,out x2,out y2))continue;if(Math.Abs(x1-x2)<0.01&&Math.Abs(y1-y2)>1&&Math.Max(y1,y2)>bottom&&Math.Min(y1,y2)<top)xs.Add(x1);}
   var r=new List<double>();foreach(var x in xs.OrderBy(v=>v))if(r.Count==0||x-r[r.Count-1]>0.5)r.Add(x);return r;}

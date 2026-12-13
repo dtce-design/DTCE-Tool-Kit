@@ -1,0 +1,13 @@
+DTCE Tool Kit v16.9.6 (13 December 2026)
+
+Owner: "YUNG LAYERS SUSUNDAN YUNG EXISTING HUWAG GAGAWIN ANNOTATIVE".
+- The beam (ACI), slab (ACI) and column schedules no longer write layers the app made up (MARK, CELLTEXT, BARS-32, E-TIES, W-LINKS ...).
+  Every entity goes on the template's own layers (src/TemplateLayers.cs): text and dimensions Annotate, table lines Annotate - 2,
+  concrete outlines LW 0.30, bar marks LW 0.15, bars / ties / details LW 0.09 (the owner's Drawing1 layers, line weights by layer).
+- The hidden data the app reads back sits on Defpoints, invisible (no DTCE-DATA layer). The role of each entity is kept as DTCE
+  xdata and restored when the file is opened again, so revised schedules still open, and older files open as before.
+- Text and dimension styles carry no annotative flag in any formatter output (beam, slab, column, foundation).
+- Layout with schedule: the schedule part is on the same template layers; the RCDC layout layers are left as they were.
+Checks (Linux): LayoutMarksTests 15, ColumnScheduleTests 45, SlabFormatterTests 15, FootingFormatterTests 13 passed. The owner's
+column drawing / layout: only LW 0.09 / 0.15 / 0.30, Annotate, Annotate - 2 and Defpoints used; no annotative style; ezdxf audit clean.
+Not opened in AutoCAD here.

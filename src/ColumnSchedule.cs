@@ -47,11 +47,17 @@ static class ColumnScheduleReader {
  static ColumnSchedule ReadRcdc(Dxf d,List<Entity> all){
   var texts=all.Where(e=>e.Type=="TEXT"||e.Type=="MTEXT").Select(e=>new{E=e,T=Text(e),X=e.Num(10),Y=e.Num(20)}).ToList();
   var label=texts.FirstOrDefault(t=>Regex.IsMatch(t.T,@"^COLUMN\s+MARK(ED)?$",RegexOptions.IgnoreCase));if(label==null)throw new Exception("This DXF has no COLUMN MARK row. Load the column schedule exported from STAAD RCDC / AutoCAD (ASCII DXF).");
-  var marks=texts.Where(t=>t.X>label.X+500&&Math.Abs(t.Y-label.Y)<900&&Regex.IsMatch(t.T,@"^[A-Z]{1,4}[-]?\d+[A-Z]?$",RegexOptions.IgnoreCase)).OrderBy(t=>t.X).ToList();if(marks.Count==0)throw new Exception("No column marks found next to COLUMN MARK.");
+  /* RCDC lists the columns of one design together ("C12, C23, C54, C58,\nC59, C63"; owner's RCDC files, 13 December 2026): the list is the mark */
+  var marks=texts.Where(t=>t.X>label.X+500&&Math.Abs(t.Y-label.Y)<900&&Regex.IsMatch(t.T.Trim(),@"^[A-Z]{1,4}-?\d+[A-Z]?(\s*,\s*[A-Z]{1,4}-?\d+[A-Z]?)*,?$",RegexOptions.IgnoreCase)).Select(t=>new{t.E,T=Regex.Replace(t.T.Trim().TrimEnd(','),@"\s*,\s*",", "),t.X,t.Y}).OrderBy(t=>t.X).ToList();
+  /* the wall part of a combined schedule starts at its own header ("COMBINED WALL"; its marks CW1 ... are read by WallScheduleReader) */
+  var wallHead=texts.Where(t=>t.X>label.X&&Math.Abs(t.Y-label.Y)<900&&Regex.IsMatch(t.T,@"\bWALL\b",RegexOptions.IgnoreCase)).Select(t=>t.X).DefaultIfEmpty(double.MaxValue).Min();marks=marks.Where(t=>t.X<wallHead).ToList();if(marks.Count==0)throw new Exception("No column marks found next to COLUMN MARK.");
   double pitch=marks.Count>1?Enumerable.Range(1,marks.Count-1).Select(i=>marks[i].X-marks[i-1].X).Where(v=>v>1).DefaultIfEmpty(6800).Min():6800;double labelRight=marks[0].X-pitch/2;
   /* level bands: long horizontal lines across the schedule */
   var lines=all.Where(e=>e.Type=="LINE").Select(e=>new{X0=Math.Min(e.Num(10),e.Num(11)),X1=Math.Max(e.Num(10),e.Num(11)),Y0=e.Num(20),Y1=e.Num(21),L=e.Get(8)}).ToList();double fullWidth=marks.Last().X-marks[0].X+pitch;
   var bandY=lines.Where(l=>Math.Abs(l.Y0-l.Y1)<1e-3&&l.X1-l.X0>fullWidth*.8&&l.X0<labelRight-1).Select(l=>Math.Round(l.Y0,1)).Distinct().OrderBy(v=>v).ToList();
+  /* level borders run from the left edge, under the COLUMN MARK label; the lines between the rows of one level start after the level column
+     (owner's RCDC combined schedule, 13 December 2026: those were read as levels) */
+  var borderY=lines.Where(l=>Math.Abs(l.Y0-l.Y1)<1e-3&&l.X1-l.X0>fullWidth*.8&&l.X0<label.X-1).Select(l=>Math.Round(l.Y0,1)).Distinct().OrderBy(v=>v).ToList();if(borderY.Count>=2)bandY=borderY;
   var levelTexts=texts.Where(t=>t.X<labelRight&&Regex.IsMatch(t.T,@"^-?\d+(\.\d+)?\s*M$",RegexOptions.IgnoreCase)).ToList();
   var s=new ColumnSchedule();var bands=new List<double[]>();
   for(int i=0;i+1<bandY.Count;i++){double y0=bandY[i],y1=bandY[i+1];var lv=levelTexts.Where(t=>t.Y>y0&&t.Y<y1).OrderByDescending(t=>t.Y).ToList();if(lv.Count<2)continue;var level=new ColumnLevel{From=lv[0].T,To=lv[lv.Count-1].T,FromM=Num(lv[0].T),ToM=Num(lv[lv.Count-1].T)};bands.Add(new[]{y0,y1});s.Levels.Add(level);}
@@ -75,7 +81,7 @@ static class ColumnScheduleReader {
     double scale=horiz!=null?(rx1-rx0)/horiz.M:vert!=null?(ry1-ry0)/vert.M:4;cell.B=Math.Round((rx1-rx0)/scale);cell.H=Math.Round((ry1-ry0)/scale);
     /* bar diameters: the legend circles beside the section carry their size; the bars match a legend by the mark drawn inside the circle */
     var legend=new Dictionary<string,int>();foreach(var c in circles.Where(c=>c.X>cx0&&c.X<cx1&&c.Y>y0&&c.Y<y1&&(c.X>rx1+50||c.X<rx0-50))){var t=texts.Where(q=>q.X>c.X&&q.X<c.X+800&&Math.Abs(q.Y-c.Y)<300&&Dia(q.T)>0).OrderBy(q=>q.X-c.X).FirstOrDefault();if(t!=null)legend[markerOf(c.X,c.Y)]=Dia(t.T);}
-    var mainText=texts.Where(q=>q.X>cx0&&q.X<cx1&&q.Y>y0&&q.Y<ry0&&Regex.IsMatch(q.T,@"^\d+\s*-\s*(#|%%[cC]|Ø)\d+")).Select(q=>q.T).FirstOrDefault()??"";var counts=new Dictionary<int,int>();foreach(Match m in Regex.Matches(mainText,@"(\d+)\s*-\s*(?:#|%%[cC]|Ø)(\d+)"))counts[int.Parse(m.Groups[2].Value,Inv)]=int.Parse(m.Groups[1].Value,Inv);
+    var mainText=texts.Where(q=>q.X>cx0&&q.X<cx1&&q.Y>y0&&q.Y<ry0&&Regex.IsMatch(q.T,@"^\d+\s*-\s*(#|%%[cC]|Ø)\d+")).Select(q=>q.T).FirstOrDefault()??"";var counts=new Dictionary<int,int>();foreach(Match m in Regex.Matches(mainText,@"(\d+)\s*-\s*(?:#|%%[cC]|Ø)(\d+)")){/* "16-#10 + 6-#10": the same size listed twice adds up (owner's RCDC combined wall, 13 December 2026) */int dk=int.Parse(m.Groups[2].Value,Inv),had;counts.TryGetValue(dk,out had);counts[dk]=had+int.Parse(m.Groups[1].Value,Inv);}
     foreach(var c in circles.Where(c=>c.X>rx0&&c.X<rx1&&c.Y>ry0&&c.Y<ry1)){int dia;string sig=markerOf(c.X,c.Y);if(!legend.TryGetValue(sig,out dia))dia=counts.Count==1?counts.Keys.First():0;cell.Bars.Add(new ColumnBar{X=Math.Round((c.X-rx0)/scale,1),Y=Math.Round((c.Y-ry0)/scale,1),Dia=dia});}
     /* the RCDC drawing of this section, in mm from its bottom-left corner */
     foreach(var c in circles.Where(c=>c.X>rx0&&c.X<rx1&&c.Y>ry0&&c.Y<ry1)){cell.RingMm=c.R/scale;var bar=cell.Bars.FirstOrDefault(b=>Math.Abs(b.X-Math.Round((c.X-rx0)/scale,1))<.2&&Math.Abs(b.Y-Math.Round((c.Y-ry0)/scale,1))<.2);if(bar==null||cell.MarkerOf.ContainsKey(bar.Dia))continue;
@@ -96,7 +102,21 @@ static class ColumnScheduleReader {
     s.Cells[ColumnSchedule.Key(s.Marks[mi],li)]=cell;}}
   if(s.Cells.Count==0)throw new Exception("No column sections found in the schedule.");
   try{WallScheduleReader.Read(d,all,s);}catch(Exception){s.Walls.Clear();s.WallLevels.Clear();}
-  return s;}
+  Continue(s);return s;}
+ /* RCDC draws each column only at the levels of its own rows, so most level bands are blank for most columns (owner, 13 December
+    2026: "IMERGE NIYA YUNG BLANGKONG ELEV NA LABELS"): a column runs on between two of its drawn levels with the section above, and
+    neighbouring level bands that hold the same section for every column become one band */
+ internal static void Continue(ColumnSchedule s){if(s.Levels.Count<2)return;
+  var order=Enumerable.Range(0,s.Levels.Count).OrderBy(l=>Math.Min(s.Levels[l].FromM,s.Levels[l].ToM)).ToList();
+  foreach(var m in s.Marks){var drawn=order.Where(l=>s.Cell(m,l)!=null).ToList();if(drawn.Count<2)continue;int a=order.IndexOf(drawn[0]),b=order.IndexOf(drawn[drawn.Count-1]);
+   for(int i=b-1;i>a;i--){int l=order[i];if(s.Cell(m,l)==null)s.Cells[ColumnSchedule.Key(m,l)]=s.Cell(m,order[i+1]);}}
+  Func<int,int,bool> same=(x,y)=>s.Marks.All(m=>{var c=s.Cell(m,x);var n=s.Cell(m,y);return c==null&&n==null||c!=null&&n!=null&&(ReferenceEquals(c,n)||c.Signature()==n.Signature());});
+  var runs=new List<List<int>>();foreach(var l in order){if(runs.Count>0&&same(runs[runs.Count-1][0],l))runs[runs.Count-1].Add(l);else runs.Add(new List<int>{l});}
+  if(runs.Count==order.Count)return;
+  var levels=new List<ColumnLevel>();var cells=new Dictionary<string,ColumnCell>(StringComparer.OrdinalIgnoreCase);
+  for(int r=0;r<runs.Count;r++){var lo=s.Levels[runs[r][0]];var hi=s.Levels[runs[r][runs[r].Count-1]];var lv=new ColumnLevel{From=lo.FromM<=lo.ToM?lo.From:lo.To,To=hi.FromM<=hi.ToM?hi.To:hi.From,FromM=Math.Min(lo.FromM,lo.ToM),ToM=Math.Max(hi.FromM,hi.ToM)};levels.Add(lv);
+   foreach(var m in s.Marks){var c=s.Cell(m,runs[r][0]);if(c!=null)cells[ColumnSchedule.Key(m,r)]=c;}}
+  s.Levels.Clear();s.Levels.AddRange(levels);s.Cells.Clear();foreach(var kv in cells)s.Cells[kv.Key]=kv.Value;}
 }
 
 /* the drawing primitives of the new template, used for the DXF and for the preview in the app */
@@ -199,7 +219,10 @@ static partial class ColumnFormatter {
     Quantities / BBS), marked ASSUMED after the C/C (the reader stops at C/C) - never "Lo = 0" */
  internal static string TieWords(ColumnCell c,double clearMm){if(Math.Abs(c.S1Main-c.S2)<.5)return "1 - 50mm, AND REST AT "+c.S2.ToString("0",Inv)+"mm C/C";bool assumed;double lo=c.LoFor(clearMm,out assumed);return ProgramOfWorksForm.ColumnTieText(c,clearMm)+(assumed?" (Lo "+lo.ToString("0",Inv)+" ASSUMED)":"");}
  internal static string CellText(ColumnCell c){return CellText(c,0);}
- internal static string CellText(ColumnCell c,double clearMm){var parts=c.Counts.Select(k=>k.Value+" - %%C"+k.Key+"mm");return string.Join(" + ",parts)+" MAIN BARS\nWITH %%C"+c.TieDia+"mm LATERAL TIES SPACED AT\n"+TieWords(c,clearMm)+"\n("+c.Links.Count+" TIES/SET)";}
+ internal static string CellText(ColumnCell c,double clearMm){var parts=c.Counts.Select(k=>k.Value+" - %%C"+k.Key+"mm");
+  /* RCDC gives no ties for some wall-like sections (owner's drawing, 13 December 2026: "WITH Ø0mm ... AT 0mm C/C"): say so, never print a 0 mm tie */
+  if(c.TieDia<=0)return string.Join(" + ",parts)+" MAIN BARS\n(LATERAL TIES NOT GIVEN IN THE RCDC DRAWING)";
+  return string.Join(" + ",parts)+" MAIN BARS\nWITH %%C"+c.TieDia+"mm LATERAL TIES SPACED AT\n"+TieWords(c,clearMm)+"\n("+c.Links.Count+" TIES/SET)";}
  static bool Uniform(ColumnSchedule s,Func<ColumnCell,string> f){return s.Cells.Values.Select(f).Distinct().Count()<=1;}
  static string Grade(double fy){int g=fy>=515?75:fy>=410?60:fy>=340?50:fy>=270?40:fy>=225?33:0;return g>0?" (GRADE "+g+")":"";}
  /* the continuation mark of the sample between neighbouring sections of a row */
@@ -216,26 +239,34 @@ static partial class ColumnFormatter {
   if(notes.Count>0)sh.Text("NOTES:    "+string.Join("\n              ",notes),0,top+9.76,2.5,1,false,"NOTES");
   sh.Text(s.OpenExtra?"EXTRA TIES: OPEN":"EXTRA TIES: CLOSED",0,top+1,1,1,false,Data);
   double x0=0,bottom=top-headH;var sizes=s.Cells.Values.SelectMany(c=>c.Bars).Select(b=>b.Dia).Distinct().OrderByDescending(d=>d).ToList();
-  for(int b0=0;b0<groups.Count;b0+=PerBlock){var block=groups.Skip(b0).Take(PerBlock).ToList();
-   var levels=Enumerable.Range(0,s.Levels.Count).Where(l=>block.Any(g=>s.Cell(g.Source[0],l)!=null)).OrderBy(l=>Math.Min(s.Levels[l].FromM,s.Levels[l].ToM)).ToList();
-   double width=labelW+cellW*levels.Count,y=top;
+  /* the owner's original template (Drawing1; owner, 13 December 2026: "GAMITIN YUNG ORIGINAL TEMPLATE", supersedes the joined bands and the
+     wrapped rows of v16.9.1 / v16.9.2): four marks per block, the blocks side by side, one header column per level used by the block */
+  var blocks=new List<List<ColumnGroup>>();for(int b0=0;b0<groups.Count;b0+=PerBlock)blocks.Add(groups.Skip(b0).Take(PerBlock).ToList());
+  Func<List<ColumnGroup>,List<List<int>>> bandsOf=block=>Enumerable.Range(0,s.Levels.Count).Where(l=>block.Any(g=>s.Cell(g.Source[0],l)!=null)).OrderBy(l=>Math.Min(s.Levels[l].FromM,s.Levels[l].ToM)).Select(l=>new List<int>{l}).ToList();
+  double rowW=double.MaxValue,rowTop=top,maxRight=0;
+  foreach(var block in blocks){var bands=bandsOf(block);
+   double width=labelW+cellW*bands.Count;if(x0>0&&x0+width>rowW){x0=0;rowTop=bottom-3*gap;}double y=rowTop;
    sh.Rect(x0,y-headH,x0+width,y,"SCHEDULE");sh.Text("COLUMN MARKED",x0+labelW/2,y-headH/2,2.5,5,true,"HEAD");
-   for(int k=0;k<levels.Count;k++){var lv=s.Levels[levels[k]];double cx=x0+labelW+k*cellW;sh.Line(cx,y,cx,y-headH,"SCHEDULE");sh.Text(Math.Min(lv.FromM,lv.ToM).ToString("0.00#",Inv)+" TO "+Math.Max(lv.FromM,lv.ToM).ToString("0.00#",Inv),cx+cellW/2,y-headH/2,2.5,5,false,"LEVEL");}
+   for(int k=0;k<bands.Count;k++){var lo=s.Levels[bands[k][0]];var hi=s.Levels[bands[k][bands[k].Count-1]];double cx=x0+labelW+k*cellW;sh.Line(cx,y,cx,y-headH,"SCHEDULE");
+    sh.Text(Math.Min(lo.FromM,lo.ToM).ToString("0.00#",Inv)+" TO "+Math.Max(hi.FromM,hi.ToM).ToString("0.00#",Inv),cx+cellW/2,y-headH/2,2.5,5,false,"LEVEL");
+}
    y-=headH;
    foreach(var g in block){sh.Rect(x0,y-rowH,x0+width,y,"SCHEDULE");sh.Line(x0+labelW,y,x0+labelW,y-rowH,"SCHEDULE");sh.Text(g.Mark,x0+labelW/2,y-rowH/2,2.5,5,true,"MARK");
     sh.Text("ORIGINALS: "+g.Originals,x0+labelW/2,y-rowH/2-4,1,5,false,Data,labelW-4);
-    int k=0;bool before=false;while(k<levels.Count){var c=s.Cell(g.Source[0],levels[k]);int span=1;if(c!=null)while(k+span<levels.Count){var n=s.Cell(g.Source[0],levels[k+span]);if(n==null||n.Signature()!=c.Signature())break;span++;}
+    /* the old (RCDC) column marks of the group under its new mark, as the beam schedule (owner, 13 December 2026: "YUNG OLD COLUMN ID OR MARK ILABAS SA TABLE") */
+    if(g.Originals!=""&&g.Originals!=g.Mark)sh.Text("("+g.Originals+")",x0+labelW/2,y-rowH/2-3,1.8,2,false,"ORIGINALS",labelW-4);
+    int k=0;bool before=false;while(k<bands.Count){var c=s.Cell(g.Source[0],bands[k][0]);int span=1;if(c!=null)while(k+span<bands.Count){var n=s.Cell(g.Source[0],bands[k+span][0]);if(n==null||n.Signature()!=c.Signature())break;span++;}
      double cx0=x0+labelW+k*cellW,cx1=cx0+span*cellW;if(k>0)sh.Line(cx0,y,cx0,y-rowH,"SCHEDULE");
      if(c==null){sh.Line(cx0,y,cx1,y-rowH,"SCHEDULE");sh.Line(cx0,y-rowH,cx1,y,"SCHEDULE");before=false;k++;continue;}
      if(before)Marker(sh,cx0,y);before=true;
      double w=c.B/Scale,h=c.H/Scale,sx=(cx0+cx1)/2-w/2,sy=y-secH/2-h/2;Sketch(sh,c,sx,sy,"",false);Dims(sh,c,sx,sy,w,h);
-     sh.Rect(cx0,y-rowH,cx1,y-rowH+textH,"CELLBOX");/* the tallest level of the cell for an assumed lo (safe side) */double cellClear=Enumerable.Range(k,span).Max(q=>s.Levels[levels[q]].Height)*1000;sh.Text(CellText(c,cellClear),(cx0+cx1)/2,y-rowH+textH/2,2,5,false,"CELLTEXT",cx1-cx0-1.7);
+     sh.Rect(cx0,y-rowH,cx1,y-rowH+textH,"CELLBOX");/* the tallest level of the cell for an assumed lo (safe side) */double cellClear=bands.Skip(k).Take(span).SelectMany(q=>q).Max(q=>s.Levels[q].Height)*1000;sh.Text(CellText(c,cellClear),(cx0+cx1)/2,y-rowH+textH/2,2,5,false,"CELLTEXT",cx1-cx0-1.7);
      sh.Text("Lo="+c.Lo.ToString("0",Inv)+";Z1O="+c.S1Other.ToString("0",Inv),(cx0+cx1)/2,y-rowH+textH/2,1,5,false,Data);
      if(!sameMat)sh.Text((c.Concrete==""?"-":c.Concrete)+"  fy "+c.Fy.ToString("0",Inv)+"  cover "+c.Cover.ToString("0",Inv),(cx0+cx1)/2,y-secH+1.5,1.8,5,false,"MATERIAL");
      k+=span;}
     y-=rowH;}
-   bottom=Math.Min(bottom,y);x0+=width+gap;}
-  double right=x0-gap,sheetTop=top+18.8;
+   bottom=Math.Min(bottom,y);maxRight=Math.Max(maxRight,x0+width);x0+=width+gap;}
+  double right=maxRight,sheetTop=top+18.8;
   /* REMARKS: the bar legend, top right (when it fits above the header) and bottom left as in the sample */
   if(sizes.Count<=4){double rx=right-29,ry=top+19.52;sh.Text("REMARKS:",rx,ry,2.5,4,true,"REMARKS");for(int k=0;k<sizes.Count;k++)Legend(sh,rx+4.54,ry-4.93-4*k,sizes[k]);sheetTop=ry+3;}
   {double ry=bottom-4.29;sh.Text("REMARKS:",0,ry,2.5,4,true,"REMARKS");for(int k=0;k<sizes.Count;k++)Legend(sh,4.54,ry-4.93-4*k,sizes[k]);bottom=ry-4.93-4*Math.Max(0,sizes.Count-1)-3;}
@@ -246,10 +277,13 @@ static partial class ColumnFormatter {
   var polys=all.Where(e=>e.Type=="LWPOLYLINE").Select(e=>new{L=e.Get(8),P=ColumnScheduleReader.Points(e)}).ToList();
   var note=string.Join(" ",texts.Where(t=>t.L=="NOTES").Select(t=>t.T));s.OpenExtra=note.Contains("EXTRA TIES: OPEN")||texts.Any(t=>t.L==Data&&t.T.Contains("EXTRA TIES: OPEN"));var fy=Regex.Match(note,@"fy\s*=\s*(\d+)");var conc=Regex.Match(note,@"CONCRETE\s+(\S+),\s*CLEAR COVER\s+(\d+)");
   var levelIndex=new Dictionary<string,int>();Func<string,int> level=t=>{int i;if(levelIndex.TryGetValue(t,out i))return i;var m=Regex.Match(t,@"^(-?\d+(?:\.\d+)?)\s+TO\s+(-?\d+(?:\.\d+)?)$");double a=double.Parse(m.Groups[1].Value,Inv),b=double.Parse(m.Groups[2].Value,Inv);s.Levels.Add(new ColumnLevel{From=a.ToString("0.00",Inv)+" M",To=b.ToString("0.00",Inv)+" M",FromM=a,ToM=b});i=s.Levels.Count-1;levelIndex[t]=i;return i;};
-  var levelTexts=texts.Where(t=>t.L=="LEVEL").ToList();foreach(var lt in levelTexts.OrderBy(t=>double.Parse(Regex.Match(t.T,@"^-?\d+(?:\.\d+)?").Value,Inv)))level(lt.T);
+  var levelTexts=texts.Where(t=>t.L=="LEVEL").ToList();
+  /* a band of several levels keeps them in the hidden data at the same point (v16.9.0) */
+  Func<string,double,double,List<string>> subs=(lt,lx,ly)=>{var d=texts.FirstOrDefault(t=>t.L==Data&&t.T.StartsWith("LEVELS|")&&Math.Abs(t.X-lx)<.01&&Math.Abs(t.Y-ly)<.01);return d==null?new List<string>{lt}:d.T.Substring(7).Split(';').Where(q=>q.Trim()!="").Select(q=>q.Trim()).ToList();};
+  foreach(var one in levelTexts.SelectMany(t=>subs(t.T,t.X,t.Y)).Distinct().OrderBy(t=>double.Parse(Regex.Match(t,@"^-?\d+(?:\.\d+)?").Value,Inv)))level(one);
   var boxes=polys.Where(p=>p.L=="CELLBOX"&&p.P.Count==4).Select(p=>new{X0=p.P.Min(v=>v[0]),X1=p.P.Max(v=>v[0]),Y0=p.P.Min(v=>v[1]),Y1=p.P.Max(v=>v[1])}).ToList();
   foreach(var mk in texts.Where(t=>t.L=="MARK").OrderBy(t=>t.X).ThenByDescending(t=>t.Y)){string mark=mk.T;if(!s.Marks.Contains(mark))s.Marks.Add(mark);var orig=texts.FirstOrDefault(t=>(t.L=="ORIGINALS"||t.L==Data&&t.T.StartsWith("ORIGINALS:"))&&Math.Abs(t.X-mk.X)<.01&&t.Y<mk.Y&&t.Y>mk.Y-15);if(orig!=null)s.Originals[mark]=Regex.Replace(orig.T,@"^ORIGINALS:\s*","").Trim().TrimStart('(').TrimEnd(')');
-   /* the block of this mark: up to the next COLUMN MARKED header to the right */double right=texts.Where(t=>t.L=="HEAD"&&t.X>mk.X+1).Select(t=>t.X).DefaultIfEmpty(double.MaxValue).Min();
+   /* the block of this mark: up to the next COLUMN MARKED header to the right */var ownHead=texts.Where(t=>t.L=="HEAD"&&Math.Abs(t.X-mk.X)<.01&&t.Y>mk.Y).OrderBy(t=>t.Y).FirstOrDefault();double right=texts.Where(t=>t.L=="HEAD"&&t.X>mk.X+1&&(ownHead==null||Math.Abs(t.Y-ownHead.Y)<.01)).Select(t=>t.X).DefaultIfEmpty(double.MaxValue).Min();
    var heads=levelTexts.Where(t=>t.X>mk.X&&t.X<right&&t.Y>mk.Y).ToList();double headY=heads.Count==0?0:heads.Where(t=>t.Y>mk.Y).Min(t=>t.Y);var mine=heads.Where(t=>Math.Abs(t.Y-headY)<.01).OrderBy(t=>t.X).ToList();
    /* the row of this mark: the text cells just under it */var below=boxes.Where(b=>b.X0>mk.X&&b.X1<right&&b.Y0<mk.Y).ToList();double rowY=below.Count==0?double.NaN:below.Max(b=>b.Y0);double reach=mk.Y+(mk.Y-rowY);
    foreach(var box in below.Where(b=>Math.Abs(b.Y0-rowY)<.01)){var cover=mine.Where(t=>t.X>box.X0&&t.X<box.X1).ToList();if(cover.Count==0)continue;
@@ -261,7 +295,7 @@ static partial class ColumnFormatter {
     var dt=texts.FirstOrDefault(t=>t.L==Data&&t.X>box.X0&&t.X<box.X1&&t.Y>box.Y0&&t.Y<box.Y1);if(dt!=null){var m=Regex.Match(dt.T,@"Lo=(\d+(?:\.\d+)?);Z1O=(\d+(?:\.\d+)?)");if(m.Success){c.Lo=double.Parse(m.Groups[1].Value,Inv);c.S1Other=double.Parse(m.Groups[2].Value,Inv);}}
     var mat=texts.FirstOrDefault(t=>t.L=="MATERIAL"&&t.X>box.X0&&t.X<box.X1&&t.Y>box.Y1&&t.Y<reach);var mm=mat==null?null:Regex.Match(mat.T,@"^(\S*)\s*fy\s+(\d+)\s*cover\s+(\d+)");
     if(mm!=null&&mm.Success){c.Concrete=mm.Groups[1].Value=="-"?"":mm.Groups[1].Value;c.Fy=double.Parse(mm.Groups[2].Value,Inv);c.Cover=double.Parse(mm.Groups[3].Value,Inv);}else{if(fy.Success)c.Fy=double.Parse(fy.Groups[1].Value,Inv);if(conc.Success){c.Concrete=conc.Groups[1].Value=="AS"?"":conc.Groups[1].Value;c.Cover=double.Parse(conc.Groups[2].Value,Inv);}}
-    foreach(var lt in cover)s.Cells[ColumnSchedule.Key(mark,level(lt.T))]=c;}}
+    foreach(var lt in cover)foreach(var one in subs(lt.T,lt.X,lt.Y))s.Cells[ColumnSchedule.Key(mark,level(one))]=c;}}
   if(s.Cells.Count==0)throw new Exception("No column sections in the schedule.");return s;}
  /* a section drawn by Sketch, read back from its box */
  static ColumnCell SketchBack(List<Entity> all,List<KeyValuePair<string,List<double[]>>> polys,double x0,double y0,double x1,double y1){var c=new ColumnCell{B=Math.Round((x1-x0)*Scale),H=Math.Round((y1-y0)*Scale)};Func<double[],bool> inBox=v=>v[0]>=x0-.01&&v[0]<=x1+.01&&v[1]>=y0-.01&&v[1]<=y1+.01;
@@ -332,7 +366,7 @@ static partial class ColumnFormatter {
   Func<double,string> el=v=>"EL. "+(v>0?"+":"")+v.ToString("0.00#",Inv);string[] rows={"DIMENSION (mm)","SIZE","TIES / HOOPS","CONCRETE / fy"};
   if(!string.IsNullOrWhiteSpace(title))sh.Text(title.Trim().ToUpperInvariant(),0,top+3,3,7,true,"TITLE");
   sh.Text(s.OpenExtra?"EXTRA TIES: OPEN":"EXTRA TIES: CLOSED",0,top+1,1,1,false,Data);
-  double y=top;sh.Text("MARK",3,y-headH/2,th+.3,4,true,"HEAD");for(int g=0;g<groups.Count;g++){sh.Text(groups[g].Mark,labelW+g*cellW+cellW/2,y-headH/2,3,5,true,"MARK");sh.Text("ACI ORIG|"+groups[g].Mark+"|"+groups[g].Originals,labelW+g*cellW+cellW/2,y-headH+1,1,5,false,Data);}
+  double y=top;sh.Text("MARK",3,y-headH/2,th+.3,4,true,"HEAD");for(int g=0;g<groups.Count;g++){sh.Text(groups[g].Mark,labelW+g*cellW+cellW/2,y-headH/2,3,5,true,"MARK");sh.Text("ACI ORIG|"+groups[g].Mark+"|"+groups[g].Originals,labelW+g*cellW+cellW/2,y-headH+1,1,5,false,Data);if(groups[g].Originals!=""&&groups[g].Originals!=groups[g].Mark)sh.Text("("+groups[g].Originals+")",labelW+g*cellW+cellW/2,y-headH+.6,1.2,8,false,"ORIGINALS",cellW-2);}
   y-=headH;sh.Line(0,y,width,y,"SCHEDULE");double topEl=order.Count>0?Math.Max(s.Levels[order[0]].FromM,s.Levels[order[0]].ToM):0;sh.Text("TOP "+el(topEl),3,y-rowH/2,th,4,true,"LEVEL");y-=rowH;sh.Line(0,y,width,y,"SCHEDULE");
   var bandTop=new Dictionary<int,double>();var bandBot=new Dictionary<int,double>();
   foreach(int l in order){var lv=s.Levels[l];double lo=Math.Min(lv.FromM,lv.ToM),hi=Math.Max(lv.FromM,lv.ToM);bandTop[l]=y;
@@ -390,11 +424,9 @@ static partial class ColumnFormatter {
     foreach(var v in new[]{new[]{rx0+r,ry0,0},new[]{rx1-r,ry0,1},new[]{rx1,ry0+r,0},new[]{rx1,ry1-r,1},new[]{rx1-r,ry1,0},new[]{rx0+r,ry1,1},new[]{rx0,ry1-r,0},new[]{rx0,ry0+r,1}}){e.P.Add(new Pair(10,f(v[0])));e.P.Add(new Pair(20,f(v[1])));if(v[2]>0)e.P.Add(new Pair(42,bulge));}add(e);}
    else if(it.Kind=="DISK"){/* a filled bar: a closed two-arc polyline with its width = the radius (AutoCAD DONUT) */double r=it.P[2];var e=head("LWPOLYLINE",it.Layer,it.Color);e.P.Add(new Pair(100,"AcDbPolyline"));e.P.Add(new Pair(90,"2"));e.P.Add(new Pair(70,"1"));e.P.Add(new Pair(43,f(r)));e.P.Add(new Pair(10,f(it.P[0]-r/2)));e.P.Add(new Pair(20,f(it.P[1])));e.P.Add(new Pair(42,"1"));e.P.Add(new Pair(10,f(it.P[0]+r/2)));e.P.Add(new Pair(20,f(it.P[1])));e.P.Add(new Pair(42,"1"));add(e);}
    else if(it.Kind=="TEXT"){if(string.IsNullOrEmpty(it.Text))continue;var e=textPrototype.Copy(true);e.P.RemoveAll(p=>p.Code==1||p.Code==3||p.Code==62);e.Set(8,it.Layer);e.Set(1,it.Text.Replace("\\","").Replace("{","").Replace("}","").Replace("\n","\\P"));e.P.RemoveAll(q=>q.Code==50||q.Code==11||q.Code==21||q.Code==31);if(it.Rot!=0){/* rotation as the text direction (unambiguous in every reader) */e.Set(11,Math.Cos(it.Rot*Math.PI/180));e.Set(21,Math.Sin(it.Rot*Math.PI/180));e.Set(31,"0");}e.Set(10,it.P[0]);e.Set(20,it.P[1]);e.Set(40,it.H);e.Set(41,it.W>0?it.W:it.Anchor==7||it.Anchor==1||it.Anchor==4?0:60);e.Set(71,it.Anchor.ToString(Inv));e.Set(7,it.Bold?"A 2.50B":"A 2.0");add(e);}}
-  /* line weights of the sample: concrete 0.30, bar marks 0.15, ties, bars and dimensions 0.09, the table 0.25 */
-  foreach(var e in output){string l=e.Get(8);int lw=l.EndsWith("CONCRETE")||l=="MARKER"?30:l.EndsWith("BARMARK")?15:l=="SCHEDULE"||l=="CELLBOX"?25:l=="TITLE"||l=="HEAD"||l=="MARK"||l=="LEVEL"||l=="NOTES"||l=="CELLTEXT"||l=="REMARKS"||l==Data||l=="TEXT"?-1:9;if(lw<0)continue;int at=e.P.FindIndex(q=>q.Code==8);e.P.Insert(at+1,new Pair(370,lw.ToString(Inv)));}
-  /* the hidden data layer: off and not plotted */
-  {var layers=drawing.Records.Where(e=>e.Type=="LAYER").ToList();if(layers.Count>0&&!layers.Any(e=>e.Get(2)==Data)){var rec=new Entity();rec.P.Add(new Pair(0,"LAYER"));rec.P.Add(new Pair(5,(next++).ToString("X")));rec.P.Add(new Pair(330,layers[0].Get(330)));rec.P.Add(new Pair(100,"AcDbSymbolTableRecord"));rec.P.Add(new Pair(100,"AcDbLayerTableRecord"));rec.P.Add(new Pair(2,Data));rec.P.Add(new Pair(70,"0"));rec.P.Add(new Pair(62,"-8"));rec.P.Add(new Pair(6,"Continuous"));rec.P.Add(new Pair(290,"0"));rec.P.Add(new Pair(370,"-3"));string ps=layers[0].Get(390);if(ps!="")rec.P.Add(new Pair(390,ps));
-    drawing.Records.Insert(drawing.Records.IndexOf(layers[layers.Count-1])+1,rec);var table=drawing.Records.FirstOrDefault(e=>e.Type=="TABLE"&&e.Get(2)=="LAYER");if(table!=null){int n;if(int.TryParse(table.Get(70).Trim(),out n))table.Set(70,(n+1).ToString(Inv));}}}
+  /* layers (owner, 13 December 2026, v16.9.6): the template's own layers when written - Annotate, Annotate - 2, LW 0.30 / 0.15 / 0.09 of the
+     owner's Drawing1 (line weights by layer); the hidden data on Defpoints, invisible; the roles stay in memory and come back as DTCE xdata */
+  {var existing=TemplateLayers.Names(drawing);drawing.TemplateLayer=e=>TemplateLayers.Of(e,existing);}
   int start=drawing.Records.FindIndex(e=>e.Type=="SECTION"&&e.Get(2)=="ENTITIES"),end=start+1;while(drawing.Records[end].Type!="ENDSEC")end++;drawing.Records.RemoveRange(start+1,end-start-1);drawing.Records.InsertRange(start+1,output);
   foreach(var e in drawing.Records)for(int n=0;n<e.P.Count-1;n++)if(e.P[n].Code==9&&e.P[n].Value=="$HANDSEED")e.P[n+1].Value=next.ToString("X");return drawing;}
  public static void Export(ColumnFormatResult r,string path){string temp=path+"."+Guid.NewGuid().ToString("N")+".tmp";try{r.Drawing.Write(temp);var back=ColumnScheduleReader.Read(File.ReadAllText(temp));if(back.Marks.Count!=r.Groups.Count)throw new Exception("Export verification failed: "+back.Marks.Count+" columns read back, "+r.Groups.Count+" written.");

@@ -1,0 +1,10 @@
+DTCE Tool Kit v16.9.3 (13 December 2026)
+
+Owner: "GAMITIN YUNG ORIGINAL TEMPLATE".
+- Column schedule (Column Schedule Formatter) is back on the owner's original template (Drawing1): four marks per block, the blocks
+  side by side, one header column per level used by the block, merged cells where a mark keeps its section, X where there is no column,
+  REMARKS bar legend. The joined level bands and the wrapped rows of v16.9.1 / v16.9.2 are removed.
+- Kept: the old (RCDC) column marks under each new mark, the RCDC blank levels merged when reading, the layout + schedule in one DXF.
+- Files of v16.9.1 / v16.9.2 with joined bands (hidden LEVELS| data) still read back.
+Tests (mono): LayoutMarksTests 15 passed, ColumnScheduleTests 45 passed. Owner's drawing: 23 marks read back (rows and ACI).
+Not uploaded to the Microsoft Store.

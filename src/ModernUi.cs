@@ -42,7 +42,7 @@ static class ModernUi {
  internal static void Navigation(TabControl tabs) {
   var nav=tabs as NavigationTabs;if(nav!=null&&nav.StripHidden)return;FolderTabPainter.Attach(tabs);
   tabs.Alignment=TabAlignment.Top;tabs.Multiline=true;tabs.SizeMode=TabSizeMode.Normal;
-  /* the mock-up tabs (owner, 11 December 2026: "masyadong nangangain ng space"; "Gayahin yung mockup to the dot"): 4 x 11 px padding around a 13 px caption, scaled to the 9 pt body */tabs.ItemSize=new Size(0,26);tabs.Padding=new Point(10,3);
+  /* the mock-up tabs (owner, 11 December 2026: "masyadong nangangain ng space"; "Gayahin yung mockup to the dot"): 4 x 11 px padding around a 13 px caption, scaled to the 9 pt body *//* v16.8.6 (owner, 13 December 2026: "huwag gawin compact"; "ayusin based doon sa apple interface guidelines"): 30 px tabs, 12 px side padding; owner: "HUWAG MASYADONG MALUWAG NA PADDING YUNG SAKTO LANG" */tabs.ItemSize=new Size(0,30);tabs.Padding=new Point(12,3);
   tabs.AccessibleName="Bill of Quantities sections";
  }
  internal static bool Primary(string text) {
