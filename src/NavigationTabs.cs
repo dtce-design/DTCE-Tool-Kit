@@ -13,7 +13,7 @@ class NavigationTabs:TabControl {
  public NavigationTabs(){SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer,false);SetStyle(ControlStyles.ResizeRedraw,true);Appearance=TabAppearance.Normal;Alignment=TabAlignment.Top;Multiline=true;SizeMode=TabSizeMode.Normal;
   DrawMode=TabDrawMode.OwnerDrawFixed;ShowToolTips=true;ItemSize=new Size(0,30);Padding=new Point(12,3);try{Font=UiScale.Medium(UiScale.Body);}catch(Exception){}}
  void HideNativeFocus(){if(IsHandleCreated)SendMessage(Handle,0x128,new IntPtr(0x10001),IntPtr.Zero);}
- protected override void OnHandleCreated(EventArgs e){base.OnHandleCreated(e);HideNativeFocus();ScheduleCaptionMeasure();TabWarm.Add(this);}
+ protected override void OnHandleCreated(EventArgs e){nativePadX=Padding.X;base.OnHandleCreated(e);HideNativeFocus();ScheduleCaptionMeasure();TabWarm.Add(this);}
  protected override void OnGotFocus(EventArgs e){base.OnGotFocus(e);HideNativeFocus();}
  /* owner's video (12 December 2026: "bat ganon nagloload?"): the window is frozen from the click until the new page has been built and laid
     out, then drawn once - no grey half-built page in between */
@@ -35,7 +35,11 @@ class NavigationTabs:TabControl {
  // Padding can recreate the native handle. Never change it inside handle creation,
  // layout or tab-selection notifications; wait until that native operation returns.
  void ScheduleCaptionMeasure(){if(sizing||measurePending||!IsHandleCreated||IsDisposed||Disposing)return;measurePending=true;try{BeginInvoke((Action)(()=>{measurePending=false;if(!IsDisposed&&!Disposing&&IsHandleCreated)EnsureCaptionRoom();}));}catch(InvalidOperationException){measurePending=false;}}
- void EnsureCaptionRoom(){if(stripHidden||sizing||!IsHandleCreated||TabCount==0||Width<200)return;sizing=true;try{for(int pass=0;pass<3;pass++){int deficit=0;for(int i=0;i<TabCount;i++){int needed=TextRenderer.MeasureText(TabPages[i].Text,Font,Size.Empty,TextFormatFlags.NoPrefix|TextFormatFlags.NoPadding|TextFormatFlags.SingleLine).Width+20;deficit=Math.Max(deficit,needed-GetTabRect(i).Width);}if(deficit<=0||Padding.X>=80)break;Padding=new Point(Math.Min(80,Padding.X+(deficit+1)/2+4),Padding.Y);}}finally{sizing=false;}}
+ void EnsureCaptionRoom(){if(stripHidden||sizing||!IsHandleCreated||TabCount==0||Width<200)return;sizing=true;try{for(int pass=0;pass<3;pass++){int deficit=0;for(int i=0;i<TabCount;i++){int needed=TextRenderer.MeasureText(TabPages[i].Text,Font,Size.Empty,TextFormatFlags.NoPrefix|TextFormatFlags.NoPadding|TextFormatFlags.SingleLine).Width+20;deficit=Math.Max(deficit,needed-GetTabRect(i).Width);}if(deficit<=0||nativePadX>=80)break;SetNativePadding(Math.Min(80,nativePadX+(deficit+1)/2+4));}}finally{sizing=false;}}
+ /* v16.10.1: the caption room goes to the native control (TCM_SETPADDING + WM_SETFONT to measure again); the Padding property recreated the
+    tab control and every control under it on each step (Windows CI probe: about a quarter of a first open) */
+ int nativePadX;
+ void SetNativePadding(int x){nativePadX=x;SendMessage(Handle,0x132B,IntPtr.Zero,(IntPtr)((x&0xFFFF)|((Padding.Y&0xFFFF)<<16)));SendMessage(Handle,0x30,FontHandle,(IntPtr)1);PerformLayout();Invalidate();}
  [StructLayout(LayoutKind.Sequential)]struct PAINTSTRUCT{public IntPtr hdc;public int fErase;public int l,t,r,b;public int fRestore,fIncUpdate;[MarshalAs(UnmanagedType.ByValArray,SizeConst=32)]public byte[] rgb;}
  [DllImport("user32.dll")]static extern IntPtr BeginPaint(IntPtr h,out PAINTSTRUCT ps);
  [DllImport("user32.dll")]static extern bool EndPaint(IntPtr h,ref PAINTSTRUCT ps);
