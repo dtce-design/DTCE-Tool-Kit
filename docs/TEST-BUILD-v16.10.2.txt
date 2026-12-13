@@ -18,7 +18,8 @@ Owner: "isama ang wall footing ... standard ito pero pwedeng iedit"; "lagyan mo 
   the sides and run 300 mm into the slab each side.
 - Add / edit types with the section figure beside the inputs (src/WallFootingFigure.cs): style embedded wall footing /
   thickened slab (two styles), width, thickness, bars and the extension, redrawn as typed.
-- WF-1 bars across: 90° hooks up at both ends, leg 12db = 120 mm (editable); cut = b - 2c + 2 x hook = 490 mm.
+- WF-1 bars across: 90° hooks up at both ends, leg T - 2c = 100 mm (12db = 120 does not fit; a longer leg is cut to T - 2c);
+  cut = b - 2c + 2 x hook = 450 mm.
 - Include CHB from footing top? (type option, exterior): height = excavation depth - 0.10 gravel - lean - footing + additional
   height (e.g. to FFL), CHB 100 / 150 into the CHB quantity, no plaster / paint; the CHB below ground is taken off the backfill.
 - Thickened slab earthwork: cut = (b + 2g(√2 - 1) + d) d L; extra gravel = cut - (b + d - g)(d - g) L; no backfill, no forms.

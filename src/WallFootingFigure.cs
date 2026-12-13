@@ -50,10 +50,10 @@ class WallFootingFigure:Control {
     using(var dash=new Pen(Color.FromArgb(120,120,120),1f){DashStyle=DashStyle.Dash})g.DrawLine(dash,6,ngl,lx-10,ngl);g.DrawString("NAT. GRD. LVL.",font,text,8,ngl-16);
     /* CHB from the footing top: excavation depth - gravel - lean - footing + additional height (the depth is on each row) */
     if(ChbBelow){VDim(g,thin,font,text,cx+chb/2+16,ngl,top,"EXC. DEPTH - 0.10 - T");g.DrawString("CHB "+ChbMm.ToString("0",Ci)+" INCLUDED: FOOTING TOP TO GROUND"+(ChbExtraMm>0?" + "+ChbExtraMm.ToString("0",Ci)+" ADDITIONAL":""),font,text,new RectangleF(lx,ngl+14,W-lx-4,32));}
-    float by=bottom-cov,hx0=cx-fw/2+cov*0.5f,hx1=cx+fw/2-cov*0.5f,hk=(float)(Math.Min(ext,t-cov-40)*s);
+    float by=bottom-cov,hx0=cx-fw/2+cov*0.5f,hx1=cx+fw/2-cov*0.5f,hkMm=(float)Math.Max(0,Math.Min(ext,t-2*CoverMm)),hk=(float)(hkMm*s);
     /* bars across with 90° hooks up at both ends (leg = the hook input, 12db by default) */if(hk>0)g.DrawLines(bar,new[]{new PointF(hx0,by-hk),new PointF(hx0,by),new PointF(hx1,by),new PointF(hx1,by-hk)});else g.DrawLine(bar,hx0,by,hx1,by);
-    if(ext>0){VDim(g,thin,font,text,hx1-10,by-hk,by,ext.ToString("0",Ci));}
-    double cutE=w-2*CoverMm+2*ext;g.DrawString("Cut length of the bars across = b - 2c + 2×hook\n= "+w.ToString("0",Ci)+" - 2×"+CoverMm.ToString("0",Ci)+" + 2×"+ext.ToString("0",Ci)+" = "+cutE.ToString("0",Ci)+" mm",font,text,new RectangleF(6,bottom+gb+34,W-12,40));
+    if(hkMm>0){VDim(g,thin,font,text,hx1-10,by-hk,by,hkMm.ToString("0",Ci));}
+    double cutE=w-2*CoverMm+2*hkMm;g.DrawString("Cut length of the bars across = b - 2c + 2×hook\n= "+w.ToString("0",Ci)+" - 2×"+CoverMm.ToString("0",Ci)+" + 2×"+hkMm.ToString("0",Ci)+" = "+cutE.ToString("0",Ci)+" mm"+(ext>hkMm+0.5?"   (hook "+ext.ToString("0",Ci)+" does not fit: T - 2c = "+hkMm.ToString("0",Ci)+")":""),font,text,new RectangleF(6,bottom+gb+34,W-12,40));
     int n=XMode=="Number of bars"?Math.Max(1,Math.Min(12,(int)Math.Round(XValue))):Math.Max(2,Math.Min(12,(int)Math.Floor((w-150)/Math.Max(50,XValue))+1));
     for(int i=0;i<n;i++){float x=n==1?cx:cx-fw/2+cov*0.6f+i*(fw-cov*1.2f)/(n-1);g.FillEllipse(Brushes.Firebrick,x-3,by-8,6,6);}
     VDim(g,thin,font,text,Math.Max(30,cx-fw/2-16),top,bottom,t.ToString("0",Ci));

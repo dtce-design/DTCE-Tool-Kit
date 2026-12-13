@@ -1759,7 +1759,8 @@ Wall Footing Estimate "Wall footing types (standard)" - WF-1 exterior embedded w
 45° sides, 100 well-compacted gravel fill following the shape, dowel 200 above FFL; 3-Ø10 / 5-Ø10 (WF-2: upper bends and under the wall, lower bends);
 Ø10 @ 300 across, WF-2 bars bent up the sides and 300 into the slab each side), editable with the section figure (src/WallFootingFigure.cs; two
 styles only: embedded / thickened slab, owner "bat tatlo yung thickend salb"). Cut length across = b - 2c + 2√2 d + 2 x 300 (typical, kept) with d = thickness - slab; the straight slab bars
-are the slab estimate, never in the footing computation. WF-1 bars across have 90° hooks up at both ends, leg 12db = 120 (owner: "bat walang hook?";
+are the slab estimate, never in the footing computation. WF-1 bars across have 90° hooks up at both ends, leg up to the top cover, at most T - 2c (100 in a 250 footing; 12db = 120 does not fit;
+owner: "bat walang hook?", "120 yung hook sasakto pa ba?"; a longer typed leg is cut to T - 2c with a note;
 same column as the WF-2 extension, "Hook leg / extension into slab"), cut = b - 2c + 2 x hook. Type option "Include CHB from footing top?" (owner: "imeasure mo yung chb sa taas ng foundation hanggang NGL";
 "NGL or FFL kahit ano, input na lang yan"): CHB height = excavation depth - 0.10 gravel - lean - footing thickness + "Additional CHB height", CHB
 100 / 150, added to the CHB of that thickness (no plaster / paint), its volume below ground taken off the backfill. Thickened slab earthwork
