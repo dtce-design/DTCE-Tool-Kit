@@ -230,7 +230,12 @@ class WorkspaceWindow:Form {
     the header; Save and Print there say what they cover (the project, this sheet only, all sheets, some pages) */
  Control shownBar;readonly System.Runtime.CompilerServices.ConditionalWeakTable<Control,object> watched=new System.Runtime.CompilerServices.ConditionalWeakTable<Control,object>();
  internal static WorkspaceWindow Of(Control c){for(var p=c;p!=null;p=p.Parent){var w=p as WorkspaceWindow;if(w!=null)return w;}return null;}
- void Watch(Control c){object o;if(c==null||watched.TryGetValue(c,out o))return;watched.Add(c,new object());var tabs=c as TabControl;if(tabs!=null)tabs.SelectedIndexChanged+=(s,e)=>ShowCommands();c.ControlAdded+=(s,e)=>{Watch(e.Control);if(IsHandleCreated&&!IsDisposed)BeginInvoke((Action)ShowCommands);};c.VisibleChanged+=(s,e)=>{if(IsHandleCreated&&!IsDisposed)BeginInvoke((Action)ShowCommands);};foreach(Control x in c.Controls)Watch(x);}
+ void Watch(Control c){object o;if(c==null||watched.TryGetValue(c,out o))return;watched.Add(c,new object());var tabs=c as TabControl;if(tabs!=null)tabs.SelectedIndexChanged+=(s,e)=>QueueCommands();c.ControlAdded+=(s,e)=>{Watch(e.Control);QueueCommands();};c.VisibleChanged+=(s,e)=>QueueCommands();foreach(Control x in c.Controls)Watch(x);}
+ /* v16.10.1 (owner, 13 December 2026: "mabagal lumipat sa kabilang tabs, super bagal din iload yung laman"): a tab switch hides / shows every
+    control of the two pages, and each VisibleChanged queued its own ShowCommands (a walk over the whole window) - hundreds per click. One
+    pending call is enough: the commands, the subtitle and the status line are worked out once, after the switch. */
+ bool commandsQueued;
+ void QueueCommands(){if(commandsQueued||!IsHandleCreated||IsDisposed||Disposing)return;commandsQueued=true;try{BeginInvoke((Action)(()=>{commandsQueued=false;ShowCommands();}));}catch(InvalidOperationException){commandsQueued=false;}}
  bool OnPage(Form sheet){/* a page moved out of its sheet (Design Loads: Primary loads, Roof live load) still belongs to that sheet */var stack=new Stack<Control>(content.Controls.Cast<Control>());while(stack.Count>0){var c=stack.Pop();var page=c as TabPage;if(page!=null&&page.Tag==sheet&&Shown(page))return true;if(c is Form)continue;foreach(Control x in c.Controls)stack.Push(x);}return false;}
  internal void ShowCommands(){if(IsDisposed||Disposing)return;Control best=null;int depth=-1;
   foreach(var b in TopTabLayout.Bars.ToList()){if(b.Key.IsDisposed||b.Value.IsDisposed||Of(b.Value)!=this)continue;if(!(Shown(b.Value)&&b.Value.Visible)&&!OnPage(b.Value))continue;int d=0;for(var p=(Control)b.Value;p!=null;p=p.Parent)d++;if(d>depth){depth=d;best=b.Key;}}
