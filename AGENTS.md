@@ -1740,3 +1740,7 @@ Done 13 December 2026: v16.9.6 merged to main (PR #87, Windows CI green; GitHub 
 replace_pending_store_submission=true): new Admin (1152921505702692298; visibility Private) and User (1152921505702692299; visibility Public) submissions
 were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.9.7 and later need a
 new explicit request.
+v16.10.0 (owner, 13 December 2026: "PWEDE NA BA MAG INSERT OR MAGLOAD NG MULTIPLE DXF, TAPOS PER FLOOR MAY KANYA KANYANG BEAM ID, GANON DIN
+SA SLAB?"; "GANON DIN SA LAYOUT, PAPALITAN YUNG SLAB MARK"): Beam and Slab Schedule Formatters "Multiple floors…" (src/FloorBatch.cs) - schedules and
+layouts of several floors at once, one row per floor with its own prefix / floor title (never the same prefix twice), layouts paired by level then file
+name, one DXF per floor; the Slab Schedule Formatter has "Load layout DXF" (S1, S2 ... on "Slab Nos" -> new slab marks, schedule beside it). Not uploaded.
