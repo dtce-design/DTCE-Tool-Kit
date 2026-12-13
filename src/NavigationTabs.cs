@@ -39,7 +39,7 @@ class NavigationTabs:TabControl {
  /* v16.10.1: the caption room goes to the native control (TCM_SETPADDING + WM_SETFONT to measure again); the Padding property recreated the
     tab control and every control under it on each step (Windows CI probe: about a quarter of a first open) */
  int nativePadX;
- void SetNativePadding(int x){nativePadX=x;SendMessage(Handle,0x132B,IntPtr.Zero,(IntPtr)((x&0xFFFF)|((Padding.Y&0xFFFF)<<16)));SendMessage(Handle,0x30,FontHandle,(IntPtr)1);PerformLayout();Invalidate();}
+ void SetNativePadding(int x){nativePadX=x;SendMessage(Handle,0x132B,IntPtr.Zero,(IntPtr)((x&0xFFFF)|((Padding.Y&0xFFFF)<<16)));SendMessage(Handle,0x30,SendMessage(Handle,0x31,IntPtr.Zero,IntPtr.Zero),(IntPtr)1);PerformLayout();Invalidate();}
  [StructLayout(LayoutKind.Sequential)]struct PAINTSTRUCT{public IntPtr hdc;public int fErase;public int l,t,r,b;public int fRestore,fIncUpdate;[MarshalAs(UnmanagedType.ByValArray,SizeConst=32)]public byte[] rgb;}
  [DllImport("user32.dll")]static extern IntPtr BeginPaint(IntPtr h,out PAINTSTRUCT ps);
  [DllImport("user32.dll")]static extern bool EndPaint(IntPtr h,ref PAINTSTRUCT ps);
