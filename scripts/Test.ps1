@@ -92,6 +92,11 @@ $exe=Join-Path $out 'ModernUiTests.exe'
 if($LASTEXITCODE -ne 0){throw 'Modern UI test compilation failed'}
 & $exe
 if($LASTEXITCODE -ne 0){throw 'Modern UI layout checks failed'}
+$exe=Join-Path $out 'TabSwitchProbe.exe'
+& $compiler /reference:System.IO.Compression.dll "/resource:$source\WindSurfaces.txt,WindSurfaces.txt" "/resource:$source\WindMap27.jpg,WindMap27.jpg" "/resource:$source\WindMap28.jpg,WindMap28.jpg" "/resource:$source\WindMap29.jpg,WindMap29.jpg" /nologo /define:ADMIN_APP /target:exe /main:TabSwitchProbe "/out:$exe" /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Core.dll /reference:System.Security.dll /reference:Microsoft.CSharp.dll /reference:System.IO.Compression.dll "/resource:$source\AccessPublicKey.xml,AccessPublicKey.xml" "/resource:$source\app.ico,DtceIcon.ico" "/resource:$source\DtceLogo.png,DtceLogo.png" "/resource:$source\fonts\Inter-Regular.ttf,Inter-Regular.ttf" "/resource:$source\fonts\Inter-Medium.ttf,Inter-Medium.ttf" "/resource:$source\fonts\Inter-SemiBold.ttf,Inter-SemiBold.ttf" "/resource:$source\fonts\Inter-Bold.ttf,Inter-Bold.ttf" "/resource:$source\StandardTemplate.dxf,StandardTemplate.dxf" "/resource:$source\SlabTemplate.dxf,SlabTemplate.dxf" "/resource:$source\FoundationTemplate.dxf,FoundationTemplate.dxf" @files (Join-Path $repo 'tests\TabSwitchProbe.cs')
+if($LASTEXITCODE -ne 0){throw 'Tab switch probe compilation failed'}
+& $exe
+if($LASTEXITCODE -ne 0){Write-Warning 'Tab switch probe: a switch took longer than the limit (see test-results\tab-switch-timings.txt)'}
 
 $exe=Join-Path $out 'WindBuildingLoadsTests.exe'
 & $compiler /nologo /define:ADMIN_APP /target:exe /main:WindBuildingLoadsTests "/out:$exe" /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Core.dll /reference:System.Security.dll /reference:Microsoft.CSharp.dll /reference:System.IO.Compression.dll @files (Join-Path $repo 'tests\WindBuildingLoadsTests.cs')
