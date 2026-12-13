@@ -1,0 +1,7 @@
+DTCE Tool Kit v16.9.5 (13 December 2026)
+
+Owner's Foundation Formatter screenshot: the FOOTING DIMENSION headers showed "\A1;D\S^1;" / "\A1;D\S^2;" in the DXF preview.
+- The formatter preview now reads the MTEXT codes of the template: alignment / font / width codes are dropped and the stacked text
+  (\S^ 1;) shows as its parts, so the headers read D1 and D2. Underline / overline toggles are dropped too.
+- The exported DXF is unchanged (AutoCAD draws D with the small 1 / 2 as in the owner's template).
+Tests (mono): FootingFormatterTests 13, SlabFormatterTests 15, ColumnScheduleTests 45 passed. Not uploaded to the Microsoft Store.

@@ -1726,3 +1726,5 @@ same section for every mark of the block join into one header band (LEVELS| hidd
 v16.9.3 (owner, 13 December 2026: "GAMITIN YUNG ORIGINAL TEMPLATE"; supersedes the joined bands / wrapped rows of v16.9.1 / v16.9.2): the column
 schedule is the original Drawing1 template - four marks per block, blocks side by side, one header per level; old marks under each mark kept. Not uploaded.
 v16.9.4: column cells without RCDC ties say so (never "Ø0mm ... 0mm C/C"). Not uploaded.
+v16.9.5 (owner's Foundation Formatter screenshot "yung footing dimension D1 D2"): the formatter DXF preview strips MTEXT codes and shows stacked text
+(\S^ 1;) as its parts, so the template headers read D1 / D2. Not uploaded.

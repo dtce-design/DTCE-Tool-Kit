@@ -73,7 +73,7 @@ class TemplateLayout {
  public string LegText(string value){string raw=Leg.Get(1);return raw.StartsWith("{")&&raw.Contains(";")?raw.Substring(0,raw.LastIndexOf(';')+1)+value+"}":value;}
 }
 class Engine {
- public const string Version="16.9.4";
+ public const string Version="16.9.5";
  public static string Normal(string s){return Regex.Replace(s.ToUpperInvariant().Replace("%%C","Ø").Replace("\\U+2205","Ø").Replace("--","-"),@"\s+","");}
  public static string Format(string s){if(s=="-"||s=="--")return "--";s=s.Replace("#","%%C").Replace("\\U+2205","%%C").Replace("%%c","%%C");s=Regex.Replace(s,@"^(\d+)-","$1 - ");return Regex.Replace(s,@"(%%C\d+)(EF)$","$1 EF");}
  const string BeamToken=@"\d*[A-Z]+\d+";
@@ -240,7 +240,7 @@ class Preview {
      if(e.Type=="LINE")g.DrawLine(pen,xy(e.Num(10),e.Num(20)),xy(e.Num(11),e.Num(21)));
      else if(e.Type=="LWPOLYLINE"&&e.Get(8)!="Construction Line"){var pts=new List<PointF>();double x=0;foreach(var p in e.P){if(p.Code==10)x=double.Parse(p.Value,CultureInfo.InvariantCulture);if(p.Code==20)pts.Add(xy(x,double.Parse(p.Value,CultureInfo.InvariantCulture)));}if(pts.Count>1)g.DrawLines(pen,pts.ToArray());}
      else if(e.Type=="MTEXT"&&e.Get(8)!="DTCE-DATA"){/* hidden data is not shown */
-      string text=e.Get(1).Replace("%%C","Ø").Replace("%%c","Ø").Replace("\\P","\n");text=Regex.Replace(text,@"\\[Hf][^;]+;","").Replace("{","").Replace("}","");float h=(float)(e.Num(40)*scale/0.72),w=(float)(e.Num(41)*scale);int anchor=(int)e.Num(71);var pt=xy(e.Num(10),e.Num(20));
+      string text=e.Get(1).Replace("%%C","Ø").Replace("%%c","Ø").Replace("\\P","\n");text=Regex.Replace(text,@"\\[HfFWAQCT][^;]*;","");text=Regex.Replace(text,@"\\[LlOoKk]","");/* stacked text "\\S^ 1;" (template D1 / D2 headers, owner 13 December 2026) shows as its parts */text=Regex.Replace(text,@"\\S([^;^#/]*)[\^#/]\s*([^;]*);",m=>m.Groups[1].Value+m.Groups[2].Value).Replace("{","").Replace("}","");float h=(float)(e.Num(40)*scale/0.72),w=(float)(e.Num(41)*scale);int anchor=(int)e.Num(71);var pt=xy(e.Num(10),e.Num(20));
       using(var f=new Font("Arial",h,e.Get(7).Contains("B")||e.Get(1).Contains("|b1|")?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Pixel))using(var fmt=new StringFormat(StringFormat.GenericTypographic)){
        fmt.Alignment=new[]{2,5,8}.Contains(anchor)?StringAlignment.Center:new[]{3,6,9}.Contains(anchor)?StringAlignment.Far:StringAlignment.Near;/* no width: one line as long as it is */if(w<=0)w=g.MeasureString(text,f,100000,fmt).Width+2;var measured=g.MeasureString(text,f,(int)Math.Max(w,10),fmt);float y=pt.Y;if(new[]{4,5,6}.Contains(anchor))y-=measured.Height/2;if(new[]{7,8,9}.Contains(anchor))y-=measured.Height;float x=pt.X;if(fmt.Alignment==StringAlignment.Center)x-=w/2;if(fmt.Alignment==StringAlignment.Far)x-=w;g.DrawString(text,f,brush,new RectangleF(x,y,w,Math.Max(measured.Height+5,10)),fmt);
       }
