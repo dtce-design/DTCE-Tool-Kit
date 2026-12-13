@@ -1760,7 +1760,11 @@ Wall Footing Estimate "Wall footing types (standard)" - WF-1 exterior embedded w
 Ø10 @ 300 across, WF-2 bars bent up the sides and 300 into the slab each side), editable with the section figure (src/WallFootingFigure.cs; two
 styles only: embedded / thickened slab, owner "bat tatlo yung thickend salb"). Cut length across = b - 2c + 2√2 d + 2 x 300 (typical, kept) with d = thickness - slab; the straight slab bars
 are the slab estimate, never in the footing computation. WF-1 bars across have 90° hooks up at both ends, leg 12db = 120 (owner: "bat walang hook?";
-same column as the WF-2 extension, "Hook leg / extension into slab"), cut = b - 2c + 2 x hook. Not uploaded.
+same column as the WF-2 extension, "Hook leg / extension into slab"), cut = b - 2c + 2 x hook. Type option "Include CHB from footing top?" (owner: "imeasure mo yung chb sa taas ng foundation hanggang NGL";
+"NGL or FFL kahit ano, input na lang yan"): CHB height = excavation depth - 0.10 gravel - lean - footing thickness + "Additional CHB height", CHB
+100 / 150, added to the CHB of that thickness (no plaster / paint), its volume below ground taken off the backfill. Thickened slab earthwork
+(owner: "include na dapat excav embankment gravel fill"): cut = (b + 2g(√2 - 1) + d) d L, extra gravel = cut - (b + d - g)(d - g) L, no
+backfill, no forms; WF-1 forms 2(L + B)T. Not uploaded.
 Done 13 December 2026: v16.10.1 merged to main (PR #88, Windows CI green; GitHub release v16.10.1-build-664). Store run 49113751718 (first attempt,
 replace_pending_store_submission=true): new User (1152921505702695013; visibility Public) and Admin (1152921505702694885; visibility Private) submissions
 were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.10.2 and later need a

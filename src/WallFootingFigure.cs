@@ -7,7 +7,7 @@ namespace BeamScheduleFormatter {
 class WallFootingFigure:Control {
  internal const string Embedded="Embedded wall footing (exterior)",Thickened="Thickened slab (interior)";
  internal static readonly string[] Styles={Embedded,Thickened};
- public string Style=Embedded,XMode="Number of bars",YMode="Spacing (mm)";public double WidthMm=400,ThickMm=250,XValue=3,YValue=300,ExtMm=0,SlabMm=100,CoverMm=75;public int XDia=10,YDia=10;
+ public string Style=Embedded,XMode="Number of bars",YMode="Spacing (mm)";public double WidthMm=400,ThickMm=250,XValue=3,YValue=300,ExtMm=0,SlabMm=100,CoverMm=75,ChbMm=150,ChbExtraMm=0;public bool ChbBelow;public int XDia=10,YDia=10;
  static readonly CultureInfo Ci=CultureInfo.InvariantCulture;
  public WallFootingFigure(){DoubleBuffered=true;SetStyle(ControlStyles.ResizeRedraw,true);BackColor=Color.White;MinimumSize=new Size(260,300);}
  internal string AlongText{get{return XDia<=0?"":XMode=="Number of bars"?XValue.ToString("0",Ci)+"-Ø"+XDia+(Style==Thickened?" BARS (AS SHOWN)":" BOTT. BARS"):"Ø"+XDia+" BARS @ "+XValue.ToString("0",Ci)+" (ALONG)";}}
@@ -18,7 +18,7 @@ class WallFootingFigure:Control {
   using(var font=new Font("Segoe UI",8f))using(var bold=new Font("Segoe UI",8f,FontStyle.Bold))using(var ink=new Pen(Color.FromArgb(40,40,40),1.4f))using(var thin=new Pen(Color.FromArgb(120,120,120),1f))using(var bar=new Pen(Color.FromArgb(200,40,40),1.8f))using(var hatch=new HatchBrush(HatchStyle.LargeGrid,Color.FromArgb(185,185,185),Color.White))using(var text=new SolidBrush(Color.FromArgb(30,30,30))){
    bool thick=Style==Thickened;float W=Width,H=Height;double w=Math.Max(100,WidthMm),t=Math.Max(100,ThickMm),ts=thick?Math.Max(50,Math.Min(SlabMm,t-25)):0,d=t-ts,ext=Math.Max(0,ExtMm);
    double span=thick?w+2*d+2*ext+260:w;float s=(float)Math.Min(W*(thick?0.66:0.5)/span,H*(thick?0.36:0.42)/t);
-   float fw=(float)(w*s),ft=(float)(t*s),cx=W*(thick?0.4f:0.32f),bottom=H*(thick?0.62f:0.74f),top=bottom-ft,cov=(float)(75*s),chb=Math.Max(8,(float)((thick?100:150)*s));
+   float fw=(float)(w*s),ft=(float)(t*s),cx=W*(thick?0.4f:0.32f),bottom=H*(thick?0.62f:0.74f),top=bottom-ft,cov=(float)(75*s),chb=Math.Max(8,(float)((thick?100:ChbMm)*s));
    g.DrawString(Style.ToUpperInvariant(),bold,text,W-6,6,new StringFormat{Alignment=StringAlignment.Far});
    float gb=(float)(100*s);if(!thick){/* gravel bed under the bottom width */g.FillRectangle(hatch,cx-fw/2,bottom,fw,gb);g.DrawRectangle(thin,cx-fw/2,bottom,fw,gb);}
    float lx;var pts=new PointF[0];
@@ -48,6 +48,8 @@ class WallFootingFigure:Control {
     g.DrawLine(thin,lead.X,lead.Y,rx-4,top-40);g.DrawString(AlongText,font,text,new RectangleF(rx,top-48,tw,44));}
    else{lx=Math.Max(W*0.64f,cx+fw/2+20);g.FillRectangle(Brushes.Gainsboro,cx-fw/2,top,fw,ft);g.DrawRectangle(ink,cx-fw/2,top,fw,ft);float ngl=Math.Max(40,top-Math.Max(24,(float)(350*s)));
     using(var dash=new Pen(Color.FromArgb(120,120,120),1f){DashStyle=DashStyle.Dash})g.DrawLine(dash,6,ngl,lx-10,ngl);g.DrawString("NAT. GRD. LVL.",font,text,8,ngl-16);
+    /* CHB from the footing top: excavation depth - gravel - lean - footing + additional height (the depth is on each row) */
+    if(ChbBelow){VDim(g,thin,font,text,cx+chb/2+16,ngl,top,"EXC. DEPTH - 0.10 - T");g.DrawString("CHB "+ChbMm.ToString("0",Ci)+" INCLUDED: FOOTING TOP TO GROUND"+(ChbExtraMm>0?" + "+ChbExtraMm.ToString("0",Ci)+" ADDITIONAL":""),font,text,new RectangleF(lx,ngl+14,W-lx-4,32));}
     float by=bottom-cov,hx0=cx-fw/2+cov*0.5f,hx1=cx+fw/2-cov*0.5f,hk=(float)(Math.Min(ext,t-cov-40)*s);
     /* bars across with 90° hooks up at both ends (leg = the hook input, 12db by default) */if(hk>0)g.DrawLines(bar,new[]{new PointF(hx0,by-hk),new PointF(hx0,by),new PointF(hx1,by),new PointF(hx1,by-hk)});else g.DrawLine(bar,hx0,by,hx1,by);
     if(ext>0){VDim(g,thin,font,text,hx1-10,by-hk,by,ext.ToString("0",Ci));}

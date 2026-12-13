@@ -35,6 +35,9 @@ static class FootingScheduleImportTests {
   /* the bars across the width carry the extension; the bars along do not */
   var cfg=CalculationStore.Resolve(21,40,275,60,420);var q=FootingTakeoff.Calculate("WF","Wall",10,0.4,0.25,1,0.7,75,true,new[]{new FootingBarSpec{Diameter=10,Count=3},new FootingBarSpec{Diameter=10,Spacing=300},new FootingBarSpec(),new FootingBarSpec()},0,cfg,20,10,100,0.6);
   Check(Math.Abs(q.Steel.Result.Lines[1].CutLength-(0.4-0.15+0.6))<1e-9&&Math.Abs(q.Steel.Result.Lines[0].CutLength-(10-0.15))<1e-9,"extension only on the bars across: "+q.Steel.Result.Lines[1].CutLength);
+  /* earthwork of the thickened slab and the CHB height from the footing top (owner: excavation, embankment, gravel; CHB from footing top + additional height) */
+  Check(Math.Abs(ProgramOfWorksForm.ThickenedCut(0.3,0.1,0.1)-(0.3+0.2*(Math.Sqrt(2)-1)+0.1)*0.1)<1e-12&&Math.Abs(ProgramOfWorksForm.ThickenedGravel(0.3,0.1,0.1)-ProgramOfWorksForm.ThickenedCut(0.3,0.1,0.1))<1e-12&&Math.Abs(ProgramOfWorksForm.ThickenedGravel(0.3,0.2,0.1)-(ProgramOfWorksForm.ThickenedCut(0.3,0.2,0.1)-0.4*0.1))<1e-12,"thickened slab cut / gravel");
+  Check(Math.Abs(ProgramOfWorksForm.BelowGradeHeight(0.7,0.1,0,0.25,0.3)-0.65)<1e-12&&ProgramOfWorksForm.BelowGradeHeight(0.3,0.1,0,0.25)==0,"CHB height = depth - gravel - lean - footing + additional");
   bool refused=false;try{FootingScheduleImport.Read("0\nSECTION\n2\nENTITIES\n0\nENDSEC\n0\nEOF\n",75);}catch(Exception){refused=true;}Check(refused,"a DXF without a schedule is refused");
   /* in the Bill of Quantities (Windows) */
   System.Windows.Forms.Application.EnableVisualStyles();AccessCodes.Granted=true;
