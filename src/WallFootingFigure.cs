@@ -7,7 +7,7 @@ namespace BeamScheduleFormatter {
 class WallFootingFigure:Control {
  internal const string Embedded="Embedded wall footing (exterior)",Thickened="Thickened slab (interior)";
  internal static readonly string[] Styles={Embedded,Thickened};
- public string Style=Embedded,XMode="Number of bars",YMode="Spacing (mm)";public double WidthMm=400,ThickMm=250,XValue=3,YValue=300,ExtMm=0,SlabMm=100,CoverMm=75,ChbMm=150,ChbExtraMm=0;public bool ChbBelow;public int XDia=10,YDia=10;
+ public string Style=Embedded,XMode="Number of bars",YMode="Spacing (mm)";public double WidthMm=400,ThickMm=250,XValue=3,YValue=300,ExtMm=0,SlabMm=100,CoverMm=75,ChbMm=150,ChbExtraMm=0,EmbedMm=600;public bool ChbBelow;public int XDia=10,YDia=10;
  static readonly CultureInfo Ci=CultureInfo.InvariantCulture;
  public WallFootingFigure(){DoubleBuffered=true;SetStyle(ControlStyles.ResizeRedraw,true);BackColor=Color.White;MinimumSize=new Size(260,300);}
  internal string AlongText{get{return XDia<=0?"":XMode=="Number of bars"?XValue.ToString("0",Ci)+"-Ø"+XDia+(Style==Thickened?" BARS (AS SHOWN)":" BOTT. BARS"):"Ø"+XDia+" BARS @ "+XValue.ToString("0",Ci)+" (ALONG)";}}
@@ -17,8 +17,8 @@ class WallFootingFigure:Control {
  protected override void OnPaint(PaintEventArgs e){var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;g.Clear(BackColor);
   using(var font=new Font("Segoe UI",8f))using(var bold=new Font("Segoe UI",8f,FontStyle.Bold))using(var ink=new Pen(Color.FromArgb(40,40,40),1.4f))using(var thin=new Pen(Color.FromArgb(120,120,120),1f))using(var bar=new Pen(Color.FromArgb(200,40,40),1.8f))using(var hatch=new HatchBrush(HatchStyle.LargeGrid,Color.FromArgb(185,185,185),Color.White))using(var text=new SolidBrush(Color.FromArgb(30,30,30))){
    bool thick=Style==Thickened;float W=Width,H=Height;double w=Math.Max(100,WidthMm),t=Math.Max(100,ThickMm),ts=thick?Math.Max(50,Math.Min(SlabMm,t-25)):0,d=t-ts,ext=Math.Max(0,ExtMm);
-   double span=thick?w+2*d+2*ext+260:w;float s=(float)Math.Min(W*(thick?0.66:0.5)/span,H*(thick?0.36:0.42)/t);
-   float fw=(float)(w*s),ft=(float)(t*s),cx=W*(thick?0.4f:0.32f),bottom=H*(thick?0.62f:0.74f),top=bottom-ft,cov=(float)(75*s),chb=Math.Max(8,(float)((thick?100:ChbMm)*s));
+   double span=thick?w+2*d+2*ext+260:w;float s=thick?(float)Math.Min(W*0.66/span,H*0.36/t):(float)Math.Min(W*0.42/span,(H*0.74-56)/(Math.Max(EmbedMm,t+50)+(ChbBelow?Math.Max(0,ChbExtraMm):0)+120));
+   float fw=(float)(w*s),ft=(float)(t*s),cx=W*(thick?0.4f:0.36f),bottom=H*(thick?0.62f:0.74f),top=bottom-ft,cov=(float)(75*s),chb=Math.Max(8,(float)((thick?100:ChbMm)*s));
    g.DrawString(Style.ToUpperInvariant(),bold,text,W-6,6,new StringFormat{Alignment=StringAlignment.Far});
    float gb=(float)(100*s);if(!thick){/* gravel bed under the bottom width */g.FillRectangle(hatch,cx-fw/2,bottom,fw,gb);g.DrawRectangle(thin,cx-fw/2,bottom,fw,gb);}
    float lx;var pts=new PointF[0];
@@ -46,10 +46,10 @@ class WallFootingFigure:Control {
     /* cut length of the bars across: it follows the slab thickness, the thickening depth, the bottom width and the 300 extension */
     double cut=w-2*CoverMm+2*Math.Sqrt(2)*d+2*ext;g.DrawString("Cut length of the bars across = b - 2c + 2√2·d + 2×ext\n= "+w.ToString("0",Ci)+" - 2×"+CoverMm.ToString("0",Ci)+" + 2√2×"+d.ToString("0",Ci)+" + 2×"+ext.ToString("0",Ci)+" = "+cut.ToString("0",Ci)+" mm   (d = "+t.ToString("0",Ci)+" - slab "+ts.ToString("0",Ci)+")",font,text,new RectangleF(6,dy+22,W-12,40));
     g.DrawLine(thin,lead.X,lead.Y,rx-4,top-40);g.DrawString(AlongText,font,text,new RectangleF(rx,top-48,tw,44));}
-   else{lx=Math.Max(W*0.64f,cx+fw/2+20);g.FillRectangle(Brushes.Gainsboro,cx-fw/2,top,fw,ft);g.DrawRectangle(ink,cx-fw/2,top,fw,ft);float ngl=Math.Max(40,top-Math.Max(24,(float)(350*s)));
-    using(var dash=new Pen(Color.FromArgb(120,120,120),1f){DashStyle=DashStyle.Dash})g.DrawLine(dash,6,ngl,lx-10,ngl);g.DrawString("NAT. GRD. LVL.",font,text,8,ngl-16);
+   else{lx=Math.Max(W*0.64f,cx+fw/2+20);g.FillRectangle(Brushes.Gainsboro,cx-fw/2,top,fw,ft);g.DrawRectangle(ink,cx-fw/2,top,fw,ft);float ngl=Math.Max(40+(ChbBelow&&ChbExtraMm>0?(float)(ChbExtraMm*s):0),bottom-(float)(Math.Max(EmbedMm,t+50)*s));
+    using(var dash=new Pen(Color.FromArgb(120,120,120),1f){DashStyle=DashStyle.Dash})g.DrawLine(dash,6,ngl,lx-10,ngl);g.DrawString("NAT. GRD. LVL.",font,text,8,ngl-16);VDim(g,thin,font,text,Math.Max(24,cx-fw/2-48),ngl,bottom,EmbedMm.ToString("0",Ci)+" (MIN.)");
     /* CHB from the footing top: excavation depth - gravel - lean - footing + additional height (the depth is on each row) */
-    if(ChbBelow){VDim(g,thin,font,text,cx+chb/2+16,ngl,top,"EXC. DEPTH - 0.10 - T");g.DrawString("CHB "+ChbMm.ToString("0",Ci)+" INCLUDED: FOOTING TOP TO GROUND"+(ChbExtraMm>0?" + "+ChbExtraMm.ToString("0",Ci)+" ADDITIONAL":""),font,text,new RectangleF(lx,ngl+14,W-lx-4,32));}
+    if(ChbBelow){VDim(g,thin,font,text,cx+chb/2+16,ngl,top,(EmbedMm-t).ToString("0",Ci));if(ChbExtraMm>0){float ffl=ngl-(float)(ChbExtraMm*s);using(var dash=new Pen(Color.FromArgb(120,120,120),1f){DashStyle=DashStyle.Dash})g.DrawLine(dash,6,ffl,lx-10,ffl);g.DrawString("FFL (ADDITIONAL HEIGHT)",font,text,8,ffl-16);VDim(g,thin,font,text,cx+chb/2+16,ffl,ngl,ChbExtraMm.ToString("0",Ci));}g.DrawString("CHB "+ChbMm.ToString("0",Ci)+" INCLUDED: FOOTING TOP TO GROUND"+(ChbExtraMm>0?" + "+ChbExtraMm.ToString("0",Ci)+" ADDITIONAL":""),font,text,new RectangleF(lx,ngl-40,W-lx-4,32));}
     float by=bottom-cov,hx0=cx-fw/2+cov*0.5f,hx1=cx+fw/2-cov*0.5f,hkMm=(float)Math.Max(0,Math.Min(ext,t-2*CoverMm)),hk=(float)(hkMm*s);
     /* bars across with 90° hooks up at both ends (leg = the hook input, 12db by default) */if(hk>0)g.DrawLines(bar,new[]{new PointF(hx0,by-hk),new PointF(hx0,by),new PointF(hx1,by),new PointF(hx1,by-hk)});else g.DrawLine(bar,hx0,by,hx1,by);
     if(hkMm>0){VDim(g,thin,font,text,hx1-10,by-hk,by,hkMm.ToString("0",Ci));}
@@ -63,7 +63,7 @@ class WallFootingFigure:Control {
    if(thick){float c=Math.Min(cov,(float)(d*s)*0.35f),hy=bottom-c-4,dt=top-(float)(200*s);g.DrawLine(bar,cx,dt,cx,hy);g.DrawLine(bar,cx,hy,cx+fw*0.3f,hy);
     VDim(g,thin,font,text,cx-chb/2-12,dt,top,"200");g.DrawString("DOWEL TO MATCH CHB VERT. BARS",font,text,new RectangleF(lx,dt-40,W-lx-4,32));g.DrawLine(thin,cx+1,dt+6,lx-4,dt-30);}
    else{float hy=bottom-cov-4;g.DrawLine(bar,cx,24,cx,hy);g.DrawLine(bar,cx,hy,cx+fw*0.3f,hy);
-    g.DrawString("DOWEL TO MATCH CHB VERT. BARS",font,text,new RectangleF(lx,top-110,W-lx-4,32));g.DrawLine(thin,cx+2,top-90,lx-4,top-100);
+    g.DrawString("DOWEL TO MATCH CHB VERT. BARS",font,text,new RectangleF(lx,top-46,W-lx-4,32));g.DrawLine(thin,cx+2,top-24,lx-4,top-38);
     Dim(g,thin,font,text,cx-fw/2,cx+fw/2,bottom+gb+14,w.ToString("0",Ci));}}}
 }
 }

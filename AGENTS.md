@@ -1765,7 +1765,9 @@ same column as the WF-2 extension, "Hook leg / extension into slab"), cut = b - 
 "NGL or FFL kahit ano, input na lang yan"): CHB height = excavation depth - 0.10 gravel - lean - footing thickness + "Additional CHB height", CHB
 100 / 150, added to the CHB of that thickness (no plaster / paint), its volume below ground taken off the backfill. Thickened slab earthwork
 (owner: "include na dapat excav embankment gravel fill"): cut = (b + 2g(√2 - 1) + d) d L, extra gravel = cut - (b + d - g)(d - g) L, no
-backfill, no forms; WF-1 forms 2(L + B)T. Not uploaded.
+backfill, no forms; WF-1 forms 2(L + B)T. Type "Minimum embedment mm (ground to footing bottom)" 600 by default (owner: "yung minimum embed ng
+600mm default yun"): a blank excavation depth = embedment + 0.10 gravel + lean; a shallower typed depth is flagged. Hooks are 90° (owner asked
+"90 ba ang hook o 180?"). The additional CHB height is drawn above the ground as the FFL line. Not uploaded.
 Done 13 December 2026: v16.10.1 merged to main (PR #88, Windows CI green; GitHub release v16.10.1-build-664). Store run 49113751718 (first attempt,
 replace_pending_store_submission=true): new User (1152921505702695013; visibility Public) and Admin (1152921505702694885; visibility Private) submissions
 were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.10.2 and later need a
