@@ -1,0 +1,11 @@
+DTCE Tool Kit v16.9.1 - test build notes (13 December 2026)
+
+Column schedule not wide (owner: "IHIWALAY MO YUNG COLUMNS, IMERGE MO YUNG LEVEL"; "IMERGE MO YUNG ELEVATIONS, PARA DI WIDE")
+- Each column mark has its own level bands: the levels with the same section are one band, named from its lowest to its
+  highest level (e.g. C2: -0.50 TO 0.00 | 0.00 TO 5.10 | 6.19 TO 9.60). Marks whose bands break at the same levels share a
+  block (up to four, in order). The floor levels inside a band stay in the hidden data (LEVELS|), so the Bar Bending Schedule
+  and the Bill of Quantities still read every floor.
+- The blocks wrap into rows under each other (about 1200 wide) instead of one long row.
+- The WALL block joins neighbouring levels with the same wall cells too.
+- Owner's sample: schedule width 4650 -> 1193.
+Tests: tests/LayoutMarksTests.cs (15 checks). Not uploaded to the Store.

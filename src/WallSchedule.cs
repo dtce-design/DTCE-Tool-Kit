@@ -73,13 +73,17 @@ static partial class ColumnFormatter {
   var order=Enumerable.Range(0,s.WallLevels.Count).OrderBy(l=>Math.Min(s.WallLevels[l].FromM,s.WallLevels[l].ToM)).ToList();
   double labelW=39,headH=23,cellW=Math.Max(68,gw*k+16),drawH=gh*k+14;
   Func<WallCell,List<string>> lines=c=>{var l=new List<string>();if(c.Concrete!="")l.Add(c.Concrete);foreach(var leg in c.Legs){if(leg.Bars!="")l.Add(leg.Name+" : "+note(leg.Bars));if(leg.Links.Count>0)l.Add(leg.Name+" LINKS: "+string.Join(", ",leg.Links.Select(q=>q[0]+" "+note(q[1]))));}return l;};
-  double textH=cells.Max(c=>lines(c).Sum(t=>Math.Ceiling(t.Length*2*.62/(cellW-3)))*3.4+4);double rowH=drawH+textH,y=yTop,width=labelW+cellW*order.Count;
+  /* neighbouring levels with the same wall cells for every wall are one band (owner, 13 December 2026: "IMERGE MO YUNG ELEVATIONS, PARA DI WIDE") */
+  Func<WallCell,string> sig=c=>c==null?"-":string.Join("|",lines(c))+"#"+c.Circles.Count+"#"+c.Plines.Count+"#"+c.Lines.Count+"#"+Math.Round(c.Width)+"x"+Math.Round(c.Height);
+  Func<WallMark,int,WallCell> cellAt=(w,l)=>{WallCell c;return w.Cells.TryGetValue(l,out c)?c:null;};
+  var bands=new List<List<int>>();foreach(var l in order){if(bands.Count>0&&s.Walls.All(w=>sig(cellAt(w,bands[bands.Count-1][0]))==sig(cellAt(w,l))))bands[bands.Count-1].Add(l);else bands.Add(new List<int>{l});}
+  double textH=cells.Max(c=>lines(c).Sum(t=>Math.Ceiling(t.Length*2*.62/(cellW-3)))*3.4+4);double rowH=drawH+textH,y=yTop,width=labelW+cellW*bands.Count;
   sh.Text("WALL SCHEDULE",x0,y+3,4,7,true,"W-TITLE");
   sh.Rect(x0,y-headH,x0+width,y,"SCHEDULE");sh.Text("WALL MARKED",x0+labelW/2,y-headH/2,2.5,5,true,"W-HEAD");
-  for(int i=0;i<order.Count;i++){var lv=s.WallLevels[order[i]];double cx=x0+labelW+i*cellW;sh.Line(cx,y,cx,y-headH,"SCHEDULE");sh.Text(Math.Min(lv.FromM,lv.ToM).ToString("0.00#",Inv)+" TO "+Math.Max(lv.FromM,lv.ToM).ToString("0.00#",Inv),cx+cellW/2,y-headH/2,2.5,5,false,"W-LEVEL");}
+  for(int i=0;i<bands.Count;i++){var lo=s.WallLevels[bands[i][0]];var hi=s.WallLevels[bands[i][bands[i].Count-1]];double cx=x0+labelW+i*cellW;sh.Line(cx,y,cx,y-headH,"SCHEDULE");sh.Text(Math.Min(lo.FromM,lo.ToM).ToString("0.00#",Inv)+" TO "+Math.Max(hi.FromM,hi.ToM).ToString("0.00#",Inv),cx+cellW/2,y-headH/2,2.5,5,false,"W-LEVEL");}
   y-=headH;
   foreach(var w in s.Walls){sh.Rect(x0,y-rowH,x0+width,y,"SCHEDULE");sh.Line(x0+labelW,y,x0+labelW,y-rowH,"SCHEDULE");sh.Text(w.Mark,x0+labelW/2,y-rowH/2+2,2.5,5,true,"W-MARK");if(w.Kind!="")sh.Text("("+w.Kind+")",x0+labelW/2,y-rowH/2-2,1.8,5,false,"W-MARK");
-   for(int i=0;i<order.Count;i++){double cx0=x0+labelW+i*cellW,cx1=cx0+cellW;if(i>0)sh.Line(cx0,y,cx0,y-rowH,"SCHEDULE");WallCell c;if(!w.Cells.TryGetValue(order[i],out c)){sh.Line(cx0,y,cx1,y-rowH,"SCHEDULE");sh.Line(cx0,y-rowH,cx1,y,"SCHEDULE");continue;}
+   for(int i=0;i<bands.Count;i++){double cx0=x0+labelW+i*cellW,cx1=cx0+cellW;if(i>0)sh.Line(cx0,y,cx0,y-rowH,"SCHEDULE");WallCell c;if(!w.Cells.TryGetValue(bands[i][0],out c)){sh.Line(cx0,y,cx1,y-rowH,"SCHEDULE");sh.Line(cx0,y-rowH,cx1,y,"SCHEDULE");continue;}
     double mx=c.Min(0),my=c.Min(1),ox=(cx0+cx1)/2-c.Width*k/2,oy=y-drawH/2-c.Height*k/2;Func<double,double> X=v=>ox+(v-mx)*k;Func<double,double> Y=v=>oy+(v-my)*k;
     foreach(var l in c.Lines)sh.Line(X(l[0]),Y(l[1]),X(l[2]),Y(l[3]),"W-OUTLINE");
     for(int p=0;p<c.Plines.Count;p++)sh.PLine(c.Plines[p].Select(q=>new[]{X(q[0]),Y(q[1]),q[2]}).ToList(),c.Closed[p],0,"W-LINKS");

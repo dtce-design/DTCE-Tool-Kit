@@ -1716,3 +1716,7 @@ loaded, Export writes one DXF - the RCDC layout with the new marks in place of t
 BeamLayoutExport.cs, ColumnLayoutExport.cs); no separate combined button. RCDC column drawings: blank level bands merged (a column runs on with the
 section above; same bands joined, ColumnScheduleReader.Continue; owner: "IMERGE NIYA YUNG BLANGKONG ELEV NA LABELS"), the old column marks shown
 under each new mark (owner: "YUNG OLD COLUMN ID OR MARK ILABAS SA TABLE"). The owner's DXF files are project data: never commit them. Not uploaded.
+v16.9.1 (owner, 13 December 2026: "IHIWALAY MO YUNG COLUMNS, IMERGE MO YUNG LEVEL"; "IMERGE MO YUNG ELEVATIONS, PARA DI WIDE"): in the column
+schedule each mark has its own level bands (levels with the same section = one band "lowest TO highest"; marks with the same breaks share a block of
+up to four); the floors of a band are kept in hidden data "LEVELS|" and read back (ReadRows); blocks wrap into rows about 1200 wide; the WALL block
+joins neighbouring levels with the same wall cells. Not uploaded.
