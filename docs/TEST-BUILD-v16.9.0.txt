@@ -1,0 +1,24 @@
+DTCE Tool Kit v16.9.0 - test build notes (13 December 2026)
+
+Layout and schedule in one DXF (Formatters)
+- Beam Schedule Formatter: "Load layout DXF" takes the RCDC framing layout of the same floor. With a layout loaded,
+  Export writes one DXF: the layout with the revised beam marks in place of the RCDC beam numbers, and the revised
+  schedule beside it (scaled to the layout label height). Beam numbers that are not in the schedule stay as they are
+  and are listed after the export. Without a layout, Export writes the schedule alone as before.
+  (owner: "PALITAN YUNG BEAM NO. SA LAYOUT NG REVISED BEAM MARK"; "ISAMA NA LANG SIYA SA IISANG DXF FILE";
+  "DALAWA ANG IUPLOAD SCHEDULE AT LAYOUT"; "HINDI NA HIWALAY NA COMBINED EXPORT"; "ISANG FILE NA AGAD")
+- Column Schedule Formatter: the same for the RCDC column layout (labels on TxtLevel-* / TxtFlangeLevel-*): each old
+  column number becomes the new mark of its group; walls (CW1 ...) stay. (owner: "HOW ABOUT FOR COLUMN, AYUSIN MO")
+
+Column schedule from RCDC
+- RCDC detailed column drawings: comma lists of marks are read ("C12, C23, C54"), main bars listed twice per size are
+  added ("16-#10 + 6-#10"), marks at the WALL header and beyond are walls, level borders are the schedule border lines.
+- Blank level bands merged (owner: "IMERGE NIYA YUNG BLANGKONG ELEV NA LABELS?"): a column runs on between two of its
+  drawn levels with the section above; neighbouring bands that hold the same section for every column become one band
+  (owner's sample: 22 bands -> 12).
+- The old RCDC column marks are written under each new mark in the schedule, as in the beam schedule (owner: "PARANG
+  BEAM LANG ILAGAY SA BABA NIYA YUNG COLUMNS NA NASA GROUP NA IYON"; "YUNG OLD COLUMN ID OR MARK ILABAS SA TABLE").
+- Load the RCDC DETAILED DRAWING file as the column schedule source: the schedule-only RCDC file has no sections.
+
+Tests: tests/LayoutMarksTests.cs (made-up samples). The owner's DXF files are project data and are not committed.
+Not uploaded to the Store.

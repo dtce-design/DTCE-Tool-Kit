@@ -1710,3 +1710,9 @@ with the tab fill as back colour (no ClearType blur in the strip bitmap); grid r
 40 px rows with 16 px inset separators; icons in one SF Symbols style (src/SymbolIcons.cs) - draw new icons there; Workspaces captions paint the palette
 background (dark mode). Tab loading (owner: "ayusin mo din yung mabagal na pag-load ng tabs"): NavigationTabs.Thaw first gives the new page its
 scaling, child windows and layout (Ready), and TabWarm creates the hidden pages' windows while idle. Not uploaded.
+v16.9.0 (owner, 13 December 2026: "PALITAN YUNG BEAM NO. SA LAYOUT NG REVISED BEAM MARK"; "DALAWA ANG IUPLOAD SCHEDULE AT LAYOUT"; "HINDI NA HIWALAY
+NA COMBINED EXPORT"; "ISANG FILE NA AGAD"; "HOW ABOUT FOR COLUMN"): the Beam and Column Schedule Formatters have "Load layout DXF"; with a layout
+loaded, Export writes one DXF - the RCDC layout with the new marks in place of the RCDC numbers and the schedule beside it (src/LayoutMarks.cs,
+BeamLayoutExport.cs, ColumnLayoutExport.cs); no separate combined button. RCDC column drawings: blank level bands merged (a column runs on with the
+section above; same bands joined, ColumnScheduleReader.Continue; owner: "IMERGE NIYA YUNG BLANGKONG ELEV NA LABELS"), the old column marks shown
+under each new mark (owner: "YUNG OLD COLUMN ID OR MARK ILABAS SA TABLE"). The owner's DXF files are project data: never commit them. Not uploaded.
