@@ -1776,3 +1776,7 @@ New owner request (13 December 2026, "push at upload sa store"): release v16.10.
 standard wall footing types WF-1 / WF-2 with figure, hooks, CHB from the footing top, embedment, earthwork) after its Windows CI passes (PR to main
 for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule - the pending v16.10.1
 submissions are replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+Done 13 December 2026: v16.10.2 merged to main (PR #89, Windows CI green; GitHub release v16.10.2-build-667). Store run 49118917725 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702694658; visibility Public) and Admin (1152921505702694830; visibility Private) submissions
+were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.10.3 and later need a
+new explicit request.
