@@ -82,6 +82,7 @@ def prepare(submission, filename, version, notes):
     content, description, features = listing_content(os.environ.get('STORE_EDITION', 'User'))
     release_notes = (content['releaseNotesByVersion'].get(version)
                      or os.environ.get('STORE_RELEASE_NOTES', '').strip()
+                     or content.get('defaultReleaseNotes')
                      or ('DTCE Tool Kit ' + version + ': maintenance update.'))
     if len(release_notes) > 1500:
         raise ValueError('Store release notes exceed 1500 characters')

@@ -225,7 +225,7 @@ class WorkspaceWindow:Form {
   FormClosing+=(s,e)=>{foreach(var child in Children().ToList()){child.Close();if(!child.IsDisposed){e.Cancel=true;return;}}if(!e.Cancel)Release();};}
  /* the tools hosted here (embedded forms, also inside the Formatter / Design Sheet tabs) */
  IEnumerable<Form> Children(){var stack=new Stack<Control>(content.Controls.Cast<Control>());while(stack.Count>0){var c=stack.Pop();var f=c as Form;if(f!=null){yield return f;continue;}foreach(Control x in c.Controls)stack.Push(x);}}
- internal void Host(Control control){if(content.Controls.Count==1&&content.Controls[0]==control){ShowCommands();return;}content.Controls.Clear();control.Dock=DockStyle.Fill;content.Controls.Add(control);DockCommandBar();Watch(content);ShowCommands();PowTheme.Apply(this);if(bar!=null&&bar.Parent==header)bar.BackColor=header.BackColor;}
+ internal void Host(Control control){if(content.Controls.Count==1&&content.Controls[0]==control){ShowCommands();return;}content.Controls.Clear();control.Dock=DockStyle.Fill;content.Controls.Add(control);DockCommandBar();Watch(content);ShowCommands();PowTheme.Apply(this);if(bar!=null&&(bar.Parent==header||bar.Parent==this))bar.BackColor=header.BackColor;}
  /* one command row at the very top (owner, 8 December 2026: "isang row na lang sa pinakataas"): the commands of the sheet that is open move under
     the header; Save and Print there say what they cover (the project, this sheet only, all sheets, some pages) */
  Control shownBar;readonly System.Runtime.CompilerServices.ConditionalWeakTable<Control,object> watched=new System.Runtime.CompilerServices.ConditionalWeakTable<Control,object>();
@@ -256,27 +256,24 @@ class WorkspaceWindow:Form {
  void MirrorText(object s,EventArgs e){var l=s as Label;if(l!=null&&l==mirrored)footer.LeftText=l.Text;}
  /* the commands sit in the header row at the right of the title (the iOS mock-up, owner 11 December 2026: "Gayahin yung mockup to the dot");
     a row too wide for it goes under the header as before */
+ /* the commands sit in one place in every workspace window (owner, 14 December 2026: "yung save open print etc na buttons bat iba iba ang
+    location niya"; supersedes the header placement of 11 December): their own row right under the header, at the far left, Save ▾ / Open ▾ /
+    Print ▾ first, then the commands of the open sheet */
  void PlaceBar(Control best){var flow=best as FlowLayoutPanel;if(flow!=null){flow.WrapContents=false;flow.AutoSize=true;flow.AutoSizeMode=AutoSizeMode.GrowAndShrink;flow.MinimumSize=Size.Empty;}
-  /* measured without the right-aligning left padding of a row under the header */int need=best.GetPreferredSize(Size.Empty).Width-best.Padding.Left+DisplayScale.Px(16),room=header.ClientSize.Width-header.Padding.Horizontal-title.Width-48;
-  if(need<=room){if(best.Parent!=header){if(best.Parent!=null)best.Parent.Controls.Remove(best);best.Dock=DockStyle.Left;header.Controls.Add(best);}best.Dock=DockStyle.Left;
-   /* docking runs from the last child: the info icon at the far right, the commands at the far left (owner, 14 December 2026: "ilipat sa pinaka
-      left"), the title after them */
-   foreach(Control c in header.Controls.Cast<Control>().ToList())if(c!=best&&c!=title)header.Controls.SetChildIndex(c,header.Controls.Count-1);/* the info icon (not a Button) too: far right */header.Controls.SetChildIndex(title,0);header.Controls.SetChildIndex(best,1);title.Fit();
-   best.Padding=new Padding(0,(HeaderBar.Tall-PremiumControls.CommandHeight)/2-2,0,0);best.BackColor=header.BackColor;}
-  else{if(best.Parent!=this){if(best.Parent!=null)best.Parent.Controls.Remove(best);best.Dock=DockStyle.Top;Controls.Add(best);}best.Padding=new Padding(16,4,16,4);TopTabLayout.RightAlign(best);
-   /* docking runs from the last child: the header first, the commands under it, the content fills the rest */Controls.SetChildIndex(header,Controls.Count-1);TitleChrome.Front(this);Controls.SetChildIndex(content,0);Controls.SetChildIndex(best,1);best.BackColor=header.BackColor;}}
+  ScopeBar.First(best);
+  if(best.Parent!=this){if(best.Parent!=null)best.Parent.Controls.Remove(best);Controls.Add(best);}best.Dock=DockStyle.Top;best.Padding=new Padding(16,4,16,4);TopTabLayout.RightAlign(best);
+  /* docking runs from the last child: the header first, the commands under it, the content fills the rest */Controls.SetChildIndex(header,Controls.Count-1);TitleChrome.Front(this);Controls.SetChildIndex(content,0);Controls.SetChildIndex(best,1);best.BackColor=header.BackColor;}
  bool placing;protected override void OnResize(EventArgs e){base.OnResize(e);if(placing||shownBar==null||shownBar.IsDisposed||header==null)return;placing=true;try{SuspendLayout();PlaceBar(shownBar);ResumeLayout(true);}finally{placing=false;}}
  /* the subtitle names the open tabs (Steel · Purlin Design) */
  void Subtitle(){var parts=new List<string>();Control at=content;for(int guard=0;guard<8&&at!=null;guard++){var tabs=Next(at);if(tabs==null||tabs.SelectedTab==null)break;parts.Add(tabs.SelectedTab.Text);at=tabs.SelectedTab;}
   if(parts.Count>0&&parts[0]==title.Text)parts.RemoveAt(0);title.Subtitle=string.Join(" · ",parts);}
  static TabControl Next(Control root){var queue=new Queue<Control>();foreach(Control c in root.Controls)queue.Enqueue(c);while(queue.Count>0){var c=queue.Dequeue();if(!c.Visible&&c.IsHandleCreated)continue;var t=c as TabControl;if(t!=null)return t;foreach(Control x in c.Controls)queue.Enqueue(x);}return null;}
  void DockCommandBar(){
-  if(bar!=null&&!bar.IsDisposed&&bar.Parent==header)return;
+  if(bar!=null&&!bar.IsDisposed&&(bar.Parent==header||bar.Parent==this))return;
   var found=Find(content);if(found==null)return;
   bar=found;barHome=found.Parent;barIndex=barHome.Controls.GetChildIndex(found);
-  title.Dock=DockStyle.Left;title.Width=TextRenderer.MeasureText(title.Text,title.Font).Width+28;
-  bar.AutoSize=false;bar.WrapContents=false;bar.Padding=new Padding(0);bar.Dock=DockStyle.Fill;
-  header.Controls.Add(bar);header.Controls.SetChildIndex(bar,0);
+  /* the Bill of Quantities bar takes the same place as every other workspace's commands: its own row under the header, Save / Open / Print first */
+  bar.WrapContents=false;PlaceBar(bar);
  }
  /* Ctrl+S that no hosted sheet took (the focus on a page moved out of its sheet - Primary loads, Roof live load - or on the tabs):
     the sheet of that page, else the open sheet, saves (owner, 28 November 2026: "bat kapag nag ctrl s ako walang nagsasave") */
@@ -289,7 +286,7 @@ class WorkspaceWindow:Form {
  static bool Shown(Control c){for(var p=c;p!=null;p=p.Parent){if(!p.Visible)return false;var page=p as TabPage;if(page!=null){var tc=page.Parent as TabControl;if(tc!=null&&tc.SelectedTab!=page)return false;}}return true;}
  static FlowLayoutPanel Find(Control root){foreach(Control c in root.Controls){if(c.Name=="PowCommandBar"&&c is FlowLayoutPanel)return (FlowLayoutPanel)c;var f=Find(c);if(f!=null)return f;}return null;}
  /* keeps the shared tab groups alive when the window closes */
- internal void Release(){if(shownBar!=null&&!shownBar.IsDisposed&&shownBar.Parent==this)Controls.Remove(shownBar);shownBar=null;if(bar!=null&&barHome!=null&&!barHome.IsDisposed&&bar.Parent==header){header.Controls.Remove(bar);bar.Dock=DockStyle.Top;bar.AutoSize=true;bar.WrapContents=true;bar.Padding=new Padding(8,5,8,3);barHome.Controls.Add(bar);barHome.Controls.SetChildIndex(bar,barIndex);title.Dock=DockStyle.Fill;}bar=null;foreach(var tabs in content.Controls.OfType<TabControl>().ToList())content.Controls.Remove(tabs);}
+ internal void Release(){if(shownBar!=null&&!shownBar.IsDisposed&&shownBar.Parent==this)Controls.Remove(shownBar);shownBar=null;if(bar!=null&&barHome!=null&&!barHome.IsDisposed&&(bar.Parent==header||bar.Parent==this)){bar.Parent.Controls.Remove(bar);bar.Dock=DockStyle.Top;bar.AutoSize=true;bar.WrapContents=true;bar.Padding=new Padding(8,5,8,3);barHome.Controls.Add(bar);barHome.Controls.SetChildIndex(bar,barIndex);title.Dock=DockStyle.Fill;}bar=null;foreach(var tabs in content.Controls.OfType<TabControl>().ToList())content.Controls.Remove(tabs);}
 }
 class ToolModuleButton:Button {
  public int ModuleIndex;public string Description;bool hover;

@@ -1,4 +1,4 @@
-using System;using System.Collections.Generic;using System.Drawing;using System.Linq;using System.Windows.Forms;
+﻿using System;using System.Collections.Generic;using System.Drawing;using System.Linq;using System.Windows.Forms;
 namespace BeamScheduleFormatter {
 /* one command row at the top of every workspace (owner, 8 December 2026: "isang row na lang sa pinakataas specif na lang save buong
    workspace yung sheet lang yung print lang is lahat or iton lang"): Save ▾ and Print ▾ are the same everywhere and say what they cover -
@@ -33,6 +33,9 @@ static class ScopeBar {
   Action fill=()=>{menu.Items.Clear();List<KeyValuePair<string,Action>> list;try{list=items().ToList();}catch(Exception ex){list=new List<KeyValuePair<string,Action>>{P(ex.Message,null)};}
    foreach(var it in list)menu.Items.Add(Item(it,owner,title));menu.Items.Add(new ToolStripSeparator());menu.Items.Add(Item(P(Hint,null),owner,title));};
   fill();return Drop(PrintText,menu,fill,height);}
+ /* Save ▾, Open ▾, Print ▾ at the start of a bar, in that order, in every workspace (owner, 14 December 2026) */
+ internal static void First(Control bar){if(bar==null)return;var order=new[]{SaveText,OpenText,PrintText};int at=0;
+  foreach(var text in order){var b=bar.Controls.OfType<Button>().FirstOrDefault(x=>x.Text==text);if(b==null)continue;bar.Controls.SetChildIndex(b,at++);}}
  /* puts the buttons first on a command bar */
  internal static void Front(Control bar,params Control[] buttons){for(int i=buttons.Length-1;i>=0;i--){bar.Controls.Add(buttons[i]);bar.Controls.SetChildIndex(buttons[i],0);}}
 }

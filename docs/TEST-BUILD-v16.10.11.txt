@@ -1,0 +1,8 @@
+DTCE Tool Kit v16.10.11 test build notes (14 December 2026)
+
+Owner: "yung save open print etc na buttons bat iba iba ang location niya"; "gawin consistent naman".
+- Every workspace window puts its commands in one place: their own row right under the title row, starting at the far left.
+  Before, they sat in the title row when they fitted, under it when they did not, and the Bill of Quantities bar filled the title row.
+- Save ▾, Open ▾, Print ▾ always come first and in that order (ScopeBar.First), then the commands of the open sheet.
+- POW Studio: Save ▾, Open ▾, Print ▾ at the far left of its header, then New project and More ▾.
+Linux: compile OK, PowStudioNameTests pass on Mono. Windows look not checked by hand; Windows CI runs the UI tests.

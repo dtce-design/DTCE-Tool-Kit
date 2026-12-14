@@ -1847,3 +1847,23 @@ blank floor title; the main Load source DXF opens Multiple floors when the files
 New owner request (14 December 2026, "push at upload sa store"): release v16.10.9 (User and Admin; Multiple floors preview, several floors at once, background
 loading) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the
 standing rule; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+v16.10.10 (owner, 14 December 2026: "MAY I BUTTON PERO WALA NAMAN INFORMATION"): the info icon is hidden while the open tab has no note
+(InfoButton.Icon); never show an "i" with nothing behind it. Not uploaded.
+Done 14 December 2026: v16.10.9 merged to main (PR #94; the first Windows CI hung in tests/TabSwitchProbe.cs - probe watchdog fixed, CI green; GitHub
+release v16.10.9-build-686). Store run 49250896403 (first attempt, replace_pending_store_submission=true): new User (1152921505702703329; visibility
+Public) and Admin (1152921505702703130; visibility Private) submissions were created and committed; Partner Center reported "accepted for processing"
+(PreProcessing). Certification is not guaranteed. v16.10.10 and later need a new explicit request.
+Store listing (owner, 14 December 2026: "inuupdate mo ba yung laman ng microsoft store?"; "yung description feautures etc..???"): store/listings.json
+description and features rewritten for the current workspaces (they dated from 20 November); release notes per version (releaseNotesByVersion
+"x.y.z.0") or defaultReleaseNotes instead of "maintenance update". Add a releaseNotesByVersion entry for each Store upload. Takes effect on the next upload.
+New owner request (14 December 2026, "push at upload sa store"): release v16.10.10 (User and Admin; info icon hidden without a note, current Store listing
+description / features / release notes) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with
+replace_pending_store_submission=true per the standing rule - the pending v16.10.9 submissions are replaced; User visibility stays Public; no TestFlight).
+Later versions again need a new explicit request.
+v16.10.11 (owner, 14 December 2026: "yung save open print etc na buttons bat iba iba ang location niya"; "gawin consistent naman"; supersedes the
+header placement of 11 December and the Bill of Quantities bar in the header of 19 November): in every workspace window the commands are one row right
+under the header, at the far left (WorkspaceWindow.PlaceBar, also the Bill of Quantities bar); Save ▾ / Open ▾ / Print ▾ first in that order
+(ScopeBar.First), then the sheet's commands; POW Studio the same in its header. Not uploaded.
+Owner (14 December 2026, "isama mo na yung v16.10.11 sa upload"): the release and Store upload are v16.10.11 (v16.10.10 plus Save / Open / Print in the
+same place in every workspace), the same way (PR #95 to main, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing
+rule - the pending v16.10.9 submissions are replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.

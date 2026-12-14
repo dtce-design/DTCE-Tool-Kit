@@ -37,8 +37,8 @@ class ListingTests(unittest.TestCase):
             with patch.dict(store.os.environ,{'STORE_EDITION':edition,'STORE_RELEASE_NOTES':'Old generic note'},clear=True):
                 result=store.prepare(copy.deepcopy(original),'update.msix','1.4.34.0','reviewer')
             english=result['listings']['en-us']['baseListing']
-            self.assertIn('final quantities',english['description'])
-            self.assertIn('13.5', ' '.join(english['features']))
+            self.assertIn('NSCP 2015',english['description'])
+            self.assertIn('Bill of Quantities', ' '.join(english['features']))
             self.assertIn('separate access',english['releaseNotes'])
             self.assertNotIn('Old generic note',english['releaseNotes'])
             self.assertEqual([{'id':'screenshot'}],english['images'])
