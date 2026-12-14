@@ -1870,3 +1870,7 @@ rule - the pending v16.10.9 submissions are replaced; User visibility stays Publ
 v16.10.12 (owner, 14 December 2026, Beam Formatter screenshot: "bakit di talaga magkakaheight yung buttons at textbox? tapos magkakadikit talaga sila?"):
 in command bars (BarAlign) single-line text boxes and number boxes take the command button height; wrapped rows have 8 px between them; a label after
 a button / box starts a new 16 px group. Not uploaded.
+Owner (14 December 2026, "isama mo na yung v16.10.12 sa upload", while the v16.10.11 Store run 49269319996 was already uploading): v16.10.11 finishes,
+then v16.10.12 (v16.10.11 plus the command bar heights / row gap) is released the same way (PR to main, then publish_microsoft_store=true with
+replace_pending_store_submission=true per the standing rule - the pending v16.10.11 submissions are replaced; User visibility stays Public; no TestFlight).
+Later versions again need a new explicit request.
