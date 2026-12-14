@@ -11,4 +11,4 @@ Change (both editions):
 
 Not verified: whether Trend Micro still flags this build (only on the owner's PC). Lasting fixes: report the file to Trend Micro as
 a false positive / IT exception, and Authenticode signing (scripts/Sign-Exe.ps1 needs the certificate secrets).
-Checks here: Linux compile (only the known Mono DeviceDpi errors). Windows CI not run yet. Not uploaded.
+Checks here: Linux compile (only the known Mono DeviceDpi errors). Windows CI not run yet. Store upload requested with v16.10.5 (PR #91).
