@@ -1867,3 +1867,14 @@ under the header, at the far left (WorkspaceWindow.PlaceBar, also the Bill of Qu
 Owner (14 December 2026, "isama mo na yung v16.10.11 sa upload"): the release and Store upload are v16.10.11 (v16.10.10 plus Save / Open / Print in the
 same place in every workspace), the same way (PR #95 to main, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing
 rule - the pending v16.10.9 submissions are replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+v16.10.12 (owner, 14 December 2026, Beam Formatter screenshot: "bakit di talaga magkakaheight yung buttons at textbox? tapos magkakadikit talaga sila?"):
+in command bars (BarAlign) single-line text boxes and number boxes take the command button height; wrapped rows have 8 px between them; a label after
+a button / box starts a new 16 px group. Not uploaded.
+Owner (14 December 2026, "isama mo na yung v16.10.12 sa upload", while the v16.10.11 Store run 49269319996 was already uploading): v16.10.11 finishes,
+then v16.10.12 (v16.10.11 plus the command bar heights / row gap) is released the same way (PR to main, then publish_microsoft_store=true with
+replace_pending_store_submission=true per the standing rule - the pending v16.10.11 submissions are replaced; User visibility stays Public; no TestFlight).
+Later versions again need a new explicit request.
+Done 14 December 2026: v16.10.11 merged to main (PR #95; the first Windows CI failed in test_store_submission on the old listing wording - test fixed,
+CI green; GitHub release v16.10.11-build-691). Store run 49269319996 (first attempt, replace_pending_store_submission=true): new User
+(1152921505702704657; visibility Public) and Admin (1152921505702704460; visibility Private) submissions were created and committed; Partner Center
+reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.10.12 follows (PR #96).
