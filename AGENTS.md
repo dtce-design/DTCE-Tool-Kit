@@ -1844,3 +1844,6 @@ v16.10.9 (owner, 14 December 2026: "BAT DI NAMAN MAG LOAD YUNG MULTIPLE FLOORS?"
 formatted schedule of the chosen floor under the table (FloorBatch.PreviewOne, built off the window thread; Result = marks and layout labels to change);
 Add floor takes the files of one or several floors at once (FloorBatch.AddFiles, also drag and drop), read off the window thread; a typed prefix fills a
 blank floor title; the main Load source DXF opens Multiple floors when the files are of several floors (ManyFloorsException). Not uploaded.
+New owner request (14 December 2026, "push at upload sa store"): release v16.10.9 (User and Admin; Multiple floors preview, several floors at once, background
+loading) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the
+standing rule; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
