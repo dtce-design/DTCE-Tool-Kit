@@ -38,6 +38,20 @@ static class FloorBatch {
  internal static bool ValidPrefix(FloorKind k,string p){p=(p??"").Trim().ToUpperInvariant();return k==FloorKind.Beam?Engine.ValidPrefix(p):Regex.IsMatch(p,@"^[A-Z0-9]*S$")&&p.Length<=12;}
  /* a schedule of this kind, else null (with the reason) */
  static bool IsSchedule(FloorKind k,string path,out string why){why=null;try{if(k==FloorKind.Beam)Engine.Analyze(path);else SlabScheduleReader.Read(File.ReadAllText(path));return true;}catch(Exception x){why=x.Message;return false;}}
+ /* v16.10.8 (owner, 14 December 2026: "PER FLOOR ANG PAG INSERT PARA MA EDIT YUNG PREFIX"; "HUWAG NG HIWALAY NA UPLOAD NG LAYOUT AT
+    SCHEDULE"): one pick holds the schedule and the layout of one floor; the schedule is the file the schedule reader accepts, the other
+    DXF with text is the layout (none = schedule only). */
+ internal static void Split(FloorKind k,IList<string> paths,out string schedule,out string layout){schedule=null;layout=null;
+  if(paths==null||paths.Count==0)throw new Exception("Choose the schedule DXF of the floor (and its layout DXF).");
+  if(paths.Count>2)throw new Exception("Choose the files of one floor only: its schedule DXF and its layout DXF.");
+  string why=null;foreach(var p in paths){if(schedule!=null)break;string w;if(IsSchedule(k,p,out w))schedule=p;else if(why==null)why=w;}
+  if(schedule==null)throw new Exception("None of the chosen files is a"+(k==FloorKind.Beam?" beam":" slab")+" schedule DXF."+(why!=null?" "+why:""));
+  foreach(var p in paths){if(p==schedule)continue;Dxf d;try{d=Dxf.Read(p);}catch(Exception x){throw new Exception(Path.GetFileName(p)+": "+x.Message);}
+   if(!d.ModelEntities().Any(e=>e.Type=="TEXT"||e.Type=="MTEXT"))throw new Exception(Path.GetFileName(p)+": the layout DXF has no text.");layout=p;}}
+ /* one floor from its schedule and layout, with its prefix and floor title */
+ internal static FloorJob AddFloor(FloorKind k,IList<string> paths,List<FloorJob> jobs){string schedule,layout;Split(k,paths,out schedule,out layout);
+  if(jobs.Any(j=>Same(j.Schedule,schedule)))throw new Exception(Path.GetFileName(schedule)+" is already a floor.");
+  var notes=new List<string>();var before=new HashSet<FloorJob>(jobs);Classify(k,new[]{schedule},jobs,notes);var job=jobs.First(j=>!before.Contains(j));job.Layout=layout;return job;}
  /* the files chosen: schedules become floors, the other DXFs with text are layouts paired by level, then by name */
  internal static List<FloorJob> Classify(FloorKind k,IEnumerable<string> paths,List<FloorJob> existing,List<string> notes){
   var jobs=existing??new List<FloorJob>();var layouts=new List<string>();var before=new HashSet<FloorJob>(jobs);
@@ -99,13 +113,13 @@ sealed class FloorBatchForm:Form {
  internal FloorBatchForm(FloorKind kind,bool merge,bool aci){this.kind=kind;this.merge=merge;this.aci=aci;AppBrand.Apply(this);
   string what=kind==FloorKind.Beam?"Beam":"Slab";Text="Multiple floors - "+what+" Schedule Formatter | DTCE Tool Kit";Size=new Size(1180,620);MinimumSize=new Size(900,420);StartPosition=FormStartPosition.CenterParent;
   var tools=new FlowLayoutPanel{Dock=DockStyle.Top,AutoSize=true,WrapContents=true,Padding=new Padding(8)};
-  var add=new Button{Text="Add DXF files (schedules and layouts)…",AutoSize=true};add.Click+=(s,e)=>AddFiles();
-  var lay=new Button{Text="Layout for the floor…",AutoSize=true};lay.Click+=(s,e)=>ChooseLayout();
-  var noLay=new Button{Text="No layout",AutoSize=true};noLay.Click+=(s,e)=>{var j=Current();if(j!=null){j.Layout=null;Fill();}};
+  /* v16.10.8: one floor at a time - its schedule and layout in one pick, then its prefix is edited */
+  var add=new Button{Text="Add floor (schedule + layout)…",AutoSize=true};add.Click+=(s,e)=>AddFloor();
+  var change=new Button{Text="Change files of the floor…",AutoSize=true};change.Click+=(s,e)=>ChangeFiles();
   var remove=new Button{Text="Remove floor",AutoSize=true};remove.Click+=(s,e)=>{var j=Current();if(j!=null){jobs.Remove(j);Fill();}};
   var export=new Button{Text="Export all floors…",AutoSize=true};export.Click+=(s,e)=>ExportAll();
-  tools.Controls.AddRange(new Control[]{add,lay,noLay,remove,export});
-  var note=new Label{Dock=DockStyle.Top,Height=44,Padding=new Padding(12,6,12,0),Text="Choose the schedule DXF of every floor (and their layout DXFs, if any) at once. Each floor gets its own prefix, so the marks of each floor are its own ("+(kind==FloorKind.Beam?"2B-001, 3B-001":"2S-001, 3S-001")+" ...). Export writes one DXF per floor."};
+  tools.Controls.AddRange(new Control[]{add,change,remove,export});
+  var note=new Label{Dock=DockStyle.Top,Height=44,Padding=new Padding(12,6,12,0),Text="Add one floor at a time: choose its schedule DXF and its layout DXF together (Ctrl+click), then type its prefix ("+(kind==FloorKind.Beam?"2B, 3B, RFB":"2S, 3S, RFS")+") and floor title in the table. Export writes one DXF per floor."};
   grid.Columns.Add(new DataGridViewTextBoxColumn{Name="Schedule",HeaderText="Schedule DXF",ReadOnly=true,FillWeight=26});
   grid.Columns.Add(new DataGridViewTextBoxColumn{Name="Layout",HeaderText="Layout DXF",ReadOnly=true,FillWeight=26});
   grid.Columns.Add(new DataGridViewTextBoxColumn{Name="Level",HeaderText="Level (m)",ReadOnly=true,FillWeight=8});
@@ -114,15 +128,18 @@ sealed class FloorBatchForm:Form {
   grid.Columns.Add(new DataGridViewTextBoxColumn{Name="Result",HeaderText="Result",ReadOnly=true,FillWeight=24});
   grid.CellEndEdit+=(s,e)=>{if(e.RowIndex<0||e.RowIndex>=jobs.Count)return;string v=Convert.ToString(grid.Rows[e.RowIndex].Cells[e.ColumnIndex].Value).Trim().ToUpperInvariant();
    if(e.ColumnIndex==3)jobs[e.RowIndex].Prefix=v;else if(e.ColumnIndex==4)jobs[e.RowIndex].Floor=v;grid.Rows[e.RowIndex].Cells[e.ColumnIndex].Value=v;};
-  Controls.Add(grid);Controls.Add(note);Controls.Add(tools);Controls.Add(status);status.Text="Add the DXF files of the floors.";PowTheme.Apply(this);}
+  Controls.Add(grid);Controls.Add(note);Controls.Add(tools);Controls.Add(status);status.Text="Add floor: choose the schedule and layout DXF of one floor.";PowTheme.Apply(this);}
  FloorJob Current(){return grid.CurrentRow!=null&&grid.CurrentRow.Index<jobs.Count?jobs[grid.CurrentRow.Index]:null;}
  void Fill(){grid.Rows.Clear();foreach(var j in jobs)grid.Rows.Add(Path.GetFileName(j.Schedule),j.Layout==null?"(none - schedule only)":Path.GetFileName(j.Layout),j.Level??"",j.Prefix,j.Floor,j.Note);}
- internal void AddPaths(IEnumerable<string> paths){var notes=new List<string>();FloorBatch.Classify(kind,paths,jobs,notes);Fill();
-  status.Text=jobs.Count+" floors, "+jobs.Count(j=>j.Layout!=null)+" with layouts."+(notes.Count>0?" "+string.Join(" ",notes):"");}
- void AddFiles(){using(var d=new OpenFileDialog{Title="Choose the schedule and layout DXFs of the floors",Filter="AutoCAD DXF (*.dxf)|*.dxf",Multiselect=true,CheckFileExists=true}){if(d.ShowDialog(this)!=DialogResult.OK)return;
-  Cursor=Cursors.WaitCursor;try{AddPaths(d.FileNames);}finally{Cursor=Cursors.Default;}}}
- void ChooseLayout(){var j=Current();if(j==null)return;using(var d=new OpenFileDialog{Title="Layout DXF of "+j.Prefix,Filter="AutoCAD DXF (*.dxf)|*.dxf",CheckFileExists=true}){if(d.ShowDialog(this)!=DialogResult.OK)return;
-  try{if(!Dxf.Read(d.FileName).ModelEntities().Any(e=>e.Type=="TEXT"||e.Type=="MTEXT"))throw new Exception("The layout DXF has no text.");j.Layout=d.FileName;Fill();}catch(Exception x){AppMessage.Show(this,x.Message,"Layout cannot be read",MessageBoxButtons.OK,MessageBoxIcon.Warning);}}}
+ internal void AddPaths(IEnumerable<string> paths){var job=FloorBatch.AddFloor(kind,paths.ToList(),jobs);Fill();EditPrefix(job);}
+ string[] PickFiles(string title){using(var d=new OpenFileDialog{Title=title,Filter="AutoCAD DXF (*.dxf)|*.dxf",Multiselect=true,CheckFileExists=true})return d.ShowDialog(this)==DialogResult.OK?d.FileNames:null;}
+ void AddFloor(){var files=PickFiles("Floor: choose its schedule DXF and its layout DXF (Ctrl+click both)");if(files==null)return;
+  Cursor=Cursors.WaitCursor;try{AddPaths(files);}catch(Exception x){AppMessage.Show(this,x.Message,"Floor not added",MessageBoxButtons.OK,MessageBoxIcon.Warning);}finally{Cursor=Cursors.Default;}}
+ void ChangeFiles(){var j=Current();if(j==null)return;var files=PickFiles("Floor "+j.Prefix+": choose its schedule DXF and its layout DXF (Ctrl+click both)");if(files==null)return;
+  try{string schedule,layout;FloorBatch.Split(kind,files,out schedule,out layout);j.Schedule=schedule;j.Layout=layout;j.Note="";Fill();EditPrefix(j);}catch(Exception x){AppMessage.Show(this,x.Message,"Files not changed",MessageBoxButtons.OK,MessageBoxIcon.Warning);}}
+ /* the prefix cell of the floor, ready to type */
+ void EditPrefix(FloorJob j){int i=jobs.IndexOf(j);if(i<0)return;grid.CurrentCell=grid.Rows[i].Cells[3];grid.BeginEdit(true);
+  status.Text=jobs.Count+" floors, "+jobs.Count(x=>x.Layout!=null)+" with layouts. Type the prefix and floor title of "+Path.GetFileName(j.Schedule)+(j.Layout==null?" (no layout - schedule only).":".");}
  void ExportAll(){grid.EndEdit();if(!AccessCodes.CanUseApp(kind==FloorKind.Beam?1:ProgramAccess.SlabFormatter)){AppMessage.Show(this,"Access code required.","Export");return;}
   try{FloorBatch.Check(kind,jobs);}catch(Exception x){AppMessage.Show(this,x.Message,"Export",MessageBoxButtons.OK,MessageBoxIcon.Warning);return;}
   using(var d=new FolderBrowserDialog{Description="Folder for the revised DXF of each floor"}){if(d.ShowDialog(this)!=DialogResult.OK)return;

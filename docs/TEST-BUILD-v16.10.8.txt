@@ -1,0 +1,12 @@
+DTCE Tool Kit v16.10.8 (14 December 2026)
+
+Owner: "YUNG SA BEAM FORMATTER AT SLAB, PER FLOOR ANG PAG INSERT PARA MA EDIT YUNG PREFIX"; "HUWAG NG HIWALAY NA UPLOAD NG LAYOUT AT SCHEDULE".
+
+- Beam / Slab Schedule Formatter: "Load source DXF" takes the schedule DXF and its layout DXF in one pick (Ctrl+click both; layout optional).
+  The schedule is the file the schedule reader accepts; the other DXF with text is the layout. No separate "Load layout DXF" button.
+- Multiple floors: "Add floor (schedule + layout)…" adds one floor at a time from one pick of its two files; the new row's Prefix cell opens
+  for typing at once. "Change files of the floor…" re-picks both files. The bulk add and the separate "Layout for the floor…" / "No layout"
+  buttons are gone.
+- FloorBatch.Split / AddFloor; tests/FloorBatchTests.cs covers one floor at a time, schedule only, the same schedule twice, two layouts
+  without a schedule, and more than two files.
+Not uploaded to the Store.

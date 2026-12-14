@@ -10,12 +10,12 @@ namespace BeamScheduleFormatter {
 partial class SlabFormatterForm {
  Button layoutButton;string layoutPath;
  void AddSlabLayoutCommands(FlowLayoutPanel tools){
-  layoutButton=new Button{Text="Load layout DXF",AutoSize=true,AccessibleName="Load the slab layout DXF (RCDC slab numbers)"};layoutButton.Click+=(s,e)=>ChooseLayout();tools.Controls.Add(layoutButton);
-  new ToolTip().SetToolTip(layoutButton,"The RCDC slab layout of the same floor: its slab numbers (S1, S2 ...) are replaced with the new slab marks.");
+  layoutButton=new Button{Text="Load layout DXF",AutoSize=true,AccessibleName="Load the slab layout DXF (RCDC slab numbers)"};layoutButton.Click+=(s,e)=>ChooseLayout();/* v16.10.8: not shown - the layout comes with the schedule in "Load source DXF" */
   var floors=new Button{Text="Multiple floors…",AutoSize=true,AccessibleName="Format the slab schedules and layouts of several floors"};
   floors.Click+=(s,e)=>{using(var f=new FloorBatchForm(FloorKind.Slab,merge.Checked,AciDetailing.IsAci(detailing)))f.ShowDialog(this);};tools.Controls.Add(floors);
   new ToolTip().SetToolTip(floors,"Load the slab schedule and layout DXFs of every floor; each floor gets its own slab marks (2S, 3S ...).");}
  void UpdateLayoutExport(){export.Text=string.IsNullOrEmpty(layoutPath)?"Export revised DXF":"Export DXF (layout + schedule)";}
+ void SetLayout(string path){layoutPath=path;layoutButton.Text=path==null?"Load layout DXF":"Layout: "+Path.GetFileName(path);UpdateLayoutExport();}
  void ChooseLayout(){using(var dialog=new OpenFileDialog{Title="Choose the slab layout DXF (RCDC slab numbers)",Filter="AutoCAD DXF (*.dxf)|*.dxf",CheckFileExists=true}){if(dialog.ShowDialog(this)!=DialogResult.OK)return;
   try{var d=Dxf.Read(dialog.FileName);if(!d.ModelEntities().Any(e=>e.Type=="TEXT"||e.Type=="MTEXT"))throw new Exception("The layout DXF has no text.");layoutPath=dialog.FileName;layoutButton.Text="Layout: "+Path.GetFileName(layoutPath);
    status.Text=result==null?"Layout loaded. Load the slab schedule and build the preview, then Export.":"Layout loaded. Export writes one DXF with the layout and the schedule.";}
