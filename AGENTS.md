@@ -1803,3 +1803,6 @@ Private) submissions were created and committed; Partner Center reported "accept
 Whether Trend Micro still flags v16.10.3 is for the owner to check. v16.10.4 and later need a new explicit request.
 v16.10.4 (owner, 14 December 2026: Add wallfooting type "meron pala kaso di maayos"): the wall footing type editor docks the inputs after
 the section figure (it covered the input boxes); labels auto width, inputs fill the left side. Not uploaded.
+v16.10.5 (owner, 14 December 2026: "yung save open ... ilipat sa pinaka left"; "iresize mo yung i button"; supersedes the commands at the right of
+v16.8.0): workspace commands (Save / Open / Print / More) start at the far left of the header row (or of their own row), the title after them;
+the info icon is an 18 px circle at the far right. Not uploaded.
