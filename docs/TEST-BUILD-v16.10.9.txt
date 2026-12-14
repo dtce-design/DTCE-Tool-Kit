@@ -1,0 +1,23 @@
+DTCE Tool Kit v16.10.9 (14 December 2026)
+
+Owner: "BAT DI NAMAN MAG LOAD YUNG MULTIPLE FLOORS?"; "DI NAMAN NALOLOAD TAPOS NA BUBUILD PREVIEW".
+
+Beam / Slab Schedule Formatter - Multiple floors:
+- The window now has a preview: the formatted schedule of the chosen floor is drawn under the table
+  (built off the window thread), and the Result column says how many marks and how many layout labels
+  will change. "Build preview" rebuilds it; typing the prefix / floor title rebuilds it too.
+- Add floor accepts the files of one floor or of several floors at once (Ctrl+click or drop the DXF
+  files on the window). Several schedules become floors with their layouts paired by level, then by name.
+  The DXF files are read off the window thread (the window no longer freezes on large drawings).
+- Typing a prefix (3B / 3S) fills a blank floor title.
+- Load source DXF in the main window: choosing the files of more than one floor opens Multiple floors
+  with them (before, two schedules were taken as schedule + layout).
+
+Tests: tests/FloorBatchTests.cs (several floors at once, two schedules are not a layout, preview of a floor,
+preview asks for the prefix). Linux: compiles (User / Admin), FloorBatchTests 25 checks passed.
+Windows UI not seen here.
+
+CI: the first Windows CI of PR #94 hung for 16 minutes in tests/TabSwitchProbe.cs (a timing probe whose result is only a warning)
+and was cancelled at the 35 min limit. The probe's stack sampler suspends the UI thread (Thread.Suspend), which can deadlock the
+runtime, and its watchdog waited on lock(lines) / Environment.Exit. The sampler now runs only with DTCE_TAB_PROFILE=1 and the
+watchdog takes the lock only if free, writes what it has and kills its own process.

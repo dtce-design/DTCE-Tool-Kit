@@ -1836,3 +1836,14 @@ Not uploaded.
 New owner request (14 December 2026, "push at upload sa store"): release v16.10.8 (User and Admin; formatter floors one at a time, schedule and layout in
 one pick) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per
 the standing rule; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+Done 14 December 2026: v16.10.8 merged to main (PR #93, Windows CI green; GitHub release v16.10.8-build-682). Store run 49226776694 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702701009; visibility Public) and Admin (1152921505702701056; visibility Private) submissions
+were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.10.9 and later need a
+new explicit request.
+v16.10.9 (owner, 14 December 2026: "BAT DI NAMAN MAG LOAD YUNG MULTIPLE FLOORS?"; "DI NAMAN NALOLOAD TAPOS NA BUBUILD PREVIEW"): Multiple floors shows the
+formatted schedule of the chosen floor under the table (FloorBatch.PreviewOne, built off the window thread; Result = marks and layout labels to change);
+Add floor takes the files of one or several floors at once (FloorBatch.AddFiles, also drag and drop), read off the window thread; a typed prefix fills a
+blank floor title; the main Load source DXF opens Multiple floors when the files are of several floors (ManyFloorsException). Not uploaded.
+New owner request (14 December 2026, "push at upload sa store"): release v16.10.9 (User and Admin; Multiple floors preview, several floors at once, background
+loading) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the
+standing rule; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
