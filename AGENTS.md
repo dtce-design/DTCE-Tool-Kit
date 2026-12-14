@@ -1878,3 +1878,7 @@ Done 14 December 2026: v16.10.11 merged to main (PR #95; the first Windows CI fa
 CI green; GitHub release v16.10.11-build-691). Store run 49269319996 (first attempt, replace_pending_store_submission=true): new User
 (1152921505702704657; visibility Public) and Admin (1152921505702704460; visibility Private) submissions were created and committed; Partner Center
 reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.10.12 follows (PR #96).
+Done 14 December 2026: v16.10.12 merged to main (PR #96, Windows CI green; GitHub release v16.10.12-build-695). Store run 49273454385 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702703898; visibility Public) and Admin (1152921505702704896; visibility Private) submissions
+were created and committed, replacing the v16.10.11 submissions; Partner Center reported "accepted for processing" (PreProcessing). Certification is not
+guaranteed. v16.10.13 and later need a new explicit request.
