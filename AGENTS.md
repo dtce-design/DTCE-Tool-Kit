@@ -1853,3 +1853,6 @@ Done 14 December 2026: v16.10.9 merged to main (PR #94; the first Windows CI hun
 release v16.10.9-build-686). Store run 49250896403 (first attempt, replace_pending_store_submission=true): new User (1152921505702703329; visibility
 Public) and Admin (1152921505702703130; visibility Private) submissions were created and committed; Partner Center reported "accepted for processing"
 (PreProcessing). Certification is not guaranteed. v16.10.10 and later need a new explicit request.
+Store listing (owner, 14 December 2026: "inuupdate mo ba yung laman ng microsoft store?"; "yung description feautures etc..???"): store/listings.json
+description and features rewritten for the current workspaces (they dated from 20 November); release notes per version (releaseNotesByVersion
+"x.y.z.0") or defaultReleaseNotes instead of "maintenance update". Add a releaseNotesByVersion entry for each Store upload. Takes effect on the next upload.
