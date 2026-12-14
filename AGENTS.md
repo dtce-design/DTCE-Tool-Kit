@@ -1810,3 +1810,6 @@ New owner request (14 December 2026, "push at upload sa store"): release v16.10.
 commands at the far left and smaller info icon) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with
 replace_pending_store_submission=true per the standing rule - the pending v16.10.3 submissions are replaced; User visibility stays Public; no TestFlight).
 Later versions again need a new explicit request.
+v16.10.6 (owner's Trend Micro screenshot, 14 December 2026: TSPY.Win32.TRX.XXPE50F13036, Predictive Machine Learning, Admin exe quarantined): the Admin
+password session check reads the sign-in time with WTSQuerySessionInformation (LogonTime) instead of enumerating explorer.exe processes. Do not enumerate
+other processes. Not uploaded; not pushed until the owner says whether to include it in the v16.10.5 upload.

@@ -1,0 +1,14 @@
+DTCE Tool Kit v16.10.6 (14 December 2026)
+
+Owner: Trend Micro Apex One quarantined the Store-installed DTCE-Tool-Kit-Admin.exe as TSPY.Win32.TRX.XXPE50F13036
+("Predictive Machine Learning") - a machine-learning guess, most likely a false positive.
+
+Change (both editions):
+- Admin password session check (AdminApproval.SessionStart): the Windows sign-in time now comes from Windows' record of this
+  session (WTSQuerySessionInformation, WTSSessionInfo LogonTime) instead of listing the running explorer.exe processes. Looking
+  through other processes is one of the patterns such heuristics score. Fallback: system start time. After this update the Admin
+  password is asked once (the saved approval held the old sign-in time).
+
+Not verified: whether Trend Micro still flags this build (only on the owner's PC). Lasting fixes: report the file to Trend Micro as
+a false positive / IT exception, and Authenticode signing (scripts/Sign-Exe.ps1 needs the certificate secrets).
+Checks here: Linux compile (only the known Mono DeviceDpi errors). Windows CI not run yet. Not uploaded.
