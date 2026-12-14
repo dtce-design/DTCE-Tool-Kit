@@ -1864,3 +1864,6 @@ v16.10.11 (owner, 14 December 2026: "yung save open print etc na buttons bat iba
 header placement of 11 December and the Bill of Quantities bar in the header of 19 November): in every workspace window the commands are one row right
 under the header, at the far left (WorkspaceWindow.PlaceBar, also the Bill of Quantities bar); Save ▾ / Open ▾ / Print ▾ first in that order
 (ScopeBar.First), then the sheet's commands; POW Studio the same in its header. Not uploaded.
+Owner (14 December 2026, "isama mo na yung v16.10.11 sa upload"): the release and Store upload are v16.10.11 (v16.10.10 plus Save / Open / Print in the
+same place in every workspace), the same way (PR #95 to main, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing
+rule - the pending v16.10.9 submissions are replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
