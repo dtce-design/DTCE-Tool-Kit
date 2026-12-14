@@ -1,0 +1,16 @@
+DTCE Tool Kit v16.10.7 - test build notes (14 December 2026)
+
+Owner: Trend Micro (Predictive Machine Learning, TSPY.Win32.TRX.XXPE50F13036 / DCS TSC_GENCLEAN) still flagged the Store Admin exe after
+v16.10.6 was published; "sige subukan mo baguhin lahat".
+
+Changes (no feature removed):
+- Admin password session: no session query API (WTSQuerySessionInformation removed) and no file-index API (GetFileInformationByHandle
+  removed). The approval holds until Windows starts again (system start time). A restart always asks again; a shut down with Windows
+  Fast Startup on may not ask (Fast Startup keeps the system start time).
+- Screen-capture exclusion API (SetWindowDisplayAffinity) compiled into the User edition only; the Admin exe no longer imports it.
+- Horizontal mouse wheel: the control under the pointer is found inside the app's own window (no system-wide WindowFromPoint).
+- Display scaling: system DPI read through GDI+ (no screen device context of our own: GetDC / GetDeviceCaps removed).
+- Background preload removed (Preload.cs; it loaded libraries by name at start).
+
+Not verified: whether Trend Micro stops flagging (owner's office PC only). A machine-learning detection may continue until the exe is
+Authenticode-signed or Trend Micro accepts a false-positive report.

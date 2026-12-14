@@ -15,9 +15,6 @@ namespace BeamScheduleFormatter {
 static class DisplayScale {
  [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
  [DllImport("shcore.dll")] static extern int SetProcessDpiAwareness(int value);
- [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr hwnd);
- [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr hwnd,IntPtr dc);
- [DllImport("gdi32.dll")] static extern int GetDeviceCaps(IntPtr dc,int index);
  /* the multiplier for pixel layouts: system DPI / 96, 1 when the process is not DPI aware */
  internal static float Factor=1f;
  internal static bool Aware;
@@ -32,7 +29,8 @@ static class DisplayScale {
   if(Compatible||Environment.OSVersion.Platform!=PlatformID.Win32NT)return;
   try{try{Aware=SetProcessDpiAwareness(1)==0;}catch(EntryPointNotFoundException){Aware=SetProcessDPIAware();}catch(DllNotFoundException){Aware=SetProcessDPIAware();}}catch(Exception){Aware=false;}
   if(!Aware)return;
-  try{var dc=GetDC(IntPtr.Zero);try{int dpi=GetDeviceCaps(dc,88);if(dpi>0)Factor=dpi/96f;}finally{ReleaseDC(IntPtr.Zero,dc);}}catch(Exception){Factor=1f;}
+  /* v16.10.7: the system DPI from GDI+ (no screen device context of our own) */
+  try{using(var g=Graphics.FromHwnd(IntPtr.Zero)){if(g.DpiX>0)Factor=g.DpiX/96f;}}catch(Exception){Factor=1f;}
   if(Factor<1.01f)Factor=1f;}
  internal static int Px(int v){return (int)Math.Round(v*Factor);}
  internal static float Px(float v){return v*Factor;}
