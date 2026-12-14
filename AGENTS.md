@@ -1801,3 +1801,5 @@ Done 14 December 2026: v16.10.3 merged to main (PR #90, Windows CI green; GitHub
 (first attempt, replace_pending_store_submission=true): new User (1152921505702699086; visibility Public) and Admin (1152921505702699004; visibility
 Private) submissions were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed.
 Whether Trend Micro still flags v16.10.3 is for the owner to check. v16.10.4 and later need a new explicit request.
+v16.10.4 (owner, 14 December 2026: Add wallfooting type "meron pala kaso di maayos"): the wall footing type editor docks the inputs after
+the section figure (it covered the input boxes); labels auto width, inputs fill the left side. Not uploaded.
