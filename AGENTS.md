@@ -1825,3 +1825,7 @@ again (a Fast Startup shut down may not ask - told to the owner). Keep the Admin
 New owner request (14 December 2026, "push at upload sa store pagkapasa"): release v16.10.7 (User and Admin; fewer system APIs in the Admin exe) after its
 Windows CI passes (PR #92 to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing
 rule; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+Done 14 December 2026: v16.10.7 merged to main (PR #92, Windows CI green; GitHub release v16.10.7-build-679). Store run 49216254870 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702700258; visibility Public) and Admin (1152921505702700406; visibility Private) submissions
+were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. Whether Trend Micro still
+flags v16.10.7 is for the owner to check. v16.10.8 and later need a new explicit request.
