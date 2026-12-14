@@ -1833,3 +1833,6 @@ v16.10.8 (owner, 14 December 2026: "YUNG SA BEAM FORMATTER AT SLAB, PER FLOOR AN
 NG LAYOUT AT SCHEDULE"): Beam / Slab Formatter "Load source DXF" takes the schedule and its layout in one pick (FloorBatch.Split; no separate layout
 button); Multiple floors adds one floor at a time ("Add floor (schedule + layout)…", FloorBatch.AddFloor) and opens its Prefix cell for typing.
 Not uploaded.
+New owner request (14 December 2026, "push at upload sa store"): release v16.10.8 (User and Admin; formatter floors one at a time, schedule and layout in
+one pick) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per
+the standing rule; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
