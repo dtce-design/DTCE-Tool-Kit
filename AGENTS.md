@@ -1780,3 +1780,10 @@ Done 13 December 2026: v16.10.2 merged to main (PR #89, Windows CI green; GitHub
 replace_pending_store_submission=true): new User (1152921505702694658; visibility Public) and Admin (1152921505702694830; visibility Private) submissions
 were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.10.3 and later need a
 new explicit request.
+Code signing (owner, 14 December 2026: Trend Micro Apex One flagged the Store-installed DTCE-Tool-Kit-Admin.exe as TSC_GENCLEAN,
+"Cleaned", detected by DCS - most likely a false positive; the exe inside the MSIX had no Authenticode signature; owner "Oo" to
+preparing code signing): scripts/Sign-Exe.ps1 signs the User / Admin exe right after compiling (before the zip and the MSIX), only
+from GitHub secrets - Azure Trusted Signing (TRUSTED_SIGNING_ENDPOINT / _ACCOUNT / _PROFILE + AZURE_TENANT_ID / AZURE_CLIENT_ID /
+AZURE_CLIENT_SECRET) or a certificate file (CODESIGN_PFX_BASE64 / CODESIGN_PFX_PASSWORD), SHA-256 with timestamp, signature checked
+Valid. Without the secrets the exe stays unsigned and the build goes on. Never commit a certificate, .pfx or signing key; the owner
+gets the certificate and adds the secrets. Not run with a real certificate yet.

@@ -74,7 +74,7 @@ jobs:
           if($env:GITHUB_EVENT_NAME -in @('push','pull_request')){
             $paths=@(git diff --name-only HEAD^ HEAD)
             if($LASTEXITCODE -ne 0){throw 'Cannot determine changed package inputs'}
-            $changed=[bool]@($paths | Where-Object {$_ -match '^(src/|store/|scripts/Build-(User|Admin|MSIX)\.ps1$|scripts/submit_store\.py$)'})
+            $changed=[bool]@($paths | Where-Object {$_ -match '^(src/|store/|scripts/(Build-(User|Admin|MSIX)|Sign-Exe)\.ps1$|scripts/submit_store\.py$)'})
             # owner (7 December 2026, "bakit pati yung iphone job e wala naman bago"): the macOS job runs only when the iPhone app, the web
             # generator or the shared access-code crypto changed (or on an iPhone upload / review run)
             $ios=[bool]@($paths | Where-Object {$_ -match '^(ios/|mobile/|src/(AccessCodes|ProgramAccess|MobileKeyExport)\.cs$|src/AccessPublicKey\.xml$|tests/(MobileInteropTests\.cs|mobile-crypto\.test\.mjs)$)'})
@@ -154,10 +154,28 @@ jobs:
       - name: Build User only
         if: steps.reuse.outputs.reused != 'true'
         shell: pwsh
+        env:
+          TRUSTED_SIGNING_ENDPOINT: ${{ secrets.TRUSTED_SIGNING_ENDPOINT }}
+          TRUSTED_SIGNING_ACCOUNT: ${{ secrets.TRUSTED_SIGNING_ACCOUNT }}
+          TRUSTED_SIGNING_PROFILE: ${{ secrets.TRUSTED_SIGNING_PROFILE }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          CODESIGN_PFX_BASE64: ${{ secrets.CODESIGN_PFX_BASE64 }}
+          CODESIGN_PFX_PASSWORD: ${{ secrets.CODESIGN_PFX_PASSWORD }}
         run: ./scripts/Build-User.ps1
       - name: Build key-free Admin
         if: steps.reuse.outputs.reused != 'true'
         shell: pwsh
+        env:
+          TRUSTED_SIGNING_ENDPOINT: ${{ secrets.TRUSTED_SIGNING_ENDPOINT }}
+          TRUSTED_SIGNING_ACCOUNT: ${{ secrets.TRUSTED_SIGNING_ACCOUNT }}
+          TRUSTED_SIGNING_PROFILE: ${{ secrets.TRUSTED_SIGNING_PROFILE }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          CODESIGN_PFX_BASE64: ${{ secrets.CODESIGN_PFX_BASE64 }}
+          CODESIGN_PFX_PASSWORD: ${{ secrets.CODESIGN_PFX_PASSWORD }}
         run: ./scripts/Build-Admin.ps1
       - name: Build and validate Admin Store MSIX
         if: steps.reuse.outputs.reused != 'true'
