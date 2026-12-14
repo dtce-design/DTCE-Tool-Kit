@@ -1814,3 +1814,14 @@ v16.10.6 (owner's Trend Micro screenshot, 14 December 2026: TSPY.Win32.TRX.XXPE5
 password session check reads the sign-in time with WTSQuerySessionInformation (LogonTime) instead of enumerating explorer.exe processes. Do not enumerate
 other processes. Owner chose "Isama, v16.10.6": the release and Store upload are v16.10.6
 (v16.10.5 plus this), the same way (PR #91, replace_pending_store_submission=true per the standing rule; User visibility stays Public; no TestFlight).
+Done 14 December 2026: v16.10.6 merged to main (PR #91, Windows CI green; GitHub release v16.10.6-build-674). Store run 49206805070 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702699843; visibility Public) and Admin (1152921505702700036; visibility Private) submissions
+were created and committed, replacing the v16.10.3 submissions; Partner Center reported "accepted for processing" (PreProcessing). Certification is not
+guaranteed. Whether Trend Micro still flags v16.10.6 is for the owner to check (office PC: no exception possible - false-positive report to Trend Micro
+or code signing). v16.10.7 and later need a new explicit request.
+v16.10.7 (owner, 14 December 2026: Trend Micro flagged the published v16.10.6 Admin too; "sige subukan mo baguhin lahat"): no WTS / file-index /
+screen-DC / WindowFromPoint imports; SetWindowDisplayAffinity in the User edition only; Preload removed; the Admin approval holds until Windows starts
+again (a Fast Startup shut down may not ask - told to the owner). Keep the Admin exe free of system-wide window / session / process queries. Not uploaded.
+New owner request (14 December 2026, "push at upload sa store pagkapasa"): release v16.10.7 (User and Admin; fewer system APIs in the Admin exe) after its
+Windows CI passes (PR #92 to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing
+rule; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
