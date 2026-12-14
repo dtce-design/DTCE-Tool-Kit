@@ -1,0 +1,11 @@
+DTCE Tool Kit v16.10.5 (14 December 2026)
+
+Owner (Bill of Quantities header screenshot): "yung save open bat nandiyan location? ilipat sa pinaka left"; "tapos iresize mo yung i button".
+
+Changes (both editions):
+- Workspace header row: the Save / Open / Print / More commands dock at the far left, the title / tab path after them, the info
+  icon at the far right. When the commands do not fit in the header they sit in their own row under it, also from the left
+  (TopTabLayout.Align no longer right-aligns).
+- Info icon: the circle is at most 18 px (was the header height less 12, about 28 px).
+
+Checks here: Linux compile (only the known Mono DeviceDpi errors). Windows CI not run yet. Not uploaded.

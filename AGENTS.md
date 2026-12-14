@@ -1797,3 +1797,20 @@ New owner request (14 December 2026, "push at upload sa store"): release v16.10.
 without the reflection sweep, code signing prepared - unsigned until the secrets exist) after its Windows CI passes (PR to main for the GitHub
 release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule; User visibility stays Public; no
 TestFlight). Later versions again need a new explicit request.
+Done 14 December 2026: v16.10.3 merged to main (PR #90, Windows CI green; GitHub release v16.10.3-build-670, fonts\ in the zip). Store run 49196552831
+(first attempt, replace_pending_store_submission=true): new User (1152921505702699086; visibility Public) and Admin (1152921505702699004; visibility
+Private) submissions were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed.
+Whether Trend Micro still flags v16.10.3 is for the owner to check. v16.10.4 and later need a new explicit request.
+v16.10.4 (owner, 14 December 2026: Add wallfooting type "meron pala kaso di maayos"): the wall footing type editor docks the inputs after
+the section figure (it covered the input boxes); labels auto width, inputs fill the left side. Not uploaded.
+v16.10.5 (owner, 14 December 2026: "yung save open ... ilipat sa pinaka left"; "iresize mo yung i button"; supersedes the commands at the right of
+v16.8.0): workspace commands (Save / Open / Print / More) start at the far left of the header row (or of their own row), the title after them;
+the info icon is an 18 px circle at the far right. Not uploaded.
+New owner request (14 December 2026, "push at upload sa store"): release v16.10.5 (User and Admin; v16.10.4 wall footing type editor layout, v16.10.5
+commands at the far left and smaller info icon) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with
+replace_pending_store_submission=true per the standing rule - the pending v16.10.3 submissions are replaced; User visibility stays Public; no TestFlight).
+Later versions again need a new explicit request.
+v16.10.6 (owner's Trend Micro screenshot, 14 December 2026: TSPY.Win32.TRX.XXPE50F13036, Predictive Machine Learning, Admin exe quarantined): the Admin
+password session check reads the sign-in time with WTSQuerySessionInformation (LogonTime) instead of enumerating explorer.exe processes. Do not enumerate
+other processes. Owner chose "Isama, v16.10.6": the release and Store upload are v16.10.6
+(v16.10.5 plus this), the same way (PR #91, replace_pending_store_submission=true per the standing rule; User visibility stays Public; no TestFlight).

@@ -106,15 +106,17 @@ partial class ProgramOfWorksForm {
      /* a renamed mark follows on the estimate rows */
      if(oldMark!=""&&!string.Equals(oldMark,mark,StringComparison.Ordinal)){var markColumn=(DataGridViewComboBoxColumn)s.Estimate.Columns[ScheduleMarkColumn];if(!markColumn.Items.Contains(mark))markColumn.Items.Add(mark);foreach(DataGridViewRow r in s.Estimate.Rows)if(!r.IsNewRow&&string.Equals(MarkKey(r.Cells[markColumn.Index].Value),oldMark,StringComparison.OrdinalIgnoreCase))r.Cells[markColumn.Index].Value=mark;}}
     finally{filling=before;}form.DialogResult=DialogResult.OK;};
-   if(s.Kind=="WallFooting")WallFootingEditorFigure(form,inputs);
-   form.Controls.Add(flow);form.Controls.Add(bottom);return form.ShowDialog(owner)==DialogResult.OK;}}
+   if(s.Kind=="WallFooting")WallFootingEditorFigure(form,inputs,flow);
+   form.Controls.Add(flow);form.Controls.Add(bottom);/* the fill panel docks last, after the figure and the buttons, so the figure never covers the inputs */flow.BringToFront();return form.ShowDialog(owner)==DialogResult.OK;}}
  /* the standard CHB wall footing: 0 = new type, 1 = WF-1 exterior (3-Ø10 along), 2 = WF-2 interior (6-Ø10 along) */
  /* the standard CHB wall footings: 0 = new type, 1 = WF-1 exterior (embedded, 3-Ø10 along), 2 = WF-2 interior (thickened slab, 6-Ø10 as shown,
     bars across bent up the sides and 300 into the slab each side) */
  static Dictionary<int,string> WallFootingStandard(int kind){bool slab=kind==2;var d=new Dictionary<int,string>{{2,slab?"0.30":"0.40"},{3,slab?"200":"250"},{4,slab?"No":"Yes"},{14,slab?WallFootingFigure.Thickened:WallFootingFigure.Embedded},{15,slab?"300":"100"},{16,"100"},{17,"No"},{18,"150"},{19,"0"},{20,slab?"":"600"},{5,"10"},{6,"Number of bars"},{7,slab?"5":"3"},{8,"10"},{9,"Spacing (mm)"},{10,"300"},{11,"1"},{12,"0"},{13,"No"}};
   if(kind>0){d[0]=kind==1?"WF-1":"WF-2";d[1]=kind==1?"Exterior wall footing (standard): 400 × 250, 3-Ø10 along, Ø10 @ 300 across with 90° hooks up to the top cover (T - 2c = 100) each end":"Interior thickened slab (standard): slab on fill 100, thickened 100 to a 300 bottom with 45° sides, 5-Ø10 along, Ø10 @ 300 across, 300 into the slab, 100 gravel fill";}return d;}
  /* the section beside the inputs, redrawn as they change; picking a style sets its usual side forms */
- static void WallFootingEditorFigure(Form form,Control[] inputs){var fig=new WallFootingFigure{Dock=DockStyle.Right,Width=540};form.Width=Math.Max(form.Width,1240);form.Height=Math.Max(form.Height,640);
+ static void WallFootingEditorFigure(Form form,Control[] inputs,TableLayoutPanel flow){var fig=new WallFootingFigure{Dock=DockStyle.Right,Width=560};form.Width=Math.Max(form.Width,1320);form.Height=Math.Max(form.Height,760);
+  /* labels as wide as their text, inputs fill the rest of the left side */flow.ColumnStyles.Clear();flow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));flow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
+  foreach(var c in inputs)if(c!=null){c.Anchor=AnchorStyles.Left|AnchorStyles.Right;c.MinimumSize=new Size(160,0);}
   Func<int,double> num=i=>{double v;return double.TryParse(inputs[i].Text.Trim(),System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out v)?v:0;};
   Action update=()=>{fig.Style=inputs[14].Text;fig.WidthMm=num(2)*1000;fig.ThickMm=num(3);fig.XDia=(int)num(5);fig.XMode=inputs[6].Text;fig.XValue=num(7);fig.YDia=(int)num(8);fig.YMode=inputs[9].Text;fig.YValue=num(10);fig.ExtMm=num(15);fig.SlabMm=num(16);fig.ChbBelow=inputs.Length>17&&inputs[17]!=null&&inputs[17].Text=="Yes";fig.ChbMm=inputs.Length>18&&inputs[18]!=null&&num(18)>0?num(18):150;fig.ChbExtraMm=inputs.Length>19&&inputs[19]!=null?num(19):0;fig.EmbedMm=inputs.Length>20&&inputs[20]!=null&&num(20)>0?num(20):600;fig.Invalidate();};
   foreach(var c in inputs){if(c==null)continue;c.TextChanged+=(x,e)=>update();var box=c as ComboBox;if(box!=null)box.SelectedIndexChanged+=(x,e)=>update();}

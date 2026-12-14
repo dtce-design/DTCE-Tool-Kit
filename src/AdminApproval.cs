@@ -12,8 +12,18 @@ namespace BeamScheduleFormatter {static class AdminApproval {
     this session - it starts again after every restart and after a shut down, also with Windows Fast Startup, which keeps the
     system uptime - with the system start time as fallback. */
  [DllImport("kernel32.dll")]static extern ulong GetTickCount64();
- internal static DateTime SessionStart(){DateTime? shell=null;try{int session=System.Diagnostics.Process.GetCurrentProcess().SessionId;foreach(var p in System.Diagnostics.Process.GetProcessesByName("explorer")){try{if(p.SessionId!=session)continue;var t=p.StartTime.ToUniversalTime();if(!shell.HasValue||t<shell.Value)shell=t;}catch{}finally{p.Dispose();}}}catch{}
-  if(shell.HasValue)return shell.Value;try{return DateTime.UtcNow-TimeSpan.FromMilliseconds(GetTickCount64());}catch{return DateTime.UtcNow;}}
+ /* v16.10.6 (owner's Trend Micro screenshot, 14 December 2026: TSPY ... Predictive Machine Learning): the sign-in time comes from Windows' own
+    record of this session (WTSQuerySessionInformation, WTSSessionInfo LogonTime) instead of listing the running explorer.exe processes - looking
+    through other processes is a pattern antivirus heuristics watch for. A new sign-in after a restart / shut down (also with Fast Startup) gives a
+    new logon time; the system start time stays the fallback. */
+ [DllImport("wtsapi32.dll",SetLastError=true)]static extern bool WTSQuerySessionInformation(IntPtr server,int sessionId,int infoClass,out IntPtr buffer,out int bytes);
+ [DllImport("wtsapi32.dll")]static extern void WTSFreeMemory(IntPtr memory);
+ const int WTSSessionInfo=24,CurrentSession=-1;
+ /* WTSINFOW: State (4), SessionId (4), 4 x counters (16), WinStationName 32 chars, Domain 17 chars, UserName 21 chars (70 chars = 140 bytes, then
+    padded to 8), then ConnectTime, DisconnectTime, LastInputTime, LogonTime, CurrentTime (LARGE_INTEGER each) */
+ internal static DateTime SessionStart(){try{IntPtr buffer;int bytes;if(WTSQuerySessionInformation(IntPtr.Zero,CurrentSession,WTSSessionInfo,out buffer,out bytes)&&buffer!=IntPtr.Zero){try{int at=24+140;at=(at+7)/8*8;at+=24;
+     if(bytes>=at+8){long logon=Marshal.ReadInt64(buffer,at);if(logon>0)return DateTime.FromFileTimeUtc(logon);}}finally{WTSFreeMemory(buffer);}}}catch{}
+  try{return DateTime.UtcNow-TimeSpan.FromMilliseconds(GetTickCount64());}catch{return DateTime.UtcNow;}}
  public static bool Approved(string identity){try{string path=PathFor(identity);if(!File.Exists(path))return false;string saved=Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(path),null,DataProtectionScope.CurrentUser));int bar=saved.LastIndexOf("|session=",StringComparison.Ordinal);if(bar<0||saved.Substring(0,bar)!=identity)return false;long ticks;if(!long.TryParse(saved.Substring(bar+9),out ticks))return false;return Math.Abs((SessionStart()-new DateTime(ticks,DateTimeKind.Utc)).TotalMinutes)<2;}catch{return false;}}
  public static void Remember(string identity){Directory.CreateDirectory(DirectoryPath);string path=PathFor(identity),temp=path+".tmp";try{File.WriteAllBytes(temp,ProtectedData.Protect(Encoding.UTF8.GetBytes(identity+"|session="+SessionStart().Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture)),null,DataProtectionScope.CurrentUser));File.Copy(temp,path,true);}finally{if(File.Exists(temp))File.Delete(temp);}}
 }}

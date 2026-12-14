@@ -258,9 +258,10 @@ class WorkspaceWindow:Form {
     a row too wide for it goes under the header as before */
  void PlaceBar(Control best){var flow=best as FlowLayoutPanel;if(flow!=null){flow.WrapContents=false;flow.AutoSize=true;flow.AutoSizeMode=AutoSizeMode.GrowAndShrink;flow.MinimumSize=Size.Empty;}
   /* measured without the right-aligning left padding of a row under the header */int need=best.GetPreferredSize(Size.Empty).Width-best.Padding.Left+DisplayScale.Px(16),room=header.ClientSize.Width-header.Padding.Horizontal-title.Width-48;
-  if(need<=room){if(best.Parent!=header){if(best.Parent!=null)best.Parent.Controls.Remove(best);best.Dock=DockStyle.Right;header.Controls.Add(best);}
-   /* docking runs from the last child: the info icon at the far right, the commands left of it, the title at the left */
-   foreach(Control c in header.Controls.Cast<Control>().ToList())if(c!=best&&c!=title)header.Controls.SetChildIndex(c,header.Controls.Count-1);/* the info icon (not a Button) too: far right */header.Controls.SetChildIndex(title,0);
+  if(need<=room){if(best.Parent!=header){if(best.Parent!=null)best.Parent.Controls.Remove(best);best.Dock=DockStyle.Left;header.Controls.Add(best);}best.Dock=DockStyle.Left;
+   /* docking runs from the last child: the info icon at the far right, the commands at the far left (owner, 14 December 2026: "ilipat sa pinaka
+      left"), the title after them */
+   foreach(Control c in header.Controls.Cast<Control>().ToList())if(c!=best&&c!=title)header.Controls.SetChildIndex(c,header.Controls.Count-1);/* the info icon (not a Button) too: far right */header.Controls.SetChildIndex(title,0);header.Controls.SetChildIndex(best,1);title.Fit();
    best.Padding=new Padding(0,(HeaderBar.Tall-PremiumControls.CommandHeight)/2-2,0,0);best.BackColor=header.BackColor;}
   else{if(best.Parent!=this){if(best.Parent!=null)best.Parent.Controls.Remove(best);best.Dock=DockStyle.Top;Controls.Add(best);}best.Padding=new Padding(16,4,16,4);TopTabLayout.RightAlign(best);
    /* docking runs from the last child: the header first, the commands under it, the content fills the rest */Controls.SetChildIndex(header,Controls.Count-1);TitleChrome.Front(this);Controls.SetChildIndex(content,0);Controls.SetChildIndex(best,1);best.BackColor=header.BackColor;}}

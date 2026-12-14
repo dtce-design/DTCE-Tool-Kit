@@ -14,8 +14,7 @@ static class TopTabLayout {
   EventHandler again=(s,e)=>{if(busy)return;busy=true;try{Align(flow);}finally{busy=false;}};flow.Resize+=again;flow.ControlAdded+=(s,e)=>again(s,e);flow.ParentChanged+=again;Align(flow);}
  internal static void Align(FlowLayoutPanel flow){if(flow.IsDisposed)return;int side=DisplayScale.Px(16);
   if(flow.Dock!=DockStyle.Top&&flow.Dock!=DockStyle.Bottom){return;}
-  int need=0;foreach(Control c in flow.Controls)if(c.Visible)need+=c.Width+c.Margin.Horizontal;int left=Math.Max(side,flow.ClientSize.Width-need-side);
-  if(need+2*side>flow.ClientSize.Width)left=side;var p=flow.Padding;if(p.Left!=left)flow.Padding=new Padding(left,p.Top,side,p.Bottom);}
+  /* the commands start at the far left (owner, 14 December 2026: "yung save open bat nandiyan location? ilipat sa pinaka left") */int left=side;var p=flow.Padding;if(p.Left!=left)flow.Padding=new Padding(left,p.Top,side,p.Bottom);}
  internal static void AttachCommands(TabControl root,Control commands,Form owner){Action move=null;Action<Control> hook=null;/* the commands common to the whole tab group sit right above its tabs (owner, 27 November 2026: "yung mga button na common per group tabbed
     ilipat sa taas nila para maayos"), not inside the innermost page */
   /* inside a workspace window the commands of the open sheet sit in one row at the very top of the window, under its header (owner, 8 December 2026:

@@ -1,0 +1,10 @@
+DTCE Tool Kit v16.10.4 (14 December 2026)
+
+Owner (Add wallfooting type screenshot): "dapat naka drawing?" / "meron pala kaso di maayos" - the input boxes were cut off under the
+section drawing.
+
+Fix (both editions):
+- Add / Edit wall footing type: the inputs panel now docks after the figure (flow.BringToFront), so the section stands on the right
+  and never covers the inputs. Labels are as wide as their text, the input boxes fill the rest of the left side; window 1320 x 760.
+
+Checks here: Linux compile (only the known Mono DeviceDpi errors, none in this change). Windows CI not run yet. Not uploaded.
