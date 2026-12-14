@@ -1849,3 +1849,7 @@ loading) after its Windows CI passes (PR to main for the GitHub release, then pu
 standing rule; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
 v16.10.10 (owner, 14 December 2026: "MAY I BUTTON PERO WALA NAMAN INFORMATION"): the info icon is hidden while the open tab has no note
 (InfoButton.Icon); never show an "i" with nothing behind it. Not uploaded.
+Done 14 December 2026: v16.10.9 merged to main (PR #94; the first Windows CI hung in tests/TabSwitchProbe.cs - probe watchdog fixed, CI green; GitHub
+release v16.10.9-build-686). Store run 49250896403 (first attempt, replace_pending_store_submission=true): new User (1152921505702703329; visibility
+Public) and Admin (1152921505702703130; visibility Private) submissions were created and committed; Partner Center reported "accepted for processing"
+(PreProcessing). Certification is not guaranteed. v16.10.10 and later need a new explicit request.
