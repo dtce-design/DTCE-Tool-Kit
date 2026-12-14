@@ -1,0 +1,7 @@
+DTCE Tool Kit v16.10.12 (14 December 2026)
+
+Owner: "bakit di talaga magkakaheight yung buttons at textbox? tapos magkakadikit talaga sila?" (Beam Formatter toolbar)
+- Command bars (BarAlign): single-line text boxes and number boxes are as tall as the command buttons; the text stays centred.
+- A bar that wraps has 8 px between its rows (they touched before).
+- A label after a button / box starts a new group 16 px away (Prefix, Floor title, Detailing ...), 4 px to its own box.
+Applies to every command bar built from plain controls (formatters, design sheets, BOQ).
