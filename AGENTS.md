@@ -1797,3 +1797,7 @@ New owner request (14 December 2026, "push at upload sa store"): release v16.10.
 without the reflection sweep, code signing prepared - unsigned until the secrets exist) after its Windows CI passes (PR to main for the GitHub
 release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule; User visibility stays Public; no
 TestFlight). Later versions again need a new explicit request.
+Done 14 December 2026: v16.10.3 merged to main (PR #90, Windows CI green; GitHub release v16.10.3-build-670, fonts\ in the zip). Store run 49196552831
+(first attempt, replace_pending_store_submission=true): new User (1152921505702699086; visibility Public) and Admin (1152921505702699004; visibility
+Private) submissions were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed.
+Whether Trend Micro still flags v16.10.3 is for the owner to check. v16.10.4 and later need a new explicit request.
