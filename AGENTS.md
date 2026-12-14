@@ -1847,3 +1847,5 @@ blank floor title; the main Load source DXF opens Multiple floors when the files
 New owner request (14 December 2026, "push at upload sa store"): release v16.10.9 (User and Admin; Multiple floors preview, several floors at once, background
 loading) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the
 standing rule; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+v16.10.10 (owner, 14 December 2026: "MAY I BUTTON PERO WALA NAMAN INFORMATION"): the info icon is hidden while the open tab has no note
+(InfoButton.Icon); never show an "i" with nothing behind it. Not uploaded.

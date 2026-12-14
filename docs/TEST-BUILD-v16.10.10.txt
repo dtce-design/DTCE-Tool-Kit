@@ -1,0 +1,6 @@
+DTCE Tool Kit v16.10.10 test build notes (14 December 2026)
+
+Owner: "MAY I BUTTON PERO WALA NAMAN INFORMATION".
+- The info icon (upper right) is hidden while the open tab has no note; before, it stayed as a greyed "i" that opened nothing.
+  Tabs with a note (design sheets, construction schedule, cutting list, earthworks) still show it.
+Not verified on Windows by hand; Windows CI runs the UI tests.
