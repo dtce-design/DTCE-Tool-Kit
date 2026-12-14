@@ -1,0 +1,14 @@
+DTCE Tool Kit v16.10.14 - test build notes (14 December 2026)
+
+Owner: "yung layout ang irescale mo, kasi tama na yung size ng table noon".
+
+Layout + schedule DXF (Beam, Column and Slab Schedule Formatters, Multiple floors):
+- The schedule keeps its template size, the same as the schedule exported alone.
+- The RCDC layout is scaled down instead: its whole model space becomes one block (DTCE_LAYOUT) inserted
+  at 1/k left of the schedule, k = layout label height / schedule mark height (the same ratio as before).
+  The beam / column / slab labels in the layout still carry the new marks; dimensions, blocks and layers
+  of the layout are kept as they were inside the block. EXPLODE in AutoCAD gives the layout entities back.
+- The layout extents are taken from the drawing itself (a stale $EXTMIN / $EXTMAX header is no longer used).
+
+Checked here: LayoutMarksTests (22 checks) and FloorBatchTests (25 checks) under Mono; the combined DXF
+passes the ezdxf audit with no errors. Not opened in AutoCAD and not run on Windows here (Windows CI runs the tests).

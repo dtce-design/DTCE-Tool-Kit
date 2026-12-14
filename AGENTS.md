@@ -1884,3 +1884,6 @@ were created and committed, replacing the v16.10.11 submissions; Partner Center 
 guaranteed. v16.10.13 and later need a new explicit request.
 v16.10.13 (owner, 14 December 2026: "bakit yung 2L at 4L di sumusunod sa formatting"): the beam schedule LEG cell is written plain (TemplateLayout.LegText /
 Plain); the template cell's inline {\fArial|b1...;} override is not copied. Not uploaded.
+v16.10.14 (owner, 14 December 2026: "yung layout ang irescale mo, kasi tama na yung size ng table noon"; supersedes the schedule scaled by k of
+v16.9.0): in the layout + schedule DXF the schedule keeps its template size; the layout model space is one block (DTCE_LAYOUT, LayoutMarks.LayoutBlock)
+inserted at 1/k left of the schedule (EXPLODE to edit); layout extents from the entities, not the header. Not uploaded.
