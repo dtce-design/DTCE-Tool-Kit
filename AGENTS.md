@@ -1860,3 +1860,7 @@ New owner request (14 December 2026, "push at upload sa store"): release v16.10.
 description / features / release notes) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with
 replace_pending_store_submission=true per the standing rule - the pending v16.10.9 submissions are replaced; User visibility stays Public; no TestFlight).
 Later versions again need a new explicit request.
+v16.10.11 (owner, 14 December 2026: "yung save open print etc na buttons bat iba iba ang location niya"; "gawin consistent naman"; supersedes the
+header placement of 11 December and the Bill of Quantities bar in the header of 19 November): in every workspace window the commands are one row right
+under the header, at the far left (WorkspaceWindow.PlaceBar, also the Bill of Quantities bar); Save ▾ / Open ▾ / Print ▾ first in that order
+(ScopeBar.First), then the sheet's commands; POW Studio the same in its header. Not uploaded.
