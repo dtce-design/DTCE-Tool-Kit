@@ -1856,3 +1856,7 @@ Public) and Admin (1152921505702703130; visibility Private) submissions were cre
 Store listing (owner, 14 December 2026: "inuupdate mo ba yung laman ng microsoft store?"; "yung description feautures etc..???"): store/listings.json
 description and features rewritten for the current workspaces (they dated from 20 November); release notes per version (releaseNotesByVersion
 "x.y.z.0") or defaultReleaseNotes instead of "maintenance update". Add a releaseNotesByVersion entry for each Store upload. Takes effect on the next upload.
+New owner request (14 December 2026, "push at upload sa store"): release v16.10.10 (User and Admin; info icon hidden without a note, current Store listing
+description / features / release notes) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with
+replace_pending_store_submission=true per the standing rule - the pending v16.10.9 submissions are replaced; User visibility stays Public; no TestFlight).
+Later versions again need a new explicit request.
