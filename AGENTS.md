@@ -1787,3 +1787,9 @@ from GitHub secrets - Azure Trusted Signing (TRUSTED_SIGNING_ENDPOINT / _ACCOUNT
 AZURE_CLIENT_SECRET) or a certificate file (CODESIGN_PFX_BASE64 / CODESIGN_PFX_PASSWORD), SHA-256 with timestamp, signature checked
 Valid. Without the secrets the exe stays unsigned and the build goes on. Never commit a certificate, .pfx or signing key; the owner
 gets the certificate and adds the secrets. Not run with a real certificate yet.
+v16.10.3 (owner, 14 December 2026: "ayusin mo, dapat di nagpapakitang ganon"; older builds were not flagged): the Inter window font ships as
+files beside the exe (fonts\Inter-*.ttf + Inter-OFL.txt in the zip / MSIX; AppFonts loads them with AddFontFile / AddFontResourceEx FR_PRIVATE) -
+never load fonts or other data into unmanaged memory and register it from there (AddFontMemResourceEx); Preload only loads the referenced .NET
+libraries - no reflection sweep over the app's methods (PrepareMethod). Avoid adding code patterns antivirus heuristics watch for (in-memory
+loading, whole-assembly reflection, self-modifying / injected code). Whether Trend Micro still flags the build is checked only on the owner's PC.
+Not uploaded.
