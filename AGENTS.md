@@ -1874,3 +1874,7 @@ Owner (14 December 2026, "isama mo na yung v16.10.12 sa upload", while the v16.1
 then v16.10.12 (v16.10.11 plus the command bar heights / row gap) is released the same way (PR to main, then publish_microsoft_store=true with
 replace_pending_store_submission=true per the standing rule - the pending v16.10.11 submissions are replaced; User visibility stays Public; no TestFlight).
 Later versions again need a new explicit request.
+Done 14 December 2026: v16.10.11 merged to main (PR #95; the first Windows CI failed in test_store_submission on the old listing wording - test fixed,
+CI green; GitHub release v16.10.11-build-691). Store run 49269319996 (first attempt, replace_pending_store_submission=true): new User
+(1152921505702704657; visibility Public) and Admin (1152921505702704460; visibility Private) submissions were created and committed; Partner Center
+reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.10.12 follows (PR #96).
