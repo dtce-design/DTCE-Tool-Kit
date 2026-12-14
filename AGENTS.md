@@ -1806,3 +1806,7 @@ the section figure (it covered the input boxes); labels auto width, inputs fill 
 v16.10.5 (owner, 14 December 2026: "yung save open ... ilipat sa pinaka left"; "iresize mo yung i button"; supersedes the commands at the right of
 v16.8.0): workspace commands (Save / Open / Print / More) start at the far left of the header row (or of their own row), the title after them;
 the info icon is an 18 px circle at the far right. Not uploaded.
+New owner request (14 December 2026, "push at upload sa store"): release v16.10.5 (User and Admin; v16.10.4 wall footing type editor layout, v16.10.5
+commands at the far left and smaller info icon) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with
+replace_pending_store_submission=true per the standing rule - the pending v16.10.3 submissions are replaced; User visibility stays Public; no TestFlight).
+Later versions again need a new explicit request.
