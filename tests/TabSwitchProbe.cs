@@ -40,8 +40,14 @@ class TabSwitchProbe {
   if(depth==0)for(int i=0;i<tabs.TabCount;i++)times.Add(Select(tabs,i,path+" > "+tabs.TabPages[i].Text+" (again)"));return times;}
  [STAThread] static int Main(){
   /* watchdog: a dialog or a hang must not stop the CI job - write what was measured and name the tab that hung */
-  var dog=new System.Threading.Thread(()=>{System.Threading.Thread.Sleep(240000);lock(lines)lines.Add("HUNG (no answer after 240 s) at: "+current);Save();Environment.Exit(0);});dog.IsBackground=true;dog.Start();
-  ui=System.Threading.Thread.CurrentThread;var sampler=new System.Threading.Thread(Sampler){IsBackground=true};sampler.Start();
+  /* v16.10.9: the PR #94 CI hung here for 16 minutes - Environment.Exit / lock(lines) can wait forever on a suspended or stuck UI thread, so the
+     watchdog takes the lock only if it is free, prints what it has and kills its own process (the probe is a warning only in Test.ps1) */
+  var dog=new System.Threading.Thread(()=>{System.Threading.Thread.Sleep(240000);string[] copy=null;
+    if(System.Threading.Monitor.TryEnter(lines,2000)){try{lines.Add("HUNG (no answer after 240 s) at: "+current);copy=lines.ToArray();}finally{System.Threading.Monitor.Exit(lines);}}
+    try{Console.WriteLine("HUNG (no answer after 240 s) at: "+current);if(copy!=null){string dir=Path.Combine(Directory.GetCurrentDirectory(),"test-results");Directory.CreateDirectory(dir);File.WriteAllLines(Path.Combine(dir,"tab-switch-timings.txt"),copy);}}catch(Exception){}
+    Process.GetCurrentProcess().Kill();});dog.IsBackground=true;dog.Start();
+  /* the stack sampler suspends the UI thread (Thread.Suspend), which can deadlock the runtime; only when asked for (DTCE_TAB_PROFILE=1) */
+  ui=System.Threading.Thread.CurrentThread;if(Environment.GetEnvironmentVariable("DTCE_TAB_PROFILE")=="1"){var sampler=new System.Threading.Thread(Sampler){IsBackground=true};sampler.Start();}
   Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);ModernUi.Install();AccessCodes.Granted=true;OpenTimings.On=true;
   ProjectInfoStore.Save("Test project","Test location","Test office","Test address","2026-12-13");
   long worst=0;string worstAt="";
