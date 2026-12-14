@@ -1793,3 +1793,7 @@ never load fonts or other data into unmanaged memory and register it from there 
 libraries - no reflection sweep over the app's methods (PrepareMethod). Avoid adding code patterns antivirus heuristics watch for (in-memory
 loading, whole-assembly reflection, self-modifying / injected code). Whether Trend Micro still flags the build is checked only on the owner's PC.
 Not uploaded.
+New owner request (14 December 2026, "push at upload sa store"): release v16.10.3 (User and Admin; Inter font from files beside the exe, preload
+without the reflection sweep, code signing prepared - unsigned until the secrets exist) after its Windows CI passes (PR to main for the GitHub
+release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule; User visibility stays Public; no
+TestFlight). Later versions again need a new explicit request.
