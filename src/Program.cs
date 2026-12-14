@@ -73,10 +73,13 @@ class TemplateLayout {
   Bars=text.Where(e=>e.Num(20)>Top&&new[]{"LEFT","MIDSPAN","RIGHT"}.Contains(e.Get(1))).OrderBy(e=>e.Num(10)).Select(e=>body.Where(b=>Math.Abs(b.Num(10)-e.Num(10))<1&&b.Get(71).Trim()=="8"&&b.Get(1)!="+").OrderByDescending(b=>b.Num(20)).First()).ToArray();if(Bars.Length!=6)throw new Exception("Template needs six upper reinforcement cells.");
   Lower=body.First(e=>e.Get(71).Trim()=="2");Plus=body.First(e=>e.Get(1)=="+");var corresponding=Bars.OrderBy(e=>Math.Abs(e.Num(10)-Lower.Num(10))).First();LowerOffset=Lower.Num(10)-corresponding.Num(10);PlusOffset=Plus.Num(10)-corresponding.Num(10);
  }
- public string LegText(string value){string raw=Leg.Get(1);return raw.StartsWith("{")&&raw.Contains(";")?raw.Substring(0,raw.LastIndexOf(';')+1)+value+"}":value;}
+ /* v16.10.13 (owner: "bakit yung 2L at 4L di sumusunod sa formatting"): the template LEG cell carries an inline font override
+    ({\fArial|b1|i0|c0|p34;4L}); the legs are written plain so they follow the text style of the other cells. */
+ public string LegText(string value){return Plain(value);}
+ public static string Plain(string value){return Regex.Replace(value??"",@"^\{(?:\\[fF][^;]*;|\\[A-Za-z][^;\\{}]*;)+(.*)\}$","$1");}
 }
 class Engine {
- public const string Version="16.10.12";
+ public const string Version="16.10.13";
  public static string Normal(string s){return Regex.Replace(s.ToUpperInvariant().Replace("%%C","Ø").Replace("\\U+2205","Ø").Replace("--","-"),@"\s+","");}
  public static string Format(string s){if(s=="-"||s=="--")return "--";s=s.Replace("#","%%C").Replace("\\U+2205","%%C").Replace("%%c","%%C");s=Regex.Replace(s,@"^(\d+)-","$1 - ");return Regex.Replace(s,@"(%%C\d+)(EF)$","$1 EF");}
  const string BeamToken=@"\d*[A-Z]+\d+";

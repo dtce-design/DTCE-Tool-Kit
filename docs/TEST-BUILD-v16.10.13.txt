@@ -1,0 +1,6 @@
+DTCE Tool Kit v16.10.13 (14 December 2026)
+
+Beam Schedule Formatter: the LEG cell (2L, 4L) no longer keeps the template's inline font override
+({\fArial|b1|i0|c0|p34;4L}); the legs are written as plain text, so they use the same text style as the other cells.
+
+Checked: Linux compile. Not checked on Windows / AutoCAD.

@@ -1882,3 +1882,5 @@ Done 14 December 2026: v16.10.12 merged to main (PR #96, Windows CI green; GitHu
 replace_pending_store_submission=true): new User (1152921505702703898; visibility Public) and Admin (1152921505702704896; visibility Private) submissions
 were created and committed, replacing the v16.10.11 submissions; Partner Center reported "accepted for processing" (PreProcessing). Certification is not
 guaranteed. v16.10.13 and later need a new explicit request.
+v16.10.13 (owner, 14 December 2026: "bakit yung 2L at 4L di sumusunod sa formatting"): the beam schedule LEG cell is written plain (TemplateLayout.LegText /
+Plain); the template cell's inline {\fArial|b1...;} override is not copied. Not uploaded.
