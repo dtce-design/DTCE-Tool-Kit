@@ -76,7 +76,7 @@ class TemplateLayout {
  public string LegText(string value){string raw=Leg.Get(1);return raw.StartsWith("{")&&raw.Contains(";")?raw.Substring(0,raw.LastIndexOf(';')+1)+value+"}":value;}
 }
 class Engine {
- public const string Version="16.10.8";
+ public const string Version="16.10.9";
  public static string Normal(string s){return Regex.Replace(s.ToUpperInvariant().Replace("%%C","Ø").Replace("\\U+2205","Ø").Replace("--","-"),@"\s+","");}
  public static string Format(string s){if(s=="-"||s=="--")return "--";s=s.Replace("#","%%C").Replace("\\U+2205","%%C").Replace("%%c","%%C");s=Regex.Replace(s,@"^(\d+)-","$1 - ");return Regex.Replace(s,@"(%%C\d+)(EF)$","$1 EF");}
  const string BeamToken=@"\d*[A-Z]+\d+";
@@ -325,7 +325,7 @@ partial class MainForm:Form {
  void InvalidatePreview(){if(result!=null){result=null;export.Enabled=false;status.Text="Settings changed. Click Build preview to update.";}UpdateLayoutExport();}
  /* v16.10.8: the schedule and the layout of the floor in one pick (owner: "HUWAG NG HIWALAY NA UPLOAD NG LAYOUT AT SCHEDULE") */
  async void Choose(){string schedule,layout;using(var dialog=new OpenFileDialog{Title="Choose the beam schedule DXF and its layout DXF (Ctrl+click both; layout optional)",Filter="AutoCAD DXF (*.dxf)|*.dxf",CheckFileExists=true,Multiselect=true}){if(dialog.ShowDialog(this)!=DialogResult.OK)return;
-  try{FloorBatch.Split(FloorKind.Beam,dialog.FileNames,out schedule,out layout);}catch(Exception ex){AppMessage.Show(this,ex.Message,"Source cannot be read",MessageBoxButtons.OK,MessageBoxIcon.Warning);return;}}
+  try{FloorBatch.Split(FloorKind.Beam,dialog.FileNames,out schedule,out layout);}catch(ManyFloorsException){using(var f=new FloorBatchForm(FloorKind.Beam,merge.Checked,AciDetailing.IsAci(detailing),dialog.FileNames))f.ShowDialog(this);return;}catch(Exception ex){AppMessage.Show(this,ex.Message,"Source cannot be read",MessageBoxButtons.OK,MessageBoxIcon.Warning);return;}}
   SetLayout(layout);await LoadFile(schedule);}
  void SetBusy(bool value,string message){busy=value;UseWaitCursor=value;browse.Enabled=!value;process.Enabled=!value;export.Enabled=!value&&result!=null;prefixBox.Enabled=!value;floorBox.Enabled=!value;merge.Enabled=!value;status.Text=message;UpdateLayoutExport();}
  async Task LoadFile(string path){analysis=null;result=null;grid.Rows.Clear();sourceBox.Text="";summary.Text="Loading source DXF…";SetBusy(true,"Reading the source DXF…");try{var a=await Task.Run(()=>Engine.Analyze(path));analysis=a;sourceBox.Text=Path.GetFileName(path);new ToolTip().SetToolTip(sourceBox,path);prefixBox.Text=a.Prefix;floorBox.Text=a.Floor;summary.Text="Loaded DXF: "+Path.GetFileName(path)+(string.IsNullOrEmpty(layoutPath)?"":"  ·  layout: "+Path.GetFileName(layoutPath))+"  ·  "+a.Source.Count+" source rows, "+a.BeamCount+" original beam numbers";status.Text="Loaded. Automatic preview…";}catch(Exception ex){AppMessage.Show(this,ex.Message,"Source cannot be read",MessageBoxButtons.OK,MessageBoxIcon.Warning);summary.Text="Loaded DXF: none";status.Text="The file was not loaded. "+ex.Message;}finally{SetBusy(false,status.Text);}if(analysis!=null)await BuildAsync();}

@@ -33,6 +33,13 @@ class FloorBatchTests {
    bool noSchedule=false;try{string sa,sb;FloorBatch.Split(FloorKind.Slab,new[]{l1,l2},out sa,out sb);}catch(Exception){noSchedule=true;}Check(noSchedule,"two layouts without a schedule refused");
    bool three=false;try{string ta,tb;FloorBatch.Split(FloorKind.Slab,new[]{s1,l1,l2},out ta,out tb);}catch(Exception){three=true;}Check(three,"files of one floor only");
    /* the same prefix twice is refused */
+   /* v16.10.9: the files of several floors chosen at once become floors with their layouts; two schedules in the one-floor pick are not a layout */
+   var many=new List<FloorJob>();var nn=new List<string>();var addedMany=FloorBatch.AddFiles(FloorKind.Slab,new[]{l2,s1,l1,s2},many,nn);
+   Check(addedMany.Count==2&&many.Count==2&&many[0].Layout==l1&&many[1].Layout==l2&&many[0].Prefix!=many[1].Prefix,"several floors at once: "+addedMany.Count+" "+string.Join(" | ",nn));
+   var single=new List<FloorJob>();var one=FloorBatch.AddFiles(FloorKind.Slab,new[]{l1,s1},single,new List<string>());Check(one.Count==1&&one[0].Layout==l1,"one floor through AddFiles");
+   string sumPrev;var prev=FloorBatch.PreviewOne(FloorKind.Slab,many[0],true,false,out sumPrev);Check(prev!=null&&sumPrev.Contains("3 layout labels"),"preview of a floor: "+sumPrev);
+   bool noPrefix=false;try{string q;FloorBatch.PreviewOne(FloorKind.Slab,new FloorJob{Schedule=s1,Prefix="",Floor="X"},true,false,out q);}catch(Exception){noPrefix=true;}Check(noPrefix,"preview asks for the prefix");
+   bool twoSchedules=false;try{string xa,xb;FloorBatch.Split(FloorKind.Slab,new[]{s1,s2},out xa,out xb);}catch(ManyFloorsException){twoSchedules=true;}Check(twoSchedules,"two schedules are two floors, not a layout");
    bool refused=false;try{FloorBatch.Check(FloorKind.Slab,new List<FloorJob>{new FloorJob{Schedule=s1,Prefix="2S",Floor="A"},new FloorJob{Schedule=s2,Prefix="2S",Floor="B"}});}catch(Exception){refused=true;}Check(refused,"duplicate prefix refused");
    /* export: one DXF per floor with the new slab marks in the layout */
    string outDir=Path.Combine(dir,"out");Directory.CreateDirectory(outDir);

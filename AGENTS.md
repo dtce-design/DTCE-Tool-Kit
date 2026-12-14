@@ -1840,3 +1840,7 @@ Done 14 December 2026: v16.10.8 merged to main (PR #93, Windows CI green; GitHub
 replace_pending_store_submission=true): new User (1152921505702701009; visibility Public) and Admin (1152921505702701056; visibility Private) submissions
 were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.10.9 and later need a
 new explicit request.
+v16.10.9 (owner, 14 December 2026: "BAT DI NAMAN MAG LOAD YUNG MULTIPLE FLOORS?"; "DI NAMAN NALOLOAD TAPOS NA BUBUILD PREVIEW"): Multiple floors shows the
+formatted schedule of the chosen floor under the table (FloorBatch.PreviewOne, built off the window thread; Result = marks and layout labels to change);
+Add floor takes the files of one or several floors at once (FloorBatch.AddFiles, also drag and drop), read off the window thread; a typed prefix fills a
+blank floor title; the main Load source DXF opens Multiple floors when the files are of several floors (ManyFloorsException). Not uploaded.
