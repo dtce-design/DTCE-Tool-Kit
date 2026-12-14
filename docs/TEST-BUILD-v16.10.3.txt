@@ -1,0 +1,16 @@
+DTCE Tool Kit v16.10.3 (14 December 2026)
+
+Owner: Trend Micro Apex One flagged the Store-installed DTCE-Tool-Kit-Admin.exe (TSC_GENCLEAN, Virus, "Cleaned", detected by DCS);
+"ayusin mo, dapat di nagpapakitang ganon". Older builds were not flagged.
+
+Changes (both editions):
+- Window font Inter: the .ttf files now ship beside the exe (fonts\Inter-*.ttf + Inter-OFL.txt in the zip and the MSIX) and are
+  loaded with PrivateFontCollection.AddFontFile / AddFontResourceEx(FR_PRIVATE). The font is no longer copied into unmanaged
+  memory (AllocCoTaskMem) and registered from there (AddFontMemResourceEx) - added in v16.8.0. Without the files: system font.
+- Background preload: only the referenced .NET libraries are loaded; the reflection sweep that compiled every method of the app
+  (RuntimeHelpers.PrepareMethod over all types, added in v16.4.3) is gone. First opening of a workspace may be slightly slower.
+- Build: scripts/Sign-Exe.ps1 signs the exe when signing secrets are present (none yet: unsigned as before).
+
+Not verified: whether Trend Micro still flags this build - it can only be checked on the owner's computer. A false-positive report
+to Trend Micro and Authenticode signing remain the lasting fixes.
+Checks here: Linux compile 0 errors. Windows CI not run yet.

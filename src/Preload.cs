@@ -1,12 +1,14 @@
 using System;
 using System.Reflection;
-using System.Runtime.CompilerServices;
 using System.Threading;
 namespace BeamScheduleFormatter {
 /* Background loading at start (owner, 8 December 2026: "dapat sa background kapag bagong open niloload na niya lahat"): while the
-   Workspaces window opens, a low-priority background thread loads the libraries the app uses and compiles every method of the
-   app ahead of time, so a workspace or design sheet opened later starts without the first-use delay. Windows themselves are not
-   built here (WinForms windows belong to the window thread); nothing is read or changed in the project. */
+   Workspaces window opens, a low-priority background thread loads the .NET libraries the app uses, so a workspace or design sheet
+   opened later does not wait for them. Windows themselves are not built here (WinForms windows belong to the window thread); nothing is
+   read or changed in the project.
+   v16.10.3 (owner, 14 December 2026: Trend Micro flagged the Store exe; "ayusin mo, dapat di nagpapakitang ganon"): the sweep that
+   compiled every method of the app through reflection (RuntimeHelpers.PrepareMethod over all types) was removed - a whole-assembly
+   reflection walk at start is a pattern antivirus heuristics watch for. Only the referenced framework libraries are loaded now. */
 static class Preload {
  static int started;
  internal static void Start(){
@@ -14,20 +16,7 @@ static class Preload {
   if(!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CI"))||!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DTCE_NO_PRELOAD")))return;
   var thread=new Thread(Run){IsBackground=true,Priority=ThreadPriority.BelowNormal,Name="DTCE preload"};thread.Start();}
  static void Run(){
-  try{
-   var app=typeof(Preload).Assembly;
-   foreach(var name in app.GetReferencedAssemblies()){try{Assembly.Load(name);}catch(Exception){}}
-   Type[] types;try{types=app.GetTypes();}catch(ReflectionTypeLoadException e){types=e.Types;}
-   const BindingFlags all=BindingFlags.Instance|BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.DeclaredOnly;
-   foreach(var type in types){
-    if(type==null||type.ContainsGenericParameters)continue;
-    MethodBase[] methods;try{methods=type.GetMethods(all);}catch(Exception){continue;}
-    foreach(var m in methods)Prepare(m);
-    try{foreach(var c in type.GetConstructors(all))Prepare(c);}catch(Exception){}}}
+  try{foreach(var name in typeof(Preload).Assembly.GetReferencedAssemblies()){try{Assembly.Load(name);}catch(Exception){}}}
   catch(Exception){}}
- static void Prepare(MethodBase m){
-  if(m.IsAbstract||m.ContainsGenericParameters||(m.MethodImplementationFlags&(MethodImplAttributes.InternalCall|MethodImplAttributes.Runtime))!=0)return;
-  if((m.Attributes&MethodAttributes.PinvokeImpl)!=0)return;
-  try{RuntimeHelpers.PrepareMethod(m.MethodHandle);}catch(Exception){}}
 }
 }

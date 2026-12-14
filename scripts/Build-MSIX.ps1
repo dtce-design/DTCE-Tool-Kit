@@ -17,6 +17,10 @@ $qpdf=Join-Path $user 'tools\qpdf'
 if(!(Test-Path -LiteralPath (Join-Path $qpdf 'qpdf.exe'))){throw 'tools/qpdf is missing from the edition build'}
 New-Item -ItemType Directory -Force (Join-Path $stage 'tools') | Out-Null
 Copy-Item -LiteralPath $qpdf -Destination (Join-Path $stage 'tools') -Recurse -Force
+# the window font files (fonts\Inter-*.ttf, licence) beside the exe
+$fontDir=Join-Path $user 'fonts'
+if(!(Test-Path -LiteralPath (Join-Path $fontDir 'Inter-Regular.ttf'))){throw 'fonts is missing from the edition build'}
+Copy-Item -LiteralPath $fontDir -Destination $stage -Recurse -Force
 [xml]$manifest=Get-Content -LiteralPath (Join-Path (Join-Path $repo 'packaging') $manifestName) -Raw
 $version=[Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $user $exeName)).FileVersion
 $parts=$version.Split('.')
@@ -31,7 +35,7 @@ try{foreach($item in @(@('StoreLogo.png',50),@('Square44x44Logo.png',44),@('Squa
 }}finally{$logo.Dispose()}
 $allowed=@($exeName,"$exeName.config",'AppxManifest.xml','Assets\StoreLogo.png','Assets\Square44x44Logo.png','Assets\Square150x150Logo.png')
 $actual=Get-ChildItem $stage -Recurse -File | ForEach-Object {$_.FullName.Substring($stage.Length+1)}
-if(@($actual | Where-Object {$_ -notin $allowed -and $_ -notlike 'tools\qpdf\*'}).Count){throw 'Unexpected content in MSIX layout'}
+if(@($actual | Where-Object {$_ -notin $allowed -and $_ -notlike 'tools\qpdf\*' -and $_ -notlike 'fonts\*'}).Count){throw 'Unexpected content in MSIX layout'}
 foreach($name in @('qpdf.exe','qpdf30.dll','libgcc_s_seh-1.dll','libstdc++-6.dll','libwinpthread-1.dll')){if(!(Test-Path -LiteralPath (Join-Path $stage ('tools\qpdf\'+$name)))){throw "MSIX layout is missing tools\qpdf\$name"}}
 if($LayoutOnly){Write-Output "Validated $Edition MSIX layout: $stage";return}
 $sdk=Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'

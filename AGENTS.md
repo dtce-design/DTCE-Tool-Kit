@@ -1776,3 +1776,24 @@ New owner request (13 December 2026, "push at upload sa store"): release v16.10.
 standard wall footing types WF-1 / WF-2 with figure, hooks, CHB from the footing top, embedment, earthwork) after its Windows CI passes (PR to main
 for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule - the pending v16.10.1
 submissions are replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+Done 13 December 2026: v16.10.2 merged to main (PR #89, Windows CI green; GitHub release v16.10.2-build-667). Store run 49118917725 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702694658; visibility Public) and Admin (1152921505702694830; visibility Private) submissions
+were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.10.3 and later need a
+new explicit request.
+Code signing (owner, 14 December 2026: Trend Micro Apex One flagged the Store-installed DTCE-Tool-Kit-Admin.exe as TSC_GENCLEAN,
+"Cleaned", detected by DCS - most likely a false positive; the exe inside the MSIX had no Authenticode signature; owner "Oo" to
+preparing code signing): scripts/Sign-Exe.ps1 signs the User / Admin exe right after compiling (before the zip and the MSIX), only
+from GitHub secrets - Azure Trusted Signing (TRUSTED_SIGNING_ENDPOINT / _ACCOUNT / _PROFILE + AZURE_TENANT_ID / AZURE_CLIENT_ID /
+AZURE_CLIENT_SECRET) or a certificate file (CODESIGN_PFX_BASE64 / CODESIGN_PFX_PASSWORD), SHA-256 with timestamp, signature checked
+Valid. Without the secrets the exe stays unsigned and the build goes on. Never commit a certificate, .pfx or signing key; the owner
+gets the certificate and adds the secrets. Not run with a real certificate yet.
+v16.10.3 (owner, 14 December 2026: "ayusin mo, dapat di nagpapakitang ganon"; older builds were not flagged): the Inter window font ships as
+files beside the exe (fonts\Inter-*.ttf + Inter-OFL.txt in the zip / MSIX; AppFonts loads them with AddFontFile / AddFontResourceEx FR_PRIVATE) -
+never load fonts or other data into unmanaged memory and register it from there (AddFontMemResourceEx); Preload only loads the referenced .NET
+libraries - no reflection sweep over the app's methods (PrepareMethod). Avoid adding code patterns antivirus heuristics watch for (in-memory
+loading, whole-assembly reflection, self-modifying / injected code). Whether Trend Micro still flags the build is checked only on the owner's PC.
+Not uploaded.
+New owner request (14 December 2026, "push at upload sa store"): release v16.10.3 (User and Admin; Inter font from files beside the exe, preload
+without the reflection sweep, code signing prepared - unsigned until the secrets exist) after its Windows CI passes (PR to main for the GitHub
+release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule; User visibility stays Public; no
+TestFlight). Later versions again need a new explicit request.
