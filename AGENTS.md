@@ -1829,3 +1829,7 @@ Done 14 December 2026: v16.10.7 merged to main (PR #92, Windows CI green; GitHub
 replace_pending_store_submission=true): new User (1152921505702700258; visibility Public) and Admin (1152921505702700406; visibility Private) submissions
 were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. Whether Trend Micro still
 flags v16.10.7 is for the owner to check. v16.10.8 and later need a new explicit request.
+v16.10.8 (owner, 14 December 2026: "YUNG SA BEAM FORMATTER AT SLAB, PER FLOOR ANG PAG INSERT PARA MA EDIT YUNG PREFIX"; "HUWAG NG HIWALAY NA UPLOAD
+NG LAYOUT AT SCHEDULE"): Beam / Slab Formatter "Load source DXF" takes the schedule and its layout in one pick (FloorBatch.Split; no separate layout
+button); Multiple floors adds one floor at a time ("Add floor (schedule + layout)…", FloorBatch.AddFloor) and opens its Prefix cell for typing.
+Not uploaded.

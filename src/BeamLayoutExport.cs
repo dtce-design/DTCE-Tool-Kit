@@ -11,13 +11,13 @@ partial class MainForm {
  Button layoutButton;string layoutPath;
  void AddLayoutCommands(FlowLayoutPanel tools){
   layoutButton=new Button{Text="Load layout DXF",AutoSize=true,AccessibleName="Load the framing layout DXF (beam numbers)"};layoutButton.Click+=(s,e)=>ChooseLayout();
-  tools.Controls.Add(layoutButton);tools.Controls.SetChildIndex(layoutButton,tools.Controls.GetChildIndex(browse)+1);
-  new ToolTip().SetToolTip(layoutButton,"The RCDC framing layout of the same floor: its beam numbers are replaced with the revised marks.");
+  /* v16.10.8: not shown - the layout comes with the schedule in "Load source DXF" */
   /* v16.10.0: several floors at once, each with its own prefix */
   var floors=new Button{Text="Multiple floors…",AutoSize=true,AccessibleName="Format the schedules and layouts of several floors"};floors.Click+=(s,e)=>{using(var f=new FloorBatchForm(FloorKind.Beam,merge.Checked,AciDetailing.IsAci(detailing)))f.ShowDialog(this);};
-  tools.Controls.Add(floors);tools.Controls.SetChildIndex(floors,tools.Controls.GetChildIndex(layoutButton)+1);
+  tools.Controls.Add(floors);tools.Controls.SetChildIndex(floors,tools.Controls.GetChildIndex(browse)+1);
   new ToolTip().SetToolTip(floors,"Load the schedule and layout DXFs of every floor; each floor gets its own beam marks (2B, 3B ...).");}
  void UpdateLayoutExport(){if(layoutButton!=null)layoutButton.Enabled=!busy;if(export!=null)export.Text=string.IsNullOrEmpty(layoutPath)?"Export revised DXF":"Export DXF (layout + schedule)";}
+ void SetLayout(string path){layoutPath=path;if(layoutButton!=null)layoutButton.Text=path==null?"Load layout DXF":"Layout: "+Path.GetFileName(path);UpdateLayoutExport();}
  void ChooseLayout(){using(var dialog=new OpenFileDialog{Title="Choose the framing layout DXF (RCDC beam numbers)",Filter="AutoCAD DXF (*.dxf)|*.dxf",CheckFileExists=true}){if(dialog.ShowDialog(this)!=DialogResult.OK)return;
   try{var d=Dxf.Read(dialog.FileName);if(!d.ModelEntities().Any(e=>e.Type=="TEXT"||e.Type=="MTEXT"))throw new Exception("The layout DXF has no text.");layoutPath=dialog.FileName;layoutButton.Text="Layout: "+Path.GetFileName(layoutPath);
    status.Text=result==null?"Layout loaded. Load the schedule and build the preview, then Export.":"Layout loaded. Export writes one DXF with the layout and the schedule.";}

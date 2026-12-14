@@ -26,6 +26,12 @@ class FloorBatchTests {
    Check(FloorBatch.PrefixFor(FloorKind.Slab,"UR")=="URFS"&&FloorBatch.PrefixFor(FloorKind.Beam,"3")=="3B"&&FloorBatch.Code("2ND FLOOR")=="2"&&FloorBatch.Code("THIRD FLOOR")=="3"&&FloorBatch.Code("GROUND")=="G","floor codes");
    var u1=put("UPPER_ROOF_SCHEDULE.dxf",Schedule("12.6",1,175));var u2=put("UPPER_ROOF_LAYOUT.dxf",Layout("9.9","S1"));
    var named=FloorBatch.Classify(FloorKind.Slab,new[]{u2,u1},null,new List<string>());Check(named.Count==1&&named[0].Layout==u2&&named[0].Prefix=="URFS"&&named[0].Floor=="UPPER ROOF FLOOR","paired by name when the levels differ");
+   /* v16.10.8: one floor at a time - schedule and layout in one pick, the schedule found whatever the order */
+   var per=new List<FloorJob>();var f1=FloorBatch.AddFloor(FloorKind.Slab,new[]{l1,s1},per);Check(f1.Schedule==s1&&f1.Layout==l1&&f1.Prefix=="2S","floor added with its layout: "+f1.Prefix);
+   var f2=FloorBatch.AddFloor(FloorKind.Slab,new[]{s2},per);Check(per.Count==2&&f2.Layout==null&&f2.Prefix!=f1.Prefix,"schedule only, own prefix: "+f2.Prefix);
+   bool twiceRefused=false;try{FloorBatch.AddFloor(FloorKind.Slab,new[]{s1},per);}catch(Exception){twiceRefused=true;}Check(twiceRefused,"same schedule twice refused");
+   bool noSchedule=false;try{string sa,sb;FloorBatch.Split(FloorKind.Slab,new[]{l1,l2},out sa,out sb);}catch(Exception){noSchedule=true;}Check(noSchedule,"two layouts without a schedule refused");
+   bool three=false;try{string ta,tb;FloorBatch.Split(FloorKind.Slab,new[]{s1,l1,l2},out ta,out tb);}catch(Exception){three=true;}Check(three,"files of one floor only");
    /* the same prefix twice is refused */
    bool refused=false;try{FloorBatch.Check(FloorKind.Slab,new List<FloorJob>{new FloorJob{Schedule=s1,Prefix="2S",Floor="A"},new FloorJob{Schedule=s2,Prefix="2S",Floor="B"}});}catch(Exception){refused=true;}Check(refused,"duplicate prefix refused");
    /* export: one DXF per floor with the new slab marks in the layout */
