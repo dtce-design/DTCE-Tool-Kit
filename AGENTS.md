@@ -1891,3 +1891,7 @@ New owner request (15 December 2026, "push at iupload"): release v16.10.14 (User
 into a block with the schedule at its template size) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true
 with replace_pending_store_submission=true per the standing rule - the pending v16.10.12 submissions are replaced; User visibility stays Public; no
 TestFlight). Later versions again need a new explicit request.
+Done 15 December 2026: v16.10.14 merged to main (PR #97, Windows CI green; GitHub release v16.10.14-build-698). Store run 49436274323 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702712238; visibility Public) and Admin (1152921505702712357; visibility Private) submissions
+were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.10.15 and later need a
+new explicit request.
