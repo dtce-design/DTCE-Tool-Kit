@@ -1918,3 +1918,5 @@ guaranteed. v16.10.18 and later need a new explicit request.
 v16.10.18 (owner, 15 December 2026: "yung sa formatter isang access code na yun"): the Schedule Formatters (Beam, Slab, Column, Foundation) are one
 grant - ProgramAccess.Formatters = BeamFormatter | SlabFormatter, either bit opens all four (Allows); the desktop generator / User request list one
 "Schedule Formatters" choice. The iPhone app and web generator are unchanged (each of their Beam / Slab choices opens all four). Not uploaded.
+v16.10.19 (owner, 15 December 2026: "si user dapat mamili ng workspace na irerequest di pwede blangko"): the User access window makes no request
+until at least one workspace is checked (LoginForm.RequestFor null, Copy request disabled); requests always carry the "-A" workspaces. Not uploaded.
