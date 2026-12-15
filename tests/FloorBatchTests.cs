@@ -1,4 +1,4 @@
-using System;using System.IO;using System.Linq;using System.Text;using System.Globalization;using System.Collections.Generic;using BeamScheduleFormatter;
+﻿using System;using System.IO;using System.Linq;using System.Text;using System.Globalization;using System.Collections.Generic;using BeamScheduleFormatter;
 /* v16.10.0: several floors in the Slab / Beam Schedule Formatters (each its own prefix, layouts paired by level or name) and the slab
    layout marks (S1, S2 ... -> 3S-001). Made-up samples only. */
 class FloorBatchTests {
@@ -55,6 +55,11 @@ class FloorBatchTests {
    /* single-floor slab layout (Slab Schedule Formatter "Load layout DXF") */
    var built=FloorBatch.BuildSlab(File.ReadAllText(s1),"5S","FIFTH FLOOR",true,false);var map=FloorBatch.SlabMap(built);Check(map["S1"]=="5S-001"&&map["S3"]=="5S-001","slab map");
    var c=FloorBatch.CombineSlab(built,l1);Check(c.Replaced==3&&c.Unmatched.Count==0,"single floor combine: "+c.Replaced);
+   /* v16.10.15: RCDC mark lists on several MTEXT lines ("S1, S2\\PS3") are one schedule row; every mark goes to the layout */
+   var multi=Schedule("3.2",1,150).Replace("0\nENDSEC","0\nMTEXT\n8\nText\n10\n200\n20\n7550\n40\n225\n71\n1\n1\nS2, S3\\PS4\n0\nTEXT\n8\nText\n10\n3000\n20\n7300\n40\n225\n1\n125\n"+string.Concat(Enumerable.Range(0,9).Select(k=>"0\nTEXT\n8\nText\n10\n"+F(5000+k*3000)+"\n20\n7300\n40\n225\n1\n"+(k==1||k==3?"---":"#10@175 C/C")+"\n"))+"0\nENDSEC");
+   var mrows=SlabScheduleReader.Read(multi);Check(mrows.Count==4&&mrows.Any(r=>r.Mark=="S4")&&mrows.Any(r=>r.Mark=="S2"),"marks on several lines read: "+string.Join(",",mrows.Select(r=>r.Mark)));
+   var mb=FloorBatch.BuildSlab(multi,"7S","SEVENTH FLOOR",true,false);var ml=put("M.dxf",Layout("3.2","S1","S2","S3","S4"));var mc=FloorBatch.CombineSlab(mb,ml);
+   Check(mc.Replaced==4&&mc.Unmatched.Count==0,"every layout label of a multi-line mark list changed: "+mc.Replaced+" / "+string.Join(",",mc.Unmatched));
    var aci=FloorBatch.BuildSlab(File.ReadAllText(s1),"6S","SIXTH FLOOR",true,true);var ca=FloorBatch.CombineSlab(aci,l1);Check(ca.Replaced==3,"ACI slab schedule with the layout: "+ca.Replaced);}
   finally{try{Directory.Delete(dir,true);}catch(Exception){}}
   Console.WriteLine("FloorBatchTests: "+checks+" checks passed");}}

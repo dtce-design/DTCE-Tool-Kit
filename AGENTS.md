@@ -1895,3 +1895,5 @@ Done 15 December 2026: v16.10.14 merged to main (PR #97, Windows CI green; GitHu
 replace_pending_store_submission=true): new User (1152921505702712238; visibility Public) and Admin (1152921505702712357; visibility Private) submissions
 were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.10.15 and later need a
 new explicit request.
+v16.10.15 (owner, 15 December 2026: "bat yung slab hindi na format yung layout"): RCDC slab mark lists written on several MTEXT lines ("S5, S6,
+S12\PS13 ...") are read as one row (SlabScheduleReader.MarkText: line breaks = commas); they were left out of the schedule and the layout. Not uploaded.

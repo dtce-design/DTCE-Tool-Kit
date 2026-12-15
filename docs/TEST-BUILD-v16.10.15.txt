@@ -1,0 +1,14 @@
+DTCE Tool Kit v16.10.15 (15 December 2026)
+
+Owner: "bat yung slab hindi na format yung layout" (SECOND FLOOR slab layout and schedule).
+
+Cause: RCDC writes long slab mark lists on several lines in one MTEXT cell ("S5, S6, S12\PS13, S14 ...").
+The slab schedule reader took only marks separated by commas on one line, so these rows were left out of
+the formatted schedule and their slab numbers in the layout were not changed (23 of 78 labels changed).
+
+Fix: SlabScheduleReader.MarkText treats the MTEXT line breaks as commas (formatting codes removed).
+With the owner's SECOND FLOOR files 74 of 78 labels change; S1, S2, S16 and S19 are not in the RCDC
+schedule and stay as they are (named in the export message). The slab BBS / BOQ readers use the same reader.
+
+Tests (Linux, mono): FloorBatchTests 27 checks passed (new: marks on several lines), LayoutMarksTests 22 passed.
+Not opened in AutoCAD; not run on Windows here (Windows CI runs on the pull request).
