@@ -38,6 +38,8 @@ static class FootingScheduleReader {
    rows.Add(new FootingRow{Mark=c0("Mark"),Columns=Regex.Replace(c0("Columns"),@"\s+",""),Type=c0("Type"),Step=c0("Step"),L=c0("L"),B=c0("B"),D1=c0("D1"),D2=c0("D2"),BotB=c0("BotB"),BotL=c0("BotL"),TopB=c0("TopB"),TopL=c0("TopL"),StirB=c0("StirB"),StirL=c0("StirL"),Sfr=c0("SFR"),Remarks=c0("REMARKS")});}
   if(rows.Count==0)throw new Exception("No footing rows found under the schedule header.");var dup=rows.GroupBy(r=>r.Mark,StringComparer.OrdinalIgnoreCase).FirstOrDefault(g=>g.Count()>1);if(dup!=null)throw new Exception("Duplicate footing mark: "+dup.Key);return rows;}}
 static class FootingFormatter {
+ /* v16.10.24 (owner, 15 December 2026: "YUNG MGA BEAM, SLAB, COLUMN, FOOTING MARK ILAGAY SA A 2.00B"): every schedule mark is text style A 2.00B, 2.0 high, plain text */
+ internal const string MarkStyle="A 2.00B";
  static readonly CultureInfo Ci=CultureInfo.InvariantCulture;
  public static readonly string[] Headers={"Footing mark","Footing type","Step","B (mm)","L (mm)","D1 (mm)","D2 (mm)","Bottom parallel to B","Bottom parallel to L","Top parallel to B","Top parallel to L","SFR"};
  static bool Empty(string s){s=(s??"").Trim();return s==""||s=="-"||s=="--";}
@@ -89,7 +91,7 @@ static class FootingFormatter {
   text(bodyProto,"{"+markFont+"RCDC FOOTING / COLUMNS}",right+4,(top+dataTop)/2,90,4);
   foreach(var g in groups){string refText=g.Originals+": "+g.Columns;var rm=g.Source.Select(s=>s.Remarks).Where(s=>!Empty(s)).Distinct().ToList();if(rm.Count>0)refText+=" ("+string.Join("; ",rm)+")";
    int lines=Math.Max(1,(int)Math.Ceiling(refText.Length/48.0));double h=Math.Max(rowH,lines*2.8+1.5);double cy=bottom-h/2;
-   for(int c=0;c<12;c++){double cx=(xs[c]+xs[c+1])/2,w=xs[c+1]-xs[c]-1.5;if(c==0)text(markProto,"{"+markFont+g.Cells[0]+"}",cx,cy,w,5);else text(bodyProto,g.Cells[c],cx,cy,w,5);}
+   for(int c=0;c<12;c++){double cx=(xs[c]+xs[c+1])/2,w=xs[c+1]-xs[c]-1.5;if(c==0){text(markProto,g.Cells[0],cx,cy,w,5);var m=output[output.Count-1];m.Set(7,MarkStyle);m.Set(40,2.0);}else text(bodyProto,g.Cells[c],cx,cy,w,5);}
    text(bodyProto,refText,right+4,cy,90,4);bottom-=h;line(left,bottom,right,bottom);}
   /* vertical rules down to the last row: each keeps its own top */
   foreach(var e in original){double x1,y1,x2,y2;if(!Segment(e,out x1,out y1,out x2,out y2)||Math.Abs(x1-x2)>0.01||Math.Abs(y1-y2)<1)continue;double tp=Math.Max(y1,y2);if(tp<dataTop)continue;line(x1,tp,x1,bottom);}

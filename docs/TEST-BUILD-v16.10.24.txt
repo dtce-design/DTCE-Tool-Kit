@@ -1,0 +1,13 @@
+DTCE Tool Kit v16.10.24 (15 December 2026)
+
+Owner: "YUNG MGA BEAM, SLAB, COLUMN, FOOTING MARK ILAGAY SA A 2.00B".
+
+- Beam schedule: the revised marks (2B-001 ...) are text style A 2.00B (before: A 2.00 like the body; the template sample marks were A 2.00B).
+- Slab schedule: slab marks A 2.00B (before A 2.0).
+- Column schedule and ACI beam schedule (MARK texts): A 2.00B, 2.0 high (before A 2.50B, 2.5 / 3.0 high).
+- Foundation schedule: footing marks plain text, A 2.00B, 2.0 high (before A 2.5 with an inline bold Arial). The A 2.00B style is the
+  one defined in each template (beam / slab / column: Arial Bold; the owner's foundation template: Bahnschrift SemiBold Condensed).
+- Every other cell keeps its plain body style. In the layout exports the layout scale follows the 2.0 mark height.
+
+Checked on the owner's beam (ROOF DECK) and footing schedules (not committed): every mark A 2.00B.
+Tests: SlabFormatterTests, FootingFormatterTests (mark styles), ColumnScheduleTests pass on mono; the full suite runs on the Windows CI.

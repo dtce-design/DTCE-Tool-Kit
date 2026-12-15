@@ -1,4 +1,4 @@
-using System;using System.Collections.Generic;using System.Globalization;using System.IO;using System.Linq;using System.Text;using BeamScheduleFormatter;
+using System;using System.Collections.Generic;using System.Globalization;using System.IO;using System.Linq;using System.Text;using System.Text.RegularExpressions;using BeamScheduleFormatter;
 /* Foundation Schedule Formatter (owner, 11 December 2026). A made-up RCDC footing schedule in the layout RCDC writes (centred TEXT, header
    captions, one row per footing) - the owner's files are project data. */
 static class FootingFormatterTests {
@@ -27,6 +27,7 @@ static class FootingFormatterTests {
   var g=res.Groups[1];Check(g.Cells[1]=="COMBINED RECTANGULAR"&&g.Cells[3]=="3500"&&g.Cells[4]=="5800"&&g.Cells[7]=="20 - %%C20mm C/C"&&g.Cells[8]=="18 - %%C20mm C/C"&&g.Cells[9]=="--","combined footing cells: "+string.Join(" | ",g.Cells));
   Check(res.Notes.Count==1&&res.Notes[0].Contains("FC3"),"stirrups noted (the template has no stirrup column)");
   Check(FootingFormatter.Build(raw,"F",false,75,true).Groups.Count==3,"one row per footing without merging");
+  Check(res.Drawing.ModelEntities().Where(e=>e.Type=="MTEXT"&&Regex.IsMatch(e.Get(1),@"^F-\d{3}$")).Select(e=>e.Get(7)+"|"+e.Num(40)).Distinct().SingleOrDefault()=="A 2.00B|2","footing marks plain, text style A 2.00B, 2.0 high");
   var path=Path.Combine(Path.GetTempPath(),"ftg-"+Guid.NewGuid().ToString("N")+".dxf");try{FootingFormatter.Export(res,path);var back=FootingFormatter.ReadRevised(Dxf.Read(path));
    Check(back.Count==2&&back[0][0]=="F-001"&&back[1][4]=="5800"&&back[1][7]=="20 - %%C20mm C/C","written schedule read back");
    var texts=Dxf.Read(path).ModelEntities().Where(e=>e.Type=="MTEXT").Select(SlabFormatter.Plain).ToList();Check(texts.Contains("SCHEDULE OF FOUNDATION")&&texts.Contains("FC1, FC2: C1,C2,C3")&&!texts.Contains("ISOLATED CONCENTRIC ")&&texts.Any(t=>t.Contains("C28:FY420")),"template header kept, sample rows left out, references and materials");}
