@@ -83,7 +83,11 @@ def prepare(submission, filename, version, notes):
     release_notes = (content['releaseNotesByVersion'].get(version)
                      or os.environ.get('STORE_RELEASE_NOTES', '').strip()
                      or content.get('defaultReleaseNotes')
-                     or ('DTCE Tool Kit ' + version + ': maintenance update.'))
+                     or 'Maintenance update.')
+    # Owner (15 December 2026, "isama mo sa whats new yung version no"): What's new starts with the app version.
+    shown = version[:-2] if version.count('.') == 3 and version.endswith('.0') else version
+    if not release_notes.startswith('Version ' + shown):
+        release_notes = 'Version ' + shown + ': ' + release_notes
     if len(release_notes) > 1500:
         raise ValueError('Store release notes exceed 1500 characters')
     assets = screenshot_assets(version)

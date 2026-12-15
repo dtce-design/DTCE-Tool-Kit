@@ -1906,3 +1906,5 @@ Done 15 December 2026: v16.10.16 merged to main (PR #98; the first Windows CI cr
 GitHub release v16.10.16-build-702). Store run 49454786552 (first attempt, replace_pending_store_submission=true): new User (1152921505702713339; visibility
 Public) and Admin (1152921505702713315; visibility Private) submissions were created and committed; Partner Center reported "accepted for processing"
 (PreProcessing). Certification is not guaranteed. v16.10.17 and later need a new explicit request.
+v16.10.17 (owner, 15 December 2026: "isama mo sa whats new yung version no"): the Store "What's new" starts with "Version x.y.z: "
+(scripts/submit_store.py prepare, User and Admin). Takes effect on the next Store upload. Not uploaded.
