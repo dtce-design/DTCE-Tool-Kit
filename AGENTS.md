@@ -1911,3 +1911,7 @@ v16.10.17 (owner, 15 December 2026: "isama mo sa whats new yung version no"): th
 New owner request (15 December 2026, "push at upload sa store"): release v16.10.17 (User and Admin; What's new starts with the version number) after its
 Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule -
 the pending v16.10.16 submissions are replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+Done 15 December 2026: v16.10.17 merged to main (PR #99, Windows CI green; GitHub release v16.10.17-build-705). Store run 49461525214 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702713749; visibility Public) and Admin (1152921505702713840; visibility Private) submissions
+were created and committed; Partner Center reported "accepted for processing". What's new starts with "Version 16.10.17: ". Certification is not
+guaranteed. v16.10.18 and later need a new explicit request.
