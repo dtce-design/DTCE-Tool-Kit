@@ -1915,3 +1915,6 @@ Done 15 December 2026: v16.10.17 merged to main (PR #99, Windows CI green; GitHu
 replace_pending_store_submission=true): new User (1152921505702713749; visibility Public) and Admin (1152921505702713840; visibility Private) submissions
 were created and committed; Partner Center reported "accepted for processing". What's new starts with "Version 16.10.17: ". Certification is not
 guaranteed. v16.10.18 and later need a new explicit request.
+v16.10.18 (owner, 15 December 2026: "yung sa formatter isang access code na yun"): the Schedule Formatters (Beam, Slab, Column, Foundation) are one
+grant - ProgramAccess.Formatters = BeamFormatter | SlabFormatter, either bit opens all four (Allows); the desktop generator / User request list one
+"Schedule Formatters" choice. The iPhone app and web generator are unchanged (each of their Beam / Slab choices opens all four). Not uploaded.

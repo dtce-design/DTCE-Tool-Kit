@@ -1,0 +1,13 @@
+DTCE Tool Kit v16.10.18 (15 December 2026)
+
+Owner: "yung sa formatter isang access code na yun".
+
+- The Schedule Formatters (Beam, Slab, Column, Foundation) are one access grant (ProgramAccess.Formatters =
+  BeamFormatter | SlabFormatter): either bit opens all four, so older codes keep working.
+- The desktop access-code generator and the User request checklist show one choice,
+  "Schedule Formatters (Beam, Slab, Column, Foundation)", in place of the separate Beam / Slab choices (11 choices).
+- The iPhone app and the web generator are unchanged (no new program); their Beam or Slab choice now opens all four formatters.
+
+Tests: AccessProtocolTests (either formatter bit opens every formatter, formatters only), SteelFeatureTests (11 generator choices).
+Checked here: ProgramAccess compiled with mono and the grant rules run. The full suite runs on the Windows CI.
+Not uploaded to the Microsoft Store.
