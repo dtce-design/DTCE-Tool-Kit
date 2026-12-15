@@ -23,12 +23,12 @@ static class FootingFormatterTests {
   Check(rows[2].Type=="Combined"&&rows[2].StirB=="#12@150 C/C"&&rows[2].Remarks=="Strap side"&&rows[2].B=="3500","stirrups and remarks");
   Check(FootingFormatter.BarText("#20@300 C/C",2300,75,true)=="9 - %%C20mm C/C","count ceil((2300-150)/300)+1 = 9");Check(FootingFormatter.BarText("#20@250",3500,75,false)=="%%C20mm @ 250mm C/C","spacing form");
   Check(FootingFormatter.TypeText("Pad")=="ISOLATED CONCENTRIC"&&FootingFormatter.TypeText("Combined")=="COMBINED RECTANGULAR","template type words");
-  var res=FootingFormatter.Build(raw,"F",true,75,true);Check(res.Groups.Count==2&&res.Groups[0].Originals=="FC1, FC2"&&res.Groups[0].Columns=="C1,C2,C3"&&res.Groups[0].Mark=="F1","identical footings merged");
+  var res=FootingFormatter.Build(raw,"F",true,75,true);Check(res.Groups.Count==2&&res.Groups[0].Originals=="FC1, FC2"&&res.Groups[0].Columns=="C1,C2,C3"&&res.Groups[0].Mark=="F-001","identical footings merged");
   var g=res.Groups[1];Check(g.Cells[1]=="COMBINED RECTANGULAR"&&g.Cells[3]=="3500"&&g.Cells[4]=="5800"&&g.Cells[7]=="20 - %%C20mm C/C"&&g.Cells[8]=="18 - %%C20mm C/C"&&g.Cells[9]=="--","combined footing cells: "+string.Join(" | ",g.Cells));
   Check(res.Notes.Count==1&&res.Notes[0].Contains("FC3"),"stirrups noted (the template has no stirrup column)");
   Check(FootingFormatter.Build(raw,"F",false,75,true).Groups.Count==3,"one row per footing without merging");
   var path=Path.Combine(Path.GetTempPath(),"ftg-"+Guid.NewGuid().ToString("N")+".dxf");try{FootingFormatter.Export(res,path);var back=FootingFormatter.ReadRevised(Dxf.Read(path));
-   Check(back.Count==2&&back[0][0]=="F1"&&back[1][4]=="5800"&&back[1][7]=="20 - %%C20mm C/C","written schedule read back");
+   Check(back.Count==2&&back[0][0]=="F-001"&&back[1][4]=="5800"&&back[1][7]=="20 - %%C20mm C/C","written schedule read back");
    var texts=Dxf.Read(path).ModelEntities().Where(e=>e.Type=="MTEXT").Select(SlabFormatter.Plain).ToList();Check(texts.Contains("SCHEDULE OF FOUNDATION")&&texts.Contains("FC1, FC2: C1,C2,C3")&&!texts.Contains("ISOLATED CONCENTRIC ")&&texts.Any(t=>t.Contains("C28:FY420")),"template header kept, sample rows left out, references and materials");}
   finally{if(File.Exists(path))File.Delete(path);}
   bool refused=false;try{FootingScheduleReader.Read("0\nSECTION\n2\nENTITIES\n0\nENDSEC\n0\nEOF\n",out material);}catch(Exception){refused=true;}Check(refused,"a DXF without the footing schedule is refused");

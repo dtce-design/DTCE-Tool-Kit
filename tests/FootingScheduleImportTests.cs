@@ -19,7 +19,7 @@ static class FootingScheduleImportTests {
   return sb.Append("0\nENDSEC\n0\nEOF\n").ToString();}
  static T Get<T>(object o,string name){return (T)o.GetType().GetField(name,System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).GetValue(o);}
  [STAThread]static void Main(){string raw=Schedule();
-  var direct=FootingScheduleImport.Read(raw,75);Check(direct.Count==2&&direct[0].Mark=="F1"&&direct[0].Quantity==3,"RCDC schedule read and grouped: F1 = FC1 + FC2, columns C1, C2, C3 -> 3 footings");
+  var direct=FootingScheduleImport.Read(raw,75);Check(direct.Count==2&&direct[0].Mark=="F-001"&&direct[0].Quantity==3,"RCDC schedule read and grouped: F-001 = FC1 + FC2, columns C1, C2, C3 -> 3 footings");
   var f1=direct[0];Check(Math.Abs(f1.L-2.3)<1e-9&&Math.Abs(f1.B-2.3)<1e-9&&Math.Abs(f1.D-0.3)<1e-9,"size in m");
   /* bars parallel to B (along B) are spread over L: ceil((2300 - 150) / 300) + 1 = 9; parallel to L at 250: 10 */
   Check(f1.Bars[1].Diameter==20&&f1.Bars[1].Count==9&&f1.Bars[0].Count==10&&f1.Bars[2].Diameter==16&&f1.Bars[3].Count==9,"bottom / top bars by direction: "+string.Join(",",f1.Bars.Select(b=>b.Diameter+"x"+b.Count)));
@@ -43,10 +43,10 @@ static class FootingScheduleImportTests {
   System.Windows.Forms.Application.EnableVisualStyles();AccessCodes.Granted=true;
   using(var f=new ProgramOfWorksForm()){var list=FootingScheduleImport.Read(Schedule(),75);var notes=f.LoadFootingSchedule(list,1.5);
    var g=Get<System.Windows.Forms.DataGridView>(f,"footings");var rows=g.Rows.Cast<System.Windows.Forms.DataGridViewRow>().Where(r=>!r.IsNewRow).ToList();
-   Check(rows.Count==2,"one Footing Estimate row per mark: "+rows.Count);var r1=rows.First(r=>Convert.ToString(r.Cells[0].Value)=="F1");
+   Check(rows.Count==2,"one Footing Estimate row per mark: "+rows.Count);var r1=rows.First(r=>Convert.ToString(r.Cells[0].Value)=="F-001");
    Check(Convert.ToString(r1.Cells[5].Value)=="3"&&Convert.ToString(r1.Cells[6].Value)=="1.5","quantity and excavation depth");
    Check(Convert.ToString(r1.Cells[2].Value)=="2.3"&&Convert.ToString(r1.Cells[4].Value)=="0.3"&&Convert.ToString(r1.Cells[11].Value)=="20"&&Convert.ToString(r1.Cells[13].Value)=="9","size and bars from the schedule mark: "+Convert.ToString(r1.Cells[13].Value));
-   Check(r1.Tag!=null&&Convert.ToString(r1.Cells[g.Columns["ScheduleMark"].Index].Value)=="F1","row estimated and linked to its schedule mark");
+   Check(r1.Tag!=null&&Convert.ToString(r1.Cells[g.Columns["ScheduleMark"].Index].Value)=="F-001","row estimated and linked to its schedule mark");
    var wall=f.WallFootingSchedule;Check(wall!=null&&wall.Rows.Cast<System.Windows.Forms.DataGridViewRow>().Where(r=>!r.IsNewRow).Select(r=>Convert.ToString(r.Cells[0].Value)).SequenceEqual(new[]{"WF-1","WF-2"}),"standard wall footing types");
    Check(Convert.ToString(wall.Rows[1].Cells[7].Value)=="5"&&Convert.ToString(wall.Rows[1].Cells[2].Value)=="0.30"&&Convert.ToString(wall.Rows[1].Cells[3].Value)=="200"&&Convert.ToString(wall.Rows[1].Cells[16].Value)=="100"&&Convert.ToString(wall.Rows[0].Cells[10].Value)=="300","WF-2 300 bottom, 200 from FFL, slab 100, 5-Ø10 along, Ø10 @ 300 across");
    Check(Convert.ToString(wall.Rows[1].Cells[15].Value)=="300"&&Convert.ToString(wall.Rows[0].Cells[15].Value)=="100"&&Convert.ToString(wall.Rows[1].Cells[14].Value)==WallFootingFigure.Thickened,"interior bars run 300 into the slab each side; exterior bars hooked 100 (T - 2c) each end");}

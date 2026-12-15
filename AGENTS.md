@@ -1939,3 +1939,5 @@ The lasting fixes are a Trend Micro false-positive report and code signing.
 New owner request (15 December 2026, "sige gawin mo v16.10.20 at upload sa store"): release v16.10.20 (User and Admin) after its Windows CI passes (PR to main
 for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule - the pending v16.10.19 submissions
 are replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+v16.10.21 (owner, 15 December 2026: "yung sa foundation formatter, three digits"): Foundation Formatter marks are F-001, F-002 ... (prefix-001, as the
+Beam / Slab formatters). Not uploaded.
