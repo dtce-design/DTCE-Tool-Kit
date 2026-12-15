@@ -1,0 +1,12 @@
+DTCE Tool Kit v16.10.20 (15 December 2026)
+
+Owner (15 December 2026): Trend Micro Apex One flagged the Store-installed v16.10.19 Admin edition again as
+TSPY.Win32.TRX.XXPE50F13036 (Predictive Machine Learning); "ok naman sa previous". v16.10.17 -> v16.10.19 changed only the
+access request text and the one Schedule Formatters grant (no new API, file, registry or network use), so the detection is
+most likely a false positive of the machine learning model. Owner: "sige gawin mo v16.10.20 at upload sa store".
+
+- Rebuild of v16.10.19 with a new version number only; no change in features.
+- Whether Trend Micro still flags v16.10.20 is for the owner to check. The lasting fixes are a false-positive report to
+  Trend Micro and code signing (scripts/Sign-Exe.ps1, needs the certificate secrets).
+
+Tests: the full suite runs on the Windows CI.

@@ -1933,3 +1933,9 @@ Google Drive (owner, 15 December 2026: "yung user edition pwede mo ba iupload la
 "yung exe file lang ang iupload"): after each release put the User exe (DTCE-Tool-Kit-v<version>.exe) there. The Drive connector refuses files over about
 7 MB, so the 23 MB exe could not be uploaded (v16.10.19); the owner uploads it or a Drive credential is needed. The exe alone has no fonts\ (Inter) and no
 tools\qpdf (PDF export) - tell the owner. Never put the Admin edition or any key there.
+v16.10.20 (owner, 15 December 2026: Trend Micro flagged the Store v16.10.19 Admin again, TSPY.Win32.TRX.XXPE50F13036; "ok naman sa previous";
+v16.10.17 -> v16.10.19 changed only the access request text / one formatter grant): a rebuild with a new version number only, no feature change.
+The lasting fixes are a Trend Micro false-positive report and code signing.
+New owner request (15 December 2026, "sige gawin mo v16.10.20 at upload sa store"): release v16.10.20 (User and Admin) after its Windows CI passes (PR to main
+for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule - the pending v16.10.19 submissions
+are replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
