@@ -1,0 +1,10 @@
+DTCE Tool Kit v16.10.16 (15 December 2026)
+
+Includes v16.10.15 (slab mark lists on several MTEXT lines are read in the schedule and the layout).
+
+Fix: the first Windows CI of PR #98 failed after DesignLoadsFileTests had passed all 26 checks: "Error creating window handle" from the
+Wind terrain progress callback (WindDesignForm.LoadTerrain), which set the status text of a sheet that had already closed, on a pool
+thread. The progress now goes through WindDesignForm.ShowProgress: ignored once the sheet is closed / disposed, marshalled to the
+window thread, never creating a window handle.
+
+Checked here: compiles (mcs, Linux). Windows CI to confirm.
