@@ -1911,3 +1911,16 @@ v16.10.17 (owner, 15 December 2026: "isama mo sa whats new yung version no"): th
 New owner request (15 December 2026, "push at upload sa store"): release v16.10.17 (User and Admin; What's new starts with the version number) after its
 Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule -
 the pending v16.10.16 submissions are replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+Done 15 December 2026: v16.10.17 merged to main (PR #99, Windows CI green; GitHub release v16.10.17-build-705). Store run 49461525214 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702713749; visibility Public) and Admin (1152921505702713840; visibility Private) submissions
+were created and committed; Partner Center reported "accepted for processing". What's new starts with "Version 16.10.17: ". Certification is not
+guaranteed. v16.10.18 and later need a new explicit request.
+v16.10.18 (owner, 15 December 2026: "yung sa formatter isang access code na yun"): the Schedule Formatters (Beam, Slab, Column, Foundation) are one
+grant - ProgramAccess.Formatters = BeamFormatter | SlabFormatter, either bit opens all four (Allows); the desktop generator / User request list one
+"Schedule Formatters" choice. The iPhone app and web generator are unchanged (each of their Beam / Slab choices opens all four). Not uploaded.
+v16.10.19 (owner, 15 December 2026: "si user dapat mamili ng workspace na irerequest di pwede blangko"): the User access window makes no request
+until at least one workspace is checked (LoginForm.RequestFor null, Copy request disabled); requests always carry the "-A" workspaces. Not uploaded.
+New owner request (15 December 2026, "push at upload sa store"): release v16.10.19 (User and Admin; v16.10.18 one access for the Schedule Formatters, v16.10.19
+no blank access request) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with
+replace_pending_store_submission=true per the standing rule - the pending v16.10.17 submissions are replaced; User visibility stays Public; no TestFlight).
+Later versions again need a new explicit request.

@@ -13,18 +13,14 @@ class LoginForm:Form {
   Text="DTCE Tool Kit - Access code";ClientSize=new Size(620,610);StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=false;Font=ReportPaperScope.MakeFont(9.25f);BackColor=Color.FromArgb(245,248,251);
   Controls.Add(new Label{Text="DTCE TOOL KIT",Location=new Point(25,22),Size=new Size(570,35),Font=ReportPaperScope.MakeFont(14,FontStyle.Bold)});
   /* the apps asked for travel with the request; the owner's generator checks them (owner, 3 December 2026) */
-  Controls.Add(new Label{Text="1. Check the apps you need access to:",Location=new Point(25,70),Size=new Size(565,22)});
+  Controls.Add(new Label{Text="1. Check the workspaces you need access to (at least one):",Location=new Point(25,70),Size=new Size(565,22)});
   var wanted=new CheckedListBox{Location=new Point(25,94),Size=new Size(570,150),CheckOnClick=true,MultiColumn=true,ColumnWidth=285,BorderStyle=BorderStyle.FixedSingle,IntegralHeight=false};wanted.Items.AddRange(ProgramAccess.ChoiceNames);Controls.Add(wanted);
   Controls.Add(new Label{Text="2. Send this request to the owner for a new access code:",Location=new Point(25,252),Size=new Size(565,22)});
-  /* at least one app must be checked: a request without apps cannot be copied (owner, 15 December 2026: "dapat mamili ... di pwede blangko") */
-  const string pick="Check at least one app above first. The request appears here.";
-  var req=new TextBox{Text=pick,ReadOnly=true,Location=new Point(25,276),Size=new Size(445,58),Multiline=true};Controls.Add(req);
-  Func<int> apps=()=>{int a=0;for(int n=0;n<ProgramAccess.Choices.Length&&n<wanted.Items.Count;n++)if(wanted.GetItemChecked(n))a|=ProgramAccess.Choices[n];return a;};
-  Func<string> full=()=>AccessCodes.WithApps(request,apps());
-  var copy=new Button{Text="Copy request",Location=new Point(480,276),Size=new Size(115,58),Enabled=false};
-  Action show=()=>{bool any=apps()!=0;req.Text=any?full():pick;copy.Enabled=any;};
-  wanted.ItemCheck+=(o,e)=>BeginInvoke(new Action(()=>{if(!IsDisposed)show();}));
-  copy.Click+=(o,e)=>{if(apps()==0){AppMessage.Show("Check at least one app you need access to.");return;}Copy(full());};Controls.Add(copy);
+  /* the user must choose at least one workspace - no blank request (owner, 15 December 2026, "si user dapat mamili ng workspace na irerequest di pwede blangko") */
+  var req=new TextBox{Text=NoAppsText,ReadOnly=true,Location=new Point(25,276),Size=new Size(445,58),Multiline=true};Controls.Add(req);
+  Func<string> full=()=>RequestFor(request,wanted);
+  var copy=new Button{Text="Copy request",Location=new Point(480,276),Size=new Size(115,58),Enabled=false};copy.Click+=(o,e)=>{string r=full();if(r==null){AppMessage.Show(this,NoAppsText,"Access request");return;}Copy(r);};Controls.Add(copy);
+  wanted.ItemCheck+=(o,e)=>BeginInvoke(new Action(()=>{if(IsDisposed)return;string r=full();req.Text=r??NoAppsText;copy.Enabled=r!=null;}));
   Controls.Add(new Label{Text="Paste your access code or Store certification code:",Location=new Point(25,348),Size=new Size(565,25)});
   response=new TextBox{Location=new Point(25,378),Size=new Size(570,78),Multiline=true,MaxLength=2048,ScrollBars=ScrollBars.Vertical};Controls.Add(response);
   var unlock=new Button{Text="Unlock DTCE Tool Kit",Location=new Point(25,468),Size=new Size(570,40),BackColor=Color.FromArgb(0,139,139),ForeColor=Color.White};Controls.Add(unlock);AcceptButton=unlock;
@@ -35,6 +31,9 @@ class LoginForm:Form {
    failures++;message.Text="Invalid or expired code. Normal codes must match this request.\nCertification codes must match User version "+Engine.Version+" and key ID.";response.SelectAll();response.Focus();if(failures>=3){unlock.Enabled=false;delay.Start();}
   }catch(Exception ex){message.Text="Cannot save approval: "+ex.Message;}};
  }
+ internal const string NoAppsText="Check at least one workspace above to make the request.";
+ /* null while no workspace is checked: a request always names the workspaces asked for */
+ internal static string RequestFor(string request,CheckedListBox wanted){int a=0;for(int n=0;n<ProgramAccess.Choices.Length&&n<wanted.Items.Count;n++)if(wanted.GetItemChecked(n))a|=ProgramAccess.Choices[n];return a==0?null:AccessCodes.WithApps(request,a);}
  internal static void Copy(string text){try{Clipboard.SetText(text);}catch(Exception){AppMessage.Show("Clipboard is busy. Select and copy the text manually.");}}
 }
 #if !ADMIN_APP

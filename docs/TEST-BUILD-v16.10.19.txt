@@ -1,0 +1,11 @@
+DTCE Tool Kit v16.10.19 (15 December 2026)
+
+Owner: "si user dapat mamili ng workspace na irerequest di pwede blangko".
+
+- User access window: the request is made only after at least one workspace is checked. Until then the request box says
+  "Check at least one workspace above to make the request." and Copy request is disabled (LoginForm.RequestFor returns null).
+- Every request now carries the workspaces asked for ("-A" part); the owner's generator still checks them and may uncheck any.
+- The generator still reads plain requests from older app versions.
+
+Tests: AccessRequestAppsTests (no workspace checked = no request; a checked workspace travels with the request).
+The full suite runs on the Windows CI. Not uploaded to the Microsoft Store.
