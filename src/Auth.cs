@@ -16,10 +16,15 @@ class LoginForm:Form {
   Controls.Add(new Label{Text="1. Check the apps you need access to:",Location=new Point(25,70),Size=new Size(565,22)});
   var wanted=new CheckedListBox{Location=new Point(25,94),Size=new Size(570,150),CheckOnClick=true,MultiColumn=true,ColumnWidth=285,BorderStyle=BorderStyle.FixedSingle,IntegralHeight=false};wanted.Items.AddRange(ProgramAccess.ChoiceNames);Controls.Add(wanted);
   Controls.Add(new Label{Text="2. Send this request to the owner for a new access code:",Location=new Point(25,252),Size=new Size(565,22)});
-  var req=new TextBox{Text=request,ReadOnly=true,Location=new Point(25,276),Size=new Size(445,58),Multiline=true};Controls.Add(req);
-  Func<string> full=()=>{int a=0;for(int n=0;n<ProgramAccess.Choices.Length&&n<wanted.Items.Count;n++)if(wanted.GetItemChecked(n))a|=ProgramAccess.Choices[n];return AccessCodes.WithApps(request,a);};
-  wanted.ItemCheck+=(o,e)=>BeginInvoke(new Action(()=>{if(!IsDisposed)req.Text=full();}));
-  var copy=new Button{Text="Copy request",Location=new Point(480,276),Size=new Size(115,58)};copy.Click+=(o,e)=>Copy(full());Controls.Add(copy);
+  /* at least one app must be checked: a request without apps cannot be copied (owner, 15 December 2026: "dapat mamili ... di pwede blangko") */
+  const string pick="Check at least one app above first. The request appears here.";
+  var req=new TextBox{Text=pick,ReadOnly=true,Location=new Point(25,276),Size=new Size(445,58),Multiline=true};Controls.Add(req);
+  Func<int> apps=()=>{int a=0;for(int n=0;n<ProgramAccess.Choices.Length&&n<wanted.Items.Count;n++)if(wanted.GetItemChecked(n))a|=ProgramAccess.Choices[n];return a;};
+  Func<string> full=()=>AccessCodes.WithApps(request,apps());
+  var copy=new Button{Text="Copy request",Location=new Point(480,276),Size=new Size(115,58),Enabled=false};
+  Action show=()=>{bool any=apps()!=0;req.Text=any?full():pick;copy.Enabled=any;};
+  wanted.ItemCheck+=(o,e)=>BeginInvoke(new Action(()=>{if(!IsDisposed)show();}));
+  copy.Click+=(o,e)=>{if(apps()==0){AppMessage.Show("Check at least one app you need access to.");return;}Copy(full());};Controls.Add(copy);
   Controls.Add(new Label{Text="Paste your access code or Store certification code:",Location=new Point(25,348),Size=new Size(565,25)});
   response=new TextBox{Location=new Point(25,378),Size=new Size(570,78),Multiline=true,MaxLength=2048,ScrollBars=ScrollBars.Vertical};Controls.Add(response);
   var unlock=new Button{Text="Unlock DTCE Tool Kit",Location=new Point(25,468),Size=new Size(570,40),BackColor=Color.FromArgb(0,139,139),ForeColor=Color.White};Controls.Add(unlock);AcceptButton=unlock;
