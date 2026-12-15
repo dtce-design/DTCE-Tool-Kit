@@ -41,6 +41,7 @@ class ListingTests(unittest.TestCase):
             self.assertIn('Bill of Quantities', ' '.join(english['features']))
             self.assertIn('separate access',english['releaseNotes'])
             self.assertNotIn('Old generic note',english['releaseNotes'])
+            self.assertTrue(english['releaseNotes'].startswith('Version 1.4.34: '))
             self.assertEqual([{'id':'screenshot'}],english['images'])
             self.assertEqual(['DTCE'],english['keywords'])
             self.assertEqual(original['listings']['fr-fr'],result['listings']['fr-fr'])

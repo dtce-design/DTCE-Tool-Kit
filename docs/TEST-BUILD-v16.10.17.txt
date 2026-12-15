@@ -1,0 +1,9 @@
+DTCE Tool Kit v16.10.17 (15 December 2026)
+
+Owner: "isama mo sa whats new yung version no".
+- scripts/submit_store.py: the Store "What's new" (release notes) starts with "Version x.y.z: " (the app version
+  without the trailing .0), for both User and Admin; notes that already start with it are not prefixed twice.
+  The generic fallback is "Maintenance update." (the version is in the prefix).
+- tests/test_store_submission.py checks the prefix.
+- Takes effect on the next Store upload; the pending v16.10.16 submissions keep their notes.
+Tests: python3 -m unittest tests.test_store_submission (13 OK). No app code changed.
