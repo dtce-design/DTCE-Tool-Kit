@@ -1948,3 +1948,6 @@ is for the owner to check. v16.10.21 and later need a new explicit request.
 v16.10.22 (owner, 15 December 2026: "saka pwede magupload din ng layout"): Foundation Formatter "Load source DXF" takes the footing schedule and the
 RCDC foundation layout in one pick (FootingFormatterForm.Split); Export writes the layout with the new marks (layer "Footing Nos") and the schedule
 beside it (src/FootingLayoutExport.cs, LayoutMarks). The owner's DXF files are project data: never commit them. Not uploaded.
+New owner request (15 December 2026, "push at upload sa store"): release v16.10.22 (User and Admin; v16.10.21 F-001 marks, v16.10.22 Foundation Formatter
+layout) after its Windows CI passes (PR #102 to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per
+the standing rule - the pending v16.10.20 submissions are replaced; User visibility stays Public; no TestFlight). Later versions again need a new request.
