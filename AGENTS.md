@@ -1941,3 +1941,10 @@ for the GitHub release, then publish_microsoft_store=true with replace_pending_s
 are replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
 v16.10.21 (owner, 15 December 2026: "yung sa foundation formatter, three digits"): Foundation Formatter marks are F-001, F-002 ... (prefix-001, as the
 Beam / Slab formatters). Not uploaded.
+Done 15 December 2026: v16.10.20 merged to main (PR #101, Windows CI green; GitHub release v16.10.20-build-715). Store run 49489308878 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702715083; visibility Public) and Admin (1152921505702714575; visibility Private) submissions
+were created and committed; Partner Center reported "accepted for processing". Certification is not guaranteed. Whether Trend Micro still flags v16.10.20
+is for the owner to check. v16.10.21 and later need a new explicit request.
+v16.10.22 (owner, 15 December 2026: "saka pwede magupload din ng layout"): Foundation Formatter "Load source DXF" takes the footing schedule and the
+RCDC foundation layout in one pick (FootingFormatterForm.Split); Export writes the layout with the new marks (layer "Footing Nos") and the schedule
+beside it (src/FootingLayoutExport.cs, LayoutMarks). The owner's DXF files are project data: never commit them. Not uploaded.

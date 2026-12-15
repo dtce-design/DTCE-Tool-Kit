@@ -1,0 +1,13 @@
+DTCE Tool Kit v16.10.22 (15 December 2026)
+
+Owner: "saka pwede magupload din ng layout" (Foundation Formatter; sent FOOTING_LAYOUT.dxf and FOOTING_SCHEDULE_VERTICAL.dxf).
+
+- Foundation Formatter "Load source DXF" takes the RCDC footing schedule and its foundation layout in one pick (Ctrl+click both;
+  layout optional), as the Beam / Slab formatters. The schedule is the file whose rows the footing reader reads; the other must have text.
+- With a layout, Export writes one DXF: the layout (one block DTCE_LAYOUT, scaled; EXPLODE to edit) with the RCDC footing marks on
+  "Footing Nos" (FC12, FC13 ...) replaced by the new marks (F-001 ...), and the foundation schedule beside it at its template size.
+  Column numbers, grid labels and dimensions stay as they are. Marks not in the schedule are listed after the export.
+- Checked with the owner's files (not committed): 17 RCDC footings -> 16 marks, all 52 layout labels replaced, none unmatched.
+
+Tests: FootingFormatterTests (made-up layout: FC1 / FC2 -> F-001, FC3 -> F-002, FC9 / C1 / grid kept; schedule and layout told apart;
+two schedules refused). The full suite runs on the Windows CI. Not uploaded to the Microsoft Store.

@@ -31,6 +31,15 @@ static class FootingFormatterTests {
    Check(back.Count==2&&back[0][0]=="F-001"&&back[1][4]=="5800"&&back[1][7]=="20 - %%C20mm C/C","written schedule read back");
    var texts=Dxf.Read(path).ModelEntities().Where(e=>e.Type=="MTEXT").Select(SlabFormatter.Plain).ToList();Check(texts.Contains("SCHEDULE OF FOUNDATION")&&texts.Contains("FC1, FC2: C1,C2,C3")&&!texts.Contains("ISOLATED CONCENTRIC ")&&texts.Any(t=>t.Contains("C28:FY420")),"template header kept, sample rows left out, references and materials");}
   finally{if(File.Exists(path))File.Delete(path);}
+  /* v16.10.22: the RCDC foundation layout (made-up: footing marks on "Footing Nos", column numbers on "Column Nos") gets the new marks */
+  var lsb=new StringBuilder("0\nSECTION\n2\nENTITIES\n");foreach(var t in new[]{new object[]{0,0,"FC1"},new object[]{6000,0,"FC2"},new object[]{12000,0,"FC3"},new object[]{20000,0,"FC9"}})Text(lsb,"Footing Nos",Convert.ToDouble(t[0]),Convert.ToDouble(t[1]),225,(string)t[2]);
+  Text(lsb,"Column Nos",0,600,200,"C1");Text(lsb,"Grid Line",0,3000,300,"1");lsb.Append("0\nLINE\n8\n0\n10\n0\n20\n0\n11\n20000\n21\n0\n0\nENDSEC\n0\nEOF\n");
+  string lay=Path.Combine(Path.GetTempPath(),"ftgl-"+Guid.NewGuid().ToString("N")+".dxf"),lay2=lay+".2.dxf";File.WriteAllText(lay,lsb.ToString());File.WriteAllText(lay2,raw);
+  try{string sch,lo;FootingFormatterForm.Split(new[]{lay,lay2},out sch,out lo);Check(sch==lay2&&lo==lay,"one pick: the schedule and the layout told apart");
+   var c=FootingFormatterForm.CombineWithLayout(res,lay);var labels=c.Drawing.Records.Where(e=>e.Type=="TEXT"&&(e.Get(8)=="Footing Nos"||e.Get(8)=="Column Nos"||e.Get(8)=="Grid Line")).Select(e=>e.Get(1)).ToList();
+   Check(c.Replaced==3&&labels.Count(t=>t=="F-001")==2&&labels.Contains("F-002")&&labels.Contains("FC9")&&labels.Contains("C1")&&labels.Contains("1")&&c.Unmatched.Contains("FC9"),"layout footing marks replaced (FC1, FC2 -> F-001; FC3 -> F-002), FC9 / columns / grid kept: "+string.Join(",",labels));
+   bool two=false;try{FootingFormatterForm.Split(new[]{lay2,lay2},out sch,out lo);}catch(Exception){two=true;}Check(two,"two schedules refused");}
+  finally{if(File.Exists(lay))File.Delete(lay);if(File.Exists(lay2))File.Delete(lay2);}
   bool refused=false;try{FootingScheduleReader.Read("0\nSECTION\n2\nENTITIES\n0\nENDSEC\n0\nEOF\n",out material);}catch(Exception){refused=true;}Check(refused,"a DXF without the footing schedule is refused");
   Console.WriteLine("FootingFormatterTests: "+checks+" checks passed");}
 }

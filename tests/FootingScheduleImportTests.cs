@@ -27,7 +27,7 @@ static class FootingScheduleImportTests {
   Check(f2.Notes.Any(n=>n.Contains("D2")),"sloped footing (D2) noted, estimated flat at D1");
   var res=FootingFormatter.Build(raw,"IF",true,75,false);var path=Path.Combine(Path.GetTempPath(),"ftg-boq-"+Guid.NewGuid().ToString("N")+".dxf");
   try{FootingFormatter.Export(res,path);var back=FootingScheduleImport.Read(File.ReadAllText(path),75);
-   Check(back.Count==2&&back[0].Mark=="IF1"&&back[0].Quantity==3&&back[0].Reference=="FC1, FC2: C1,C2,C3","formatter output read with its RCDC footing / columns: "+back[0].Reference);
+   Check(back.Count==2&&back[0].Mark=="IF-001"&&back[0].Quantity==3&&back[0].Reference=="FC1, FC2: C1,C2,C3","formatter output read with its RCDC footing / columns: "+back[0].Reference);
    Check(back[0].Bars[1].Spacing==300&&back[0].Bars[1].Count==0&&back[0].Bars[0].Spacing==250,"spacing form read back");}
   finally{if(File.Exists(path))File.Delete(path);}
   var bar=FootingScheduleImport.Bar("9 - %%C20mm C/C","x");Check(bar.Count==9&&bar.Diameter==20,"bars per footing");bar=FootingScheduleImport.Bar("%%C16mm @ 150mm C/C","x");Check(bar.Spacing==150&&bar.Diameter==16,"spacing");Check(!FootingScheduleImport.Bar("--","x").Used,"blank group");
