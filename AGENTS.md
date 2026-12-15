@@ -1902,3 +1902,7 @@ schedule and layout; v16.10.16 the first Windows CI of PR #98 crashed after Desi
 closed sheet; WindDesignForm.ShowProgress now ignores it) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with
 replace_pending_store_submission=true per the standing rule - the pending v16.10.14 submissions are replaced; User visibility stays Public; no
 TestFlight). Later versions again need a new explicit request.
+Done 15 December 2026: v16.10.16 merged to main (PR #98; the first Windows CI crashed after DesignLoadsFileTests passed - fixed in v16.10.16, CI green;
+GitHub release v16.10.16-build-702). Store run 49454786552 (first attempt, replace_pending_store_submission=true): new User (1152921505702713339; visibility
+Public) and Admin (1152921505702713315; visibility Private) submissions were created and committed; Partner Center reported "accepted for processing"
+(PreProcessing). Certification is not guaranteed. v16.10.17 and later need a new explicit request.
