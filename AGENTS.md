@@ -1920,3 +1920,7 @@ grant - ProgramAccess.Formatters = BeamFormatter | SlabFormatter, either bit ope
 "Schedule Formatters" choice. The iPhone app and web generator are unchanged (each of their Beam / Slab choices opens all four). Not uploaded.
 v16.10.19 (owner, 15 December 2026: "si user dapat mamili ng workspace na irerequest di pwede blangko"): the User access window makes no request
 until at least one workspace is checked (LoginForm.RequestFor null, Copy request disabled); requests always carry the "-A" workspaces. Not uploaded.
+New owner request (15 December 2026, "push at upload sa store"): release v16.10.19 (User and Admin; v16.10.18 one access for the Schedule Formatters, v16.10.19
+no blank access request) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with
+replace_pending_store_submission=true per the standing rule - the pending v16.10.17 submissions are replaced; User visibility stays Public; no TestFlight).
+Later versions again need a new explicit request.
