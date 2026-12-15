@@ -1955,3 +1955,7 @@ v16.10.23 (owner, 15 December 2026: "ALISIN MO NA YUNG NASA TEMPLATE"; "2L A 2.0
 every LEG cell is A 2.00 plain. The owner's Store request covers it: the release and Store upload are v16.10.23 (v16.10.22 plus this), the same way (PR #102).
 v16.10.24 (owner, 15 December 2026: "YUNG MGA BEAM, SLAB, COLUMN, FOOTING MARK ILAGAY SA A 2.00B"): beam, slab, column (and ACI beam) and footing schedule
 marks are text style A 2.00B, 2.0 high, plain text (FootingFormatter.MarkStyle); body cells stay plain. Not uploaded.
+Done 15 December 2026: v16.10.23 merged to main (PR #102, Windows CI green; GitHub release v16.10.23-build-720). Store run 49495294041 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702715842; visibility Public) and Admin (1152921505702715564; visibility Private) submissions
+were created and committed, replacing the v16.10.20 submissions; Partner Center reported "accepted for processing". Certification is not guaranteed.
+v16.10.24 and later need a new explicit request.
