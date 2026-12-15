@@ -1887,3 +1887,7 @@ Plain); the template cell's inline {\fArial|b1...;} override is not copied. Not 
 v16.10.14 (owner, 14 December 2026: "yung layout ang irescale mo, kasi tama na yung size ng table noon"; supersedes the schedule scaled by k of
 v16.9.0): in the layout + schedule DXF the schedule keeps its template size; the layout model space is one block (DTCE_LAYOUT, LayoutMarks.LayoutBlock)
 inserted at 1/k left of the schedule (EXPLODE to edit); layout extents from the entities, not the header. Not uploaded.
+New owner request (15 December 2026, "push at iupload"): release v16.10.14 (User and Admin; v16.10.13 beam schedule legs plain, v16.10.14 layout scaled
+into a block with the schedule at its template size) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true
+with replace_pending_store_submission=true per the standing rule - the pending v16.10.12 submissions are replaced; User visibility stays Public; no
+TestFlight). Later versions again need a new explicit request.
