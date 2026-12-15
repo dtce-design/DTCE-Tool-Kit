@@ -58,7 +58,7 @@ static class FootingFormatter {
  public static List<FootingGroup> Group(IEnumerable<FootingRow> rows,string prefix,bool merge,double cover,bool count){prefix=(prefix??"").Trim().ToUpperInvariant();if(!Regex.IsMatch(prefix,@"^[A-Z][A-Z0-9-]{0,7}$"))throw new Exception("Enter the footing mark prefix, e.g. F.");
   var groups=new List<FootingGroup>();var lookup=new Dictionary<string,FootingGroup>();foreach(var r in rows){var cells=Cells(r,cover,count);string key=string.Join("|",cells.Skip(1));FootingGroup g;
    if(!merge||!lookup.TryGetValue(key,out g)){g=new FootingGroup{Cells=cells};groups.Add(g);lookup[key]=g;}g.Source.Add(r);}
-  for(int n=0;n<groups.Count;n++){groups[n].Mark=prefix+(n+1);groups[n].Cells[0]=groups[n].Mark;}return groups;}
+  for(int n=0;n<groups.Count;n++){groups[n].Mark=prefix+"-"+(n+1).ToString("000",System.Globalization.CultureInfo.InvariantCulture);groups[n].Cells[0]=groups[n].Mark;}return groups;}
  static Dxf Template(){using(var stream=typeof(FootingFormatter).Assembly.GetManifestResourceStream("FoundationTemplate.dxf")){if(stream==null)throw new Exception("Foundation template resource missing.");using(var reader=new StreamReader(stream,Encoding.UTF8,true)){var d=Dxf.Parse(reader.ReadToEnd());TemplateLayers.NoAnnotative(d);return d;}}}
  /* vertical rules of the template table, left to right */
  static List<double> Rules(List<Entity> ents,double top,double bottom){var xs=new List<double>();foreach(var e in ents){double x1,y1,x2,y2;if(!Segment(e,out x1,out y1,out x2,out y2))continue;if(Math.Abs(x1-x2)<0.01&&Math.Abs(y1-y2)>1&&Math.Max(y1,y2)>bottom&&Math.Min(y1,y2)<top)xs.Add(x1);}

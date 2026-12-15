@@ -1939,3 +1939,17 @@ The lasting fixes are a Trend Micro false-positive report and code signing.
 New owner request (15 December 2026, "sige gawin mo v16.10.20 at upload sa store"): release v16.10.20 (User and Admin) after its Windows CI passes (PR to main
 for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule - the pending v16.10.19 submissions
 are replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+v16.10.21 (owner, 15 December 2026: "yung sa foundation formatter, three digits"): Foundation Formatter marks are F-001, F-002 ... (prefix-001, as the
+Beam / Slab formatters). Not uploaded.
+Done 15 December 2026: v16.10.20 merged to main (PR #101, Windows CI green; GitHub release v16.10.20-build-715). Store run 49489308878 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702715083; visibility Public) and Admin (1152921505702714575; visibility Private) submissions
+were created and committed; Partner Center reported "accepted for processing". Certification is not guaranteed. Whether Trend Micro still flags v16.10.20
+is for the owner to check. v16.10.21 and later need a new explicit request.
+v16.10.22 (owner, 15 December 2026: "saka pwede magupload din ng layout"): Foundation Formatter "Load source DXF" takes the footing schedule and the
+RCDC foundation layout in one pick (FootingFormatterForm.Split); Export writes the layout with the new marks (layer "Footing Nos") and the schedule
+beside it (src/FootingLayoutExport.cs, LayoutMarks). The owner's DXF files are project data: never commit them. Not uploaded.
+New owner request (15 December 2026, "push at upload sa store"): release v16.10.22 (User and Admin; v16.10.21 F-001 marks, v16.10.22 Foundation Formatter
+layout) after its Windows CI passes (PR #102 to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per
+the standing rule - the pending v16.10.20 submissions are replaced; User visibility stays Public; no TestFlight). Later versions again need a new request.
+v16.10.23 (owner, 15 December 2026: "ALISIN MO NA YUNG NASA TEMPLATE"; "2L A 2.00 4L A 2.00B"): the beam template cells carry no inline bold Arial override;
+every LEG cell is A 2.00 plain. The owner's Store request covers it: the release and Store upload are v16.10.23 (v16.10.22 plus this), the same way (PR #102).

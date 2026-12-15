@@ -1,0 +1,9 @@
+DTCE Tool Kit v16.10.21 (15 December 2026)
+
+Owner: "yung sa foundation formatter, three digits".
+
+- Foundation Formatter marks have three digits like the Beam and Slab formatters: F-001, F-002 ... (prefix + "-" + 001),
+  in the schedule, the preview and the exported DXF. The Footing Estimate reads these marks from the schedule DXF.
+
+Tests: FootingFormatterTests, FootingScheduleImportTests (F-001). The full suite runs on the Windows CI. Not uploaded to the
+Microsoft Store.
