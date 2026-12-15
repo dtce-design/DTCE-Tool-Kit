@@ -1878,3 +1878,16 @@ Done 14 December 2026: v16.10.11 merged to main (PR #95; the first Windows CI fa
 CI green; GitHub release v16.10.11-build-691). Store run 49269319996 (first attempt, replace_pending_store_submission=true): new User
 (1152921505702704657; visibility Public) and Admin (1152921505702704460; visibility Private) submissions were created and committed; Partner Center
 reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.10.12 follows (PR #96).
+Done 14 December 2026: v16.10.12 merged to main (PR #96, Windows CI green; GitHub release v16.10.12-build-695). Store run 49273454385 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702703898; visibility Public) and Admin (1152921505702704896; visibility Private) submissions
+were created and committed, replacing the v16.10.11 submissions; Partner Center reported "accepted for processing" (PreProcessing). Certification is not
+guaranteed. v16.10.13 and later need a new explicit request.
+v16.10.13 (owner, 14 December 2026: "bakit yung 2L at 4L di sumusunod sa formatting"): the beam schedule LEG cell is written plain (TemplateLayout.LegText /
+Plain); the template cell's inline {\fArial|b1...;} override is not copied. Not uploaded.
+v16.10.14 (owner, 14 December 2026: "yung layout ang irescale mo, kasi tama na yung size ng table noon"; supersedes the schedule scaled by k of
+v16.9.0): in the layout + schedule DXF the schedule keeps its template size; the layout model space is one block (DTCE_LAYOUT, LayoutMarks.LayoutBlock)
+inserted at 1/k left of the schedule (EXPLODE to edit); layout extents from the entities, not the header. Not uploaded.
+New owner request (15 December 2026, "push at iupload"): release v16.10.14 (User and Admin; v16.10.13 beam schedule legs plain, v16.10.14 layout scaled
+into a block with the schedule at its template size) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true
+with replace_pending_store_submission=true per the standing rule - the pending v16.10.12 submissions are replaced; User visibility stays Public; no
+TestFlight). Later versions again need a new explicit request.

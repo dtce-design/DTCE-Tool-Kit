@@ -44,11 +44,11 @@ class FloorBatchTests {
    /* export: one DXF per floor with the new slab marks in the layout */
    string outDir=Path.Combine(dir,"out");Directory.CreateDirectory(outDir);
    foreach(var j in jobs)FloorBatch.ExportOne(FloorKind.Slab,j,outDir,true,false);
-   var a=Dxf.Read(Path.Combine(outDir,"2S Slab Layout and Schedule - Revised.dxf"));var la=a.ModelEntities().Where(e=>e.Get(8)=="Slab Nos").Select(e=>e.Get(1)).ToList();
+   var a=Dxf.Read(Path.Combine(outDir,"2S Slab Layout and Schedule - Revised.dxf"));var la=a.Records.Where(e=>e.Get(8)=="Slab Nos").Select(e=>e.Get(1)).ToList();
    Check(la.Count==3&&la.All(t=>t=="2S-001"),"second floor slab marks: "+string.Join(",",la));
-   Check(a.ModelEntities().Any(e=>e.Get(8)=="Beam Nos"&&e.Get(1)=="B1"),"beam numbers left in a slab layout");
+   Check(a.Records.Any(e=>e.Get(8)=="Beam Nos"&&e.Get(1)=="B1"),"beam numbers left in a slab layout");
    Check(a.ModelEntities().Any(e=>(e.Type=="MTEXT"||e.Type=="TEXT")&&SlabFormatter.Plain(e)=="SCHEDULE OF SLAB"),"the slab schedule is in the same file");
-   var b=Dxf.Read(Path.Combine(outDir,"3S Slab Layout and Schedule - Revised.dxf"));var lb=b.ModelEntities().Where(e=>e.Get(8)=="Slab Nos").Select(e=>e.Get(1)).ToList();
+   var b=Dxf.Read(Path.Combine(outDir,"3S Slab Layout and Schedule - Revised.dxf"));var lb=b.Records.Where(e=>e.Get(8)=="Slab Nos").Select(e=>e.Get(1)).ToList();
    Check(lb.Count(t=>t=="3S-001")==2&&lb.Contains("S7"),"third floor marks, S7 not in its schedule left: "+string.Join(",",lb));
    /* a floor without a layout: the schedule alone */
    FloorBatch.ExportOne(FloorKind.Slab,new FloorJob{Schedule=s2,Prefix="4S",Floor="FOURTH FLOOR"},outDir,true,false);Check(File.Exists(Path.Combine(outDir,"4S Slab Schedule - Revised.dxf")),"schedule only");
