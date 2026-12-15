@@ -1924,3 +1924,18 @@ New owner request (15 December 2026, "push at upload sa store"): release v16.10.
 no blank access request) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with
 replace_pending_store_submission=true per the standing rule - the pending v16.10.17 submissions are replaced; User visibility stays Public; no TestFlight).
 Later versions again need a new explicit request.
+Done 15 December 2026: v16.10.19 merged to main (PR #100; the first two Windows CIs failed on access tests that still expected separate Beam / Slab grants -
+AccessProtocolTests, CertificationCacheTests fixed; main had the same "no blank request" change from another session, merged keeping LoginForm.RequestFor;
+CI green; GitHub release v16.10.19-build-712). Store run 49474880758 (first attempt, replace_pending_store_submission=true): new User (1152921505702714686;
+visibility Public) and Admin (1152921505702714711; visibility Private) submissions were created and committed; Partner Center reported "accepted for
+processing". Certification is not guaranteed. v16.10.20 and later need a new explicit request.
+Google Drive (owner, 15 December 2026: "yung user edition pwede mo ba iupload lagi dito" - folder "DTCE TOOL KIT", id 1BuqP0DyTUTV2ggMS6tRhcRamopCSAdZx;
+"yung exe file lang ang iupload"): after each release put the User exe (DTCE-Tool-Kit-v<version>.exe) there. The Drive connector refuses files over about
+7 MB, so the 23 MB exe could not be uploaded (v16.10.19); the owner uploads it or a Drive credential is needed. The exe alone has no fonts\ (Inter) and no
+tools\qpdf (PDF export) - tell the owner. Never put the Admin edition or any key there.
+v16.10.20 (owner, 15 December 2026: Trend Micro flagged the Store v16.10.19 Admin again, TSPY.Win32.TRX.XXPE50F13036; "ok naman sa previous";
+v16.10.17 -> v16.10.19 changed only the access request text / one formatter grant): a rebuild with a new version number only, no feature change.
+The lasting fixes are a Trend Micro false-positive report and code signing.
+New owner request (15 December 2026, "sige gawin mo v16.10.20 at upload sa store"): release v16.10.20 (User and Admin) after its Windows CI passes (PR to main
+for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule - the pending v16.10.19 submissions
+are replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
