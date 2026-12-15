@@ -1897,7 +1897,8 @@ were created and committed; Partner Center reported "accepted for processing" (P
 new explicit request.
 v16.10.15 (owner, 15 December 2026: "bat yung slab hindi na format yung layout"): RCDC slab mark lists written on several MTEXT lines ("S5, S6,
 S12\PS13 ...") are read as one row (SlabScheduleReader.MarkText: line breaks = commas); they were left out of the schedule and the layout. Not uploaded.
-New owner request (15 December 2026, "push at upload sa store"): release v16.10.15 (User and Admin; slab mark lists on several lines read in the
-schedule and layout) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with
+New owner request (15 December 2026, "push at upload sa store"): release v16.10.16 (User and Admin; v16.10.15 slab mark lists on several lines read in the
+schedule and layout; v16.10.16 the first Windows CI of PR #98 crashed after DesignLoadsFileTests passed - a Wind terrain progress report reached a
+closed sheet; WindDesignForm.ShowProgress now ignores it) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with
 replace_pending_store_submission=true per the standing rule - the pending v16.10.14 submissions are replaced; User visibility stays Public; no
 TestFlight). Later versions again need a new explicit request.
