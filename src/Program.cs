@@ -79,7 +79,7 @@ class TemplateLayout {
  public static string Plain(string value){return Regex.Replace(value??"",@"^\{(?:\\[fF][^;]*;|\\[A-Za-z][^;\\{}]*;)+(.*)\}$","$1");}
 }
 class Engine {
- public const string Version="16.10.23";
+ public const string Version="16.10.24";
  public static string Normal(string s){return Regex.Replace(s.ToUpperInvariant().Replace("%%C","Ø").Replace("\\U+2205","Ø").Replace("--","-"),@"\s+","");}
  public static string Format(string s){if(s=="-"||s=="--")return "--";s=s.Replace("#","%%C").Replace("\\U+2205","%%C").Replace("%%c","%%C");s=Regex.Replace(s,@"^(\d+)-","$1 - ");return Regex.Replace(s,@"(%%C\d+)(EF)$","$1 EF");}
  const string BeamToken=@"\d*[A-Z]+\d+";
@@ -215,6 +215,9 @@ class Engine {
   foreach(var item in output.Where(e=>(e.Type=="MTEXT"||e.Type=="TEXT")&&e.Num(20)<layout.Top)){
    item.Set(7,layout.Width.Get(7));item.Set(1,Regex.Replace(item.Get(1),@"\|b1(?=\||;)","|b0",RegexOptions.IgnoreCase));
   }
+  /* v16.10.24 (owner, 15 December 2026: "YUNG MGA BEAM, SLAB, COLUMN, FOOTING MARK ILAGAY SA A 2.00B"): the beam marks are text style A 2.00B */
+  var markSet=new HashSet<string>(groups.Select(g=>g.Mark));
+  foreach(var item in output.Where(e=>e.Type=="MTEXT"&&e.Num(20)<layout.Top&&markSet.Contains(e.Get(1))))item.Set(7,FootingFormatter.MarkStyle);
   int start=d.Records.FindIndex(e=>e.Type=="SECTION"&&e.Get(2)=="ENTITIES"),end=start+1;while(d.Records[end].Type!="ENDSEC")end++;d.Records.RemoveRange(start+1,end-start-1);d.Records.InsertRange(start+1,output);
   foreach(var e in d.Records)for(int i=0;i<e.P.Count;i++){var p=e.P[i];if(p.Code==9&&p.Value=="$HANDSEED")e.P[i+1].Value=next.ToString("X");if(p.Code==9&&(p.Value=="$EXTMIN"||p.Value=="$EXTMAX")){for(int k=i+1;k<e.P.Count&&e.P[k].Code!=9;k++){if(p.Value=="$EXTMIN"&&e.P[k].Code==20)e.P[k].Value=(bottom-2).ToString("R",CultureInfo.InvariantCulture);if(p.Value=="$EXTMAX"&&e.P[k].Code==10)e.P[k].Value=(layout.Right+(groups.Any(r=>r.Notes.Count>0)?340:140)).ToString("R",CultureInfo.InvariantCulture);}}}
   var handles=d.Records.Where(e=>e.Get(5)!="").Select(e=>e.Get(5)).ToList();if(handles.Distinct().Count()!=handles.Count)throw new Exception("DXF validation: duplicate handles.");
