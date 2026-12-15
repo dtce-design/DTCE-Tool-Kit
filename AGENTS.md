@@ -1951,3 +1951,5 @@ beside it (src/FootingLayoutExport.cs, LayoutMarks). The owner's DXF files are p
 New owner request (15 December 2026, "push at upload sa store"): release v16.10.22 (User and Admin; v16.10.21 F-001 marks, v16.10.22 Foundation Formatter
 layout) after its Windows CI passes (PR #102 to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per
 the standing rule - the pending v16.10.20 submissions are replaced; User visibility stays Public; no TestFlight). Later versions again need a new request.
+v16.10.23 (owner, 15 December 2026: "ALISIN MO NA YUNG NASA TEMPLATE"; "2L A 2.00 4L A 2.00B"): the beam template cells carry no inline bold Arial override;
+every LEG cell is A 2.00 plain. The owner's Store request covers it: the release and Store upload are v16.10.23 (v16.10.22 plus this), the same way (PR #102).

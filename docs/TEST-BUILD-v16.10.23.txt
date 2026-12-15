@@ -1,0 +1,10 @@
+DTCE Tool Kit v16.10.23 (15 December 2026)
+
+Owner: "ALISIN MO NA YUNG NASA TEMPLATE"; "2L A 2.00 4L A 2.00B" (the stirrup legs must not differ in style).
+
+- The beam schedule template (src/StandardTemplate.dxf) no longer has the inline bold Arial override {\fArial|b1|i0|c0|p34;...}
+  in its cells (74 cells: LEG 4L, bar texts 4 - %%C25, %%C12). The floor title keeps its own formatting.
+- Every LEG cell of the revised schedule is written with the template LEG cell's text style A 2.00 and plain text (2L, 4L), checked
+  on the owner's beam schedules (not committed): 2L and 4L both "A 2.00", no inline font. Beam marks stay A 2.00B (bold) as in the template.
+
+Tests: the full suite runs on the Windows CI.
