@@ -1981,3 +1981,6 @@ note"): Foundation Formatter keeps the RCDC bars and only names such footings in
 v16.10.27 (owner, 16 December 2026: "bakit magkakaiba ang row height"; "remark sa pinaka dulo if one way or two way"): slab schedule rows
 are all 7 high (the original-marks list runs wider); REMARKS column at the end with ONE WAY / TWO WAY from the RCDC layout span arrows
 (src/SlabTypes.cs; no arrow: long / short >= 2), one-way and two-way slabs never merged; "--" without the layout. Not uploaded.
+v16.10.28 (owner, 16 December 2026: "hindi ibig sabihin blangko ... wala ng design doon ... yung nasa pinakataas hanggang level sa pinakababa";
+"gaya nung 0 to 5.10 e merge mo na"): Column Formatter blank level bands take the section drawn above them down to the lowest schedule level
+(ColumnScheduleReader.Continue), then same bands merge; blanks above a column's highest section stay blank. Not uploaded.

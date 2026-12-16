@@ -12,6 +12,13 @@ class LayoutMarksTests {
   ColumnScheduleReader.Continue(s);
   Check(s.Levels.Count==2&&s.Levels[1].FromM==0.5&&s.Levels[1].ToM==5.0,"the blank band joins the band above: "+string.Join(" | ",s.Levels.Select(l=>l.Text)));
   Check(s.Cell("C1",1)!=null&&s.Cell("C1",1).Signature()==b.Signature(),"the column runs on with the section above");Check(s.Cell("C3",0)==c3&&s.Cell("C3",1)==c3,"C3 the same from 0 to 5 m");
+  /* 1b. v16.10.28 (owner: "gaya nung 0 to 5.10 e merge mo na"): sections drawn only in the top band run down to the lowest level */
+  {var t=new ColumnSchedule();foreach(var l in new[]{new[]{0,1.5},new[]{1.5,3.0},new[]{3.0,5.1}})t.Levels.Add(new ColumnLevel{FromM=l[0],ToM=l[1]});t.Marks.Add("C1");t.Marks.Add("C2");
+   var top1=Cell(20);var top2=Cell(16);t.Cells[ColumnSchedule.Key("C1",2)]=top1;t.Cells[ColumnSchedule.Key("C2",2)]=top2;ColumnScheduleReader.Continue(t);
+   Check(t.Levels.Count==1&&t.Levels[0].FromM==0&&t.Levels[0].ToM==5.1&&t.Cell("C1",0)==top1&&t.Cell("C2",0)==top2,"0 to 5.10 one band with the top sections: "+string.Join(" | ",t.Levels.Select(l=>l.Text)));
+   var u=new ColumnSchedule();foreach(var l in new[]{new[]{0,1.5},new[]{1.5,3.0},new[]{3.0,5.1}})u.Levels.Add(new ColumnLevel{FromM=l[0],ToM=l[1]});u.Marks.Add("C1");
+   var lo=Cell(25);var hi=Cell(16);u.Cells[ColumnSchedule.Key("C1",1)]=lo;u.Cells[ColumnSchedule.Key("C1",2)]=hi;ColumnScheduleReader.Continue(u);
+   Check(u.Levels.Count==2&&u.Levels[0].FromM==0&&u.Levels[0].ToM==3.0&&u.Cell("C1",0)==lo&&u.Cell("C1",1)==hi,"blank bottom band takes the section above it: "+string.Join(" | ",u.Levels.Select(l=>l.Text)));}
   /* 2. old marks under the new mark */
   var groups=ColumnFormatter.Group(s,"K",true);Check(groups.Count==2&&groups[0].Originals=="C1, C2"&&groups[1].Originals=="C3","groups: "+string.Join(" | ",groups.Select(g=>g.Mark+" "+g.Originals)));
   var sheet=ColumnFormatter.Layout(s,groups,"TEST");Check(sheet.Items.Any(i=>i.Kind=="TEXT"&&i.Layer=="ORIGINALS"&&i.Text=="(C1, C2)"),"old column marks shown under the new mark");
