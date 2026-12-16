@@ -1988,3 +1988,6 @@ New owner request (16 December 2026, "push at upload sa store"): release v16.10.
 height and ONE WAY / TWO WAY remarks, v16.10.28 column blank level bands) after its Windows CI passes (PR to main for the GitHub release, then
 publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule - the pending v16.10.25 submissions are replaced; User
 visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+Done 16 December 2026: v16.10.28 merged to main (PR #105, Windows CI green; GitHub release v16.10.28-build-731). Store run 49838351044 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702735281; visibility Public) and Admin (1152921505702735017; visibility Private) submissions
+were created and committed; Partner Center reported "accepted for processing". Certification is not guaranteed. v16.10.29 and later need a new request.
