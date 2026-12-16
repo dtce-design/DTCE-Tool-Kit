@@ -1,0 +1,14 @@
+DTCE Tool Kit v16.10.27 (16 December 2026)
+
+Owner: "PAKI CHECK YUNG SLAB FORMATTER BAKIT MAGKAKAIBA ANG ROW HEIGHT? PWEDE MO BA LAGYAN NG REMARK SA PINAKA DULO IF ONE WAY OR TWO WAY".
+
+- Row height: rows grew with the list of original slab marks (45 characters per 2.5 line). Every schedule row is now 7 high;
+  the original-marks list to the right of the table runs wider instead.
+- REMARKS column at the end of the slab schedule: ONE WAY / TWO WAY from the RCDC slab layout (src/SlabTypes.cs): each mark
+  (layer "Slab Nos") takes its panel (HATCH on "Slab"); one span arrow = ONE WAY, two = TWO WAY; no arrow = long / short >= 2 ONE WAY.
+  One-way and two-way slabs with the same bars are never merged into one row. Without the layout DXF the remark is "--".
+- Multiple floors passes each floor's layout. The ACI schedule option has no remarks yet.
+
+Checks (mono): SlabFormatterTests 25, FloorBatchTests 27, LayoutMarksTests 21 passed. Owner's second floor files (not committed):
+18 rows, 2S-008 (S17, S18) ONE WAY, the others TWO WAY, as the RCDC arrows. Not verified on Windows / AutoCAD.
+Not uploaded to the Microsoft Store.

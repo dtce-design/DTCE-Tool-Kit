@@ -1978,3 +1978,6 @@ replace_pending_store_submission=true): new User (1152921505702732357; visibilit
 were created and committed; Partner Center reported "accepted for processing". Certification is not guaranteed. v16.10.26 and later need a new request.
 v16.10.26 (owner, 16 December 2026: square footing with different bars along B and L - "magkaiba ang dimension ng column nila", "lagyan mo lang ng
 note"): Foundation Formatter keeps the RCDC bars and only names such footings in a note (FootingFormatter.SquareDiffers); never equalize the mats. Not uploaded.
+v16.10.27 (owner, 16 December 2026: "bakit magkakaiba ang row height"; "remark sa pinaka dulo if one way or two way"): slab schedule rows
+are all 7 high (the original-marks list runs wider); REMARKS column at the end with ONE WAY / TWO WAY from the RCDC layout span arrows
+(src/SlabTypes.cs; no arrow: long / short >= 2), one-way and two-way slabs never merged; "--" without the layout. Not uploaded.
