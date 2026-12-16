@@ -55,6 +55,11 @@ static class FootingFormatter {
  public static string BarText(string s,double across,double cover,bool count){if(Empty(s))return "--";double dia,sp;if(!Bar(s,out dia,out sp))return s.Trim();
   string d=dia.ToString("0.##",Ci);if(!count||double.IsNaN(across)||across<=2*cover)return "%%C"+d+"mm @ "+sp.ToString("0.##",Ci)+"mm C/C";
   int n=(int)Math.Ceiling((across-2*cover)/sp-1e-9)+1;return n+" - %%C"+d+"mm C/C";}
+ /* v16.10.26 (owner, 16 December 2026: square footings with different bars along B and L - "magkaiba ang dimension ng column nila", "lagyan mo lang
+    ng note"): the bars stay as RCDC gives them (a rectangular column on a square footing may need different mats); such footings are only named in a note. */
+ internal static bool Square(FootingRow r){double l=Num(r.L),b=Num(r.B);return !double.IsNaN(l)&&!double.IsNaN(b)&&l>0&&Math.Abs(l-b)<0.5;}
+ static bool Same(string a,string c){return Regex.Replace(a??"",@"\s+","").Equals(Regex.Replace(c??"",@"\s+",""),StringComparison.OrdinalIgnoreCase)||Empty(a)&&Empty(c);}
+ internal static bool SquareDiffers(FootingRow r){return Square(r)&&(!Same(r.BotB,r.BotL)||!Same(r.TopB,r.TopL));}
  public static string[] Cells(FootingRow r,double cover,bool count){double l=Num(r.L),b=Num(r.B);
   return new[]{"",TypeText(r.Type),Dash(r.Step),Dash(r.B),Dash(r.L),Dash(r.D1),Dash(r.D2),BarText(r.BotB,l,cover,count),BarText(r.BotL,b,cover,count),BarText(r.TopB,l,cover,count),BarText(r.TopL,b,cover,count),Dash(r.Sfr)};}
  public static List<FootingGroup> Group(IEnumerable<FootingRow> rows,string prefix,bool merge,double cover,bool count){prefix=(prefix??"").Trim().ToUpperInvariant();if(!Regex.IsMatch(prefix,@"^[A-Z][A-Z0-9-]{0,7}$"))throw new Exception("Enter the footing mark prefix, e.g. F.");
@@ -96,6 +101,7 @@ static class FootingFormatter {
   /* vertical rules down to the last row: each keeps its own top */
   foreach(var e in original){double x1,y1,x2,y2;if(!Segment(e,out x1,out y1,out x2,out y2)||Math.Abs(x1-x2)>0.01||Math.Abs(y1-y2)<1)continue;double tp=Math.Max(y1,y2);if(tp<dataTop)continue;line(x1,tp,x1,bottom);}
   if(!string.IsNullOrEmpty(material))text(bodyProto,"MATERIALS: "+material.ToUpperInvariant(),left,bottom-4,right-left,1);
+  {var sq=source.Where(SquareDiffers).Select(r=>r.Mark).ToList();if(sq.Count>0)res.Notes.Add("Square footings with different bars along B and L, kept as RCDC gives them (check the column size): "+string.Join(", ",sq)+".");}
   if(source.Any(r=>!Empty(r.StirB)||!Empty(r.StirL)))res.Notes.Add("RCDC gives stirrups for "+string.Join(", ",source.Where(r=>!Empty(r.StirB)||!Empty(r.StirL)).Select(r=>r.Mark))+"; the template has no stirrup column.");
   int start=drawing.Records.FindIndex(e=>e.Type=="SECTION"&&e.Get(2)=="ENTITIES"),end=start+1;while(drawing.Records[end].Type!="ENDSEC")end++;drawing.Records.RemoveRange(start+1,end-start-1);drawing.Records.InsertRange(start+1,output);
   foreach(var e in drawing.Records)for(int n=0;n<e.P.Count-1;n++)if(e.P[n].Code==9&&e.P[n].Value=="$HANDSEED")e.P[n+1].Value=next.ToString("X");return res;}

@@ -18,7 +18,7 @@ partial class SlabFormatterForm {
  void SetLayout(string path){layoutPath=path;layoutButton.Text=path==null?"Load layout DXF":"Layout: "+Path.GetFileName(path);UpdateLayoutExport();}
  void ChooseLayout(){using(var dialog=new OpenFileDialog{Title="Choose the slab layout DXF (RCDC slab numbers)",Filter="AutoCAD DXF (*.dxf)|*.dxf",CheckFileExists=true}){if(dialog.ShowDialog(this)!=DialogResult.OK)return;
   try{var d=Dxf.Read(dialog.FileName);if(!d.ModelEntities().Any(e=>e.Type=="TEXT"||e.Type=="MTEXT"))throw new Exception("The layout DXF has no text.");layoutPath=dialog.FileName;layoutButton.Text="Layout: "+Path.GetFileName(layoutPath);
-   status.Text=result==null?"Layout loaded. Load the slab schedule and build the preview, then Export.":"Layout loaded. Export writes one DXF with the layout and the schedule.";}
+   status.Text=result==null?"Layout loaded. Load the slab schedule and build the preview, then Export.":"Layout loaded. Export writes one DXF with the layout and the schedule.";if(raw!=null){UpdateLayoutExport();Build();}/* v16.10.27: the remarks come from the layout */}
   catch(Exception ex){AppMessage.Show(this,ex.Message,"Layout cannot be read",MessageBoxButtons.OK,MessageBoxIcon.Warning);}}
   UpdateLayoutExport();}
  void ExportWithLayout(){using(var dialog=new SaveFileDialog{Title="Export layout with the slab schedule",Filter="AutoCAD DXF (*.dxf)|*.dxf",FileName=Path.GetFileNameWithoutExtension(layoutPath)+" - Revised.dxf",OverwritePrompt=true}){

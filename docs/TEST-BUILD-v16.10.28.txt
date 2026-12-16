@@ -1,0 +1,12 @@
+DTCE Tool Kit v16.10.28 (16 December 2026)
+
+Owner: "sa column formatter hindi ibig sabihin blangko na yung sa elevation na yun wala ng design doon, ang ibig sabihin non yung nasa
+pinakataas hanggang level sa pinakababa non, yun ang elevation niya"; "gaya nung 0 to 5.10 e merge mo na yung elevation nun".
+
+- Column Schedule Formatter (ColumnScheduleReader.Continue): a blank RCDC level band takes the section drawn above it, down to the
+  lowest level of the schedule. Before, blanks were filled only between two drawn sections, so a column drawn once (e.g. at 3.0 - 5.10)
+  stayed blank below and its bands were not merged. Bands with the same section for every column of the schedule still join into one
+  level band (e.g. 0 to 5.10). Blank bands above a column's highest drawn section stay blank (no column there).
+
+Checks (mono): LayoutMarksTests 23 (two new cases (top-only sections -> one band 0 to 5.10; blank bottom band takes the section above), ColumnScheduleTests 45 passed.
+Not verified on Windows / AutoCAD or with the owner's column DXF (not in this container). Not uploaded to the Microsoft Store.

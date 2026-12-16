@@ -25,7 +25,8 @@ static class FootingFormatterTests {
   Check(FootingFormatter.TypeText("Pad")=="ISOLATED CONCENTRIC"&&FootingFormatter.TypeText("Combined")=="COMBINED RECTANGULAR","template type words");
   var res=FootingFormatter.Build(raw,"F",true,75,true);Check(res.Groups.Count==2&&res.Groups[0].Originals=="FC1, FC2"&&res.Groups[0].Columns=="C1,C2,C3"&&res.Groups[0].Mark=="F-001","identical footings merged");
   var g=res.Groups[1];Check(g.Cells[1]=="COMBINED RECTANGULAR"&&g.Cells[3]=="3500"&&g.Cells[4]=="5800"&&g.Cells[7]=="20 - %%C20mm C/C"&&g.Cells[8]=="18 - %%C20mm C/C"&&g.Cells[9]=="--","combined footing cells: "+string.Join(" | ",g.Cells));
-  Check(res.Notes.Count==1&&res.Notes[0].Contains("FC3"),"stirrups noted (the template has no stirrup column)");
+  Check(res.Notes.Count(n=>n.Contains("stirrups")&&n.Contains("FC3"))==1,"stirrups noted (the template has no stirrup column)");
+  Check(res.Notes.Count(n=>n.StartsWith("Square footings")&&n.Contains("FC1, FC2")&&!n.Contains("FC3"))==1&&res.Groups[0].Cells[7]=="9 - %%C20mm C/C"&&res.Groups[0].Cells[8]=="10 - %%C20mm C/C","v16.10.26: square footings with different bars B / L only noted, bars kept: "+string.Join(" / ",res.Notes));
   Check(FootingFormatter.Build(raw,"F",false,75,true).Groups.Count==3,"one row per footing without merging");
   Check(res.Drawing.ModelEntities().Where(e=>e.Type=="MTEXT"&&Regex.IsMatch(e.Get(1),@"^F-\d{3}$")).Select(e=>e.Get(7)+"|"+e.Num(40)).Distinct().SingleOrDefault()=="A 2.00B|2","footing marks plain, text style A 2.00B, 2.0 high");
   var path=Path.Combine(Path.GetTempPath(),"ftg-"+Guid.NewGuid().ToString("N")+".dxf");try{FootingFormatter.Export(res,path);var back=FootingFormatter.ReadRevised(Dxf.Read(path));

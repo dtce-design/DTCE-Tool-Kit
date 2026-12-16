@@ -108,8 +108,11 @@ static class ColumnScheduleReader {
     neighbouring level bands that hold the same section for every column become one band */
  internal static void Continue(ColumnSchedule s){if(s.Levels.Count<2)return;
   var order=Enumerable.Range(0,s.Levels.Count).OrderBy(l=>Math.Min(s.Levels[l].FromM,s.Levels[l].ToM)).ToList();
-  foreach(var m in s.Marks){var drawn=order.Where(l=>s.Cell(m,l)!=null).ToList();if(drawn.Count<2)continue;int a=order.IndexOf(drawn[0]),b=order.IndexOf(drawn[drawn.Count-1]);
-   for(int i=b-1;i>a;i--){int l=order[i];if(s.Cell(m,l)==null)s.Cells[ColumnSchedule.Key(m,l)]=s.Cell(m,order[i+1]);}}
+  /* v16.10.28 (owner, 16 December 2026: "hindi ibig sabihin blangko na ... wala ng design doon, ang ibig sabihin non yung nasa pinakataas
+     hanggang level sa pinakababa non"; "gaya nung 0 to 5.10 e merge mo na"): a blank band takes the section drawn above it, down to the
+     lowest level of the schedule - also below the lowest drawn section (before, only between two drawn sections) */
+  foreach(var m in s.Marks){var drawn=order.Where(l=>s.Cell(m,l)!=null).ToList();if(drawn.Count==0)continue;int b=order.IndexOf(drawn[drawn.Count-1]);
+   for(int i=b-1;i>=0;i--){int l=order[i];if(s.Cell(m,l)==null)s.Cells[ColumnSchedule.Key(m,l)]=s.Cell(m,order[i+1]);}}
   Func<int,int,bool> same=(x,y)=>s.Marks.All(m=>{var c=s.Cell(m,x);var n=s.Cell(m,y);return c==null&&n==null||c!=null&&n!=null&&(ReferenceEquals(c,n)||c.Signature()==n.Signature());});
   var runs=new List<List<int>>();foreach(var l in order){if(runs.Count>0&&same(runs[runs.Count-1][0],l))runs[runs.Count-1].Add(l);else runs.Add(new List<int>{l});}
   if(runs.Count==order.Count)return;

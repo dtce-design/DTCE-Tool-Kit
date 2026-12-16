@@ -104,7 +104,7 @@ static class FloorBatch {
  /* slab layout: each original slab mark of a group -> the group's new mark */
  internal static Dictionary<string,string> SlabMap(SlabFormatResult r){var map=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
   foreach(var g in r.Groups)foreach(var s in g.Source){string key=Regex.Replace(s.Mark??"",@"\s+","").ToUpperInvariant();if(key!=""&&!map.ContainsKey(key))map[key]=g.Mark;}return map;}
- internal static SlabFormatResult BuildSlab(string raw,string prefix,string floor,bool merge,bool aci){var built=SlabFormatter.Build(raw,prefix,floor,merge);if(aci)built.Drawing=AciSlabSchedule.Build(built,floor);return built;}
+ internal static SlabFormatResult BuildSlab(string raw,string prefix,string floor,bool merge,bool aci,string layout=null){var built=SlabFormatter.Build(raw,prefix,floor,merge,layout);if(aci)built.Drawing=AciSlabSchedule.Build(built,floor);return built;}
  /* the slab layout with the new marks and the schedule beside it: the schedule is written and read back first */
  internal static LayoutMarkResult CombineSlab(SlabFormatResult r,string layout){string temp=Path.Combine(Path.GetTempPath(),"dtce-slab-"+Guid.NewGuid().ToString("N")+".dxf");
   try{SlabFormatter.Export(r,temp);return LayoutMarks.Build(Dxf.Read(layout),Dxf.Read(temp),SlabMap(r),"SLAB",r.Groups.Select(g=>g.Mark).ToList());}finally{try{if(File.Exists(temp))File.Delete(temp);}catch(Exception){}}}
@@ -122,8 +122,8 @@ static class FloorBatch {
    if(j.Layout!=null){var c=LayoutMarks.Build(Dxf.Read(j.Layout),r.Drawing,LayoutMarks.Map(r.Rows));summary+=", "+c.Replaced+" layout labels to change"+(c.Unmatched.Count>0?" (not in the schedule: "+string.Join(", ",c.Unmatched)+")":"");
     r=Engine.Build(a,new Settings{Prefix=prefix,Floor=floor,Merge=merge});if(aci)r.Drawing=AciBeamSchedule.Build(r,floor);}
    return r.Drawing;}
-  var s=BuildSlab(File.ReadAllText(j.Schedule),prefix,floor,merge,aci);summary=prefix+": "+s.Groups.Count+" slab marks";
-  if(j.Layout!=null){var cs=CombineSlab(s,j.Layout);summary+=", "+cs.Replaced+" layout labels to change"+(cs.Unmatched.Count>0?" (not in the schedule: "+string.Join(", ",cs.Unmatched)+")":"");s=BuildSlab(File.ReadAllText(j.Schedule),prefix,floor,merge,aci);}
+  var s=BuildSlab(File.ReadAllText(j.Schedule),prefix,floor,merge,aci,j.Layout);summary=prefix+": "+s.Groups.Count+" slab marks";
+  if(j.Layout!=null){var cs=CombineSlab(s,j.Layout);summary+=", "+cs.Replaced+" layout labels to change"+(cs.Unmatched.Count>0?" (not in the schedule: "+string.Join(", ",cs.Unmatched)+")":"");s=BuildSlab(File.ReadAllText(j.Schedule),prefix,floor,merge,aci,j.Layout);}
   return s.Drawing;}
  /* one floor: returns the line for the summary */
  internal static string ExportOne(FloorKind k,FloorJob j,string folder,bool merge,bool aci){string target=Path.Combine(folder,FileName(k,j));
@@ -133,7 +133,7 @@ static class FloorBatch {
    if(j.Layout==null){Engine.Export(r,target);return prefix+": "+r.Rows.Count+" beam marks, schedule only -> "+Path.GetFileName(target);}
    var c=LayoutMarks.Build(Dxf.Read(j.Layout),r.Drawing,LayoutMarks.Map(r.Rows));if(c.Replaced==0)throw new Exception("No beam number of the layout matches the schedule. Check that they are of the same floor.");
    WriteChecked(c.Drawing,target);return prefix+": "+r.Rows.Count+" beam marks, "+c.Replaced+" layout labels changed"+(c.Unmatched.Count>0?" (not in the schedule: "+string.Join(", ",c.Unmatched)+")":"")+" -> "+Path.GetFileName(target);}
-  var s=BuildSlab(File.ReadAllText(j.Schedule),prefix,floor,merge,aci);
+  var s=BuildSlab(File.ReadAllText(j.Schedule),prefix,floor,merge,aci,j.Layout);
   if(j.Layout==null){SlabFormatter.Export(s,target);return prefix+": "+s.Groups.Count+" slab marks, schedule only -> "+Path.GetFileName(target);}
   var cs=CombineSlab(s,j.Layout);if(cs.Replaced==0)throw new Exception("No slab mark of the layout matches the schedule. Check that they are of the same floor.");
   WriteChecked(cs.Drawing,target);return prefix+": "+s.Groups.Count+" slab marks, "+cs.Replaced+" layout labels changed"+(cs.Unmatched.Count>0?" (not in the schedule: "+string.Join(", ",cs.Unmatched)+")":"")+" -> "+Path.GetFileName(target);}

@@ -1,0 +1,11 @@
+DTCE Tool Kit v16.10.26 (16 December 2026)
+
+Owner: square footings (B = L) with different bars along B and L - "magkaiba ang dimension ng column nila", "lagyan mo lang ng note".
+
+- Foundation Formatter: the bars stay as RCDC gives them (a rectangular column on a square footing may need different mats).
+  Square footings whose bottom or top bars differ along B and L are named in a note on the status line:
+  "Square footings with different bars along B and L, kept as RCDC gives them (check the column size): ...".
+- The first try (one stronger mat both ways) was dropped before it was pushed.
+
+Checks (mono): FootingFormatterTests 18 passed. Not verified on Windows / AutoCAD.
+Not uploaded to the Microsoft Store.

@@ -1973,3 +1973,18 @@ inserts, dimensions with their *D blocks and a DSTYLE DIMSCALE / DIMLFAC overrid
 New owner request (16 December 2026, "push at upload sa store"): release v16.10.25 (User and Admin; formatter layout scaled in place, not a block) after its
 Windows CI passes (PR to main, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule - the pending v16.10.24
 submissions are replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+Done 16 December 2026: v16.10.25 merged to main (PR #104, Windows CI green; GitHub release v16.10.25-build-728). Store run 49786733121 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702732357; visibility Public) and Admin (1152921505702732416; visibility Private) submissions
+were created and committed; Partner Center reported "accepted for processing". Certification is not guaranteed. v16.10.26 and later need a new request.
+v16.10.26 (owner, 16 December 2026: square footing with different bars along B and L - "magkaiba ang dimension ng column nila", "lagyan mo lang ng
+note"): Foundation Formatter keeps the RCDC bars and only names such footings in a note (FootingFormatter.SquareDiffers); never equalize the mats. Not uploaded.
+v16.10.27 (owner, 16 December 2026: "bakit magkakaiba ang row height"; "remark sa pinaka dulo if one way or two way"): slab schedule rows
+are all 7 high (the original-marks list runs wider); REMARKS column at the end with ONE WAY / TWO WAY from the RCDC layout span arrows
+(src/SlabTypes.cs; no arrow: long / short >= 2), one-way and two-way slabs never merged; "--" without the layout. Not uploaded.
+v16.10.28 (owner, 16 December 2026: "hindi ibig sabihin blangko ... wala ng design doon ... yung nasa pinakataas hanggang level sa pinakababa";
+"gaya nung 0 to 5.10 e merge mo na"): Column Formatter blank level bands take the section drawn above them down to the lowest schedule level
+(ColumnScheduleReader.Continue), then same bands merge; blanks above a column's highest section stay blank. Not uploaded.
+New owner request (16 December 2026, "push at upload sa store"): release v16.10.28 (User and Admin; v16.10.26 square footing note, v16.10.27 slab rows one
+height and ONE WAY / TWO WAY remarks, v16.10.28 column blank level bands) after its Windows CI passes (PR to main for the GitHub release, then
+publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule - the pending v16.10.25 submissions are replaced; User
+visibility stays Public; no TestFlight). Later versions again need a new explicit request.
