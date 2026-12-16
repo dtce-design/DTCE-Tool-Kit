@@ -1,0 +1,14 @@
+DTCE Tool Kit v16.10.25 (16 December 2026)
+
+Owner: "yung layout sa beam formatter huwag mo iblock".
+
+- Schedule Formatters (Beam, Slab, Column, Foundation) with a layout DXF: the layout is no longer one DTCE_LAYOUT block.
+  Its entities are scaled 1/k in place, beside the schedule (which keeps its template size): lines, polylines, texts, MTEXT
+  (inline \H heights too), circles, arcs, points, solids, ellipses, inserts / attributes, hatches (line / polyline / arc
+  boundaries, patterns) and dimensions. Dimensions: their *D block geometry is scaled the same way, and a DSTYLE override
+  (DIMSCALE x 1/k, DIMLFAC x k) keeps the arrows, text size and measured value when AutoCAD redraws them. Line type scale x 1/k.
+- Entity types the app cannot scale (e.g. LEADER, MULTILEADER, SPLINE, IMAGE, hatches with ellipse / spline edges) still go
+  into a DTCE_LAYOUT block; the export message names them.
+- Checked on Linux (mono): LayoutMarksTests 21, FootingFormatterTests 17, FloorBatchTests 27, SlabFormatterTests 16 passed;
+  the owner's ROOF DECK schedule + layout rendered (ezdxf): layout loose in model space, no block, dimensions and hatches in place.
+  Not opened in AutoCAD here.

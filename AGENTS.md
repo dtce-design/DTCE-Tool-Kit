@@ -1966,3 +1966,7 @@ Done 15 December 2026: v16.10.24 merged to main (PR #103, Windows CI green; GitH
 replace_pending_store_submission=true): new User (1152921505702716196; visibility Public) and Admin (1152921505702716195; visibility Private) submissions
 were created and committed, replacing the v16.10.23 submissions; Partner Center reported "accepted for processing". Certification is not guaranteed.
 v16.10.25 and later need a new explicit request.
+v16.10.25 (owner, 16 December 2026: "yung layout sa beam formatter huwag mo iblock"; supersedes the DTCE_LAYOUT block of v16.10.14): the formatter
+layout DXF is scaled 1/k in place, loose in model space (LayoutMarks.ScaleInPlace: lines, polylines, texts, MTEXT \H, circles, arcs, hatches,
+inserts, dimensions with their *D blocks and a DSTYLE DIMSCALE / DIMLFAC override); only entity types that cannot be scaled go into a block
+(named in the message). Same for the Slab, Column and Foundation formatters. Not uploaded.
