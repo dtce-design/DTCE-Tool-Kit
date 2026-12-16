@@ -47,6 +47,7 @@
   "16.10.10.0": "Multiple floors in the beam and slab formatters: add one or several floors at once (also by drag and drop), see the formatted schedule before export, and a typed prefix fills the floor title. The information icon now shows only where the open tab has information.",
   "16.10.11.0": "Save, Open and Print are now in the same place and order in every workspace: one command row right under the header, at the left. Also includes the formatter floors and information icon changes of 16.10.10.",
   "16.10.24.0": "Schedule Formatters: beam, slab, column and footing marks are written in the bold mark text style (A 2.00B).",
+  "16.10.28.0": "Schedule Formatters: slab schedule rows of one height with ONE WAY / TWO WAY remarks from the RCDC layout; column schedule blank levels take the section above down to the lowest level and same levels merge; square footings with different bars are noted.",
   "16.10.25.0": "Schedule Formatters: the layout DXF is scaled beside the schedule as loose lines, texts, hatches and dimensions, not one block.",
   "16.10.23.0": "Foundation Formatter: footing marks with three digits (F-001, F-002 ...), and the RCDC foundation layout can be loaded with the schedule to get one DXF with the new marks on the layout. Beam schedule cells written in the plain template text style.",
   "16.10.20.0": "Maintenance build of 16.10.19: no change in features.",
