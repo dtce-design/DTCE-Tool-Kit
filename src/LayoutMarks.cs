@@ -9,7 +9,7 @@ namespace BeamScheduleFormatter {
    the RCDC framing layout gets the revised beam marks in place of the RCDC beam numbers, and the revised schedule is added to the
    same drawing, scaled to the layout text and placed at its right. The layout keeps every other entity, block and table as it was;
    the schedule entities get new handles and their layers / text styles are added to the layout tables. */
-sealed class LayoutMarkResult {public Dxf Drawing;public int Replaced;public List<string> Unmatched=new List<string>();public double Scale;public string LayoutBlock;public List<string> Skipped=new List<string>();}
+sealed class LayoutMarkResult {public Dxf Drawing;public int Replaced;public List<string> Unmatched=new List<string>();public double Scale;public string LayoutBlock;public List<string> Skipped=new List<string>();public List<string> InBlock=new List<string>();}
 static class LayoutMarks {
  static readonly CultureInfo Ci=CultureInfo.InvariantCulture;
  static string F(double v){return v.ToString("R",Ci);}
@@ -52,7 +52,12 @@ static class LayoutMarks {
      template size (as the schedule alone); the layout is scaled by 1/k instead - its model space goes into one block (DTCE_LAYOUT,
      inserted at 1/k), so every entity, dimension value and block of the layout stays as it was (EXPLODE gives the lines back). */
   double s=1/k;double lw=(lx1-lx0)*s;double gap=Math.Max(lw*0.05,20);double px=sx0-gap,py=sy1;
-  string blockName=LayoutBlock(layout,model,lx1,ly1,px,py,s);
+  /* v16.10.25 (owner, 16 December 2026: "yung layout sa beam formatter huwag mo iblock"): the layout entities are scaled where they are,
+     not put in a block - lines, polylines, texts, circles, hatches, dimensions (and their *D blocks), inserts; only entity types the app
+     cannot scale go into the DTCE_LAYOUT block (named in the message). */
+  var rest=ScaleInPlace(layout,model,lx1,ly1,px,py,s);
+  foreach(var e in rest)if(!res.InBlock.Contains(e.Type))res.InBlock.Add(e.Type);
+  string blockName=rest.Count>0?LayoutBlock(layout,rest,lx1,ly1,px,py,s):null;
   double nlx0=px-lw,nly0=py-(ly1-ly0)*s;
   Func<double,double> X=x=>x;Func<double,double> Y=y=>y;k=1;
   /* 3. tables: layers, text styles (and their line types) the schedule uses */
@@ -84,6 +89,51 @@ static class LayoutMarks {
   SetPoint(layout,"$EXTMIN",nlx0,ny0);SetPoint(layout,"$EXTMAX",nx1,Math.Max(py,sy1));
   res.LayoutBlock=blockName;
   return res;}
+ internal static string BlockNote(LayoutMarkResult r){return r.InBlock.Count==0?"":" Kept in one block (EXPLODE to edit): "+string.Join(", ",r.InBlock)+".";}
+ static readonly HashSet<string> Scalable=new HashSet<string>{"LINE","LWPOLYLINE","POLYLINE","VERTEX","SEQEND","TEXT","MTEXT","CIRCLE","ARC","POINT","SOLID","TRACE","3DFACE","ELLIPSE","INSERT","ATTRIB","HATCH","DIMENSION"};
+ /* scales the layout model space by s about (bx, by), moved to (px, py); returns the entities it could not scale */
+ static List<Entity> ScaleInPlace(Dxf d,List<Entity> model,double bx,double by,double px,double py,double s){
+  bool old=string.CompareOrdinal(Header(d,"$ACADVER")??"AC1015","AC1012")<0;
+  Func<double,double> X=x=>px+(x-bx)*s,Y=y=>py+(y-by)*s;
+  var rest=new List<Entity>();var dimBlocks=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+  var dimScale=new Dictionary<string,double>(StringComparer.OrdinalIgnoreCase);
+  {int ts,te;if(Table(d,"DIMSTYLE",out ts,out te))for(int i=ts+1;i<te;i++){var r=d.Records[i];if(r.Type!="DIMSTYLE")continue;double v=D(r.Get(40));dimScale[r.Get(2)]=double.IsNaN(v)||v==0?1:v;}}
+  /* a POLYLINE that cannot be scaled takes its vertices with it: here every POLYLINE / VERTEX can */
+  foreach(var e in model){
+   if(!Scalable.Contains(e.Type)||e.Type=="HATCH"&&!HatchOk(e)){rest.Add(e);continue;}
+   if(e.Type=="DIMENSION"){string b=e.Get(2);if(b!="")dimBlocks.Add(b);}
+   Transform(e,X,Y,s,old,true);
+   if(e.Type=="DIMENSION")DimOverride(e,s,dimScale);}
+  /* the dimension blocks hold their lines / texts / arrows in world coordinates (inserted at 0,0): scaled the same way */
+  bool inBlock=false,take=false;
+  foreach(var r in d.Records){if(r.Type=="BLOCK"){inBlock=true;take=dimBlocks.Contains(r.Get(2));continue;}if(r.Type=="ENDBLK"){inBlock=false;take=false;continue;}
+   if(inBlock&&take&&Scalable.Contains(r.Type))Transform(r,X,Y,s,old,false);}
+  return rest;}
+ /* a hatch whose boundary is lines / polylines / arcs (ellipse and spline edges stay in the block) */
+ static bool HatchOk(Entity e){bool poly=false;foreach(var p in e.P){if(p.Code==92){int f;int.TryParse(p.Value.Trim(),out f);poly=(f&2)!=0;}else if(p.Code==72&&!poly){string v=p.Value.Trim();if(v=="3"||v=="4")return false;}else if(p.Code==75)break;}return true;}
+ static void Transform(Entity e,Func<double,double> X,Func<double,double> Y,double s,bool old,bool ltScale){
+  string t=e.Type;bool poly=false;int edge=0;bool boundary=true;bool firstPoint=t=="HATCH"||t=="POLYLINE";
+  for(int i=0;i<e.P.Count;i++){var p=e.P[i];int c=p.Code;
+   if(t=="HATCH"){if(c==92){int f;int.TryParse(p.Value.Trim(),out f);poly=(f&2)!=0;edge=poly?0:edge;continue;}if(c==72&&!poly&&boundary){int.TryParse(p.Value.Trim(),out edge);continue;}if(c==75){boundary=false;edge=0;continue;}}
+   if(t=="MTEXT"&&(c==1||c==3)){p.Value=Regex.Replace(p.Value,@"\\H(\d+(?:\.\d+)?);",m=>"\\H"+F(D(m.Groups[1].Value)*s)+";");continue;}
+   double v=D(p.Value);if(double.IsNaN(v))continue;
+   if(c==10||c==20){if(firstPoint){if(c==20)firstPoint=false;continue;}p.Value=F(c==10?X(v):Y(v));continue;}
+   if(c==11||c==21){if(t=="MTEXT")continue;if(t=="ELLIPSE"){p.Value=F(v*s);continue;}if(t=="HATCH"&&boundary&&edge!=1&&edge!=4)continue;p.Value=F(c==11?X(v):Y(v));continue;}
+   if(c==12||c==22||c==13||c==23){if(t=="SOLID"||t=="TRACE"||t=="3DFACE"||t=="DIMENSION"&&(c==13||c==23))p.Value=F(c==12||c==13?X(v):Y(v));continue;}
+   if(c==14||c==24||c==15||c==25||c==16||c==26){if(t=="DIMENSION")p.Value=F(c<20?X(v):Y(v));continue;}
+   if(c==40){if(t=="HATCH"?boundary&&edge==2:t!="ELLIPSE")p.Value=F(v*s);continue;}
+   if(c==41){if(t=="MTEXT"||t=="LWPOLYLINE"||t=="POLYLINE"||t=="VERTEX"||t=="INSERT"||t=="HATCH"&&!boundary)p.Value=F(v*s);continue;}
+   if(c==42||c==43){if(t=="INSERT"||t=="LWPOLYLINE"&&c==43||t=="MTEXT"||t=="HATCH"&&!boundary)p.Value=F(v*s);continue;}
+   if(c==44||c==45||c==46||c==49){if(t=="INSERT"&&(c==44||c==45)||t=="HATCH"&&!boundary||t=="MTEXT"&&c==46)p.Value=F(v*s);continue;}}
+  /* the dash pattern follows the scale */
+  if(ltScale&&!old&&t!="VERTEX"&&t!="SEQEND"&&t!="ATTRIB"){double l=e.P.Any(p=>p.Code==48)?D(e.Get(48)):1;if(double.IsNaN(l))l=1;int at=e.P.FindIndex(p=>p.Code==100&&p.Value!="AcDbEntity");var pair=e.P.FirstOrDefault(p=>p.Code==48);
+   if(pair!=null)pair.Value=F(l*s);else if(at>0)e.P.Insert(at,new Pair(48,F(l*s)));}}
+ /* DIMSCALE x s keeps the arrows and text the size they were; DIMLFAC x 1/s keeps the measured value when AutoCAD redraws the dimension */
+ static void DimOverride(Entity e,double s,Dictionary<string,double> dimScale){
+  if(e.P.Any(p=>p.Code==1001))return;
+  double ds;if(!dimScale.TryGetValue(e.Get(3,"Standard"),out ds))ds=1;
+  e.P.Add(new Pair(1001,"ACAD"));e.P.Add(new Pair(1000,"DSTYLE"));e.P.Add(new Pair(1002,"{"));
+  e.P.Add(new Pair(1070,"40"));e.P.Add(new Pair(1040,F(ds*s)));e.P.Add(new Pair(1070,"144"));e.P.Add(new Pair(1040,F(1/s)));e.P.Add(new Pair(1002,"}"));}
  /* the layout model space as a block: base point at the layout's top right, inserted at (px, py) with scale s */
  static string LayoutBlock(Dxf d,List<Entity> model,double bx,double by,double px,double py,double s){
   if(model.Count==0)return null;

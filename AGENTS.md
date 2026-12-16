@@ -1962,3 +1962,14 @@ v16.10.24 and later need a new explicit request.
 New owner request (15 December 2026, "push at upload sa store"): release v16.10.24 (User and Admin; marks A 2.00B) after its Windows CI passes (PR #103 to main,
 then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule - the pending v16.10.23 submissions are replaced; User
 visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+Done 15 December 2026: v16.10.24 merged to main (PR #103, Windows CI green; GitHub release v16.10.24-build-725). Store run 49501524875 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702716196; visibility Public) and Admin (1152921505702716195; visibility Private) submissions
+were created and committed, replacing the v16.10.23 submissions; Partner Center reported "accepted for processing". Certification is not guaranteed.
+v16.10.25 and later need a new explicit request.
+v16.10.25 (owner, 16 December 2026: "yung layout sa beam formatter huwag mo iblock"; supersedes the DTCE_LAYOUT block of v16.10.14): the formatter
+layout DXF is scaled 1/k in place, loose in model space (LayoutMarks.ScaleInPlace: lines, polylines, texts, MTEXT \H, circles, arcs, hatches,
+inserts, dimensions with their *D blocks and a DSTYLE DIMSCALE / DIMLFAC override); only entity types that cannot be scaled go into a block
+(named in the message). Same for the Slab, Column and Foundation formatters. Not uploaded.
+New owner request (16 December 2026, "push at upload sa store"): release v16.10.25 (User and Admin; formatter layout scaled in place, not a block) after its
+Windows CI passes (PR to main, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule - the pending v16.10.24
+submissions are replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.

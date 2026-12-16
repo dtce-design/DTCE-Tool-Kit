@@ -28,7 +28,7 @@ partial class SlabFormatterForm {
     var r=FloorBatch.CombineSlab(result,layoutPath);
     if(r.Replaced==0)throw new Exception("No slab number in the layout matches the schedule. Check that the layout and the schedule are of the same floor.");
     FloorBatch.WriteChecked(r.Drawing,target);
-    string msg=r.Replaced+" slab labels changed to the new marks; schedule at its own size, layout scaled 1:"+r.Scale.ToString("0.###")+" beside it (one block; EXPLODE to edit).";
+    string msg=r.Replaced+" slab labels changed to the new marks; schedule at its own size, layout scaled 1:"+r.Scale.ToString("0.###")+" beside it."+LayoutMarks.BlockNote(r);
     if(r.Unmatched.Count>0)msg+="\n\nNot in the schedule (left as they are): "+string.Join(", ",r.Unmatched);
     if(r.Skipped.Count>0)msg+="\n\nSchedule items not copied: "+string.Join(", ",r.Skipped);
     status.Text="Saved: "+target;AppMessage.Show(this,msg+"\n\n"+target,"Export complete",MessageBoxButtons.OK,MessageBoxIcon.Information);}

@@ -30,16 +30,15 @@ class LayoutMarksTests {
    Check(texts.Contains("C9")&&res.Unmatched.Contains("C9"),"a number not in the schedule is left and listed");
    Check(back.ModelEntities().Count(e=>e.Type=="MTEXT"&&e.Get(8)=="Annotate")>=2&&back.ModelEntities().Any(e=>e.Type=="CIRCLE"||e.Type=="LWPOLYLINE"),"the schedule is in the same file");
    var handles=back.Records.Where(e=>e.Type!="DIMSTYLE").Select(e=>e.Get(5)).Where(h=>!string.IsNullOrEmpty(h)).ToList();Check(handles.Count==handles.Distinct().Count(),"unique handles");
-   /* v16.10.14: the schedule keeps its template size, the layout is one block inserted at 1/k */
-   var ins=back.ModelEntities().Where(e=>e.Type=="INSERT"&&e.Get(2)==res.LayoutBlock).ToList();Check(res.LayoutBlock!=null&&ins.Count==1,"the layout is one block reference");
-   Check(Math.Abs(ins[0].Num(41)-1/res.Scale)<1e-9&&Math.Abs(ins[0].Num(42)-1/res.Scale)<1e-9,"layout scale 1/k: "+ins[0].Get(41)+" k "+res.Scale);
-   Check(back.Records.Any(e=>e.Type=="BLOCK"&&e.Get(2)==res.LayoutBlock)&&back.Records.Any(e=>e.Type=="BLOCK_RECORD"&&e.Get(2)==res.LayoutBlock),"block and block record written");
+   /* v16.10.25: the schedule keeps its template size, the layout is scaled 1/k in place - no block */
+   Check(res.LayoutBlock==null&&res.InBlock.Count==0&&!back.ModelEntities().Any(e=>e.Type=="INSERT"&&e.Get(2).StartsWith("DTCE_LAYOUT"))&&!back.Records.Any(e=>e.Type=="BLOCK"&&e.Get(2).StartsWith("DTCE_LAYOUT")),"the layout is not a block");
    var marks=back.ModelEntities().Where(e=>e.Type=="MTEXT"&&e.Get(8)=="Annotate").Select(e=>e.Num(40)).ToList();var orig=r.Drawing.ModelEntities().Where(e=>e.Type=="MTEXT").Select(e=>e.Num(40)).ToList();
    Check(marks.Count>0&&marks.Max()<=orig.Max()+1e-9,"schedule text at its template size: "+marks.Max()+" vs "+orig.Max());
-   Check(!back.ModelEntities().Any(e=>e.Get(8)=="TxtLevel-0"),"layout labels are inside the block");
-   var sx=back.ModelEntities().Where(e=>e.Type!="INSERT"&&e.P.Any(p=>p.Code==10)).Min(e=>e.Num(10));Check(ins[0].Num(10)<sx,"the layout sits left of the schedule");
-   var blk=back.Records.First(e=>e.Type=="BLOCK"&&e.Get(2)==res.LayoutBlock);var lx=layout.ModelEntities().Where(e=>e.Type=="LINE").Max(e=>Math.Max(e.Num(10),e.Num(11)));
-   Check(blk.Num(10)>=lx-1e-6&&blk.Num(10)<lx+50,"block base point at the layout's right edge: "+blk.Get(10)+" vs "+lx);}
+   var lab=back.ModelEntities().Where(e=>e.Get(8)=="TxtLevel-0").ToList();var lab0=layout.ModelEntities().Where(e=>e.Get(8)=="TxtLevel-0").ToList();
+   Check(lab.Count==lab0.Count&&lab.Count>0,"layout labels are loose in model space: "+lab.Count);
+   Check(Math.Abs(lab[0].Num(40)-lab0[0].Num(40)/res.Scale)<1e-9,"label height scaled 1/k: "+lab[0].Get(40)+" k "+res.Scale);
+   var sched=back.ModelEntities().Where(e=>e.Get(8)=="Annotate"&&e.P.Any(p=>p.Code==10)).Min(e=>e.Num(10));Check(lab.Max(e=>e.Num(10))<sched,"the layout sits left of the schedule");
+   double w0=lab0.Max(e=>e.Num(10))-lab0.Min(e=>e.Num(10)),w1=lab.Max(e=>e.Num(10))-lab.Min(e=>e.Num(10));Check(Math.Abs(w1-w0/res.Scale)<1e-6,"spacing scaled 1/k: "+w1+" vs "+w0);}
   finally{try{Directory.Delete(dir,true);}catch(Exception){}}
   /* 4. the original template: one header per level (no joined bands), every level reads back */
   {var t=new ColumnSchedule();foreach(var l in new[]{new[]{0,4.0},new[]{4.0,8.0},new[]{8.0,11.0}})t.Levels.Add(new ColumnLevel{FromM=l[0],ToM=l[1]});t.Marks.Add("C1");t.Marks.Add("C2");
