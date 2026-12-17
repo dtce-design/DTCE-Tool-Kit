@@ -1991,3 +1991,6 @@ visibility stays Public; no TestFlight). Later versions again need a new explici
 Done 16 December 2026: v16.10.28 merged to main (PR #105, Windows CI green; GitHub release v16.10.28-build-731). Store run 49838351044 (first attempt,
 replace_pending_store_submission=true): new User (1152921505702735281; visibility Public) and Admin (1152921505702735017; visibility Private) submissions
 were created and committed; Partner Center reported "accepted for processing". Certification is not guaranteed. v16.10.29 and later need a new request.
+iPhone 1.1.4 (owner, 17 December 2026, TestFlight export compliance screenshots of 1.1.3 build 520.1; answered "None of the algorithms mentioned above";
+"Paki update yung ios version"): ios/ is 1.1.4 with ITSAppUsesNonExemptEncryption = NO in Info.plist (Apple crypto only, no data encrypted), so the
+export compliance question no longer comes per build. No feature change. A TestFlight upload still needs the owner's explicit request.
