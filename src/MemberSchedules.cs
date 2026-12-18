@@ -59,7 +59,11 @@ partial class ProgramOfWorksForm {
  /* a command-bar button like the beam and slab "manual schedule" buttons (owner: "hindi siya tab button siya kagaya sa beam at
     slab"); the schedule table opens in its own window and stays in the project when the window closes */
  void ScheduleButton(string page,string caption,DataGridView schedule,string guide){/* a main sheet, or a sub sheet such as Canopy / Ledge Estimate under Miscellaneous Structures */var tab=tabs.TabPages.Cast<TabPage>().FirstOrDefault(p=>p.Text==page)??AllControls(tabs).OfType<TabPage>().First(p=>p.Text==page);var bar=tab.Controls.OfType<FlowLayoutPanel>().First();
-  Button(bar,caption,()=>ShowSchedule(caption,schedule,guide));bar.Visible=true;}
+  Action open=()=>ShowSchedule(caption,schedule,guide);scheduleOpeners[schedule]=open;Button(bar,caption,open);bar.Visible=true;}
+ /* owner (18 December 2026, "dapat yung mga naload na dxf schedule nakikita din or naeedit"): a DXF schedule load opens the schedule
+    manager right after, so the loaded types are seen and can be edited / deleted there */
+ readonly Dictionary<DataGridView,Action> scheduleOpeners=new Dictionary<DataGridView,Action>();
+ internal void OpenSchedule(string kind){var m=memberSchedules.FirstOrDefault(x=>x.Kind==kind);Action open;if(m!=null&&scheduleOpeners.TryGetValue(m.Schedule,out open))open();}
  /* the manager (owner: "tapos may manage para pwede mag edit and delete"): a read-only list of the types with Add, Edit and Delete;
     Add / Edit open an entry form. Renaming a mark renames it on the estimate rows; deleting a type unlinks its rows, which keep
     the values they last took from it. */

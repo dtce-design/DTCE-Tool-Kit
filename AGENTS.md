@@ -2001,3 +2001,6 @@ v16.10.29 (owner, 18 December 2026, Footing Estimate "Load foundation schedule D
 - quantity 1"; the owner's SCHEDULE OF FOUNDATION was saved in AutoCAD without the RCDC column): a mark without RCDC footing / columns takes its count
 from the footing labels of the foundation layout - picked with the schedule (Ctrl+click both) or in the same "layout + schedule" DXF
 (FootingScheduleImport.LabelCounts / QuantitiesFromLayout); mats stay 1; the rest stay 1 with one note. Not uploaded.
+v16.10.30 (owner, 18 December 2026: "dapat yung mga naload na dxf schedule nakikita din or naeedit"): loading a foundation / column schedule DXF in the
+Bill of Quantities opens the Manual footing / column schedules manager right after (ProgramOfWorksForm.OpenSchedule), where the loaded types are listed
+and edited / deleted. Not uploaded.
