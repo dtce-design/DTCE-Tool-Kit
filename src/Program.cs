@@ -79,7 +79,7 @@ class TemplateLayout {
  public static string Plain(string value){return Regex.Replace(value??"",@"^\{(?:\\[fF][^;]*;|\\[A-Za-z][^;\\{}]*;)+(.*)\}$","$1");}
 }
 class Engine {
- public const string Version="16.10.31";
+ public const string Version="16.10.32";
  public static string Normal(string s){return Regex.Replace(s.ToUpperInvariant().Replace("%%C","Ø").Replace("\\U+2205","Ø").Replace("--","-"),@"\s+","");}
  public static string Format(string s){if(s=="-"||s=="--")return "--";s=s.Replace("#","%%C").Replace("\\U+2205","%%C").Replace("%%c","%%C");s=Regex.Replace(s,@"^(\d+)-","$1 - ");return Regex.Replace(s,@"(%%C\d+)(EF)$","$1 EF");}
  const string BeamToken=@"\d*[A-Z]+\d+";

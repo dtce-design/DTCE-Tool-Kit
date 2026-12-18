@@ -1,0 +1,10 @@
+DTCE Tool Kit v16.10.32 (18 December 2026)
+
+Owner: "pwede mo ba iedit yung save open print more sa tabi ng i button" (chose "Header, tabi ng i").
+
+- Workspace windows: the command row (Save ▾ / Open ▾ / Print ▾ / More and the sheet's commands) sits in the header row at the right,
+  beside the info icon, when it fits with room for the title; a row too wide for the header stays under it as before.
+- Includes v16.10.29 - v16.10.31 (foundation quantities from layout labels, schedule managers after a DXF load, beam / slab DXF
+  schedules viewable and editable, grid dropdown cells not black).
+
+Checked: compiles (mono, only the known DeviceDpi errors). Windows CI runs the tests.

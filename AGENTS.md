@@ -2008,3 +2008,9 @@ v16.10.31 (owner, 18 December 2026: "hindi lang foundation pati beam column slab
 estimates have "View / edit schedules (DXF and manual)" listing every loaded DXF mark and the manual ones, opened after a DXF load; a DXF beam
 schedule is edited in place in the estimate, a DXF slab schedule becomes per-mark manual schedules first (asked); the DXF file is never changed.
 Grid dropdown cells paint their own background (DropdownChrome.Attach), never the native combo background (black on Windows). Not uploaded.
+v16.10.32 (owner, 18 December 2026: "pwede mo ba iedit yung save open print more sa tabi ng i button"; chose "Header, tabi ng i"; supersedes the row under
+the header of v16.10.11): the workspace command row sits in the header at the right, beside the info icon, when it fits with room for the title
+(WorkspaceWindow.PlaceBar); too wide, it stays under the header.
+New owner request (18 December 2026, "push at upload sa store"): release v16.10.32 (User and Admin; v16.10.29-v16.10.32) after its Windows CI passes (PR to
+main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule; User visibility stays
+Public; no TestFlight). Later versions again need a new explicit request.
