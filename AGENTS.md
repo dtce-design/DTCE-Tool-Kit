@@ -1994,3 +1994,23 @@ were created and committed; Partner Center reported "accepted for processing". C
 iPhone 1.1.4 (owner, 17 December 2026, TestFlight export compliance screenshots of 1.1.3 build 520.1; answered "None of the algorithms mentioned above";
 "Paki update yung ios version"): ios/ is 1.1.4 with ITSAppUsesNonExemptEncryption = NO in Info.plist (Apple crypto only, no data encrypted), so the
 export compliance question no longer comes per build. No feature change. A TestFlight upload still needs the owner's explicit request.
+Owner (18 December 2026, "oo upload mo na sa test flight"): iPhone 1.1.4 to TestFlight only (not App Store review). Done 18 December 2026: PR #106 merged to
+main (Windows and native-ios CI green; GitHub release v16.10.28-build-734). Run 50193506297 (publish_ios=true, first attempt): DTCE Access Admin 1.1.4
+build 734.1 uploaded; Apple processing VALID. Apple warned again that from April 2027 uploads need the iOS 27 SDK (Xcode 27). Later uploads need a new request.
+v16.10.29 (owner, 18 December 2026, Footing Estimate "Load foundation schedule DXF" screenshot: every mark "no RCDC footing / columns beside the row
+- quantity 1"; the owner's SCHEDULE OF FOUNDATION was saved in AutoCAD without the RCDC column): a mark without RCDC footing / columns takes its count
+from the footing labels of the foundation layout - picked with the schedule (Ctrl+click both) or in the same "layout + schedule" DXF
+(FootingScheduleImport.LabelCounts / QuantitiesFromLayout); mats stay 1; the rest stay 1 with one note. Not uploaded.
+v16.10.30 (owner, 18 December 2026: "dapat yung mga naload na dxf schedule nakikita din or naeedit"): loading a foundation / column schedule DXF in the
+Bill of Quantities opens the Manual footing / column schedules manager right after (ProgramOfWorksForm.OpenSchedule), where the loaded types are listed
+and edited / deleted. Not uploaded.
+v16.10.31 (owner, 18 December 2026: "hindi lang foundation pati beam column slab"; Beam Estimate screenshot "yung black na cell"): the Beam and Slab
+estimates have "View / edit schedules (DXF and manual)" listing every loaded DXF mark and the manual ones, opened after a DXF load; a DXF beam
+schedule is edited in place in the estimate, a DXF slab schedule becomes per-mark manual schedules first (asked); the DXF file is never changed.
+Grid dropdown cells paint their own background (DropdownChrome.Attach), never the native combo background (black on Windows). Not uploaded.
+v16.10.32 (owner, 18 December 2026: "pwede mo ba iedit yung save open print more sa tabi ng i button"; chose "Header, tabi ng i"; supersedes the row under
+the header of v16.10.11): the workspace command row sits in the header at the right, beside the info icon, when it fits with room for the title
+(WorkspaceWindow.PlaceBar); too wide, it stays under the header.
+New owner request (18 December 2026, "push at upload sa store"): release v16.10.32 (User and Admin; v16.10.29-v16.10.32) after its Windows CI passes (PR to
+main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule; User visibility stays
+Public; no TestFlight). Later versions again need a new explicit request.

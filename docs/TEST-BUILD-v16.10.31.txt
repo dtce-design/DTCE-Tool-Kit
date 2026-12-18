@@ -1,0 +1,15 @@
+DTCE Tool Kit v16.10.31 (18 December 2026)
+
+Owner: "hindi lang foundation pati beam column slab"; "yung black na cell".
+
+- Beam Estimate: Schedules > "View / edit schedules (DXF and manual)" lists every loaded DXF beam mark and the manual ones
+  (Schedule column); DXF marks can be edited or deleted. The window opens after a beam schedule DXF is loaded. The DXF file
+  itself is not changed; the edited schedule is kept in the estimate.
+- Slab Estimate: Schedules > "View / edit schedules (DXF and manual)" (new): every DXF and manual slab mark with thickness and
+  bars; editing / deleting a DXF mark first turns that DXF schedule into editable schedules in the estimate (same thickness and
+  bars, after a question). Opens after a slab schedule DXF is loaded. Marks such as 2S-001 are accepted.
+- Column / footing schedules: open in their managers after a DXF load (v16.10.30).
+- Grid dropdown cells (e.g. BEAM SUPPORT) are filled with their own colour, no longer the native combo background that showed
+  black; a colour far darker than the grid falls back to the grid colour.
+
+Checked: compiles (mono, only the known DeviceDpi errors). Windows CI runs the tests.

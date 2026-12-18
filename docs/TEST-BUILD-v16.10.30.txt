@@ -1,0 +1,8 @@
+DTCE Tool Kit v16.10.30 (18 December 2026)
+
+Bill of Quantities - loaded DXF schedules shown and editable (owner: "dapat yung mga naload na dxf schedule nakikita din or naeedit")
+- Footing Estimate > Load foundation schedule DXF and Column Estimate > Load column schedule DXF now open the schedule manager
+  (Manual footing schedules / Manual column schedules) right after the load, listing the loaded types with Add / Edit / Delete.
+  The same window stays on the sheet's button; edits there update every estimate row of that mark.
+- The load message says where the types are; quantity and depth stay editable on the Footing Estimate rows.
+Checked: compiles with mono apart from the WinForms DeviceDpi parts; the Windows CI runs the tests.

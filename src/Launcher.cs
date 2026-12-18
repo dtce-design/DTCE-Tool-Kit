@@ -261,6 +261,16 @@ class WorkspaceWindow:Form {
     Print ▾ first, then the commands of the open sheet */
  void PlaceBar(Control best){var flow=best as FlowLayoutPanel;if(flow!=null){flow.WrapContents=false;flow.AutoSize=true;flow.AutoSizeMode=AutoSizeMode.GrowAndShrink;flow.MinimumSize=Size.Empty;}
   ScopeBar.First(best);
+  /* v16.10.32 (owner, 18 December 2026: "pwede mo ba iedit yung save open print more sa tabi ng i button"; chose "Header, tabi ng i"; supersedes the
+     row under the header of 14 December): the commands sit in the header row at the right, right beside the info icon, when they fit there with
+     room for the title; a row too wide for the header goes under it as before */
+  if(flow!=null&&header!=null){var size=flow.GetPreferredSize(Size.Empty);int room=header.ClientSize.Width-header.Padding.Horizontal-DisplayScale.Px(220);
+   foreach(Control c in header.Controls)if(c is InfoIcon&&c.Visible)room-=c.Width;
+   if(size.Width<=room&&size.Height<=HeaderBar.Tall){if(best.Parent!=header){if(best.Parent!=null)best.Parent.Controls.Remove(best);header.Controls.Add(best);}
+    best.Dock=DockStyle.Right;int pad=Math.Max(0,(HeaderBar.Tall-1-size.Height+flow.Padding.Vertical)/2);best.Padding=new Padding(DisplayScale.Px(8),pad,DisplayScale.Px(4),0);
+    /* docking runs from the last child: the info icon at the far right, the commands beside it, the title takes the left */
+    foreach(Control c in header.Controls.Cast<Control>().ToList())if(c is InfoIcon)header.Controls.SetChildIndex(c,header.Controls.Count-1);
+    best.BackColor=header.BackColor;var nav=title as NavTitle;if(nav!=null)nav.Fit();return;}}
   if(best.Parent!=this){if(best.Parent!=null)best.Parent.Controls.Remove(best);Controls.Add(best);}best.Dock=DockStyle.Top;best.Padding=new Padding(16,4,16,4);TopTabLayout.RightAlign(best);
   /* docking runs from the last child: the header first, the commands under it, the content fills the rest */Controls.SetChildIndex(header,Controls.Count-1);TitleChrome.Front(this);Controls.SetChildIndex(content,0);Controls.SetChildIndex(best,1);best.BackColor=header.BackColor;}
  bool placing;protected override void OnResize(EventArgs e){base.OnResize(e);if(placing||shownBar==null||shownBar.IsDisposed||header==null)return;placing=true;try{SuspendLayout();PlaceBar(shownBar);ResumeLayout(true);}finally{placing=false;}}

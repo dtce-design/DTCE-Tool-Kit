@@ -31,22 +31,50 @@ static class FootingScheduleImport {
   f.Quantity=Quantity(f.Type,f.Reference);f.Description="Footing "+f.Mark+(f.Reference!=""?" ("+f.Reference+")":"");
   if(f.D2>0&&Math.Abs(f.D2-f.D)>1e-6)f.Notes.Add(f.Mark+": D2 "+(f.D2*1000).ToString("0",Ci)+" mm - estimated flat at D1 "+(f.D*1000).ToString("0",Ci)+" mm");
   if(!Empty(c[2]))f.Notes.Add(f.Mark+": step "+c[2].Trim()+" not in the flat footing take-off");
-  if(f.Reference=="")f.Notes.Add(f.Mark+": no RCDC footing / columns beside the row - quantity 1");return f;}
+  return f;}
+ static string Key(string t){return Regex.Replace((t??"").ToUpperInvariant(),@"\s+","");}
+ /* footing labels of a layout: every TEXT / MTEXT equal to the mark (owner, 18 December 2026: schedule without the RCDC footing / columns -
+    "quantity 1"); skip = texts that are the schedule's own cells */
+ internal static Dictionary<string,int> LabelCounts(Dxf d,Func<Entity,bool> skip){var counts=new Dictionary<string,int>();
+  foreach(var e in d.ModelEntities().Where(e=>e.Type=="TEXT"||e.Type=="MTEXT")){if(skip!=null&&skip(e))continue;string k=Key(FootingScheduleReader.Plain(e));if(k=="")continue;int n;counts.TryGetValue(k,out n);counts[k]=n+1;}
+  return counts;}
+ static bool IsMat(FootingImport f){return (f.Type??"").ToUpperInvariant().Contains("MAT");}
+ /* marks without a reference: quantity from the layout labels, else 1 with one note for all of them */
+ internal static void QuantitiesFromLayout(List<FootingImport> list,Dictionary<string,int> labels,string source){var none=new List<string>();var counted=new List<string>();
+  foreach(var f in list.Where(f=>f.Reference==""&&!IsMat(f))){int n=0;if(labels!=null)labels.TryGetValue(Key(f.Mark),out n);
+   if(n>0){f.Quantity=n;counted.Add(f.Mark+" "+n);}else{f.Quantity=1;none.Add(f.Mark);}}
+  if(counted.Count>0)list[0].Notes.Add("Quantities counted from the footing labels in "+source+": "+string.Join(", ",counted)+".");
+  if(none.Count>0)list[0].Notes.Add(Range(none)+": no RCDC footing / columns beside the rows"+(labels!=null?" and no label in "+source:"")+" - quantity 1 each. Type the number in Footing Estimate > Quantity, or load the foundation layout DXF with the schedule (Ctrl+click both).");}
+ static string Range(List<string> marks){return marks.Count<=3?string.Join(", ",marks):marks[0]+" to "+marks[marks.Count-1]+" ("+marks.Count+" marks)";}
  /* the Foundation Formatter output: rows by the template rules, the reference text beside each row */
- internal static List<FootingImport> ReadRevised(Dxf d){var ents=d.ModelEntities();var texts=ents.Where(e=>e.Type=="MTEXT").ToList();var rows=FootingFormatter.ReadRevisedCells(d);var list=new List<FootingImport>();
+ internal static List<FootingImport> ReadRevised(Dxf d,Dxf layout=null){var ents=d.ModelEntities();var texts=ents.Where(e=>e.Type=="MTEXT").ToList();var rows=FootingFormatter.ReadRevisedCells(d);var list=new List<FootingImport>();
   foreach(var r in rows){var refText=texts.Where(e=>e.Num(10)>r.Right&&Math.Abs(e.Num(20)-r.Y)<=r.Height/2+0.01).Select(SlabFormatter.Plain).Where(t=>t.Contains(":")&&!t.ToUpperInvariant().Contains("RCDC FOOTING")).FirstOrDefault();list.Add(FromCells(r.Cells,refText));}
+  if(list.Count>0&&layout==null&&list.Any(f=>f.Reference==""&&!IsMat(f))&&rows.Count>0){
+   /* the Foundation Formatter "layout + schedule" DXF: the layout labels are the mark texts outside the schedule rows */
+   var cells=new HashSet<Entity>();var all=d.ModelEntities().Where(e=>e.Type=="TEXT"||e.Type=="MTEXT").ToList();
+   foreach(var r in rows){var own0=all.Where(e=>Math.Abs(e.Num(20)-r.Y)<=r.Height/2+0.01&&e.Num(10)<=r.Right&&Key(FootingScheduleReader.Plain(e))==Key(r.Cells[0])).OrderByDescending(e=>e.Num(10)).FirstOrDefault();if(own0!=null)cells.Add(own0);}
+   var own=LabelCounts(d,e=>cells.Contains(e));QuantitiesFromLayout(list,own.Values.Sum()>0?own:null,"this DXF");}
+  else if(list.Count>0&&layout!=null)QuantitiesFromLayout(list,LabelCounts(layout,null),"the layout");
   return list;}
  /* the RCDC original: grouped (identical footings merged) as the formatter does, bar counts over the width */
  internal static List<FootingImport> ReadRcdc(string raw,double cover){string material;var res=FootingFormatter.Group(FootingScheduleReader.Read(raw,out material),"F",true,cover,true);
   return res.Select(g=>{var f=FromCells(g.Cells,g.Originals+": "+g.Columns);if(g.Source.Any(s=>!Empty(s.StirB)||!Empty(s.StirL)))f.Notes.Add(f.Mark+": RCDC stirrups not in the footing take-off");return f;}).ToList();}
- public static List<FootingImport> Read(string raw,double cover){var d=Dxf.Parse(raw);if(d.ModelEntities().Any(e=>(e.Type=="MTEXT"||e.Type=="TEXT")&&SlabFormatter.Plain(e).ToUpperInvariant().Contains("SCHEDULE OF FOUNDATION")))return ReadRevised(d);
+ static bool IsRevised(Dxf d){return d.ModelEntities().Any(e=>(e.Type=="MTEXT"||e.Type=="TEXT")&&SlabFormatter.Plain(e).ToUpperInvariant().Contains("SCHEDULE OF FOUNDATION"));}
+ public static List<FootingImport> Read(string raw,double cover){return Read(raw,cover,null);}
+ /* layoutRaw: the foundation layout DXF picked with the schedule (optional) - counts the footings of marks without RCDC footing / columns */
+ public static List<FootingImport> Read(string raw,double cover,string layoutRaw){var d=Dxf.Parse(raw);var layout=layoutRaw==null?null:Dxf.Parse(layoutRaw);if(IsRevised(d))return ReadRevised(d,layout);
   if(FootingScheduleReader.IsSchedule(d))return ReadRcdc(raw,cover);throw new Exception("No SCHEDULE OF FOUNDATION (Foundation Formatter) or FOOTING SCHEDULE (RCDC) found in this DXF.");}
+ /* two files picked: the one with the schedule, and the layout */
+ public static void Split(IList<string> paths,out string schedule,out string layout){schedule=null;layout=null;if(paths.Count>2)throw new Exception("Choose the foundation schedule DXF and, if you have it, its layout DXF (two files at most).");
+  foreach(var p in paths){var d=Dxf.Read(p);bool isSchedule=IsRevised(d)||FootingScheduleReader.IsSchedule(d);
+   if(isSchedule&&schedule==null)schedule=p;else if(!isSchedule&&layout==null)layout=p;else throw new Exception(isSchedule?"Both files are foundation schedules. Choose one schedule and its layout.":"Neither file is a foundation schedule.");}
+  if(schedule==null)throw new Exception("No SCHEDULE OF FOUNDATION (Foundation Formatter) or FOOTING SCHEDULE (RCDC) found in the chosen DXF.");}
 }
 partial class ProgramOfWorksForm {
  void FootingDxfButton(){var tab=tabs.TabPages.Cast<TabPage>().First(p=>p.Text=="Footing Estimate");var bar=tab.Controls.OfType<FlowLayoutPanel>().First();Button(bar,"Load foundation schedule DXF",LoadFootingScheduleDxf);}
- void LoadFootingScheduleDxf(){string path;using(var d=new OpenFileDialog{Filter="Foundation schedule DXF|*.dxf",Title="Foundation schedule DXF (Foundation Formatter output or the RCDC footing schedule)"}){if(d.ShowDialog(this)!=DialogResult.OK)return;path=d.FileName;}
-  try{double cover=(double)rcCovers["Footing"].Value;var list=FootingScheduleImport.Read(File.ReadAllText(path),cover);double depth;if(!AskExcavationDepth(list,out depth))return;var notes=LoadFootingSchedule(list,depth);
-   AppMessage.Show(this,"Loaded "+Path.GetFileName(path)+": "+list.Count+" footing marks ("+list.Sum(f=>f.Quantity)+" footings) in Manual footing schedules, one Footing Estimate row per mark."+(notes.Count>0?"\n\n"+string.Join("\n",notes.Take(8))+(notes.Count>8?"\n...":""):""),"Foundation schedule DXF",MessageBoxButtons.OK,MessageBoxIcon.Information);}
+ void LoadFootingScheduleDxf(){string path;string[] picked;using(var d=new OpenFileDialog{Filter="Foundation schedule DXF|*.dxf",Multiselect=true,Title="Foundation schedule DXF (Foundation Formatter output or the RCDC footing schedule; Ctrl+click its layout too)"}){if(d.ShowDialog(this)!=DialogResult.OK)return;picked=d.FileNames;}
+  try{string layout;FootingScheduleImport.Split(picked,out path,out layout);double cover=(double)rcCovers["Footing"].Value;var list=FootingScheduleImport.Read(File.ReadAllText(path),cover,layout==null?null:File.ReadAllText(layout));double depth;if(!AskExcavationDepth(list,out depth))return;var notes=LoadFootingSchedule(list,depth);
+   AppMessage.Show(this,"Loaded "+Path.GetFileName(path)+": "+list.Count+" footing marks ("+list.Sum(f=>f.Quantity)+" footings) in Manual footing schedules, one Footing Estimate row per mark."+(notes.Count>0?"\n\n"+string.Join("\n",notes.Take(8))+(notes.Count>8?"\n...":""):"")+"\n\nThe loaded types open now in Manual footing schedules (Edit / Delete there); quantity and depth are edited on the Footing Estimate rows.","Foundation schedule DXF",MessageBoxButtons.OK,MessageBoxIcon.Information);OpenSchedule("Footing");}
   catch(Exception ex){AppMessage.Show(this,ex.Message,"Foundation schedule DXF",MessageBoxButtons.OK,MessageBoxIcon.Warning);}}
  /* the schedule has no excavation depth: asked once for the new rows (rows already there keep theirs) */
  bool AskExcavationDepth(List<FootingImport> list,out double depth){depth=0;double deepest=list.Max(f=>f.D);using(var form=new Form{Text="Excavation depth",FormBorderStyle=FormBorderStyle.FixedDialog,MinimizeBox=false,MaximizeBox=false,StartPosition=FormStartPosition.CenterParent,ClientSize=new System.Drawing.Size(460,190)}){
