@@ -2004,3 +2004,7 @@ from the footing labels of the foundation layout - picked with the schedule (Ctr
 v16.10.30 (owner, 18 December 2026: "dapat yung mga naload na dxf schedule nakikita din or naeedit"): loading a foundation / column schedule DXF in the
 Bill of Quantities opens the Manual footing / column schedules manager right after (ProgramOfWorksForm.OpenSchedule), where the loaded types are listed
 and edited / deleted. Not uploaded.
+v16.10.31 (owner, 18 December 2026: "hindi lang foundation pati beam column slab"; Beam Estimate screenshot "yung black na cell"): the Beam and Slab
+estimates have "View / edit schedules (DXF and manual)" listing every loaded DXF mark and the manual ones, opened after a DXF load; a DXF beam
+schedule is edited in place in the estimate, a DXF slab schedule becomes per-mark manual schedules first (asked); the DXF file is never changed.
+Grid dropdown cells paint their own background (DropdownChrome.Attach), never the native combo background (black on Windows). Not uploaded.

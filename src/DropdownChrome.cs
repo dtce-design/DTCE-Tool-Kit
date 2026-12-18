@@ -54,10 +54,15 @@ static class DropdownChrome {
    TextRenderer.DrawText(e.Graphics,text,combo.Font,r,fore,TextFormatFlags.Left|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);};}
  internal static void Attach(DataGridView grid){object marker;if(grids.TryGetValue(grid,out marker))return;grids.Add(grid,new object());grid.CellPainting+=(s,e)=>{if(e.RowIndex<0||e.ColumnIndex<0)return;var cell=grid.Rows[e.RowIndex].Cells[e.ColumnIndex] as DataGridViewComboBoxCell;if(cell==null||cell.ReadOnly||grid.ReadOnly||grid.IsCurrentCellInEditMode&&grid.CurrentCell==cell)return;/* v16.8.5 (owner: "itsura ng buttons, scroll, tables"; CI screenshot: the native ▾ button and our chevron drawn together): the cell paints its
     background, border and selection only; the text and one chevron are ours */
-   if(!e.Handled){e.Paint(e.ClipBounds,e.PaintParts&~(DataGridViewPaintParts.ContentForeground|DataGridViewPaintParts.ContentBackground));
-    bool sel=(e.State&DataGridViewElementStates.Selected)!=0;float sc=grid.DeviceDpi/96f;int arrow=Math.Max(16,(int)(18*sc));
+   if(!e.Handled){bool sel=(e.State&DataGridViewElementStates.Selected)!=0;
+    /* v16.10.31 (owner's Beam Estimate screenshot, BEAM SUPPORT cells black; "yung black na cell"): the native combo cell background is not
+       painted any more (it came out black on Windows); the cell is filled with its own colour - a colour that is empty, see-through or far
+       darker than the grid (fixed when the column was made) falls back to the grid's cell colour */
+    Color back=sel?e.CellStyle.SelectionBackColor:e.CellStyle.BackColor,gridBack=sel?grid.DefaultCellStyle.SelectionBackColor:grid.DefaultCellStyle.BackColor;
+    if(gridBack.IsEmpty||gridBack.A<255)gridBack=sel?DesktopAppearance.Palette.Selected:ModernUi.Surface;if(back.IsEmpty||back.A<255||Math.Abs(back.GetBrightness()-gridBack.GetBrightness())>0.5f)back=gridBack;
+    using(var fill=new SolidBrush(back))e.Graphics.FillRectangle(fill,e.CellBounds);e.Paint(e.ClipBounds,DataGridViewPaintParts.Border);float sc=grid.DeviceDpi/96f;int arrow=Math.Max(16,(int)(18*sc));
     var tr=new Rectangle(e.CellBounds.Left+e.CellStyle.Padding.Left+4,e.CellBounds.Top,Math.Max(0,e.CellBounds.Width-arrow-10),e.CellBounds.Height-1);
-    TextRenderer.DrawText(e.Graphics,Convert.ToString(e.FormattedValue),e.CellStyle.Font??grid.Font,tr,sel?e.CellStyle.SelectionForeColor:e.CellStyle.ForeColor,TextFormatFlags.Left|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);}
+    Color ink=sel?e.CellStyle.SelectionForeColor:e.CellStyle.ForeColor;if(ink.IsEmpty||Math.Abs(ink.GetBrightness()-back.GetBrightness())<0.35f)ink=back.GetBrightness()>0.5f?DesktopAppearance.Palette.Ink:Color.White;TextRenderer.DrawText(e.Graphics,Convert.ToString(e.FormattedValue),e.CellStyle.Font??grid.Font,tr,ink,TextFormatFlags.Left|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);}
    var bounds=Rectangle.Inflate(e.CellBounds,-2,-3);bool focused=grid.ContainsFocus&&grid.CurrentCell==cell;Draw(e.Graphics,bounds,focused,grid.Enabled,grid.DeviceDpi/96f);e.Handled=true;};}
 }
 }
