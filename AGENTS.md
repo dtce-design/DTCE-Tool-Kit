@@ -2014,3 +2014,7 @@ the header of v16.10.11): the workspace command row sits in the header at the ri
 New owner request (18 December 2026, "push at upload sa store"): release v16.10.32 (User and Admin; v16.10.29-v16.10.32) after its Windows CI passes (PR to
 main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule; User visibility stays
 Public; no TestFlight). Later versions again need a new explicit request.
+Done 18 December 2026: v16.10.32 merged to main (PR #107, Windows CI green; GitHub release v16.10.32-build-736). Store run 50224498463 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702754408; visibility Public) and Admin (1152921505702754443; visibility Private) submissions
+were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. The Admin .exe was given
+to the owner. v16.10.33 and later need a new explicit request.
