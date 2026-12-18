@@ -1,0 +1,12 @@
+DTCE Tool Kit v16.10.33 (18 December 2026)
+
+Owner: "sa drop down sa boq di pwede magsearch tapos kapag nag enter di naman nagiinput".
+
+- Dropdown cells of every table (Bill of Quantities and the other grids styled by GridAppearance, src/ComboKeyGuard.cs):
+  - typing searches the list: the start of the item first, then the start of a word, then anywhere (case ignored); the list opens on
+    the match and "Search: ..." shows above the cell; Backspace edits the search, Escape clears it; a pause of 3 s starts a new search.
+  - Enter takes the highlighted item (also one only hovered with the mouse), writes it into the cell and goes to the row below
+    (Shift+Enter: above), as Enter does in a text cell.
+  - only items of the list can be chosen (no free text in list-only cells).
+
+Checked: compiles (mono, only the known DeviceDpi errors); the search order checked with a small probe. Not checked by hand on Windows.

@@ -2018,3 +2018,6 @@ Done 18 December 2026: v16.10.32 merged to main (PR #107, Windows CI green; GitH
 replace_pending_store_submission=true): new User (1152921505702754408; visibility Public) and Admin (1152921505702754443; visibility Private) submissions
 were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. The Admin .exe was given
 to the owner. v16.10.33 and later need a new explicit request.
+v16.10.33 (owner, 18 December 2026: "sa drop down sa boq di pwede magsearch tapos kapag nag enter di naman nagiinput"): dropdown cells of every grid
+(ComboKeyGuard) search as you type (start, word start, then anywhere; list opens on the match, "Search:" tip above the cell) and Enter writes the
+highlighted item (the open list's own selection, also a mouse-hovered one) into the cell and moves down. Not uploaded.
