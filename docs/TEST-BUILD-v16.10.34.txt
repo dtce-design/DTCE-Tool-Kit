@@ -1,0 +1,12 @@
+DTCE Tool Kit v16.10.34 (18 December 2026)
+
+Owner: "sa rc estimate, pwede mo lagyan ng id para malaman ko kung anong row yung kinuha yung estimate"; "kagaya nung may automatic id".
+
+- Beam Estimate and Slab Estimate have an "Entry ID (auto)" column, shown first, like the other RC estimates: BM-001, BM-002 ... and
+  SL-001 ... (lowest free number) once a row has input. A typed or existing ID is kept; a repeated ID (a copied row) gets a new one.
+- Saved with the estimate / project (attribute id; older files open and get IDs on the next calculation).
+- The ID names the row in the beam / slab reports, the selected-row details, the slab "NOT ESTIMATED" lines, the RC engineering reports
+  and the BOQ rebar cut sources (src/EstimateRowIds.cs).
+- Includes v16.10.33 (search in dropdown cells, Enter commits).
+
+Checked: compiles (mono, only the known DeviceDpi errors). Windows CI runs the tests. Not checked by hand on Windows.

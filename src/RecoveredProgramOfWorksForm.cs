@@ -1934,7 +1934,7 @@ namespace BeamScheduleFormatter
 
 		private static string RebarSource(StockAllocation cut)
 		{
-			return cut.Entry.Beam + " | " + cut.Entry.Description + (string.IsNullOrWhiteSpace(cut.Entry.ScheduleLabel) ? "" : (" | " + cut.Entry.ScheduleLabel));
+			return (string.IsNullOrEmpty(cut.Entry.RowId) ? "" : (cut.Entry.RowId + " | ")) + cut.Entry.Beam + " | " + cut.Entry.Description + (string.IsNullOrWhiteSpace(cut.Entry.ScheduleLabel) ? "" : (" | " + cut.Entry.ScheduleLabel));
 		}
 
 		private List<BillQuantity> TableSources(object[,] data, int quantityColumn, string unit, string prefix, string[] formulas = null)

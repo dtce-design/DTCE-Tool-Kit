@@ -2021,3 +2021,6 @@ to the owner. v16.10.33 and later need a new explicit request.
 v16.10.33 (owner, 18 December 2026: "sa drop down sa boq di pwede magsearch tapos kapag nag enter di naman nagiinput"): dropdown cells of every grid
 (ComboKeyGuard) search as you type (start, word start, then anywhere; list opens on the match, "Search:" tip above the cell) and Enter writes the
 highlighted item (the open list's own selection, also a mouse-hovered one) into the cell and moves down. Not uploaded.
+v16.10.34 (owner, 18 December 2026: "sa rc estimate, pwede mo lagyan ng id para malaman ko kung anong row yung kinuha yung estimate"; "kagaya nung may
+automatic id"): Beam / Slab Estimate "Entry ID (auto)" column (EstimateRowIds, BM-001 / SL-001, first display column, appended last so column indices
+stay), saved as attribute id, EstimateInput.RowId shown in the reports and BOQ cut sources. Not uploaded.
