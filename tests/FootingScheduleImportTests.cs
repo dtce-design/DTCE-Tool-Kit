@@ -30,6 +30,15 @@ static class FootingScheduleImportTests {
    Check(back.Count==2&&back[0].Mark=="IF-001"&&back[0].Quantity==3&&back[0].Reference=="FC1, FC2: C1,C2,C3","formatter output read with its RCDC footing / columns: "+back[0].Reference);
    Check(back[0].Bars[1].Spacing==300&&back[0].Bars[1].Count==0&&back[0].Bars[0].Spacing==250,"spacing form read back");}
   finally{if(File.Exists(path))File.Delete(path);}
+  /* a schedule without the RCDC footing / columns (owner, 18 December 2026: every mark "quantity 1"): the layout labels count the footings */
+  var lay=new StringBuilder("0\nSECTION\n2\nENTITIES\n");for(int i=0;i<4;i++)Text(lay,"Footing Nos",1000*i,0,200,"IF-001");Text(lay,"Footing Nos",0,3000,200,"IF - 002");Text(lay,"Grid",0,5000,200,"A");lay.Append("0\nENDSEC\n0\nEOF\n");
+  var bare=FootingScheduleImport.Read(raw,75);foreach(var f in bare){f.Reference="";f.Notes.Clear();}bare[0].Mark="IF-001";bare[1].Mark="IF-002";bare[1].Type="ISOLATED";
+  var mat=new FootingImport{Mark="MF-001",Type="MAT FOUNDATION"};bare.Add(mat);var third=new FootingImport{Mark="IF-003",Type="ISOLATED"};bare.Add(third);
+  FootingScheduleImport.QuantitiesFromLayout(bare,FootingScheduleImport.LabelCounts(Dxf.Parse(lay.ToString()),null),"the layout");
+  Check(bare[0].Quantity==4&&bare[1].Quantity==1&&mat.Quantity==1&&third.Quantity==1,"layout labels counted: IF-001 x4, IF-002 x1, mat 1: "+string.Join(",",bare.Select(f=>f.Quantity)));
+  Check(bare[0].Notes.Count==2&&bare[0].Notes[0].Contains("IF-001 4")&&bare[0].Notes[1].StartsWith("IF-003: no RCDC"),"one note for the counted marks, one for the marks left at 1: "+string.Join(" | ",bare[0].Notes));
+  var none=FootingScheduleImport.Read(raw,75);foreach(var f in none){f.Reference="";f.Notes.Clear();}FootingScheduleImport.QuantitiesFromLayout(none,null,"this DXF");
+  Check(none[0].Notes.Count==1&&none[0].Notes[0].Contains("Ctrl+click")&&none.Skip(1).All(f=>f.Notes.Count==0),"without a layout: one note naming the marks");
   var bar=FootingScheduleImport.Bar("9 - %%C20mm C/C","x");Check(bar.Count==9&&bar.Diameter==20,"bars per footing");bar=FootingScheduleImport.Bar("%%C16mm @ 150mm C/C","x");Check(bar.Spacing==150&&bar.Diameter==16,"spacing");Check(!FootingScheduleImport.Bar("--","x").Used,"blank group");
   Check(FootingScheduleImport.Quantity("ISOLATED CONCENTRIC","FC13: C13,C22,C55")==3&&FootingScheduleImport.Quantity("STRAP","FC1, FC2: C1,C2,C3,C4")==2,"quantity: isolated per column, strap / combined per footing");
   /* the bars across the width carry the extension; the bars along do not */

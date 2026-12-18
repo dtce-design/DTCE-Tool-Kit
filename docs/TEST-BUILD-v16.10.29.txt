@@ -1,0 +1,13 @@
+DTCE Tool Kit v16.10.29 (18 December 2026)
+
+Bill of Quantities > Footing Estimate > Load foundation schedule DXF
+- Owner's screenshot: a SCHEDULE OF FOUNDATION saved in AutoCAD without the RCDC footing / columns text beside the rows
+  loaded every mark as "quantity 1", one note per mark.
+- Now the footing count of a mark without RCDC footing / columns comes from the foundation layout: the footing labels
+  (TEXT / MTEXT equal to the mark) of the layout DXF picked with the schedule (Ctrl+click both), or of the layout in the
+  same DXF (Foundation Formatter "layout + schedule" export). Mat foundations stay 1.
+- Marks still without a count stay 1 and are named in one note with what to do (type the number in Footing Estimate >
+  Quantity, or load the layout with the schedule).
+- tests/FootingScheduleImportTests.cs: layout labels counted, one note for the rest. The owner's DXF is project data and
+  is not committed.
+Checked: the new code compiles with mono (the app itself needs the Windows CI: WinForms DeviceDpi); the tests run on Windows CI.

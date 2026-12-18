@@ -1997,3 +1997,7 @@ export compliance question no longer comes per build. No feature change. A TestF
 Owner (18 December 2026, "oo upload mo na sa test flight"): iPhone 1.1.4 to TestFlight only (not App Store review). Done 18 December 2026: PR #106 merged to
 main (Windows and native-ios CI green; GitHub release v16.10.28-build-734). Run 50193506297 (publish_ios=true, first attempt): DTCE Access Admin 1.1.4
 build 734.1 uploaded; Apple processing VALID. Apple warned again that from April 2027 uploads need the iOS 27 SDK (Xcode 27). Later uploads need a new request.
+v16.10.29 (owner, 18 December 2026, Footing Estimate "Load foundation schedule DXF" screenshot: every mark "no RCDC footing / columns beside the row
+- quantity 1"; the owner's SCHEDULE OF FOUNDATION was saved in AutoCAD without the RCDC column): a mark without RCDC footing / columns takes its count
+from the footing labels of the foundation layout - picked with the schedule (Ctrl+click both) or in the same "layout + schedule" DXF
+(FootingScheduleImport.LabelCounts / QuantitiesFromLayout); mats stay 1; the rest stay 1 with one note. Not uploaded.
