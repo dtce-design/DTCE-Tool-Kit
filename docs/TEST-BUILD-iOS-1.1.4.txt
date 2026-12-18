@@ -1,0 +1,7 @@
+DTCE Access Admin (iPhone) 1.1.4 - 17 December 2026
+
+- Version 1.1.4 (1.1.3 build 520.1 is on TestFlight).
+- Info.plist ITSAppUsesNonExemptEncryption = NO: the app uses only Apple's own crypto (CryptoKit, CommonCrypto, Security, Face ID)
+  to sign / verify access codes and encrypts no data, so App Store Connect no longer asks the export compliance questions per build
+  (owner's answer for build 239.2 and 520.1: "None of the algorithms mentioned above").
+- No feature change. Checked by the macOS native-ios CI job (simulator build, archive, interop tests); not run on a physical iPhone here.
