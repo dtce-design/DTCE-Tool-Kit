@@ -2042,3 +2042,8 @@ v16.10.36 (owner, 19 December 2026: "allow maginput ng beam/col/slab/ftg mark, k
 yung mark"): dropdown search (ComboKeyGuard) no longer opens the list (an open list dropped the typed choice on a click elsewhere); exact item first;
 typed dropdowns keep the typed text, match the listed case or add the mark to that cell's list. Owner (same day): v16.10.36 goes in the v16.10.35
 release and Store upload (PR #109, replace_pending_store_submission=true per the standing rule).
+v16.10.37 (owner, 19 December 2026: arrow down "kagaya sa excel"; status bar "natatakpan yung input row ko"; "kapag nagselect ako ng no. sana makita ko
+yung sum"): in every GridAppearance table Up / Down leave the cell even in typing mode started by a click (GridEditKeys; F2 / F4 / click in the text = caret
+mode), Left / Right too until something is typed; a dropdown list opened by the click closes unchanged on the arrows (ComboKeyGuard.ClickOpened); the table
+scrolls to keep the current row in view when it gets shorter (GridStatusBar.KeepCurrentInView); selected numbers show Sum / Count / Average at the bottom
+right (src/SelectionSum.cs). Goes in the PR #109 release and Store upload.

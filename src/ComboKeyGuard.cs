@@ -29,8 +29,11 @@ static class ComboKeyGuard {
  static void OnKeyDown(object sender,KeyEventArgs e){var combo=sender as ComboBox;if(combo==null)return;
   if(e.KeyCode==Keys.Escape)Reset(combo);
   if(e.KeyCode==Keys.Enter&&!e.Alt&&!e.Control){e.Handled=true;e.SuppressKeyPress=true;Choose(combo,e.Shift?-1:1);return;}
-  if(combo.DroppedDown||e.Alt||e.Control)return;
-  int step=e.KeyCode==Keys.Down?1:e.KeyCode==Keys.Up?-1:e.KeyCode==Keys.PageDown?10:e.KeyCode==Keys.PageUp?-10:0;if(step==0)return;
+  int step=e.KeyCode==Keys.Down?1:e.KeyCode==Keys.Up?-1:e.KeyCode==Keys.PageDown?10:e.KeyCode==Keys.PageUp?-10:0;
+  /* a list opened by the click on the cell (not by Alt+Down / F4) does not take the arrows: the cell below / above, as in Excel (owner, 19 December 2026) */
+  ClickOpen open;if(combo.DroppedDown&&!e.Alt&&!e.Control&&step!=0&&clickOpened.TryGetValue(combo,out open)){clickOpened.Remove(combo);try{combo.DroppedDown=false;}catch(Exception){}if(open.Index!=combo.SelectedIndex&&open.Index<combo.Items.Count){try{combo.SelectedIndex=open.Index;}catch(Exception){}}}
+  else if((e.Alt||e.KeyCode==Keys.F4)&&combo.DroppedDown==false)clickOpened.Remove(combo);
+  if(combo.DroppedDown||e.Alt||e.Control)return;if(step==0)return;
   e.Handled=true;e.SuppressKeyPress=true;var grid=GridOf(combo);if(grid==null||grid.CurrentCell==null)return;int col=grid.CurrentCell.ColumnIndex,row=grid.CurrentCell.RowIndex;
   try{grid.EndEdit();}catch(InvalidOperationException){}
   Move(grid,col,row,step);}
@@ -53,10 +56,14 @@ static class ComboKeyGuard {
  sealed class Search{internal string Text="";internal DateTime Last;}
  static readonly ConditionalWeakTable<ComboBox,Search> searches=new ConditionalWeakTable<ComboBox,Search>();
  static ToolTip tip;
+ sealed class ClickOpen{internal int Index;}
+ static readonly ConditionalWeakTable<ComboBox,ClickOpen> clickOpened=new ConditionalWeakTable<ComboBox,ClickOpen>();
+ /* the grid opened this list because the cell was clicked */
+ internal static void ClickOpened(ComboBox combo){if(combo==null)return;clickOpened.Remove(combo);clickOpened.Add(combo,new ClickOpen{Index=combo.SelectedIndex});}
  static void Reset(ComboBox combo){Search st;if(searches.TryGetValue(combo,out st))st.Text="";try{if(tip!=null)tip.Hide(combo);}catch(Exception){}}
  static void OnLeave(object sender,EventArgs e){var combo=sender as ComboBox;if(combo!=null)Reset(combo);}
  static void OnKeyPress(object sender,KeyPressEventArgs e){var combo=sender as ComboBox;if(combo==null||combo.DropDownStyle!=ComboBoxStyle.DropDownList||combo.Items.Count==0)return;
-  char ch=e.KeyChar;if(ch!='\b'&&char.IsControl(ch))return;e.Handled=true;var st=searches.GetValue(combo,c=>new Search());var now=DateTime.UtcNow;
+  char ch=e.KeyChar;if(ch!='\b'&&char.IsControl(ch))return;e.Handled=true;clickOpened.Remove(combo);var st=searches.GetValue(combo,c=>new Search());var now=DateTime.UtcNow;
   if(ch=='\b'){if(st.Text.Length>0)st.Text=st.Text.Substring(0,st.Text.Length-1);}else{if((now-st.Last).TotalSeconds>3)st.Text="";st.Text+=ch;}
   st.Last=now;if(st.Text.Length==0){Reset(combo);return;}
   int found=Find(combo,st.Text);

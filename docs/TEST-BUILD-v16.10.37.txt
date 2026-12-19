@@ -1,0 +1,19 @@
+DTCE Tool Kit v16.10.37 (19 December 2026)
+
+Owner:
+- "kapag nag select ako ng cell tapos nag click ako ng arrow down ayusin kung saan dapat ito pupunta kagaya sa excel"
+- "kapag nagiinput ako lalabas yung status bar sa baba, natatakpan yung input row ko. akala ko nawawala na"
+- "kapag nagselect ako ng no. sana makita ko yung sum"
+
+Changes (every table styled by GridAppearance):
+- Arrow keys as in Excel. A click on a cell starts typing mode in these tables, so Up / Down used to move the caret inside the cell
+  (wrapped text) or move inside the dropdown list the click opened. Now Up / Down go to the cell above / below; Left / Right go to the
+  next cell while nothing has been typed yet. F2 / F4 or a click inside the text = edit mode (caret moves, as Excel). A list opened by
+  the click closes without changing the cell and the arrow goes to the next row; a list opened with Alt+Down / F4 takes the arrows.
+  (GridEditKeys, ComboKeyGuard.ClickOpened)
+- When the "rows need attention" status bar appears (or the table gets shorter for any reason) the table scrolls so the row being
+  typed in stays in view (GridStatusBar.KeepCurrentInView).
+- Sum of the selected numbers: with two or more number cells selected, a small box at the bottom right of the table shows
+  Sum, Count and Average (SelectionSum). Text, blank and percent cells are left out.
+- tests/RowHistoryUiTests.cs: number reading, Sum text, arrow moves, current row kept in view.
+Not verified by hand on Windows here; the Windows CI runs RowHistoryUiTests.
