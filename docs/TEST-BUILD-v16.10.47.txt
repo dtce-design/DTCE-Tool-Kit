@@ -1,0 +1,12 @@
+DTCE Tool Kit v16.10.47 (19 December 2026)
+
+Owner: "iba iba yung laman ng 3rd level atbs sa rc works"; chose "Tabs sa baba ng table" and "3 tabs lahat".
+
+Every Reinforced Concrete Works estimate (Beam, Column, Slab, Footing, Wall Footing, RC Wall) has the same sub tabs:
+Measurements, Selected <member> details, Report preview, Rebar by grade and diameter.
+- src/RcDetailTabs.cs (RcRowText): detail text of the selected row (size, quantity, concrete, forms, earthwork, every rebar
+  line with its formula and kg, notes) and the report preview with the rebar to buy by grade and diameter.
+- src/RebarSummary.cs AddRebarSummaryTabs: Column / Footing / Wall Footing / RC Wall get the detail and report pages.
+- src/RcWorksheetLayout.cs: the Beam Estimate gets a Report preview page (its Report()).
+- src/SlabEstimator.cs: "Selected slab / source schedule" renamed "Selected slab details".
+Checked here: mono compile (only the known DeviceDpi errors). Not run on Windows. Not uploaded.

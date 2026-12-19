@@ -2079,3 +2079,6 @@ Not uploaded.
 v16.10.46 (owner, 19 December 2026: "ayaw mag search ng slab mark"; "diba lahat yun sa rc works"): grids that commit a dropdown cell on every change
 (slab / beam / column / footing marks, wall footing type, extra works, openings, finishes, pipe size, steel paint) wait while the user types a search
 (ComboKeyGuard.Searching) and commit on Enter or leaving the cell - the recalculation after the first key had ended the edit. Not uploaded.
+v16.10.47 (owner, 19 December 2026: "iba iba yung laman ng 3rd level atbs sa rc works"; chose tabs under the table, the same tabs everywhere): every RC
+estimate (Beam, Column, Slab, Footing, Wall Footing, RC Wall) has Measurements, Selected <member> details, Report preview, Rebar by grade and diameter
+(src/RcDetailTabs.cs RcRowText, RebarSummary.AddRebarSummaryTabs, RcWorksheetLayout). Not uploaded.
