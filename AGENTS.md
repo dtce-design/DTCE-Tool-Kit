@@ -2047,3 +2047,6 @@ yung sum"): in every GridAppearance table Up / Down leave the cell even in typin
 mode), Left / Right too until something is typed; a dropdown list opened by the click closes unchanged on the arrows (ComboKeyGuard.ClickOpened); the table
 scrolls to keep the current row in view when it gets shorter (GridStatusBar.KeepCurrentInView); selected numbers show Sum / Count / Average at the bottom
 right (src/SelectionSum.cs). Goes in the PR #109 release and Store upload.
+v16.10.38 (owner, 19 December 2026: "bakit yung drop down may sariling drop down sa loob"): selected dropdown cells were painted natively (Windows ▾ button)
+by the selection painter and then got our chevron too; DropdownChrome.Paints cells are skipped by the selection painter and DropdownChrome draws the
+current-cell ring. Goes in the PR #109 release and Store upload.
