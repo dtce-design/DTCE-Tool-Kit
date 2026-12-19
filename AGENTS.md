@@ -2024,3 +2024,6 @@ highlighted item (the open list's own selection, also a mouse-hovered one) into 
 v16.10.34 (owner, 18 December 2026: "sa rc estimate, pwede mo lagyan ng id para malaman ko kung anong row yung kinuha yung estimate"; "kagaya nung may
 automatic id"): Beam / Slab Estimate "Entry ID (auto)" column (EstimateRowIds, BM-001 / SL-001, first display column, appended last so column indices
 stay), saved as attribute id, EstimateInput.RowId shown in the reports and BOQ cut sources. Not uploaded.
+New owner request (19 December 2026, "push at upload sa store"): release v16.10.34 (User and Admin; v16.10.33 dropdown search / Enter, v16.10.34 Beam / Slab
+Estimate entry IDs) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true
+per the standing rule - the pending v16.10.32 submissions are replaced; User visibility stays Public; no TestFlight). Later versions again need a new request.
