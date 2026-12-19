@@ -2066,3 +2066,7 @@ F2 / a click in the text edits part of it. Not uploaded.
 v16.10.42 (owner, 19 December 2026: "sa drop down kapag nag f2 ... right arrow ... pupunta sa dulo ng text hindi sa susunod na cell"): after
 F2 / F4 or a click in its text, a typed dropdown cell keeps Left / Right / Home / End for its caret (GridEditKeys.ComboCaret on the combo's
 own text box); without F2 they go to the next cell. Not uploaded.
+v16.10.43 (owner, 19 December 2026: "ayusin mo din yung presentation ng calculation sa reports lalo na sa Reinforced concrete works"): BOQ
+calculation reports write a source with several bars one line per bar (position named, result on the right), then the source total
+(QuantityReportLayout.Parts, RichReport.CalcPart); the rebar TOTAL TO BUY is calculated only in the reinforcing steel record (not twice);
+formulas do not repeat their result. Not uploaded.

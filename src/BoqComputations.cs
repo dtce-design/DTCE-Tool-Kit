@@ -28,6 +28,7 @@ static class BoqComputations {
  internal static string Earth(EarthworkMaterial m){return "bank "+N(m.Bank)+" m³; reusable "+N(m.Reusable)+"%, swell "+N(m.Swell)+"%, shrink "+N(m.Shrink)+"% → loose "+N(m.LooseAvailable)+" m³, compacted "+N(m.CompactedAvailable)+" m³";}
  /* rebar: pieces × cut × kg/m = net, + laps, + allocated offcut = purchase */
  /* the numbers only; the bar formula (lengths, hooks, laps) is in the reinforcing steel calculation record */
- internal static string Rebar(StockAllocation a){return "G"+a.Demand.Grade+" "+RebarDiameterText.Format(a.Demand.Diameter)+": "+a.Demand.Pieces+" pcs × "+N(a.Demand.Cut)+" m × "+N(a.UnitMass)+" kg/m = "+N(a.Net)+" kg net + laps "+N(a.Splice)+" + allocated offcut "+N(a.Waste)+" = "+N(a.Purchase)+" kg";}
+ internal static string Rebar(StockAllocation a){string part=a.Line==null||string.IsNullOrWhiteSpace(a.Line.Part)?"":a.Line.Part.Trim()+", ";
+  return part+"G"+a.Demand.Grade+" "+RebarDiameterText.Format(a.Demand.Diameter)+": "+a.Demand.Pieces+" pcs × "+N(a.Demand.Cut)+" m × "+N(a.UnitMass)+" kg/m = "+N(a.Net)+" kg net + laps "+N(a.Splice)+" + allocated offcut "+N(a.Waste)+" = "+N(a.Purchase)+" kg";}
 }
 }
