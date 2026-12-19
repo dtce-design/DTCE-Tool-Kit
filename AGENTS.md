@@ -2094,3 +2094,6 @@ v16.10.51 (owner, 19 December 2026: "dapat if nag add row ako anywhere in betwee
 changed" of 17 November / 18 December): automatic IDs (prefix-nnn of the table) follow the row order in the BOQ tables, steel tables and Beam / Slab
 estimates (src/RowIdRenumber.cs); typed IDs of another form kept; excluded rows keep their place; renamed IDs follow in other tables' ID columns
 (never the Schedule mark). Masonry wall IDs (W001, DXF) are not renumbered. Not uploaded.
+v16.10.52 (owner's Slab Estimate screenshot, 19 December 2026: "anong mali dito", "Enter whole long CONT count"): blank hidden CONT / END counts take
+the schedule default at every recalculation (SlabEstimatorForm.FillBlankCounts) - a slab mark pasted or filled down left them blank; typed counts kept.
+Owner ("paki push yung last"): v16.10.52 to main for the GitHub release after its Windows CI passes; no Store upload.

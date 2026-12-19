@@ -1,0 +1,7 @@
+DTCE Tool Kit v16.10.52 (19 December 2026)
+
+Owner's Slab Estimate screenshot ("anong mali dito"): SL-030 / SL-031 showed "Enter whole long CONT count". The hidden CONT / END support
+counts were set only when the slab mark was picked from its list (SetSupportDefaults on a cell change outside filling), so a mark pasted or
+filled down left them blank. RecalculateRows now fills blank counts from the schedule (SlabEstimatorForm.FillBlankCounts: CONT and END
+bars both -> 1 / 1, one kind only -> 2 / 0); typed counts are kept.
+Compiled here; not run on Windows. Not uploaded to the Store.
