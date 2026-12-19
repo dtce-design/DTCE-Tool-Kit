@@ -2084,3 +2084,6 @@ estimate (Beam, Column, Slab, Footing, Wall Footing, RC Wall) has Measurements, 
 (src/RcDetailTabs.cs RcRowText, RebarSummary.AddRebarSummaryTabs, RcWorksheetLayout). Not uploaded.
 v16.10.48 (owner, 19 December 2026: "icheck pano icocompute yung distribution bars"; "kung ano ang tama"; CONT strip stays on the entered adjacent span):
 slab top distribution bars are cut panel width + 1/2 class B lap per CONT end + 90° hook 12 db per END / free end (no 2 Ld); count unchanged. Not uploaded.
+v16.10.49 (owner, 19 December 2026: "oo sundan mo yung rcdc"; RCDC top layout / BBS checked; supersedes the v16.10.48 laps / hooks): slab top
+distribution bars as the RCDC BBS - own side of each support strip, strip = short span / 4, count over the strip less 2 cover, length = panel width
+- (strip - cover) at each end with top bars - cover at an end without; straight. Main top bars unchanged pending the span basis. Not uploaded.
