@@ -2035,3 +2035,6 @@ PreProcessing (v16.10.32 Published). Certification is not guaranteed. v16.10.35 
 v16.10.35 (owner, 19 December 2026: "kapag nag undo redo ako bat bumabalik sa start, di ko nakikita if ano ang naundo at redo"): table Undo / Redo
 (GridEditHistory) keep the scroll position, select the changed cells (first one current and in view) and show a short note naming the change and its
 row / column (GridEditHistory.ShowChange / Changes). Not uploaded.
+New owner request (19 December 2026, "push at upload sa store"): release v16.10.35 (User and Admin; Undo / Redo keep the table position and show the
+change) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per
+the standing rule - the pending v16.10.34 submissions are replaced; User visibility stays Public; no TestFlight). Later versions again need a new request.
