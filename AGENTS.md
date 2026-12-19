@@ -2032,3 +2032,6 @@ column, fixed in EstimateRowIds.Add; CI green; GitHub release OK). Store run 504
 (visibility Public) created and committed, "accepted for processing". Admin 1152921505702765024 (visibility Private) was created and committed, but the job
 failed on an HTTP 500 from the Store API while polling; the read-only store_status run 50437724105 then showed both User and Admin v16.10.34 in
 PreProcessing (v16.10.32 Published). Certification is not guaranteed. v16.10.35 and later need a new explicit request.
+v16.10.35 (owner, 19 December 2026: "kapag nag undo redo ako bat bumabalik sa start, di ko nakikita if ano ang naundo at redo"): table Undo / Redo
+(GridEditHistory) keep the scroll position, select the changed cells (first one current and in view) and show a short note naming the change and its
+row / column (GridEditHistory.ShowChange / Changes). Not uploaded.

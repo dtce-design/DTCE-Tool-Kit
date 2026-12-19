@@ -1,0 +1,12 @@
+DTCE Tool Kit v16.10.35 (19 December 2026)
+
+Owner: "kapag nag undo redo ako bat bumabalik sa start, di ko nakikita if ano ang naundo at redo"
+
+- Undo / Redo (Ctrl+Z / Ctrl+Y, right-click menu) in every table with row history (GridEditHistory: Bill of Quantities,
+  estimates, POW and the others) keep the scroll position instead of jumping back to the first row.
+- The cells that changed are selected; the first one becomes the current cell and is scrolled into view.
+- A short note beside it names the change: "Undo: edit inputs - row 51, Rebar diameter mm" (more rows / columns counted).
+- Restored or removed rows (delete / insert row) are selected the same way.
+- tests/RowHistoryUiTests.cs: undo / redo far down a 60-row table keep the view and select the changed cell.
+
+Not verified by hand on Windows here (no display); the Windows CI runs RowHistoryUiTests.
