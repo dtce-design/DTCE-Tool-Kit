@@ -1,0 +1,12 @@
+DTCE Tool Kit v16.10.48 (19 December 2026)
+
+Owner: "icheck pano icocompute yung distribution bars"; "kung ano ang tama".
+
+Slab Estimate top distribution bars: cut length was panel width + 2 Ld. Now (SlabEstimatorEngine addDistribution):
+- panel width along the support,
+- + 1/2 class B lap at each CONT end (the slab beyond carries the other half: one full lap per splice),
+- + 90 degree hook 12 db at each END / free end (develop fy, NSCP 424.4.3.4),
+- rounded up to 25 mm. No 2 Ld.
+The ends follow the supports at the ends of the bar: distribution over the LONG support ends at the SHORT supports (short CONT count),
+over the SHORT support at the LONG supports. Count and strip width unchanged (owner: continuous strip from the entered adjacent span).
+Checked here: ManualSlabTests (18) and SlabEstimatorTests pass under mono. Not run on Windows. Not uploaded.

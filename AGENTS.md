@@ -2082,3 +2082,5 @@ v16.10.46 (owner, 19 December 2026: "ayaw mag search ng slab mark"; "diba lahat 
 v16.10.47 (owner, 19 December 2026: "iba iba yung laman ng 3rd level atbs sa rc works"; chose tabs under the table, the same tabs everywhere): every RC
 estimate (Beam, Column, Slab, Footing, Wall Footing, RC Wall) has Measurements, Selected <member> details, Report preview, Rebar by grade and diameter
 (src/RcDetailTabs.cs RcRowText, RebarSummary.AddRebarSummaryTabs, RcWorksheetLayout). Not uploaded.
+v16.10.48 (owner, 19 December 2026: "icheck pano icocompute yung distribution bars"; "kung ano ang tama"; CONT strip stays on the entered adjacent span):
+slab top distribution bars are cut panel width + 1/2 class B lap per CONT end + 90° hook 12 db per END / free end (no 2 Ld); count unchanged. Not uploaded.
