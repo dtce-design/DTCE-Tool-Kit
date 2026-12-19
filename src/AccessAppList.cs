@@ -13,8 +13,8 @@ class AccessAppList:Panel {
  public int ContentHeight{get{return boxes.Count==0?0:boxes[boxes.Count-1].Bottom+8;}}
  public AccessAppList(){AutoScroll=true;BackColor=Color.White;BorderStyle=BorderStyle.FixedSingle;
   int y=4;for(int i=0;i<ProgramAccess.Workspaces.Length;i++){var w=ProgramAccess.Workspaces[i];bool head=w.Mask==0;int index=i;
-   var box=new CheckBox{Text=w.Name,UseMnemonic=false,AutoCheck=false,ThreeState=true,AutoSize=false,Location=new Point(8+w.Level*22,y),Size=new Size(520-w.Level*22,24),Font=ReportPaperScope.MakeFont(head?9.75f:9.25f,head&&w.Level==0?FontStyle.Bold:head?FontStyle.Italic:FontStyle.Regular),Tag=index};
-   box.Click+=(o,e)=>Toggle(index);Controls.Add(box);boxes.Add(box);y+=head&&w.Level==0&&i>0?26:24;if(head&&w.Level==0&&i>0)box.Top+=2;}
+   var box=new CheckBox{Text=w.Name,UseMnemonic=false,AutoCheck=false,ThreeState=true,AutoSize=false,Location=new Point(8+w.Level*22,y),Size=new Size(520-w.Level*22,24),Font=ReportPaperScope.MakeFont(head||w.Level==0?9.75f:9.25f,w.Level==0?FontStyle.Bold:head?FontStyle.Italic:FontStyle.Regular),Tag=index};
+   box.Click+=(o,e)=>Toggle(index);Controls.Add(box);boxes.Add(box);y+=w.Level==0&&i>0?26:24;if(w.Level==0&&i>0)box.Top+=2;}
   Resize+=(o,e)=>{foreach(var b in boxes)b.Width=Math.Max(120,ClientSize.Width-b.Left-8);};
  }
  /* the programs checked (ProgramAccess bits) */

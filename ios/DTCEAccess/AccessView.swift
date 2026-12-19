@@ -17,26 +17,22 @@ struct AccessView: View {
     /// Every workspace, grouped, with a sub check box each (owner, 19 December 2026); same list as Windows (src/ProgramAccess.cs Workspaces) and the web
     /// generator. (level, name, access); access 0 = a group heading (the rows under it). Rows with the same access check together.
     private static let workspaces: [(Int,String,Int)] = [
-        (0,"Schedule Formatters",0),
-        (1,"Beam Schedule Formatter",65),(1,"Slab Schedule Formatter",65),(1,"Column Schedule Formatter",65),(1,"Foundation Formatter",65),
-        (0,"Bill of Quantities",0),
-        (1,"Bill of Quantities / Estimators",2),(1,"Bar Bending Schedule",4096),
+        (0,"Schedule Formatters (Beam, Slab, Column, Foundation)",65),
+        (0,"Bill of Quantities (Estimators, Bar Bending Schedule)",4098),
         (0,"Design Sheets",0),
-        (1,"Design Loads",0),
-        (2,"Live Loads",18560),(2,"Dead Loads",18560),(2,"Wind Load (NSCP 2015)",18560),(2,"Earthquake Load & RSA Curve Builder",18560),(2,"Load Combinations (NSCP 2015)",18560),
+        (1,"Design Loads (Live, Dead, Wind, Earthquake, Load Combinations)",18560),
         (1,"Foundations",0),
         (2,"Strap Foundation",1024),(2,"Pile Capacity",1024),(2,"Pile Cap Design",1024),
         (1,"Trusses",0),
         (2,"Truss Connections",32),(2,"Truss Support on RC",512),
         (1,"Beam Design (with deflection)",256),(1,"Purlin Design",16),(1,"Splice, Development & Hooks",4),(1,"Staircase Design",8192),
-        (0,"STAAD and Structural Report",0),
-        (1,"STAAD (Beam Offsets, Floor Diaphragm)",256),(1,"Structural Report (RCDC / SFA)",256)]
+        (0,"STAAD and Structural Report",256)]
     private func maskOf(_ i: Int) -> Int { let w = Self.workspaces[i]; if w.2 != 0 { return w.2 }; var m = 0, j = i + 1; while j < Self.workspaces.count && Self.workspaces[j].0 > w.0 { m |= Self.workspaces[j].2; j += 1 }; return m }
     private var selectedMask: Int { model.allowedApps.reduce(0) { $0 | $1 } }
     private func workspaceRow(_ i: Int) -> some View {
         let w = Self.workspaces[i], m = maskOf(i), s = selectedMask
         let all = (s & m) == m, some = (s & m) != 0
-        let font: Font = w.2 != 0 ? .subheadline : w.0 == 0 ? .subheadline.bold() : .subheadline.weight(.semibold)
+        let font: Font = w.0 == 0 ? .subheadline.bold() : w.2 != 0 ? .subheadline : .subheadline.weight(.semibold)
         return Button { toggle(i); model.touch() } label: {
             HStack(spacing:10) {
                 Image(systemName:all ? "checkmark.circle.fill" : some ? "minus.circle.fill" : "circle").font(.title3).foregroundStyle(some ? accent : Color.secondary)

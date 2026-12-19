@@ -7,25 +7,21 @@ const unavailable = !globalThis.isSecureContext || !globalThis.crypto?.subtle ||
 // Every workspace, grouped, with a sub check box each (owner, 19 December 2026); same list as Windows (src/ProgramAccess.cs Workspaces) and the iPhone app.
 // [level, name, access]; access 0 = a group heading (the rows under it). Rows with the same access check together.
 const workspaces = [
-  [0,'Schedule Formatters',0],
-  [1,'Beam Schedule Formatter',65],[1,'Slab Schedule Formatter',65],[1,'Column Schedule Formatter',65],[1,'Foundation Formatter',65],
-  [0,'Bill of Quantities',0],
-  [1,'Bill of Quantities / Estimators',2],[1,'Bar Bending Schedule',4096],
+  [0,'Schedule Formatters (Beam, Slab, Column, Foundation)',65],
+  [0,'Bill of Quantities (Estimators, Bar Bending Schedule)',4098],
   [0,'Design Sheets',0],
-  [1,'Design Loads',0],
-  [2,'Live Loads',18560],[2,'Dead Loads',18560],[2,'Wind Load (NSCP 2015)',18560],[2,'Earthquake Load & RSA Curve Builder',18560],[2,'Load Combinations (NSCP 2015)',18560],
+  [1,'Design Loads (Live, Dead, Wind, Earthquake, Load Combinations)',18560],
   [1,'Foundations',0],
   [2,'Strap Foundation',1024],[2,'Pile Capacity',1024],[2,'Pile Cap Design',1024],
   [1,'Trusses',0],
   [2,'Truss Connections',32],[2,'Truss Support on RC',512],
   [1,'Beam Design (with deflection)',256],[1,'Purlin Design',16],[1,'Splice, Development & Hooks',4],[1,'Staircase Design',8192],
-  [0,'STAAD and Structural Report',0],
-  [1,'STAAD (Beam Offsets, Floor Diaphragm)',256],[1,'Structural Report (RCDC / SFA)',256]];
+  [0,'STAAD and Structural Report',256]];
 const allApps = workspaces.reduce((n,w)=>n|w[2],0);
 const maskOf = i => { if(workspaces[i][2]) return workspaces[i][2]; let m=0; for(let j=i+1;j<workspaces.length&&workspaces[j][0]>workspaces[i][0];j++) m|=workspaces[j][2]; return m; };
 const expand = v => { v&=allApps; if(v&65) v|=65; if(v&18560) v|=18560; return v; };
 let selectedApps = 0;
-const appBoxes = workspaces.map((w,i)=>{const label=document.createElement('label');label.className='check level'+w[0]+(w[2]?'':' group');const box=document.createElement('input');box.type='checkbox';box.className='app';box.dataset.index=i;const span=document.createElement('span');span.textContent=w[1];label.append(box,span);$('apps').append(label);return box;});
+const appBoxes = workspaces.map((w,i)=>{const label=document.createElement('label');label.className='check level'+w[0]+(w[2]&&w[0]?'':' group');const box=document.createElement('input');box.type='checkbox';box.className='app';box.dataset.index=i;const span=document.createElement('span');span.textContent=w[1];label.append(box,span);$('apps').append(label);return box;});
 function showApps(){appBoxes.forEach((box,i)=>{const m=maskOf(i);box.checked=(selectedApps&m)===m;box.indeterminate=!box.checked&&(selectedApps&m)!==0;});}
 function setApps(v){selectedApps=expand(v);showApps();}
 appBoxes.forEach((box,i)=>box.addEventListener('change',()=>{const m=maskOf(i);setApps((selectedApps&m)===m?selectedApps&~m:selectedApps|m);clearOutput();}));
