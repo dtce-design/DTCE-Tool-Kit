@@ -216,7 +216,7 @@ def prepare():
 def check_build(app_id, version):
     if not re.fullmatch(r'\d+', app_id) or not re.fullmatch(r'\d+\.\d+', version):
         raise ValueError('Invalid app ID or build number')
-    for _ in range(30):
+    for _ in range(120):
         builds = api_get('builds', {'filter[app]': app_id, 'filter[version]': version, 'limit': '5'}).get('data', [])
         if builds:
             state = builds[0]['attributes']['processingState']
