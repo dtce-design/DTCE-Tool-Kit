@@ -2117,3 +2117,7 @@ the "RC settings" plan; supersedes the v16.10.54 card and the Member settings wi
 RcSettingsWindow; RC Start button and "RC settings…" first in each RC estimate's Settings menu): tab "All members" (f'c, grades as option
 buttons, commercial lengths as check boxes), then one tab per member with "Same as All members" and only its needed options, bound to the
 existing controls; "More settings…" opens the older full panel. Nothing new is saved. Not uploaded.
+New owner request (19 December 2026, "Push and upload sa lahat ng apps"): release v16.10.55 (User and Admin; v16.10.54 / v16.10.55 RC settings window)
+after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the
+standing rule - the pending v16.10.53 submissions are replaced; User visibility stays Public). iPhone app and web generator unchanged (no new program;
+iPhone 1.1.4 already on TestFlight), so no TestFlight upload. Later versions again need a new explicit request.
