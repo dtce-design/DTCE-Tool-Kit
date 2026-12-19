@@ -3,7 +3,7 @@ namespace BeamScheduleFormatter {
 // Reports are built from calculation records, never from clipped console columns.
 static class TakeoffEngineeringReports {
  static string N(double value){return value.ToString("0.###",CultureInfo.InvariantCulture);}
- static string Source(EstimateInput entry){return entry.Description+" / "+entry.Beam+" · Qty "+entry.Quantity;}
+ static string Source(EstimateInput entry){return EstimateRowIds.Label(entry.RowId,entry.Description)+" / "+entry.Beam+" · Qty "+entry.Quantity;}
  static EngineeringReport New(string title,ProjectInformation p,string mode){var report=ProfessionalReport.Create(title,p.Name,p.Location,p.Office);report.Subtitle=mode+" · Quantity take-off and calculation backup";return report;}
  /* Owner (19 November 2026, "wala naman pinagbago ang detailed at extensive"): Extensive adds the full calculation trace of every
     bar - pieces x cut length x unit mass, lap and offcut, and the commercial bars cut for it - after the Detailed tables. */
