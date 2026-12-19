@@ -2027,3 +2027,8 @@ stay), saved as attribute id, EstimateInput.RowId shown in the reports and BOQ c
 New owner request (19 December 2026, "push at upload sa store"): release v16.10.34 (User and Admin; v16.10.33 dropdown search / Enter, v16.10.34 Beam / Slab
 Estimate entry IDs) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true
 per the standing rule - the pending v16.10.32 submissions are replaced; User visibility stays Public; no TestFlight). Later versions again need a new request.
+Done 19 December 2026: v16.10.34 merged to main (PR #108; the first Windows CI failed - the Entry ID column could not be moved before the frozen first
+column, fixed in EstimateRowIds.Add; CI green; GitHub release OK). Store run 50437071844 (replace_pending_store_submission=true): User 1152921505702764885
+(visibility Public) created and committed, "accepted for processing". Admin 1152921505702765024 (visibility Private) was created and committed, but the job
+failed on an HTTP 500 from the Store API while polling; the read-only store_status run 50437724105 then showed both User and Admin v16.10.34 in
+PreProcessing (v16.10.32 Published). Certification is not guaranteed. v16.10.35 and later need a new explicit request.
