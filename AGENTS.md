@@ -2057,3 +2057,6 @@ later need a new explicit request.
 v16.10.39 (owner, 19 December 2026: "sa calculation yung id na ang ipapakita para madaling hanapin"; "hindi na yung description etc."): BOQ
 calculation report lines name each source by its Entry ID only (QuantityReportLayout.IdOf: BM-001, F-001, W001; a "20mm" diameter part kept;
 no ID = text kept); the inputs of each ID are in Appendix A. Not uploaded.
+v16.10.40 (owner, 19 December 2026, again: "bakit yung drop down may ibang drop down din sa loob niya"): the edit-mode combo of a table
+cell (opened by a click) is painted like the cell - no native frame / ▾ button (DropdownChrome.DrawEditing, attached on
+EditingControlShowing). Not uploaded.
