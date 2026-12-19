@@ -2063,3 +2063,6 @@ EditingControlShowing). Not uploaded.
 v16.10.41 (owner, 19 December 2026: "if mag input ako tapos mag type automatic na magdelete or override yung laman niya"): a clicked table
 cell starts editing with its text selected (GridAppearance BeginEdit(true); formula text selected too), so typing replaces it as in Excel;
 F2 / a click in the text edits part of it. Not uploaded.
+v16.10.42 (owner, 19 December 2026: "sa drop down kapag nag f2 ... right arrow ... pupunta sa dulo ng text hindi sa susunod na cell"): after
+F2 / F4 or a click in its text, a typed dropdown cell keeps Left / Right / Home / End for its caret (GridEditKeys.ComboCaret on the combo's
+own text box); without F2 they go to the next cell. Not uploaded.
