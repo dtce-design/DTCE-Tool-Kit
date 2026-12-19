@@ -1,0 +1,13 @@
+DTCE Tool Kit v16.10.45 (19 December 2026)
+
+Owner's screenshot: Edit beam schedule URFB-003 (a DXF beam schedule) -> Save schedule ->
+"Mixed/unknown stirrup legs or diameters in revised mark URB-003; a project-specific tie detail is required."
+
+Cause: the DXF writes the tie bar as "%%C10". The editor showed it as is and saved "O%%C10", which the tie reader refused.
+Fix:
+- The editor shows and saves only the tie bar number (%%C10, Ø10, #10, 10mm -> 10) and the leg count (2L -> 2)
+  (ManualBeamSchedule.DiaDigits / LegDigits).
+- The tie reader (RevisedSchedule.AddTies) also accepts "2" / "2L" and "%%C10" / "O10" / "10mm".
+
+Checked: mono logic test of DiaDigits / LegDigits and the tie pattern; tests/RowHistoryUiTests.cs check added.
+Not run on Windows here.

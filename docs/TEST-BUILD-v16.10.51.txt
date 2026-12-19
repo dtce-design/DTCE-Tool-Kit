@@ -1,0 +1,15 @@
+DTCE Tool Kit v16.10.51 (19 December 2026)
+
+Owner: "dapat if nag add row ako anywhere in between dapat nag aauto renumber yung id".
+
+Automatic row IDs follow the row order (src/RowIdRenumber.cs), in the Bill of Quantities tables (AssignRowIds), the structural steel
+tables (AssignStructuralSteelIds) and the Beam / Slab estimates (EstimateRowIds, BM-001 / SL-001):
+- IDs of the table's own automatic form (prefix-nnn) are numbered 001, 002 ... from the top; a row inserted in between gets its number
+  as soon as it has input and the rows below move up one; a deleted row closes the gap; a copied row gets its own number;
+- an ID typed in another form (e.g. "M1", "MY-ID") is kept as typed;
+- a row left out of the totals keeps its place and its number (held value);
+- Cut & Fill keeps each row's CUT / FILL / CUTFILL kind on the shared number;
+- renamed IDs are renamed at once (no chaining) in the columns of other tables that name a row by its ID (header with "ID":
+  Structure ID, Finish ID ...); the Schedule mark column and other text are never changed.
+Masonry walls keep their W001 numbering (DXF wall IDs), not renumbered.
+Checked here: RowIdRenumberTests (7, new, in scripts/Test.ps1) under mono. Not run on Windows. Not uploaded.

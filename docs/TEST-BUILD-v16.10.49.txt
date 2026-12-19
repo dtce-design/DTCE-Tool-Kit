@@ -1,0 +1,14 @@
+DTCE Tool Kit v16.10.49 (19 December 2026)
+
+Owner: "sure kang di distribution bars yung naka perpendicular sa top bars?"; "oo sundan mo yung rcdc"; "icheck mo din if pano kinocompute dito
+sa BBS" (RCDC SECOND_FLOOR in-plan top layout and BBS; project data, not committed).
+
+RCDC BBS, panel BS5 (clear 5650 x 3675, beams 350, cover 20, #10 @ 275 distribution):
+- strip = short clear span / 4 = 920 from the support face, in both directions;
+- distribution spread over the strip less the cover at both sides: ceil(880 / 275) + 1 = 5 bars (T23-T26);
+- distribution length between the perpendicular strips: 5650 - 2 x 900 = 3850 (T24 / T26), 3675 - 2 x 900 = 1875 (T23 / T25); straight, no hooks;
+- each panel carries its own side of a continuous support (the next panel has its own marks).
+Slab Estimate (supersedes v16.10.48): own side per support, strip = short span / 4 (up to 10 mm), count over the strip less 2 x cover, length
+= panel width - (strip - cover) at each end with top bars - cover at an end without. Spans as entered (RCDC uses clear spans).
+Main top bars unchanged (own span / 4, 2 Ld) - to be decided with the owner (span basis).
+Checked here: ManualSlabTests (24, RCDC panel 3850 / 1875 / 5 bars) and SlabEstimatorTests pass under mono. Not run on Windows. Not uploaded.

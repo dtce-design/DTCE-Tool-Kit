@@ -1,0 +1,13 @@
+DTCE Tool Kit v16.10.42 (19 December 2026)
+
+Owner: "sa drop down kapag nag f2 ako mageedit yung text tapos kapag mag right arrow ako dapat pupunta sa dulo ng text hindi sa
+susunod na cell e naka F2 ako"
+
+Cause: the table's combo editing control does not want Left / Right / Home / End (DataGridViewComboBoxEditingControl
+.EditingControlWantsInputKey), so the table moved to the next cell even after F2.
+
+Fix (src/GridEditKeys.cs, ComboCaret): F2 / F4 on a typed dropdown puts the caret at the end of its text; the dropdown's own text box
+(GetComboBoxInfo hwndItem of the app's own combo) is watched, and after F2 / F4 or a click in the text Left / Right / Home / End move the
+caret inside the text (Shift selects) before the table sees them. Without F2 the arrows still go to the next cell (Excel's Enter mode).
+
+Compiled with mono (only the known DeviceDpi errors); not run by hand on Windows.

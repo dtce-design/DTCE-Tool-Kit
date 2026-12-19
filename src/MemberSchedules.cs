@@ -52,7 +52,7 @@ partial class ProgramOfWorksForm {
    memberSchedules.Add(new MemberSchedule{Kind="WallFooting",Schedule=wallTypes,Estimate=wall,Targets=wallTargets,Extra=7});SeedWallFootingTypes();}
   foreach(var g in new[]{cs,fs,canopyTypes,wallTypes}){if(g==null)continue;g.AllowUserToAddRows=false;g.AllowUserToDeleteRows=false;g.ReadOnly=true;}
   foreach(var m in memberSchedules){var s=m;var g=s.Estimate;var mark=new DataGridViewComboBoxColumn{Name=ScheduleMarkColumn,HeaderText="Schedule mark",Width=120,FlatStyle=FlatStyle.Flat,DisplayStyle=DataGridViewComboBoxDisplayStyle.DropDownButton,ToolTipText="Choose a type from the "+s.Kind+" Schedule; blank = this row's own values.",SortMode=DataGridViewColumnSortMode.NotSortable};mark.DefaultCellStyle.BackColor=ModernUi.Input;mark.Items.Add("");int at=g.Columns.Add(mark);g.Columns[at].DisplayIndex=Math.Min(2,g.Columns.Count-1);
-   g.CurrentCellDirtyStateChanged+=(x,e)=>{if(g.IsCurrentCellDirty&&g.CurrentCell!=null&&g.CurrentCell.OwningColumn.Name==ScheduleMarkColumn)g.CommitEdit(DataGridViewDataErrorContexts.Commit);};
+   g.CurrentCellDirtyStateChanged+=(x,e)=>{if(g.IsCurrentCellDirty&&!ComboKeyGuard.Searching(g)&&g.CurrentCell!=null&&g.CurrentCell.OwningColumn.Name==ScheduleMarkColumn)g.CommitEdit(DataGridViewDataErrorContexts.Commit);};
    g.CellValueChanged+=(x,e)=>{if(!filling&&e.RowIndex>=0&&e.ColumnIndex>=0&&g.Columns[e.ColumnIndex].Name==ScheduleMarkColumn)Recalculate();};
    s.Schedule.CellValueChanged+=(x,e)=>{if(!filling&&e.RowIndex>=0&&e.ColumnIndex==0)RefreshScheduleMarks(s);};}
  }

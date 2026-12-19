@@ -33,7 +33,14 @@ static class QuantityReportLayout {
  static string Basis(string basis,string where){if(basis==null)return basis;var m=Regex.Match(basis,@"^sum of (\d+) sources?:.*?= ([^=(]+?)\s*(\(each source.*\))?$");return m.Success?"Σ "+m.Groups[1].Value+" source lines"+(string.IsNullOrEmpty(where)?"":" in "+where)+" = "+m.Groups[2].Value.Trim():basis;}
  /* source table -> No. | Source / member | Calculation | Result; sources with the same calculation are one line (the members listed once,
     "40 × 4.5 = 180 m3"), ending with the TOTAL row */
- static string Name(string source){return Clean(source).Replace(" | "," / ");}
+ /* calculation lines name a source by its Entry ID only (owner, 19 December 2026: "sa calculation yung id na ang ipapakita para madaling
+    hanapin"; "hindi na yung description etc."): "BM-001 | B1 | Ground floor | …" -> "BM-001", "Footing F-001 | …" -> "F-001", a bar diameter
+    part ("20mm") kept; sources without an ID keep their text. The inputs of each ID are in Appendix A. */
+ static readonly Regex IdWord=new Regex(@"^[A-Z][A-Z0-9]{0,9}(-\d{1,4}|\d{3,})$");
+ internal static string IdOf(string source){if(string.IsNullOrWhiteSpace(source))return null;var parts=source.Split(new[]{" | "},StringSplitOptions.None).Select(x=>x.Trim()).ToList();
+  string id=null;foreach(var part in new[]{parts[0],parts[parts.Count-1]}){var words=part.Split(' ');string last=words[words.Length-1];if(IdWord.IsMatch(last)&&(words.Length==1||words.Length<=4&&part==parts[0])){id=last;break;}}
+  if(id==null)return null;var dia=parts.Skip(1).FirstOrDefault(x=>Regex.IsMatch(x,@"^\d+(\.\d+)?\s*mm$"));return dia==null?id:id+" / "+dia;}
+ static string Name(string source){string id=IdOf(Clean(source));return id??Clean(source).Replace(" | "," / ");}
  internal static string Clean(string text){return text==null?null:Regex.Replace(text,@"\s*\|\s*Manual\s*\|\s*Manual beam schedules","");}
  /* "Footing F-001 / F, Footing F-002 / F, …" -> "Footing F-001 to F-060 / F": the common first word and last part written once,
     runs of 3 or more consecutive numbers as a range */
@@ -52,12 +59,29 @@ static class QuantityReportLayout {
   return string.Join(", ",parts);}
  /* source lines as a calculation sheet: "1  Beam B-1 to B-40 / Level … (40 sources, same calculation)" in bold, the calculation with its
     values under it, the result on the right ("40 × 4.5 = 180 m3"), then the Total under a rule */
- static void Sources(RichReport rep,EngineeringReportBlock r){if(r.Rows.Count==0)return;int n=0;double sum=0;bool numeric=true;string unit=null;
+ static void Sources(RichReport rep,EngineeringReportBlock r){if(r.Rows.Count==0)return;double sum=0;bool numeric=true;string unit=null;
   foreach(var row in r.Rows){double q;if(double.TryParse(row[1],NumberStyles.Float,Ci,out q))sum+=q;else numeric=false;if(unit==null)unit=row[2];else if(unit!=row[2])numeric=false;}
-  foreach(var g in r.Rows.GroupBy(row=>(row[3]??"")+"\u0001"+row[1]+"\u0001"+row[2])){var first=g.First();int count=g.Count();string calc=string.IsNullOrWhiteSpace(first[3])?"entered value":first[3];
-   double q;string result=count>1&&double.TryParse(first[1],NumberStyles.Float,Ci,out q)?count.ToString(Ci)+" × "+first[1]+" = "+(q*count).ToString("0.###",Ci)+" "+first[2]:first[1]+" "+first[2];
-   string names=Members(g.Select(row=>Name(row[0])).ToList());rep.Calc((++n).ToString(Ci),count>1?names+"  ("+count.ToString(Ci)+" sources, each)":names,calc,result);}
-  if(numeric&&n>1)rep.Calc("","","Total (lines 1 to "+n.ToString(Ci)+")",sum.ToString("0.###",Ci)+" "+unit,true);}
+  int groups=0;
+  foreach(var g in r.Rows.GroupBy(row=>(row[3]??"")+"\u0001"+row[1]+"\u0001"+row[2])){var first=g.First();int count=g.Count();groups++;string calc=string.IsNullOrWhiteSpace(first[3])?"entered value":first[3];
+   double q;bool num=double.TryParse(first[1],NumberStyles.Float,Ci,out q);
+   string result=count>1&&num?count.ToString(Ci)+" × "+first[1]+" = "+(q*count).ToString("0.###",Ci)+" "+first[2]:first[1]+" "+first[2];
+   string names=Members(g.Select(row=>Name(row[0])).ToList());string label=count>1?names+"  ("+count.ToString(Ci)+" sources, each)":names;
+   var parts=Parts(calc);
+   if(parts==null){rep.Calc("",label,Short(calc,num?q:(double?)null),result);continue;}
+   /* several bars / parts of one source (owner, 19 December 2026: "ayusin mo din yung presentation ng calculation sa reports lalo na sa Reinforced
+      concrete works"): one line per part with its own result on the right, then the source total - never one run-on block */
+   rep.Calc("",label,null,null);
+   foreach(var pt in parts)rep.CalcPart(pt[0],pt[1]);
+   rep.CalcPart(count>1?"Total per source × "+count.ToString(Ci):"Total",result);}
+  if(numeric&&groups>1)rep.Calc("","","TOTAL ("+r.Rows.Count.ToString(Ci)+" sources)",sum.ToString("0.###",Ci)+" "+unit,true);}
+ /* "• a = 1 kg\n• b = 2 kg\n= total 3 kg" -> [a, 1 kg], [b, 2 kg]; null for a single calculation */
+ internal static List<string[]> Parts(string calc){if(calc==null||!calc.Contains("\n"))return null;var lines=calc.Split('\n').Select(x=>x.Trim()).Where(x=>x.Length>0).ToList();
+  if(lines.Count<2||!lines.Take(lines.Count-1).All(x=>x.StartsWith("•")))return null;if(!lines[lines.Count-1].StartsWith("=")&&!lines[lines.Count-1].StartsWith("•"))return null;
+  return lines.Where(x=>x.StartsWith("•")).Select(x=>{string t=x.TrimStart('•',' ');int k=t.LastIndexOf(" = ");return k<0?new[]{t,""}:new[]{t.Substring(0,k),t.Substring(k+3)};}).ToList();}
+ /* "L × W × T × n = 2 × 2 × 0.4 × 6 = 9.6 m³" with the result 9.6 already on the right: the last "= 9.6 m³" is left out of the formula */
+ internal static string Short(string calc,double? result){if(calc==null||result==null)return calc;int k=calc.LastIndexOf(" = ");if(k<0)return calc;
+  var m=Regex.Match(calc.Substring(k+3),@"^([-\d.,]+)\s*\S*$");double v;
+  if(m.Success&&double.TryParse(m.Groups[1].Value.Replace(",",""),NumberStyles.Float,Ci,out v)&&Math.Abs(v-result.Value)<=1e-6*Math.Max(1,Math.Abs(v)))return calc.Substring(0,k);return calc;}
  /* the reinforcing steel record (Bar | How the bar is cut | Net weight | Laps + offcut | Purchase, member rows "▸ …") as a calculation sheet */
  static bool IsRebarRecord(EngineeringReportBlock r){return r.Kind=="table"&&r.Headers!=null&&r.Headers.Length==5&&r.Headers[0]=="Bar"&&r.Headers[1].StartsWith("How the bar");}
  static void RebarRecord(RichReport rep,EngineeringReportBlock r){
@@ -86,7 +110,7 @@ static class QuantityReportLayout {
   var main=all.Where(sx=>!sx.Records.All(IsInputs)).ToList();var appendix=all.Where(sx=>sx.Records.All(IsInputs)).ToList();
   rep.Heading("CONTENTS");var contents=main.Select((sx,k)=>new[]{(k+1).ToString(Ci),sx.Title}).ToList();if(appendix.Count>0)contents.Add(new[]{"A","Measurement inputs ("+string.Join(", ",appendix.Select(sx=>sx.Title.Replace(" — measurement inputs","")))+")"});
   rep.Table(new[]{"No.","Section"},contents,new[]{.5f,5.3f});
-  rep.Paragraph("How to read this report: each work section lists its quantities first (k.1), then the calculation of each quantity (k.2, k.3 …) as numbered lines - source / member, the calculation with its values, and the result - ending with the TOTAL that is carried to k.1 and to the Bill of Quantities. Source lines explain a total; they are not additional quantities. The measured inputs are in Appendix A.",true);
+  rep.Paragraph("How to read this report: each work section lists its quantities first (k.1), then the calculation of each quantity (k.2, k.3 …) - the source by its Entry ID (its inputs are in Appendix A), the calculation with its values and the result on the right, one line per bar or part - ending with the TOTAL that is carried to k.1 and to the Bill of Quantities. Source lines explain a total; they are not additional quantities. The measured inputs are in Appendix A.",true);
   for(int k=0;k<main.Count;k++){var sx=main[k];string no=(k+1).ToString(Ci);rep.Heading(no+"  "+sx.Title.ToUpperInvariant());
    /* number the calculations of this section first, so the quantities table can point to them */
    var where=new Dictionary<string,string>();int sub=sx.Records.Any(IsQuantities)?1:0;foreach(var r in sx.Records){var name=BreakdownName(r);if(name!=null&&!where.ContainsKey(name))where[name]=no+"."+(++sub).ToString(Ci);}

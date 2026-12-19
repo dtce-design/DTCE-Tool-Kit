@@ -1,4 +1,4 @@
-using System;using System.Collections.Generic;using System.Drawing;using System.Globalization;using System.Linq;using System.Windows.Forms;
+﻿using System;using System.Collections.Generic;using System.Drawing;using System.Globalization;using System.Linq;using System.Windows.Forms;
 namespace BeamScheduleFormatter {
 // One "Rebar by grade and diameter" summary (owner, 17 November 2026): Grade 40 and Grade 60 rows per diameter with
 // grade totals, then all grades per diameter and the grand total. Replaces the separate "Grade 40 / Grade 60" and
@@ -19,7 +19,7 @@ static class RebarSummary {
 partial class ProgramOfWorksForm {
  Dictionary<string,TabPage> sheetPages=new Dictionary<string,TabPage>();readonly Dictionary<string,DataGridView> rebarSummaries=new Dictionary<string,DataGridView>(StringComparer.Ordinal);
  static readonly string[] RebarSummaryPages={"Column Estimate","Footing Estimate","Wall Footing Estimate","RC Wall Estimate","Miscellaneous Structures"};
- // Wraps each RC sheet as "Measurements" + "Rebar by grade and diameter", like the beam estimate workspace.
+ // Wraps each RC sheet as Measurements, Selected <member> details, Report preview and Rebar by grade and diameter, like Beam and Slab (v16.10.47).
  void AddRebarSummaryTabs(){foreach(string name in RebarSummaryPages){TabPage page;if(!sheetPages.TryGetValue(name,out page)||page==null||rebarSummaries.ContainsKey(name))continue;
    /* Miscellaneous Structures already has its own sub tabs: the rebar summary is one more sub tab beside them (owner, 21 November
       2026: "ipagsama na sana sa sub tab kagaya sa ibang RC Works") */
@@ -33,8 +33,12 @@ partial class ProgramOfWorksForm {
    var measurements=new TabPage("Measurements"){Name="Measurements",Padding=page.Padding};measurements.Controls.AddRange(content);var summaryPage=new TabPage(RebarSummary.Caption){Padding=new Padding(14,10,14,14)};
    var grid=new DataGridView{Dock=DockStyle.Fill,ReadOnly=true,AllowUserToAddRows=false,AllowUserToDeleteRows=false,RowHeadersVisible=false,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill,BackgroundColor=Color.White,BorderStyle=BorderStyle.None};
    foreach(string h in RebarSummary.Headers)grid.Columns.Add(h,h);foreach(DataGridViewColumn c in grid.Columns){c.SortMode=DataGridViewColumnSortMode.NotSortable;if(c.Index>=2)c.DefaultCellStyle.Alignment=DataGridViewContentAlignment.MiddleRight;}
-   var reuse=new Label{Dock=DockStyle.Top,Height=30,Font=ModernUi.Strong,ForeColor=PowTheme.Teal,TextAlign=ContentAlignment.MiddleLeft};offcutLabels.Add(reuse);summaryPage.Controls.Add(grid);summaryPage.Controls.Add(reuse);navigation.TabPages.Add(measurements);navigation.TabPages.Add(summaryPage);page.Padding=Padding.Empty;page.Controls.Add(navigation);page.ResumeLayout(true);rebarSummaries[name]=grid;
-   navigation.SelectedIndexChanged+=(s,e)=>{if(navigation.SelectedTab==summaryPage)RefreshRebarSummaries();};}}
+   var reuse=new Label{Dock=DockStyle.Top,Height=30,Font=ModernUi.Strong,ForeColor=PowTheme.Teal,TextAlign=ContentAlignment.MiddleLeft};offcutLabels.Add(reuse);summaryPage.Controls.Add(grid);summaryPage.Controls.Add(reuse);var detailPage=new TabPage("Selected "+RcRowText.Noun(name)+" details"){Padding=new Padding(14,10,14,14)};var detailBox=RcRowText.Box();detailPage.Controls.Add(detailBox);
+   var reportPage=new TabPage("Report preview"){Padding=new Padding(14,10,14,14)};var reportBox=RcRowText.Box();reportPage.Controls.Add(reportBox);string sheet=name;var sheetGrids=GridsIn(measurements).ToList();
+   Action showDetail=()=>{var g=sheetGrids.FirstOrDefault(x=>x.Focused||x.ContainsFocus)??sheetGrids.FirstOrDefault(x=>x.CurrentRow!=null);var row=g==null?null:g.CurrentRow;string t=row==null||row.IsNewRow?null:RcRowText.Detail(row.Tag);detailBox.Text=t??(row==null||row.IsNewRow?"Select a row in Measurements to see its calculation.":"This row is not calculated yet: complete its inputs (see its status).");};
+   foreach(var g0 in sheetGrids)g0.SelectionChanged+=(s,e)=>{if(navigation.SelectedTab==detailPage)showDetail();};
+   navigation.TabPages.Add(measurements);navigation.TabPages.Add(detailPage);navigation.TabPages.Add(reportPage);navigation.TabPages.Add(summaryPage);page.Padding=Padding.Empty;page.Controls.Add(navigation);page.ResumeLayout(true);rebarSummaries[name]=grid;
+   navigation.SelectedIndexChanged+=(s,e)=>{if(navigation.SelectedTab==summaryPage)RefreshRebarSummaries();else if(navigation.SelectedTab==detailPage)showDetail();else if(navigation.SelectedTab==reportPage){try{reportBox.Text=RcRowText.Report(sheet,sheetGrids.SelectMany(x=>x.Rows.Cast<DataGridViewRow>()),RebarPlanFor(sheet));}catch(Exception ex){reportBox.Text="Report preview: "+ex.Message;}}};}}
  /* one command row above the subtabs on every RC estimate, as on Beam and Slab (owner, 21 November 2026: "di mo naman pinagpareprehas"):
     the page's own actions, then Schedules and Settings menus */
  void ArrangeRcCommandBars(){var click=typeof(Control).GetMethod("OnClick",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);

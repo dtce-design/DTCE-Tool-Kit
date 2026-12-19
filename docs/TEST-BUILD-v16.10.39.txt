@@ -1,0 +1,11 @@
+DTCE Tool Kit v16.10.39 (19 December 2026)
+
+Owner: "sa calculation yung id na ang ipapakita para madaling hanapin"; "para mas madaling mahanp kung ano ang reference hindi na yung
+description etc."
+
+Bill of Quantities calculation reports (Detailed / Extensive): each calculation line names its source by its Entry ID only
+(QuantityReportLayout.IdOf / Name): "BM-001 | B1 | Ground floor | L1" -> BM-001, "Footing F-001 | ..." -> F-001, "W001 | ..." -> W001;
+a bar diameter part is kept (BM-002 / 20mm); lines of the same calculation list the IDs as ranges (BM-001 to BM-040). Sources without
+an Entry ID (e.g. common borrow) keep their text. The inputs of each ID stay in Appendix A. The reading note says so.
+
+Checks: tests/RowHistoryUiTests.cs (IdOf cases). Compiled with mono (only the known DeviceDpi errors); not run by hand on Windows.

@@ -130,14 +130,14 @@ sealed class RichReport {
     x=Left;using(var ink=new SolidBrush(PowTheme.Ink))for(int c=0;c<Widths.Length&&c<row.Length;c++){if(c==PaintCol&&Painter!=null){var st=g.Save();try{var cell=new RectangleF(x+2,y+2,Widths[c]-4,rh-4);g.SetClip(cell);Painter(g,cell,r);}finally{g.Restore(st);}}else Wrapped(g,row[c],f,ink,new RectangleF(x+3,y+2,Widths[c]-6,rh));x+=Widths[c];}g.DrawLine(line,Left,y+rh,Left+Widths.Sum(),y+rh);y+=rh;}}}
  /* a calculation-sheet line (owner, 24 November 2026: "pangit siguro yung table form"): number, member in bold, the formula with its values
     indented under it and the result on the right; a total has a rule above it. No grid. */
- sealed class CalcBlock:Block {internal string No,Label,Text,Result;internal bool Total;/* no step numbers (owner, 1 December 2026: "hindi na siguro lagyan ng unneccessary no. sa step by step calculation"): No is kept by the callers but not drawn */const float NoW=0,ResW=104,Indent=12;/* on the wide A3 page the line keeps an A4 width so the result stays near its formula */static float W{get{return Math.Min(Width,640);}}
+ sealed class CalcBlock:Block {internal string No,Label,Text,Result;internal bool Total,Sub;/* no step numbers (owner, 1 December 2026: "hindi na siguro lagyan ng unneccessary no. sa step by step calculation"): No is kept by the callers but not drawn */const float NoW=0,ResW=104,Indent=12;/* on the wide A3 page the line keeps an A4 width so the result stays near its formula */static float W{get{return Math.Min(Width,640);}}
   float LabelH(Graphics g){if(string.IsNullOrEmpty(Label))return 0;using(var b=Bold)return Measure(g,Label,b,W-NoW-ResW-6);}
   float TextH(Graphics g){if(string.IsNullOrEmpty(Text))return 0;using(var f=Total?Bold:Body)return Measure(g,Text,f,W-NoW-Indent-ResW-6);}
   internal override float Height(Graphics g){return LabelH(g)+TextH(g)+(Total?7:compactNow?4:6);}
   internal override void Draw(Graphics g,float y){float y0=y+(Total?4:1);using(var ink=new SolidBrush(PowTheme.Ink))using(var muted=new SolidBrush(PowTheme.Muted)){
    if(Total)using(var pen=new Pen(PowTheme.Ink,.8f))g.DrawLine(pen,Left+NoW,y+1.5f,Left+W,y+1.5f);
    using(var b=Bold){float lh=LabelH(g);if(lh>0)Wrapped(g,Label,b,ink,new RectangleF(Left+NoW,y0,W-NoW-ResW-6,lh+2));
-    float ty=y0+lh;float th=TextH(g);if(th>0)using(var f=Total?Bold:Body)Wrapped(g,Text,f,Total?(Brush)ink:ink,new RectangleF(Left+NoW+(string.IsNullOrEmpty(Label)?0:Indent),ty,W-NoW-Indent-ResW-6,th+2));
+    float ty=y0+lh;float th=TextH(g);if(th>0)using(var f=Total?Bold:Body)Wrapped(g,Text,f,Total?(Brush)ink:ink,new RectangleF(Left+NoW+(string.IsNullOrEmpty(Label)&&!Sub?0:Indent),ty,W-NoW-Indent-ResW-6,th+2));
     if(!string.IsNullOrEmpty(Result)){var fmt=new StringFormat{Alignment=StringAlignment.Far};float ry=th>0?ty+th-Measure(g,Result,b,ResW):y0;ReportPaperScope.Draw(g,Result,b,ink,new RectangleF(Left+W-ResW,Math.Max(y0,ry),ResW,40),fmt);}}}}}
  sealed class CheckBlock:Block {internal string Name,Clause,Governing;internal List<string> Lines;internal double Demand,Capacity,Ratio;internal string Unit;internal bool Ok;
   string Result{get{return "Demand "+Fmt(Demand)+" "+Unit+"   ≤   capacity "+Fmt(Capacity)+" "+Unit+"   →   ratio "+(double.IsInfinity(Ratio)?"∞":Ratio.ToString("0.00"));}}
@@ -169,6 +169,8 @@ sealed class RichReport {
  /* a table with one drawn column (a bar sketch in each row of a bar bending schedule) */
  public RichReport Table(string[] headers,IEnumerable<string[]> rows,float[] widths,int paintColumn,float minRowHeight,Action<Graphics,RectangleF,int> painter,Func<string[],Color?> rowColor=null){float sum=widths.Sum();var w=widths.Select(x=>x/sum*Width).ToArray();blocks.Add(new TableBlock{Headers=headers,Rows=rows.ToList(),Widths=w,RowColor=rowColor,PaintCol=paintColumn,MinRow=minRowHeight,Painter=painter});return this;}
  public RichReport Calc(string no,string label,string text,string result,bool total=false){/* no empty line under the formula */if(text!=null)text=text.TrimEnd('\n','\r',' ');blocks.Add(new CalcBlock{No=no,Label=label,Text=text,Result=result,Total=total});return this;}
+ /* a part line under a labelled calculation (one bar of a member): indented like the formula under its label */
+ public RichReport CalcPart(string text,string result){if(text!=null)text=text.TrimEnd('\n','\r',' ');blocks.Add(new CalcBlock{No="",Text=text,Result=result,Sub=true});return this;}
  /* a table too wide for A4: it goes on A3 landscape pages between the A4 pages, with its title (widths over the A3 line) */
  public RichReport WideTable(string title,string[] headers,IEnumerable<string[]> rows,float[] widths,Func<string[],Color?> rowColor=null){if(a3)return (title==null?this:Paragraph(title,false,true)).Table(headers,rows,widths,rowColor);
   float sum=widths.Sum(),aw=ContentWidth(true);if(title!=null){Paragraph(title,false,true);blocks[blocks.Count-1].Wide=true;}blocks.Add(new TableBlock{Headers=headers,Rows=rows.ToList(),Widths=widths.Select(x=>x/sum*aw).ToArray(),RowColor=rowColor,Wide=true});return this;}

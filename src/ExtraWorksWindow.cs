@@ -13,7 +13,7 @@ partial class ProgramOfWorksForm {
  static readonly string[] ConcreteLabels={"Slab-on-fill","Tie beam / column / suspended slab / girder / RC wall","Roof deck / concrete gutter with waterproofing admixture","Footing","Stiffener / coping / lintel / canopy / countertop / parapet","Wall footing","Seal concrete","Lean concrete"};
  ExtraWorkGrid NewExtraGrid(string key,string kind,string group,string[] headers,int inputs,Dictionary<int,string> defaults,string guide){
   var g=Grid(headers,inputs);var item=new ExtraWorkGrid{Key=key,Kind=kind,Group=group,Grid=g,Inputs=inputs};extraGrids.Add(key,item);SetDefaults(g,defaults);AddGrid(kind,g,guide);
-  g.CurrentCellDirtyStateChanged+=(s,e)=>{if(g.IsCurrentCellDirty&&(g.CurrentCell is DataGridViewCheckBoxCell||g.CurrentCell is DataGridViewComboBoxCell))g.CommitEdit(DataGridViewDataErrorContexts.Commit);};
+  g.CurrentCellDirtyStateChanged+=(s,e)=>{if(!ComboKeyGuard.Searching(g)&&g.IsCurrentCellDirty&&(g.CurrentCell is DataGridViewCheckBoxCell||g.CurrentCell is DataGridViewComboBoxCell))g.CommitEdit(DataGridViewDataErrorContexts.Commit);};
   g.CellValueChanged+=(s,e)=>{if(extraReady&&!filling&&e.RowIndex>=0&&e.ColumnIndex<inputs&&(g.Columns[e.ColumnIndex] is DataGridViewComboBoxColumn||g.Columns[e.ColumnIndex] is DataGridViewCheckBoxColumn))Recalculate();};return item;
  }
  void ExtraCheck(DataGridView g,int index){var old=g.Columns[index];var column=new DataGridViewCheckBoxColumn{HeaderText=old.HeaderText,Name=old.Name,Width=95,ReadOnly=false};g.Columns.RemoveAt(index);g.Columns.Insert(index,column);}

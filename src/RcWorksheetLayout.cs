@@ -1,4 +1,4 @@
-using System;using System.Linq;using System.Drawing;using System.Windows.Forms;
+﻿using System;using System.Linq;using System.Drawing;using System.Windows.Forms;
 namespace BeamScheduleFormatter {
 static class RcWorksheetLayout {
  internal static void Grid(DataGridView grid){grid.ScrollBars=ScrollBars.Both;grid.Dock=DockStyle.Fill;grid.Margin=Padding.Empty;grid.BorderStyle=BorderStyle.None;grid.AutoSizeRowsMode=DataGridViewAutoSizeRowsMode.DisplayedCellsExceptHeaders;grid.DefaultCellStyle.WrapMode=DataGridViewTriState.True;PowTheme.ApplyCompact(grid);}
@@ -21,7 +21,7 @@ static class RcWorksheetLayout {
  }
 }
 partial class EstimatorForm {
- internal void ConfigureRcWorkspace(){var summaries=(TabControl)gradeTotals.Parent.Parent;var tools=Controls.OfType<FlowLayoutPanel>().First(p=>p.Controls.OfType<Button>().Any(b=>b.Text=="Load beam schedule DXF"));RcWorksheetLayout.Embedded(this,beams,summaries,summaries.Parent,tools,sourceLabel,"Beam Estimate",sourceLabel.Text);foreach(var g in new[]{totals,gradeTotals})RcWorksheetLayout.Grid(g);}
+ internal void ConfigureRcWorkspace(){var summaries=(TabControl)gradeTotals.Parent.Parent;var tools=Controls.OfType<FlowLayoutPanel>().First(p=>p.Controls.OfType<Button>().Any(b=>b.Text=="Load beam schedule DXF"));/* Report preview like Slab and the other RC estimates (v16.10.47) */var reportPage=new TabPage("Report preview");var reportBox=RcRowText.Box();reportPage.Controls.Add(reportBox);{var keep=summaries.TabPages.Cast<TabPage>().ToList();summaries.TabPages.Clear();if(keep.Count>0)summaries.TabPages.Add(keep[0]);summaries.TabPages.Add(reportPage);foreach(var tp in keep.Skip(1))summaries.TabPages.Add(tp);}RcWorksheetLayout.Embedded(this,beams,summaries,summaries.Parent,tools,sourceLabel,"Beam Estimate",sourceLabel.Text);var nav=reportPage.Parent as TabControl;if(nav!=null)nav.SelectedIndexChanged+=(s,e)=>{if(nav.SelectedTab==reportPage){try{reportBox.Text=Report();}catch(Exception ex){reportBox.Text="Report preview: "+ex.Message;}}};foreach(var g in new[]{totals,gradeTotals})RcWorksheetLayout.Grid(g);}
 }
 partial class SlabEstimatorForm {
  internal void ConfigureRcWorkspace(){var summaries=(TabControl)gradeTotals.Parent.Parent;var tools=Controls.OfType<FlowLayoutPanel>().First(p=>p.Controls.OfType<Button>().Any(b=>b.Text=="Load / replace DXF"));string guide=Controls.OfType<Label>().Where(l=>l.Dock==DockStyle.Top&&l!=loadedDxf).Select(l=>l.Text).FirstOrDefault()??"Load a slab DXF or enter a manual reinforcement schedule, then enter dimensions and quantity.";RcWorksheetLayout.Embedded(this,grid,summaries,summaries,tools,loadedDxf,"Slab Estimate",guide);RcWorksheetLayout.Grid(gradeTotals);}

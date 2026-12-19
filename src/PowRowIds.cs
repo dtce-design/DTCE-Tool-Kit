@@ -20,15 +20,19 @@ partial class ProgramOfWorksForm {
  void AssignRowIds(){
   /* Masonry walls keep their W001 numbering; a wall row with input but a blank ID (e.g. created by paste) gets the next free W number. */
   foreach(var grid in MasonryGrids()){if(grid==null)continue;foreach(DataGridViewRow row in grid.Rows)if(!row.IsNewRow&&!RowExclusion.Is(row)&&Cell(row,0)==""&&StructuralSteelIds.HasInputs(row))row.Cells[0].Value=NextWallId(grid);}
+  var renames=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
   foreach(var item in AutoIdGrids()){
    var grid=item.Value;if(grid.Columns.Count<2||grid.Columns[0].ReadOnly||grid.Columns[0].HeaderText.IndexOf("ID",StringComparison.Ordinal)<0)continue;
-   string prefix=RowIdPrefix(item.Key);var used=new HashSet<string>(grid.Rows.Cast<DataGridViewRow>().Where(r=>!r.IsNewRow).Select(r=>HeldCell(r,0)).Where(s=>s!=""),StringComparer.OrdinalIgnoreCase);/* the ID of a row left out of the totals stays taken (it comes back when the row is included) */
-   /* Lowest unused number (owner, 17 November 2026): no gaps such as RW-001, RW-003 after a row was removed. */
-   int counter=0;
-   foreach(DataGridViewRow row in grid.Rows)if(!RowExclusion.Is(row)&&Cell(row,0)==""&&StructuralSteelIds.HasInputs(row))row.Cells[0].Value=StructuralSteelIds.Next(prefix,used,ref counter);
+   string prefix=RowIdPrefix(item.Key);/* no gaps (owner, 17 November 2026); a row left out of the totals keeps its place */
+   /* automatic IDs follow the row order (owner, 19 December 2026: a row inserted in between renumbers the rows below); Cut & Fill keeps
+      each row's CUT / FILL / CUTFILL kind on the shared number */
+   bool cutFillGrid=item.Key=="CutFill";
+   foreach(var pair in RowIdRenumber.Renumber(grid.Rows.Cast<DataGridViewRow>(),r=>HeldCell(r,0),(r,v)=>RowExclusion.SetHeld(r,0,v),r=>!RowExclusion.Is(r)&&StructuralSteelIds.HasInputs(r),
+     cutFillGrid?AutoCutFillId:RowIdRenumber.Auto(prefix),r=>{if(!cutFillGrid)return prefix;var m=AutoCutFillId.Match(HeldCell(r,0));return m.Success?m.Groups[1].Value.ToUpperInvariant():prefix;}))renames[pair.Key]=pair.Value;
    if(!grid.Columns[0].HeaderText.EndsWith("(auto)"))grid.Columns[0].HeaderText+=" (auto)";
-   grid.Columns[0].ToolTipText="Left blank, an ID is assigned automatically once the row has input. An ID you typed or an existing ID is never changed.";}
-  MatchCutFillIds();}
+   grid.Columns[0].ToolTipText="Left blank, an ID is assigned automatically once the row has input. Automatic IDs follow the row order: a row inserted in between renumbers the rows below (references follow). An ID typed in another form is kept.";}
+  MatchCutFillIds();RowIdRenumber.RenameReferences(IdReferenceGrids(),renames);}
+ IEnumerable<DataGridView> IdReferenceGrids(){foreach(var g in Tables().Values)yield return g;foreach(var item in extraGrids.Values)yield return item.Grid;foreach(var g in SteelTables().Values)yield return g;foreach(var g in MasonryGrids())yield return g;}
  /* Owner (18 November 2026, "yung ID niya CUT pero fill naman ang meron"): automatic Cut & Fill IDs follow the
     entered areas - CUT-nnn (cut only), FILL-nnn (fill only), CUTFILL-nnn (both). Only automatic IDs of that form
     are relabelled; an ID typed by the user is kept. */

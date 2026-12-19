@@ -1,4 +1,4 @@
-using System;using System.Collections.Generic;using System.Linq;using System.Windows.Forms;using System.Xml;
+﻿using System;using System.Collections.Generic;using System.Linq;using System.Windows.Forms;using System.Xml;
 namespace BeamScheduleFormatter {
 // Structural Steel paint options (owner, 18 November 2026):
 // - "Paint area m2" shows the metal painting area calculated for each purlin, angle bar, crossbracing and fascia row
@@ -17,7 +17,7 @@ partial class ProgramOfWorksForm {
    area.DefaultCellStyle.Format="0.00";area.DefaultCellStyle.Alignment=DataGridViewContentAlignment.MiddleRight;g.Columns.Insert(g.Columns.Count-1,area);
    var only=new DataGridViewCheckBoxColumn{Name=SteelPaintOnlyColumn,HeaderText="Paint only",ToolTipText="Tick when these members are only painted (e.g. existing steel). The paint area is counted; steel weight, purchase and cutting are not.",Width=80};
    only.DefaultCellStyle.BackColor=ModernUi.Input;g.Columns.Insert(g.Columns.Count-1,only);
-   g.CurrentCellDirtyStateChanged+=delegate{if(g.IsCurrentCellDirty&&g.CurrentCell!=null&&g.CurrentCell.OwningColumn.Name==SteelPaintOnlyColumn)g.CommitEdit(DataGridViewDataErrorContexts.Commit);};}}
+   g.CurrentCellDirtyStateChanged+=delegate{if(!ComboKeyGuard.Searching(g)&&g.IsCurrentCellDirty&&g.CurrentCell!=null&&g.CurrentCell.OwningColumn.Name==SteelPaintOnlyColumn)g.CommitEdit(DataGridViewDataErrorContexts.Commit);};}}
  static bool IsSteelPaintOnly(DataGridViewRow row){if(row==null||row.DataGridView==null||!row.DataGridView.Columns.Contains(SteelPaintOnlyColumn))return false;object v=row.Cells[SteelPaintOnlyColumn].Value;return v is bool?(bool)v:string.Equals(Convert.ToString(v),"True",StringComparison.OrdinalIgnoreCase);}
  static void ShowSteelPaintArea(DataGridViewRow row,double area){if(row==null||row.DataGridView==null||!row.DataGridView.Columns.Contains(SteelPaintAreaColumn))return;var c=row.Cells[SteelPaintAreaColumn];double old=0;if(c.Value is double)old=(double)c.Value;c.Value=old+area;}
  void AddPaintOnlyRow(DataGridViewRow row,string profile,double length,int qty){SteelWeight.Positive(length);SteelWeight.Count(qty);AddSteelPaint(row,profile,length,qty);row.Cells[row.DataGridView.Columns.Count-1].Value=SteelPaintOnlyStatus;}

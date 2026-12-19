@@ -1,4 +1,4 @@
-using System;using System.Collections.Generic;using System.Linq;using System.Windows.Forms;using System.Xml;
+﻿using System;using System.Collections.Generic;using System.Linq;using System.Windows.Forms;using System.Xml;
 namespace BeamScheduleFormatter {
 /* Finish Schedule location (owner, 20 November 2026: "sa finishing schedule ilagay if anong group iyong wall, floor, ceiling. para sa
    tab lang yun lang ang ipapakita sa schedule hindi lahat"). Each Finish ID can be marked Wall, Ceiling or Floor; the Finish ID lists
@@ -11,7 +11,7 @@ partial class ProgramOfWorksForm {
  void AddFinishLocationColumn(DataGridView g){if(g==null||g.Columns.Contains(FinishLocationColumn))return;
   var c=new DataGridViewComboBoxColumn{Name=FinishLocationColumn,HeaderText="Location",Width=110,FlatStyle=FlatStyle.Flat,DisplayStyle=DataGridViewComboBoxDisplayStyle.DropDownButton,ToolTipText="Wall, Ceiling, Floor or Other: the Finish ID is offered only on that finish tab (blank = all tabs).",SortMode=DataGridViewColumnSortMode.NotSortable};
   c.Items.AddRange("","Wall","Ceiling","Floor","Other");c.DefaultCellStyle.BackColor=ModernUi.Input;g.Columns.Add(c);try{c.DisplayIndex=1;}catch(InvalidOperationException){}
-  g.CurrentCellDirtyStateChanged+=(s,e)=>{if(g.IsCurrentCellDirty&&g.CurrentCell!=null&&g.CurrentCell.OwningColumn==c)g.CommitEdit(DataGridViewDataErrorContexts.Commit);};
+  g.CurrentCellDirtyStateChanged+=(s,e)=>{if(!ComboKeyGuard.Searching(g)&&g.IsCurrentCellDirty&&g.CurrentCell!=null&&g.CurrentCell.OwningColumn==c)g.CommitEdit(DataGridViewDataErrorContexts.Commit);};
   g.CellValueChanged+=(s,e)=>{if(!filling&&e.RowIndex>=0&&e.ColumnIndex==c.Index)Recalculate();};}
  internal void ReadFinishLocations(){finishLocations.Clear();if(finishSchedule==null||!finishSchedule.Columns.Contains(FinishLocationColumn))return;int i=finishSchedule.Columns[FinishLocationColumn].Index;
   foreach(DataGridViewRow r in finishSchedule.Rows)if(!r.IsNewRow&&Cell(r,0)!="")finishLocations[Cell(r,0)]=Convert.ToString(r.Cells[i].Value).Trim();}

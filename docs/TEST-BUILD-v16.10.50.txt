@@ -1,0 +1,13 @@
+DTCE Tool Kit v16.10.50 (19 December 2026)
+
+Owner: "oo clear span, sundan mo na rin rcdc" (slab spans are clear spans; main top bars as the RCDC SECOND_FLOOR top layout / BBS).
+
+Slab Estimate top bars (SlabEstimatorEngine, supersedes own span / 4 from the centreline + 2 Ld):
+- extension = short clear span / 4 (up to 10 mm) past the support face, in both directions (RCDC 920 for 3675 x 5650);
+- CONT bar = extension + support width + next panel's extension (next short span = min(adjacent clear span, shared side); blank = like this one):
+  920 + 350 + 920 = 2190 -> 2200 (RCDC T19 2200);
+- END bar = into the edge beam to the cover (support width - cover) + extension, leg down t - 50 (RCDC T20: B 1250, A 75; app 1325 with Up25,
+  RCDC 1300 after its bend deduction);
+- no Ld allowances on top bars; bottom bars unchanged.
+New setting "Support (beam) width mm" (default 300, saved as attribute supportWidth; older files open at 300). Span columns read "clear span".
+Checked here: ManualSlabTests (28) and SlabEstimatorTests pass under mono. Not run on Windows. Not uploaded.

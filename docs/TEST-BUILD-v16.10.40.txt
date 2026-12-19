@@ -1,0 +1,12 @@
+DTCE Tool Kit v16.10.40 (19 December 2026)
+
+Owner: "pero bakit yung drop down may ibang drop down din sa loob niya"
+
+Cause: a single click puts a dropdown cell in edit mode (and opens its list); the edit-mode combo box was the native flat Windows
+dropdown - its own frame and ▾ button inside the cell, next to the look of the other cells. v16.10.38 fixed only cells not being edited.
+
+Fix (src/DropdownChrome.cs): the table's editing combo is painted like the cell (DropdownChrome.DrawEditing): cell colour, the text,
+one chevron and the accent ring; a typed dropdown keeps its native text box, only its frame and button area are covered. Every table
+attaches the editing combo on EditingControlShowing.
+
+Compiled with mono (only the known DeviceDpi errors); not seen on Windows yet - send a screenshot if a second arrow still shows.

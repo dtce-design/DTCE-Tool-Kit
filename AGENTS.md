@@ -2050,3 +2050,56 @@ right (src/SelectionSum.cs). Goes in the PR #109 release and Store upload.
 v16.10.38 (owner, 19 December 2026: "bakit yung drop down may sariling drop down sa loob"): selected dropdown cells were painted natively (Windows ▾ button)
 by the selection painter and then got our chevron too; DropdownChrome.Paints cells are skipped by the selection painter and DropdownChrome draws the
 current-cell ring. Goes in the PR #109 release and Store upload.
+Done 19 December 2026: v16.10.38 (v16.10.35-v16.10.38) merged to main (PR #109, Windows CI green; GitHub release v16.10.38-build-748). Store run 50443017694
+(first attempt, replace_pending_store_submission=true): new User (1152921505702765120; visibility Public) and Admin (1152921505702765609; visibility Private)
+submissions were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.10.39 and
+later need a new explicit request.
+v16.10.39 (owner, 19 December 2026: "sa calculation yung id na ang ipapakita para madaling hanapin"; "hindi na yung description etc."): BOQ
+calculation report lines name each source by its Entry ID only (QuantityReportLayout.IdOf: BM-001, F-001, W001; a "20mm" diameter part kept;
+no ID = text kept); the inputs of each ID are in Appendix A. Not uploaded.
+v16.10.40 (owner, 19 December 2026, again: "bakit yung drop down may ibang drop down din sa loob niya"): the edit-mode combo of a table
+cell (opened by a click) is painted like the cell - no native frame / ▾ button (DropdownChrome.DrawEditing, attached on
+EditingControlShowing). Not uploaded.
+v16.10.41 (owner, 19 December 2026: "if mag input ako tapos mag type automatic na magdelete or override yung laman niya"): a clicked table
+cell starts editing with its text selected (GridAppearance BeginEdit(true); formula text selected too), so typing replaces it as in Excel;
+F2 / a click in the text edits part of it. Not uploaded.
+v16.10.42 (owner, 19 December 2026: "sa drop down kapag nag f2 ... right arrow ... pupunta sa dulo ng text hindi sa susunod na cell"): after
+F2 / F4 or a click in its text, a typed dropdown cell keeps Left / Right / Home / End for its caret (GridEditKeys.ComboCaret on the combo's
+own text box); without F2 they go to the next cell. Not uploaded.
+v16.10.43 (owner, 19 December 2026: "ayusin mo din yung presentation ng calculation sa reports lalo na sa Reinforced concrete works"): BOQ
+calculation reports write a source with several bars one line per bar (position named, result on the right), then the source total
+(QuantityReportLayout.Parts, RichReport.CalcPart); the rebar TOTAL TO BUY is calculated only in the reinforcing steel record (not twice);
+formulas do not repeat their result. Not uploaded.
+v16.10.44 (owner, 19 December 2026: "paki ayos talaga yung drop down tapos doon sa pagtytype"): the first key typed into a dropdown cell closes a list
+opened by the click and keeps the cell's value (ComboKeyGuard.CloseKeeping) - an open list was cancelled by the next click and dropped the typed
+choice; typed dropdowns complete the first matching item as in Excel (ComboKeyGuard.Complete, completion selected). Not uploaded.
+v16.10.45 (owner's Edit beam schedule screenshot, 19 December 2026: "Mixed/unknown stirrup legs or diameters"): the beam schedule editor shows and
+saves only the tie bar number ("%%C10" from a DXF -> 10; ManualBeamSchedule.DiaDigits / LegDigits) and RevisedSchedule.AddTies accepts 2 / 2L and %%C10 / O10.
+Not uploaded.
+v16.10.46 (owner, 19 December 2026: "ayaw mag search ng slab mark"; "diba lahat yun sa rc works"): grids that commit a dropdown cell on every change
+(slab / beam / column / footing marks, wall footing type, extra works, openings, finishes, pipe size, steel paint) wait while the user types a search
+(ComboKeyGuard.Searching) and commit on Enter or leaving the cell - the recalculation after the first key had ended the edit. Not uploaded.
+v16.10.47 (owner, 19 December 2026: "iba iba yung laman ng 3rd level atbs sa rc works"; chose tabs under the table, the same tabs everywhere): every RC
+estimate (Beam, Column, Slab, Footing, Wall Footing, RC Wall) has Measurements, Selected <member> details, Report preview, Rebar by grade and diameter
+(src/RcDetailTabs.cs RcRowText, RebarSummary.AddRebarSummaryTabs, RcWorksheetLayout). Not uploaded.
+v16.10.48 (owner, 19 December 2026: "icheck pano icocompute yung distribution bars"; "kung ano ang tama"; CONT strip stays on the entered adjacent span):
+slab top distribution bars are cut panel width + 1/2 class B lap per CONT end + 90° hook 12 db per END / free end (no 2 Ld); count unchanged. Not uploaded.
+v16.10.49 (owner, 19 December 2026: "oo sundan mo yung rcdc"; RCDC top layout / BBS checked; supersedes the v16.10.48 laps / hooks): slab top
+distribution bars as the RCDC BBS - own side of each support strip, strip = short span / 4, count over the strip less 2 cover, length = panel width
+- (strip - cover) at each end with top bars - cover at an end without; straight. Main top bars unchanged pending the span basis. Not uploaded.
+v16.10.50 (owner, 19 December 2026: "oo clear span, sundan mo na rin rcdc"): Slab Estimate spans are clear spans; top bars as RCDC - short clear span / 4
+past the face both ways, CONT = ext + support width + next ext, END = (support width - cover) + ext + leg t - 50, no Ld; setting "Support (beam) width mm"
+(default 300). Bottom bars unchanged. Not uploaded.
+v16.10.51 (owner, 19 December 2026: "dapat if nag add row ako anywhere in between dapat nag aauto renumber yung id"; supersedes "an existing ID is never
+changed" of 17 November / 18 December): automatic IDs (prefix-nnn of the table) follow the row order in the BOQ tables, steel tables and Beam / Slab
+estimates (src/RowIdRenumber.cs); typed IDs of another form kept; excluded rows keep their place; renamed IDs follow in other tables' ID columns
+(never the Schedule mark). Masonry wall IDs (W001, DXF) are not renumbered. Not uploaded.
+v16.10.52 (owner's Slab Estimate screenshot, 19 December 2026: "anong mali dito", "Enter whole long CONT count"): blank hidden CONT / END counts take
+the schedule default at every recalculation (SlabEstimatorForm.FillBlankCounts) - a slab mark pasted or filled down left them blank; typed counts kept.
+Owner ("paki push yung last"): v16.10.52 to main for the GitHub release after its Windows CI passes; no Store upload.
+v16.10.53 (owner, 19 December 2026: "paki check nga yung rebar sa rc works, di maselect if grade 60 or grade 40"): the Slab Estimate concrete / steel
+grade lists are never disabled after a saved profile is read (BOQ project or slab file); they show the saved values (ShowStoredProfile) and a new
+choice replaces the profile. Goes with v16.10.52 in PR #110 (GitHub release; no Store upload).
+New owner request (19 December 2026, "AT PUSH AND UPLAOD SA STOERW"): release v16.10.53 (User and Admin; v16.10.39-v16.10.53) after its Windows CI passes (PR #110
+to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule - the pending v16.10.38
+submissions are replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.

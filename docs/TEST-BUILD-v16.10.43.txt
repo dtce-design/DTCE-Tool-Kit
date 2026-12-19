@@ -1,0 +1,16 @@
+DTCE Tool Kit v16.10.43 - test build notes (19 December 2026)
+
+Owner: "ayusin mo din yung presentation ng calculation sa reports lalo na sa Reinforced concrete works".
+
+Bill of Quantities calculation reports (Detailed / Extensive):
+- A source made of several bars (or parts) is written one line per bar with its own result on the right, then the
+  source total - no more one block of "• ... • ... = total" text (QuantityReportLayout.Parts, RichReport.CalcPart).
+- Each bar names its position (e.g. "Bottom parallel to L, G60 Ø16 mm: 84 pcs × 1.85 m × 1.578 kg/m = ..."), in the
+  source lines and in the reinforcing steel calculation record (BoqComputations.Rebar, ProfessionalReportExport).
+- The rebar bought (Grade 40 / 60 TOTAL TO BUY) is no longer listed twice: the Reinforced Concrete Works section points to
+  the reinforcing steel calculation record, where it is calculated bar by bar, member by member (only when every bar has a
+  commercial length; otherwise the source lines stay).
+- A formula ending with the same value as its result no longer repeats it ("L × W × T × n = 2 × 2 × 0.4 × 6" | 9.6 m3;
+  QuantityReportLayout.Short); the section total reads "TOTAL (n sources)" (step numbers are not drawn).
+
+Tests: tests/RowHistoryUiTests.cs (Parts / Short). Not verified on Windows; not uploaded.

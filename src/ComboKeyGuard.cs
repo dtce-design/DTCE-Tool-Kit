@@ -53,22 +53,46 @@ static class ComboKeyGuard {
  static int Highlighted(ComboBox combo){if(!combo.DroppedDown||!combo.IsHandleCreated)return combo.SelectedIndex;
   try{var info=new ComboInfo();info.Size=Marshal.SizeOf(typeof(ComboInfo));if(GetComboBoxInfo(combo.Handle,ref info)&&info.List!=IntPtr.Zero){int n=(int)SendMessage(info.List,0x188/*LB_GETCURSEL*/,IntPtr.Zero,IntPtr.Zero);if(n>=0&&n<combo.Items.Count)return n;}}
   catch(Exception){}return combo.SelectedIndex;}
- sealed class Search{internal string Text="";internal DateTime Last;}
+ sealed class Search{internal string Text="";internal DateTime Last;internal bool Keyed;}
  static readonly ConditionalWeakTable<ComboBox,Search> searches=new ConditionalWeakTable<ComboBox,Search>();
  static ToolTip tip;
  sealed class ClickOpen{internal int Index;}
  static readonly ConditionalWeakTable<ComboBox,ClickOpen> clickOpened=new ConditionalWeakTable<ComboBox,ClickOpen>();
  /* the grid opened this list because the cell was clicked */
  internal static void ClickOpened(ComboBox combo){if(combo==null)return;clickOpened.Remove(combo);clickOpened.Add(combo,new ClickOpen{Index=combo.SelectedIndex});}
- static void Reset(ComboBox combo){Search st;if(searches.TryGetValue(combo,out st))st.Text="";try{if(tip!=null)tip.Hide(combo);}catch(Exception){}}
+ static void Reset(ComboBox combo){Search st;if(searches.TryGetValue(combo,out st)){st.Text="";st.Keyed=false;}try{if(tip!=null)tip.Hide(combo);}catch(Exception){}}
  static void OnLeave(object sender,EventArgs e){var combo=sender as ComboBox;if(combo!=null)Reset(combo);}
- static void OnKeyPress(object sender,KeyPressEventArgs e){var combo=sender as ComboBox;if(combo==null||combo.DropDownStyle!=ComboBoxStyle.DropDownList||combo.Items.Count==0)return;
-  char ch=e.KeyChar;if(ch!='\b'&&char.IsControl(ch))return;e.Handled=true;clickOpened.Remove(combo);var st=searches.GetValue(combo,c=>new Search());var now=DateTime.UtcNow;
+ /* Typing (owner, 19 December 2026: "paki ayos talaga yung drop down tapos doon sa pagtytype"): a click opens the list, and typing into an
+    open list was lost - clicking another cell cancels an open list, which puts back the item it had when it opened, and in typed dropdowns
+    the item under the mouse replaced the typed text when the list closed. The first key typed now closes the list and keeps what is in the
+    cell, then the typing goes on in the cell (the search tip shows the match). Typed dropdowns complete as in Excel: the rest of the first
+    item that starts with the typed text is added and selected, so typing on replaces it, Backspace / Delete remove it and Enter takes it. */
+ internal static void CloseKeeping(ComboBox combo){if(combo==null||!combo.DroppedDown)return;clickOpened.Remove(combo);
+  if(combo.DropDownStyle==ComboBoxStyle.DropDownList){int index=combo.SelectedIndex;try{combo.DroppedDown=false;}catch(Exception){}if(index!=combo.SelectedIndex&&index<combo.Items.Count){try{combo.SelectedIndex=index;}catch(Exception){}}return;}
+  string text=combo.Text;int start=combo.SelectionStart,length=combo.SelectionLength;try{combo.DroppedDown=false;}catch(Exception){}
+  if(combo.Text!=text){combo.Text=text;}try{combo.Select(Math.Min(start,combo.Text.Length),Math.Min(length,Math.Max(0,combo.Text.Length-start)));}catch(Exception){}}
+ /* the typed text plus the rest of the first item that starts with it; null when nothing completes it */
+ internal static string Complete(string[] items,string typed){if(string.IsNullOrEmpty(typed)||items==null)return null;
+  foreach(var item in items)if(item!=null&&string.Equals(item,typed,StringComparison.OrdinalIgnoreCase))return null;
+  foreach(var item in items)if(item!=null&&item.Length>typed.Length&&item.StartsWith(typed,StringComparison.OrdinalIgnoreCase))return typed+item.Substring(typed.Length);return null;}
+ static void TypeInto(ComboBox combo,KeyPressEventArgs e){char ch=e.KeyChar;if(char.IsControl(ch)||combo.Items.Count==0)return;
+  int start=Math.Min(combo.SelectionStart,combo.Text.Length),length=Math.Min(combo.SelectionLength,combo.Text.Length-start);if(start+length<combo.Text.Length)return;
+  string typed=combo.Text.Substring(0,start)+ch;string full=Complete(Items(combo),typed);if(full==null)return;
+  e.Handled=true;combo.Text=full;try{combo.Select(typed.Length,full.Length-typed.Length);}catch(Exception){}var grid=GridOf(combo);if(grid!=null){try{grid.NotifyCurrentCellDirty(true);}catch(Exception){}}}
+ static void OnKeyPress(object sender,KeyPressEventArgs e){var combo=sender as ComboBox;if(combo==null)return;
+  char ch=e.KeyChar;if(ch!='\b'&&char.IsControl(ch))return;CloseKeeping(combo);searches.GetValue(combo,c=>new Search()).Keyed=true;
+  if(combo.DropDownStyle==ComboBoxStyle.DropDown){TypeInto(combo,e);return;}
+  if(combo.DropDownStyle!=ComboBoxStyle.DropDownList||combo.Items.Count==0)return;
+  e.Handled=true;clickOpened.Remove(combo);var st=searches.GetValue(combo,c=>new Search());var now=DateTime.UtcNow;
   if(ch=='\b'){if(st.Text.Length>0)st.Text=st.Text.Substring(0,st.Text.Length-1);}else{if((now-st.Last).TotalSeconds>3)st.Text="";st.Text+=ch;}
   st.Last=now;if(st.Text.Length==0){Reset(combo);return;}
   int found=Find(combo,st.Text);
   if(found>=0&&found!=combo.SelectedIndex){combo.SelectedIndex=found;var grid=GridOf(combo);if(grid!=null){try{grid.NotifyCurrentCellDirty(true);}catch(Exception){}}}
   try{if(tip==null)tip=new ToolTip{UseAnimation=false,UseFading=false};tip.Show("Search: "+st.Text+(found<0?"   (no match)":"   \u2192 "+combo.GetItemText(combo.Items[found])),combo,0,-combo.Height-4,4000);}catch(Exception){}}
+ /* the user is typing in this grid's dropdown cell (owner, 19 December 2026: "ayaw mag search ng slab mark"): grids that commit a dropdown
+    cell as soon as it changes (slab / column / footing / beam marks) wait for Enter or leaving the cell, so a recalculation after the
+    first key no longer ends the edit and drops the search */
+ internal static bool Searching(DataGridView grid){var combo=grid==null?null:grid.EditingControl as ComboBox;Search st;return combo!=null&&searches.TryGetValue(combo,out st)&&st.Keyed;}
  internal static int Find(ComboBox combo,string text){return Find(Items(combo),text);}
  static string[] Items(ComboBox combo){var items=new string[combo.Items.Count];for(int i=0;i<items.Length;i++)items[i]=combo.GetItemText(combo.Items[i])??"";return items;}
  /* the start of the item first, then the start of a word, then anywhere; case does not matter */
