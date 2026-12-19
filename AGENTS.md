@@ -2054,3 +2054,6 @@ Done 19 December 2026: v16.10.38 (v16.10.35-v16.10.38) merged to main (PR #109, 
 (first attempt, replace_pending_store_submission=true): new User (1152921505702765120; visibility Public) and Admin (1152921505702765609; visibility Private)
 submissions were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.10.39 and
 later need a new explicit request.
+v16.10.39 (owner, 19 December 2026: "sa calculation yung id na ang ipapakita para madaling hanapin"; "hindi na yung description etc."): BOQ
+calculation report lines name each source by its Entry ID only (QuantityReportLayout.IdOf: BM-001, F-001, W001; a "20mm" diameter part kept;
+no ID = text kept); the inputs of each ID are in Appendix A. Not uploaded.

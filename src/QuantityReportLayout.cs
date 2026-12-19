@@ -33,7 +33,14 @@ static class QuantityReportLayout {
  static string Basis(string basis,string where){if(basis==null)return basis;var m=Regex.Match(basis,@"^sum of (\d+) sources?:.*?= ([^=(]+?)\s*(\(each source.*\))?$");return m.Success?"Σ "+m.Groups[1].Value+" source lines"+(string.IsNullOrEmpty(where)?"":" in "+where)+" = "+m.Groups[2].Value.Trim():basis;}
  /* source table -> No. | Source / member | Calculation | Result; sources with the same calculation are one line (the members listed once,
     "40 × 4.5 = 180 m3"), ending with the TOTAL row */
- static string Name(string source){return Clean(source).Replace(" | "," / ");}
+ /* calculation lines name a source by its Entry ID only (owner, 19 December 2026: "sa calculation yung id na ang ipapakita para madaling
+    hanapin"; "hindi na yung description etc."): "BM-001 | B1 | Ground floor | …" -> "BM-001", "Footing F-001 | …" -> "F-001", a bar diameter
+    part ("20mm") kept; sources without an ID keep their text. The inputs of each ID are in Appendix A. */
+ static readonly Regex IdWord=new Regex(@"^[A-Z][A-Z0-9]{0,9}(-\d{1,4}|\d{3,})$");
+ internal static string IdOf(string source){if(string.IsNullOrWhiteSpace(source))return null;var parts=source.Split(new[]{" | "},StringSplitOptions.None).Select(x=>x.Trim()).ToList();
+  string id=null;foreach(var part in new[]{parts[0],parts[parts.Count-1]}){var words=part.Split(' ');string last=words[words.Length-1];if(IdWord.IsMatch(last)&&(words.Length==1||words.Length<=4&&part==parts[0])){id=last;break;}}
+  if(id==null)return null;var dia=parts.Skip(1).FirstOrDefault(x=>Regex.IsMatch(x,@"^\d+(\.\d+)?\s*mm$"));return dia==null?id:id+" / "+dia;}
+ static string Name(string source){string id=IdOf(Clean(source));return id??Clean(source).Replace(" | "," / ");}
  internal static string Clean(string text){return text==null?null:Regex.Replace(text,@"\s*\|\s*Manual\s*\|\s*Manual beam schedules","");}
  /* "Footing F-001 / F, Footing F-002 / F, …" -> "Footing F-001 to F-060 / F": the common first word and last part written once,
     runs of 3 or more consecutive numbers as a range */
@@ -86,7 +93,7 @@ static class QuantityReportLayout {
   var main=all.Where(sx=>!sx.Records.All(IsInputs)).ToList();var appendix=all.Where(sx=>sx.Records.All(IsInputs)).ToList();
   rep.Heading("CONTENTS");var contents=main.Select((sx,k)=>new[]{(k+1).ToString(Ci),sx.Title}).ToList();if(appendix.Count>0)contents.Add(new[]{"A","Measurement inputs ("+string.Join(", ",appendix.Select(sx=>sx.Title.Replace(" — measurement inputs","")))+")"});
   rep.Table(new[]{"No.","Section"},contents,new[]{.5f,5.3f});
-  rep.Paragraph("How to read this report: each work section lists its quantities first (k.1), then the calculation of each quantity (k.2, k.3 …) as numbered lines - source / member, the calculation with its values, and the result - ending with the TOTAL that is carried to k.1 and to the Bill of Quantities. Source lines explain a total; they are not additional quantities. The measured inputs are in Appendix A.",true);
+  rep.Paragraph("How to read this report: each work section lists its quantities first (k.1), then the calculation of each quantity (k.2, k.3 …) as numbered lines - the source by its Entry ID (its inputs are in Appendix A), the calculation with its values, and the result - ending with the TOTAL that is carried to k.1 and to the Bill of Quantities. Source lines explain a total; they are not additional quantities. The measured inputs are in Appendix A.",true);
   for(int k=0;k<main.Count;k++){var sx=main[k];string no=(k+1).ToString(Ci);rep.Heading(no+"  "+sx.Title.ToUpperInvariant());
    /* number the calculations of this section first, so the quantities table can point to them */
    var where=new Dictionary<string,string>();int sub=sx.Records.Any(IsQuantities)?1:0;foreach(var r in sx.Records){var name=BreakdownName(r);if(name!=null&&!where.ContainsKey(name))where[name]=no+"."+(++sub).ToString(Ci);}
