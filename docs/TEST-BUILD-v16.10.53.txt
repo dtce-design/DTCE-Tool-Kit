@@ -1,0 +1,8 @@
+DTCE Tool Kit v16.10.53 (19 December 2026)
+
+Owner: "paki check nga yung rebar sa rc works, di maselect if grade 60 or grade 40".
+The Slab Estimate disabled its Concrete MPa / <=12mm steel / >=16mm steel lists whenever a saved profile was read - every Bill of Quantities
+project (ReadRCDefaults) and every slab estimate file (Restore) - so the grade could not be changed after a project was opened.
+They stay selectable now and show the saved profile's values (SlabEstimatorForm.ShowStoredProfile); choosing another value replaces the
+saved profile, as in a new estimate. Beam (EstimatorWindow), Footing, RC Wall and Canopy grade settings were already selectable.
+Compiled here; not run on Windows. Not uploaded to the Store.

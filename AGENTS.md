@@ -2097,3 +2097,6 @@ estimates (src/RowIdRenumber.cs); typed IDs of another form kept; excluded rows 
 v16.10.52 (owner's Slab Estimate screenshot, 19 December 2026: "anong mali dito", "Enter whole long CONT count"): blank hidden CONT / END counts take
 the schedule default at every recalculation (SlabEstimatorForm.FillBlankCounts) - a slab mark pasted or filled down left them blank; typed counts kept.
 Owner ("paki push yung last"): v16.10.52 to main for the GitHub release after its Windows CI passes; no Store upload.
+v16.10.53 (owner, 19 December 2026: "paki check nga yung rebar sa rc works, di maselect if grade 60 or grade 40"): the Slab Estimate concrete / steel
+grade lists are never disabled after a saved profile is read (BOQ project or slab file); they show the saved values (ShowStoredProfile) and a new
+choice replaces the profile. Goes with v16.10.52 in PR #110 (GitHub release; no Store upload).
