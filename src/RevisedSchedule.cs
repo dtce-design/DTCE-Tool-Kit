@@ -37,7 +37,7 @@ static class RevisedSchedule {
   }return a;
  }
  public static void AddTies(BeamEstimate result,BeamRow row,string beam,double length,EstimateOptions o,int? countOverride,double? cutOverride){
-  var leg=Regex.Match(row.Leg,@"^(\d+)L$");var diameter=Regex.Match(Engine.Normal(row.Diameter).Replace("#","O").Replace("Ø","O"),@"^O(\d+)$");if(!leg.Success||!diameter.Success)throw new Exception("Mixed/unknown stirrup legs or diameters in revised mark "+row.Mark+"; a project-specific tie detail is required.");
+  var leg=Regex.Match(Engine.Normal(row.Leg??""),@"^(\d+)L?$");var diameter=Regex.Match(Engine.Normal(row.Diameter??"").Replace("#","O").Replace("Ø","O").Replace("MM",""),@"^O*(\d+)$");if(!leg.Success||!diameter.Success)throw new Exception("Mixed/unknown stirrup legs or diameters in revised mark "+row.Mark+"; a project-specific tie detail is required.");
   int legs=int.Parse(leg.Groups[1].Value),dia=int.Parse(diameter.Groups[1].Value);if(legs<2||legs>20)throw new Exception("Invalid revised stirrup leg count.");o.GradeFor(dia);
   string pattern=@"^1\s*-\s*(?<first>\d+)\s*mm,\s*(?:(?<n>\d+)\s*-\s*(?<s>\d+)mm,?\s+)?(?:AND\s+)?REST\s+AT\s+(?<rest>\d+)\s*mm,?\s+(?<end>C/C|TO FREE END)$";
   var m=Regex.Match(row.RevisedSpacing,pattern,RegexOptions.IgnoreCase);double sl=0,sr=0,rest=0;int nl=0,nr=0;bool freeEnd=false;double firstOffset=o.Offset/1000;

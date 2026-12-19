@@ -2073,3 +2073,6 @@ formulas do not repeat their result. Not uploaded.
 v16.10.44 (owner, 19 December 2026: "paki ayos talaga yung drop down tapos doon sa pagtytype"): the first key typed into a dropdown cell closes a list
 opened by the click and keeps the cell's value (ComboKeyGuard.CloseKeeping) - an open list was cancelled by the next click and dropped the typed
 choice; typed dropdowns complete the first matching item as in Excel (ComboKeyGuard.Complete, completion selected). Not uploaded.
+v16.10.45 (owner's Edit beam schedule screenshot, 19 December 2026: "Mixed/unknown stirrup legs or diameters"): the beam schedule editor shows and
+saves only the tie bar number ("%%C10" from a DXF -> 10; ManualBeamSchedule.DiaDigits / LegDigits) and RevisedSchedule.AddTies accepts 2 / 2L and %%C10 / O10.
+Not uploaded.
