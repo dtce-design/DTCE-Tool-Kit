@@ -2070,3 +2070,6 @@ v16.10.43 (owner, 19 December 2026: "ayusin mo din yung presentation ng calculat
 calculation reports write a source with several bars one line per bar (position named, result on the right), then the source total
 (QuantityReportLayout.Parts, RichReport.CalcPart); the rebar TOTAL TO BUY is calculated only in the reinforcing steel record (not twice);
 formulas do not repeat their result. Not uploaded.
+v16.10.44 (owner, 19 December 2026: "paki ayos talaga yung drop down tapos doon sa pagtytype"): the first key typed into a dropdown cell closes a list
+opened by the click and keeps the cell's value (ComboKeyGuard.CloseKeeping) - an open list was cancelled by the next click and dropped the typed
+choice; typed dropdowns complete the first matching item as in Excel (ComboKeyGuard.Complete, completion selected). Not uploaded.

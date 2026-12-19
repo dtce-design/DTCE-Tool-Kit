@@ -1,0 +1,13 @@
+DTCE Tool Kit v16.10.44 - test build notes (19 December 2026)
+
+Owner: "paki ayos talaga yung drop down tapos doon sa pagtytype".
+
+Table dropdown cells (every grid styled by GridAppearance; ComboKeyGuard):
+- A click opens the list. Typing into that open list was lost: clicking another cell cancels an open list (Windows puts back the item it had
+  when it opened), and in typed dropdowns (marks) the item under the mouse replaced the typed text when the list closed. The first key typed
+  now closes the list and keeps what is in the cell (CloseKeeping); the typing goes on in the cell.
+- Fixed-list dropdowns: the search works as before (tip "Search: ..."), and the match now stays when another cell is clicked.
+- Typed dropdowns (BEAM MARK etc.) complete as in Excel: the rest of the first item that starts with the typed text is added and selected;
+  typing on replaces it, Backspace / Delete remove it, Enter or leaving the cell takes it (ComboKeyGuard.Complete). A new mark still stays.
+
+Tests: tests/RowHistoryUiTests.cs (Complete). Not verified on Windows; not uploaded.

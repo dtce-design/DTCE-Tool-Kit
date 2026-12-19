@@ -62,8 +62,28 @@ static class ComboKeyGuard {
  internal static void ClickOpened(ComboBox combo){if(combo==null)return;clickOpened.Remove(combo);clickOpened.Add(combo,new ClickOpen{Index=combo.SelectedIndex});}
  static void Reset(ComboBox combo){Search st;if(searches.TryGetValue(combo,out st))st.Text="";try{if(tip!=null)tip.Hide(combo);}catch(Exception){}}
  static void OnLeave(object sender,EventArgs e){var combo=sender as ComboBox;if(combo!=null)Reset(combo);}
- static void OnKeyPress(object sender,KeyPressEventArgs e){var combo=sender as ComboBox;if(combo==null||combo.DropDownStyle!=ComboBoxStyle.DropDownList||combo.Items.Count==0)return;
-  char ch=e.KeyChar;if(ch!='\b'&&char.IsControl(ch))return;e.Handled=true;clickOpened.Remove(combo);var st=searches.GetValue(combo,c=>new Search());var now=DateTime.UtcNow;
+ /* Typing (owner, 19 December 2026: "paki ayos talaga yung drop down tapos doon sa pagtytype"): a click opens the list, and typing into an
+    open list was lost - clicking another cell cancels an open list, which puts back the item it had when it opened, and in typed dropdowns
+    the item under the mouse replaced the typed text when the list closed. The first key typed now closes the list and keeps what is in the
+    cell, then the typing goes on in the cell (the search tip shows the match). Typed dropdowns complete as in Excel: the rest of the first
+    item that starts with the typed text is added and selected, so typing on replaces it, Backspace / Delete remove it and Enter takes it. */
+ internal static void CloseKeeping(ComboBox combo){if(combo==null||!combo.DroppedDown)return;clickOpened.Remove(combo);
+  if(combo.DropDownStyle==ComboBoxStyle.DropDownList){int index=combo.SelectedIndex;try{combo.DroppedDown=false;}catch(Exception){}if(index!=combo.SelectedIndex&&index<combo.Items.Count){try{combo.SelectedIndex=index;}catch(Exception){}}return;}
+  string text=combo.Text;int start=combo.SelectionStart,length=combo.SelectionLength;try{combo.DroppedDown=false;}catch(Exception){}
+  if(combo.Text!=text){combo.Text=text;}try{combo.Select(Math.Min(start,combo.Text.Length),Math.Min(length,Math.Max(0,combo.Text.Length-start)));}catch(Exception){}}
+ /* the typed text plus the rest of the first item that starts with it; null when nothing completes it */
+ internal static string Complete(string[] items,string typed){if(string.IsNullOrEmpty(typed)||items==null)return null;
+  foreach(var item in items)if(item!=null&&string.Equals(item,typed,StringComparison.OrdinalIgnoreCase))return null;
+  foreach(var item in items)if(item!=null&&item.Length>typed.Length&&item.StartsWith(typed,StringComparison.OrdinalIgnoreCase))return typed+item.Substring(typed.Length);return null;}
+ static void TypeInto(ComboBox combo,KeyPressEventArgs e){char ch=e.KeyChar;if(char.IsControl(ch)||combo.Items.Count==0)return;
+  int start=Math.Min(combo.SelectionStart,combo.Text.Length),length=Math.Min(combo.SelectionLength,combo.Text.Length-start);if(start+length<combo.Text.Length)return;
+  string typed=combo.Text.Substring(0,start)+ch;string full=Complete(Items(combo),typed);if(full==null)return;
+  e.Handled=true;combo.Text=full;try{combo.Select(typed.Length,full.Length-typed.Length);}catch(Exception){}var grid=GridOf(combo);if(grid!=null){try{grid.NotifyCurrentCellDirty(true);}catch(Exception){}}}
+ static void OnKeyPress(object sender,KeyPressEventArgs e){var combo=sender as ComboBox;if(combo==null)return;
+  char ch=e.KeyChar;if(ch!='\b'&&char.IsControl(ch))return;CloseKeeping(combo);
+  if(combo.DropDownStyle==ComboBoxStyle.DropDown){TypeInto(combo,e);return;}
+  if(combo.DropDownStyle!=ComboBoxStyle.DropDownList||combo.Items.Count==0)return;
+  e.Handled=true;clickOpened.Remove(combo);var st=searches.GetValue(combo,c=>new Search());var now=DateTime.UtcNow;
   if(ch=='\b'){if(st.Text.Length>0)st.Text=st.Text.Substring(0,st.Text.Length-1);}else{if((now-st.Last).TotalSeconds>3)st.Text="";st.Text+=ch;}
   st.Last=now;if(st.Text.Length==0){Reset(combo);return;}
   int found=Find(combo,st.Text);
