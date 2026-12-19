@@ -1,4 +1,4 @@
-using System;using System.Runtime.CompilerServices;using System.Runtime.InteropServices;using System.Windows.Forms;
+﻿using System;using System.Runtime.CompilerServices;using System.Runtime.InteropServices;using System.Windows.Forms;
 namespace BeamScheduleFormatter {
 /* Dropdown cells keep their value under the arrow keys and the mouse wheel (owner, 23 November 2026: "sa mga drop down box mejo mahirap
    or prone to error kasi kapag copy paste ko tapos down arrow bababa yung size"). While a dropdown cell is being edited and its list is
@@ -7,11 +7,24 @@ namespace BeamScheduleFormatter {
    Search and Enter (owner, 18 December 2026: "sa drop down sa boq di pwede magsearch tapos kapag nag enter di naman nagiinput"): typing in a
    dropdown cell searches its list (start of the text, then start of a word, then anywhere; Backspace edits, the search shows above the cell)
    and opens the list on the match; Enter takes the highlighted item - also one only hovered with the mouse - writes it into the cell and
-   moves to the row below (Shift+Enter: above), as Enter does in a text cell. Only items of the list can be chosen. */
+   moves to the row below (Shift+Enter: above), as Enter does in a text cell. Only items of the list can be chosen.
+   Typed marks (owner, 19 December 2026: "allow maginput ng beam/col/slab/ftg mark, kasi kapag naginput ako tapos lumipat ng cell di
+   naman nagpapakita yung mark"): the search no longer opens the list - an open list dropped the typed choice when another cell was
+   clicked - so the match stays in the cell when the user clicks or tabs away; an exact item wins over a longer one ("B1" before "B10").
+   In typed dropdowns (DropDown style, e.g. BEAM MARK) Enter keeps the typed text, an item differing only in case is used as listed,
+   and a typed value not in the list is added to that cell's list so it shows instead of a blank cell. */
 static class ComboKeyGuard {
  static readonly ConditionalWeakTable<DataGridView,object> attached=new ConditionalWeakTable<DataGridView,object>();
  internal static void Attach(DataGridView grid){if(grid==null)return;object seen;if(attached.TryGetValue(grid,out seen))return;attached.Add(grid,new object());
-  grid.EditingControlShowing+=(s,e)=>{var combo=e.Control as ComboBox;if(combo==null)return;combo.KeyDown-=OnKeyDown;combo.KeyDown+=OnKeyDown;combo.KeyPress-=OnKeyPress;combo.KeyPress+=OnKeyPress;combo.Leave-=OnLeave;combo.Leave+=OnLeave;Reset(combo);combo.MouseWheel-=OnWheel;combo.MouseWheel+=OnWheel;};}
+  grid.EditingControlShowing+=(s,e)=>{var combo=e.Control as ComboBox;if(combo==null)return;combo.KeyDown-=OnKeyDown;combo.KeyDown+=OnKeyDown;combo.KeyPress-=OnKeyPress;combo.KeyPress+=OnKeyPress;combo.Leave-=OnLeave;combo.Leave+=OnLeave;Reset(combo);combo.MouseWheel-=OnWheel;combo.MouseWheel+=OnWheel;};
+  grid.CellParsing+=(s,e)=>{var cell=ComboCell(grid,e.RowIndex,e.ColumnIndex);if(cell==null||!Typed(grid))return;var text=e.Value as string;if(string.IsNullOrWhiteSpace(text))return;e.Value=Keep(cell,text.Trim());};
+  grid.CellEndEdit+=(s,e)=>{var cell=ComboCell(grid,e.RowIndex,e.ColumnIndex);if(cell==null)return;var text=cell.Value as string;if(string.IsNullOrWhiteSpace(text))return;string kept=Keep(cell,text);if(kept!=text)cell.Value=kept;grid.InvalidateCell(cell);};}
+ static DataGridViewComboBoxCell ComboCell(DataGridView grid,int row,int col){if(row<0||col<0||row>=grid.Rows.Count||col>=grid.Columns.Count)return null;var cell=grid.Rows[row].Cells[col] as DataGridViewComboBoxCell;return cell!=null&&cell.DataSource==null?cell:null;}
+ static bool Typed(DataGridView grid){var combo=grid.EditingControl as ComboBox;return combo!=null&&combo.DropDownStyle==ComboBoxStyle.DropDown;}
+ /* the listed item when only the case differs; otherwise the text, added to this cell's list so the cell shows it */
+ static string Keep(DataGridViewComboBoxCell cell,string text){if(!string.IsNullOrEmpty(cell.DisplayMember)||!string.IsNullOrEmpty(cell.ValueMember))return text;foreach(var item in cell.Items){var s=item as string;if(s==null)continue;if(s==text)return text;}
+  foreach(var item in cell.Items){var s=item as string;if(s!=null&&string.Equals(s.Trim(),text.Trim(),StringComparison.OrdinalIgnoreCase))return s;}
+  try{cell.Items.Add(text);}catch(Exception){}return text;}
  static DataGridView GridOf(Control c){var editing=c as IDataGridViewEditingControl;if(editing!=null&&editing.EditingControlDataGridView!=null)return editing.EditingControlDataGridView;for(var p=c.Parent;p!=null;p=p.Parent){var g=p as DataGridView;if(g!=null)return g;}return null;}
  static void OnKeyDown(object sender,KeyEventArgs e){var combo=sender as ComboBox;if(combo==null)return;
   if(e.KeyCode==Keys.Escape)Reset(combo);
@@ -25,7 +38,7 @@ static class ComboKeyGuard {
   int target=Math.Max(0,Math.Min(grid.Rows.Count-1,row+step));while(target>=0&&target<grid.Rows.Count&&!grid.Rows[target].Visible)target+=Math.Sign(step);
   if(target<0||target>=grid.Rows.Count||target==row)return;try{grid.CurrentCell=grid.Rows[target].Cells[col];}catch(InvalidOperationException){}}
  /* Enter: the highlighted item (the open list follows the mouse, so read the list's own selection), written into the cell, then the next row */
- static void Choose(ComboBox combo,int step){int pick=Highlighted(combo);Reset(combo);try{if(combo.DroppedDown)combo.DroppedDown=false;}catch(Exception){}
+ static void Choose(ComboBox combo,int step){int pick=combo.DropDownStyle==ComboBoxStyle.DropDown&&!combo.DroppedDown?-1:Highlighted(combo);Reset(combo);try{if(combo.DroppedDown)combo.DroppedDown=false;}catch(Exception){}
   if(pick>=0&&pick<combo.Items.Count&&pick!=combo.SelectedIndex)combo.SelectedIndex=pick;
   var grid=GridOf(combo);if(grid==null||grid.CurrentCell==null)return;int col=grid.CurrentCell.ColumnIndex,row=grid.CurrentCell.RowIndex;
   try{grid.NotifyCurrentCellDirty(true);grid.CommitEdit(DataGridViewDataErrorContexts.Commit);grid.EndEdit();}catch(InvalidOperationException){}catch(ArgumentException){}
@@ -47,12 +60,13 @@ static class ComboKeyGuard {
   if(ch=='\b'){if(st.Text.Length>0)st.Text=st.Text.Substring(0,st.Text.Length-1);}else{if((now-st.Last).TotalSeconds>3)st.Text="";st.Text+=ch;}
   st.Last=now;if(st.Text.Length==0){Reset(combo);return;}
   int found=Find(combo,st.Text);
-  if(found>=0){try{if(!combo.DroppedDown)combo.DroppedDown=true;}catch(Exception){}combo.SelectedIndex=found;}
-  try{if(tip==null)tip=new ToolTip{UseAnimation=false,UseFading=false};tip.Show("Search: "+st.Text+(found<0?"   (no match)":""),combo,0,-combo.Height-4,4000);}catch(Exception){}}
+  if(found>=0&&found!=combo.SelectedIndex){combo.SelectedIndex=found;var grid=GridOf(combo);if(grid!=null){try{grid.NotifyCurrentCellDirty(true);}catch(Exception){}}}
+  try{if(tip==null)tip=new ToolTip{UseAnimation=false,UseFading=false};tip.Show("Search: "+st.Text+(found<0?"   (no match)":"   \u2192 "+combo.GetItemText(combo.Items[found])),combo,0,-combo.Height-4,4000);}catch(Exception){}}
  internal static int Find(ComboBox combo,string text){return Find(Items(combo),text);}
  static string[] Items(ComboBox combo){var items=new string[combo.Items.Count];for(int i=0;i<items.Length;i++)items[i]=combo.GetItemText(combo.Items[i])??"";return items;}
  /* the start of the item first, then the start of a word, then anywhere; case does not matter */
  internal static int Find(string[] items,string text){text=(text??"").Trim();if(text.Length==0||items==null)return -1;var cmp=StringComparison.OrdinalIgnoreCase;
+  for(int i=0;i<items.Length;i++)if(string.Equals(items[i].Trim(),text,cmp))return i;
   for(int i=0;i<items.Length;i++)if(items[i].TrimStart().StartsWith(text,cmp))return i;
   for(int i=0;i<items.Length;i++){var t=items[i];for(int k=t.IndexOf(text,cmp);k>=0;k=k+1<t.Length?t.IndexOf(text,k+1,cmp):-1)if(k==0||!char.IsLetterOrDigit(t[k-1]))return i;}
   for(int i=0;i<items.Length;i++)if(items[i].IndexOf(text,cmp)>=0)return i;return -1;}

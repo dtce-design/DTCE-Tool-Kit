@@ -2038,3 +2038,7 @@ row / column (GridEditHistory.ShowChange / Changes). Not uploaded.
 New owner request (19 December 2026, "push at upload sa store"): release v16.10.35 (User and Admin; Undo / Redo keep the table position and show the
 change) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per
 the standing rule - the pending v16.10.34 submissions are replaced; User visibility stays Public; no TestFlight). Later versions again need a new request.
+v16.10.36 (owner, 19 December 2026: "allow maginput ng beam/col/slab/ftg mark, kasi kapag naginput ako tapos lumipat ng cell di naman nagpapakita
+yung mark"): dropdown search (ComboKeyGuard) no longer opens the list (an open list dropped the typed choice on a click elsewhere); exact item first;
+typed dropdowns keep the typed text, match the listed case or add the mark to that cell's list. Owner (same day): v16.10.36 goes in the v16.10.35
+release and Store upload (PR #109, replace_pending_store_submission=true per the standing rule).
