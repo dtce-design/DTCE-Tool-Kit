@@ -8,3 +8,6 @@ saved profile, as in a new estimate. Beam (EstimatorWindow), Footing, RC Wall an
 Compiled here; not run on Windows. Not uploaded to the Store.
 CI fix: the first Windows CI failed in MemberSchedulesTests - the typed ID "C-01" was taken as automatic and renamed C-001. Only the table's own
 prefix with three or more digits (C-001) is automatic (RowIdRenumber.Auto); "C-01" and other typed forms are kept.
+CI fix 2: EarthworkFootingTests failed ("Overlap prevents final report") - a repeated typed ID in a BOQ table was given a number, hiding the
+overlap the earthwork check reads. BOQ / steel tables keep repeated typed IDs as before; only the Beam / Slab estimates number them
+(RowIdRenumber.Renumber numberRepeats). A Windows CI run before that was cancelled when DesignLoadsFileTests hung (passed in the run before).

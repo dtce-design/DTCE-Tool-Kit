@@ -18,6 +18,10 @@ class RowIdRenumberTests{static int checks;static void Check(bool b,string why){
   g.Rows.Insert(2,"SL-001","copy");RowIdRenumber.Renumber(g.Rows.Cast<DataGridViewRow>(),r=>V(r,0).Trim(),(r,v)=>r.Cells[0].Value=v,has,RowIdRenumber.Auto("SL"),r=>"SL");
   Check(string.Join(",",g.Rows.Cast<DataGridViewRow>().Select(r=>V(r,0)))=="MY-ID,SL-001,SL-002,SL-003,","copied row numbered");
   Check(RowIdRenumber.Auto("C").IsMatch("C-001")&&!RowIdRenumber.Auto("C").IsMatch("C-01")&&!RowIdRenumber.Auto("C").IsMatch("CN-001"),"only prefix-nnn (3+ digits) is automatic; C-01 is typed");
+  /* a repeated typed ID: kept in BOQ tables (overlap checks read it), numbered where asked (Beam / Slab estimates) */
+  var t=new DataGridView{AllowUserToAddRows=false};t.Columns.Add("Id","ID");t.Columns.Add("D","D");t.Rows.Add("A","x");t.Rows.Add("A","y");
+  RowIdRenumber.Renumber(t.Rows.Cast<DataGridViewRow>(),r=>V(r,0),(r,v)=>r.Cells[0].Value=v,has,RowIdRenumber.Auto("CUT"),r=>"CUT");Check(V(t.Rows[1],0)=="A","BOQ repeat kept");
+  RowIdRenumber.Renumber(t.Rows.Cast<DataGridViewRow>(),r=>V(r,0),(r,v)=>r.Cells[0].Value=v,has,RowIdRenumber.Auto("SL"),r=>"SL",true);Check(V(t.Rows[0],0)=="A"&&V(t.Rows[1],0)=="SL-001","estimate repeat numbered");
   /* references: an ID column follows, all at once; a schedule mark column does not */
   var refs=new DataGridView{AllowUserToAddRows=false};refs.Columns.Add("Bar","Bar ID");refs.Columns.Add("S","Structure ID");refs.Columns.Add(ProgramOfWorksForm.ScheduleMarkColumn,"Schedule mark");refs.Columns.Add("N","Note");
   refs.Rows.Add("PB1","ST-001","ST-001","ST-001");refs.Rows.Add("PB2","ST-002","","");

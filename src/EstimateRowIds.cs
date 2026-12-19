@@ -19,7 +19,7 @@ static class EstimateRowIds {
  internal static void Set(DataGridViewRow row,string id){if(row==null||row.DataGridView==null||!row.DataGridView.Columns.Contains(Column))return;row.Cells[row.DataGridView.Columns[Column].Index].Value=id??"";}
  internal static void Assign(DataGridView grid,string prefix,Func<DataGridViewRow,bool> hasInput){if(grid==null||!grid.Columns.Contains(Column))return;
   /* automatic IDs follow the row order (owner, 19 December 2026: "dapat if nag add row ako anywhere in between dapat nag aauto renumber yung id") */
-  RowIdRenumber.Renumber(grid.Rows.Cast<DataGridViewRow>(),Of,Set,hasInput,RowIdRenumber.Auto(prefix),r=>prefix);}
+  RowIdRenumber.Renumber(grid.Rows.Cast<DataGridViewRow>(),Of,Set,hasInput,RowIdRenumber.Auto(prefix),r=>prefix,true);}
  internal static string Label(string id,string text){return string.IsNullOrEmpty(id)?text:id+" | "+text;}
 }
 }

@@ -9,10 +9,10 @@ static class RowIdRenumber {
  internal static Regex Auto(string prefix){return new Regex("^"+Regex.Escape(prefix)+"-(\\d{3,})$",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);}
  /* rows in order; id(row) = the ID the row holds; needs(row) = a blank-ID row that should get one; prefixOf(row) = the prefix of its new ID
     (usually the table prefix; Cut & Fill keeps the row's own kind). Returns old -> new for the IDs that changed. */
- internal static Dictionary<string,string> Renumber(IEnumerable<DataGridViewRow> rows,Func<DataGridViewRow,string> id,Action<DataGridViewRow,string> set,Func<DataGridViewRow,bool> needs,Regex auto,Func<DataGridViewRow,string> prefixOf){
+ internal static Dictionary<string,string> Renumber(IEnumerable<DataGridViewRow> rows,Func<DataGridViewRow,string> id,Action<DataGridViewRow,string> set,Func<DataGridViewRow,bool> needs,Regex auto,Func<DataGridViewRow,string> prefixOf,bool numberRepeats=false){
   var list=rows.Where(r=>!r.IsNewRow).ToList();var renames=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
   var kept=new HashSet<string>(StringComparer.OrdinalIgnoreCase);var targets=new List<DataGridViewRow>();var seen=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-  foreach(var row in list){string current=id(row);if(current==""){if(needs(row))targets.Add(row);}else if(auto.IsMatch(current))targets.Add(row);else if(!kept.Add(current))targets.Add(row);/* a repeated typed ID (a copied row) gets a number */}
+  foreach(var row in list){string current=id(row);if(current==""){if(needs(row))targets.Add(row);}else if(auto.IsMatch(current))targets.Add(row);else if(!kept.Add(current)&&numberRepeats)targets.Add(row);/* a repeated typed ID gets a number only where asked (Beam / Slab estimates); BOQ tables keep it, the overlap checks read repeats */}
   int counter=0;
   foreach(var row in targets){string old=id(row),prefix=prefixOf(row);string next;do{counter++;next=prefix+"-"+counter.ToString("000",CultureInfo.InvariantCulture);}while(kept.Contains(next));
    if(!string.Equals(old,next,StringComparison.Ordinal)){set(row,next);if(old!=""&&seen.Add(old)&&!renames.ContainsKey(old))renames[old]=next;}}
