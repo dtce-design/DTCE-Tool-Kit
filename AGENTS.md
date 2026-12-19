@@ -2140,4 +2140,5 @@ visibility Private) submissions were created and committed, "accepted for proces
 TestFlight, Apple processing VALID (not submitted for App Store review). Certification is not guaranteed. v16.10.57 and later need a new explicit request.
 v16.10.57 (owner, 19 December 2026: "Isang check box na lang sa formatter, structural report boq"; "Design loads din"): in all three access lists
 Schedule Formatters, Bill of Quantities (Estimators + Bar Bending Schedule together), Design Loads and STAAD and Structural Report are one check box
-each; Design Sheets keeps its sub check boxes for the other sheets. Not uploaded.
+each; Design Sheets keeps its sub check boxes for the other sheets. iPhone app 1.1.6 (owner: "Bat sa ios di sila iisang chelcbox" -
+TestFlight 1.1.5 build 761.1 still has the v16.10.56 list). Not uploaded.
