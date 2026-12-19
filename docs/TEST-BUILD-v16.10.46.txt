@@ -1,0 +1,13 @@
+DTCE Tool Kit v16.10.46 (19 December 2026)
+
+Owner: "ayaw mag search ng slab mark"; "diba lahat yun sa rc works".
+
+Cause: the slab estimate (and the beam estimate, the column / footing schedule mark, wall footing type and other dropdown columns)
+commits a dropdown cell as soon as it changes. The first typed key selected a match, the commit recalculated the table and
+ended the edit, so the search stopped after one letter.
+Fix: ComboKeyGuard.Searching(grid) is true while the user types in the open dropdown cell; those grids no longer commit on each
+key - the value is committed on Enter or when the cell is left (CellValueChanged / recalculation then run once).
+Grids: Slab Estimate (SLAB MARK), Beam Estimate (BEAM MARK / source), column and footing Schedule mark (MemberSchedules), Wall
+Footing type, extra works dropdowns, opening schedule, finish locations, pipe size, steel paint only.
+
+Checked: compile (only the known mono DeviceDpi errors); tests/RowHistoryUiTests.cs check added. Not run on Windows here.

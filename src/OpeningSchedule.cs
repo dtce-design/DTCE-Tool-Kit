@@ -1,4 +1,4 @@
-using System;using System.Collections.Generic;using System.Drawing;using System.Linq;using System.Windows.Forms;
+﻿using System;using System.Collections.Generic;using System.Drawing;using System.Linq;using System.Windows.Forms;
 namespace BeamScheduleFormatter {
 // One Door & Window Schedule for Wood, Aluminum and PVC openings, and opening moulding chosen from Finishing Works
 // (owner, 17 November 2026).
@@ -50,7 +50,7 @@ partial class ProgramOfWorksForm {
   var column=new DataGridViewComboBoxColumn{Name="MouldingOpening",HeaderText="Opening ID (door / window)",Width=170,DisplayStyle=DataGridViewComboBoxDisplayStyle.DropDownButton};column.Items.Add("");mouldingEntries.Columns.Add(column);
   column.DisplayIndex=1;column.DefaultCellStyle.BackColor=ModernUi.Input;column.ToolTipText="Choose a door or window from the Door & Window Schedule: its moulding length comes from its size and quantity. Leave blank for other moulding and enter the length.";
   mouldingEntries.DataError+=(s,e)=>{if(e.ColumnIndex==MouldingOpeningColumn)e.ThrowException=false;};
-  mouldingEntries.CurrentCellDirtyStateChanged+=(s,e)=>{if(mouldingEntries.IsCurrentCellDirty&&mouldingEntries.CurrentCell!=null&&mouldingEntries.CurrentCell.ColumnIndex==MouldingOpeningColumn)mouldingEntries.CommitEdit(DataGridViewDataErrorContexts.Commit);};
+  mouldingEntries.CurrentCellDirtyStateChanged+=(s,e)=>{if(!ComboKeyGuard.Searching(mouldingEntries)&&mouldingEntries.IsCurrentCellDirty&&mouldingEntries.CurrentCell!=null&&mouldingEntries.CurrentCell.ColumnIndex==MouldingOpeningColumn)mouldingEntries.CommitEdit(DataGridViewDataErrorContexts.Commit);};
   mouldingEntries.CellValueChanged+=(s,e)=>{if(filling||e.RowIndex<0||e.ColumnIndex!=MouldingOpeningColumn)return;Recalculate();};
   mouldingEntries.UserDeletingRow+=(s,e)=>{string id=Cell(e.Row,MouldingOpeningColumn);if(id!="")removedMouldingOpenings.Add(id);};
   mouldingEntries.RowsRemoved+=(s,e)=>{if(!filling&&removedMouldingOpenings.Count>0)Recalculate();};}
@@ -90,7 +90,7 @@ partial class ProgramOfWorksForm {
   /* Owner (18 November 2026, "i-combine na lang yung paint ng leaf at jamb"): one checkbox paints both; the jamb column stays hidden for older files. */g.Columns[PaintJambColumn].Visible=false;
   g.DefaultValuesNeeded+=(s,e)=>{foreach(string n in new[]{PaintLeafColumn,PaintJambColumn})if(e.Row.Cells[n].Value==null)e.Row.Cells[n].Value=false;};/* owner, 18 November 2026: paint is unticked by default */
   g.RowsAdded+=(s,e)=>{for(int i=e.RowIndex;i<e.RowIndex+e.RowCount&&i<g.Rows.Count;i++){var row=g.Rows[i];if(row.IsNewRow)continue;foreach(string n in new[]{PaintLeafColumn,PaintJambColumn})if(row.Cells[n].Value==null)row.Cells[n].Value=false;}};
-  g.CurrentCellDirtyStateChanged+=(s,e)=>{if(g.IsCurrentCellDirty&&g.CurrentCell!=null&&IsOpeningPaintColumn(g.Columns[g.CurrentCell.ColumnIndex]))g.CommitEdit(DataGridViewDataErrorContexts.Commit);};
+  g.CurrentCellDirtyStateChanged+=(s,e)=>{if(!ComboKeyGuard.Searching(g)&&g.IsCurrentCellDirty&&g.CurrentCell!=null&&IsOpeningPaintColumn(g.Columns[g.CurrentCell.ColumnIndex]))g.CommitEdit(DataGridViewDataErrorContexts.Commit);};
   g.CellValueChanged+=(s,e)=>{if(filling||e.RowIndex<0||!IsOpeningPaintColumn(g.Columns[e.ColumnIndex]))return;Recalculate();};}
  static bool IsOpeningPaintColumn(DataGridViewColumn c){return c.Name==PaintLeafColumn||c.Name==PaintJambColumn;}
  static void PlaceOpeningPaintColumns(DataGridView g){if(!g.Columns.Contains(PaintLeafColumn))return;g.Columns[PaintLeafColumn].DisplayIndex=Math.Min(g.Columns.Count-1,g.Columns[10].DisplayIndex+1);g.Columns[PaintJambColumn].DisplayIndex=Math.Min(g.Columns.Count-1,g.Columns[PaintLeafColumn].DisplayIndex+1);}

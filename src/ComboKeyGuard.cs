@@ -53,14 +53,14 @@ static class ComboKeyGuard {
  static int Highlighted(ComboBox combo){if(!combo.DroppedDown||!combo.IsHandleCreated)return combo.SelectedIndex;
   try{var info=new ComboInfo();info.Size=Marshal.SizeOf(typeof(ComboInfo));if(GetComboBoxInfo(combo.Handle,ref info)&&info.List!=IntPtr.Zero){int n=(int)SendMessage(info.List,0x188/*LB_GETCURSEL*/,IntPtr.Zero,IntPtr.Zero);if(n>=0&&n<combo.Items.Count)return n;}}
   catch(Exception){}return combo.SelectedIndex;}
- sealed class Search{internal string Text="";internal DateTime Last;}
+ sealed class Search{internal string Text="";internal DateTime Last;internal bool Keyed;}
  static readonly ConditionalWeakTable<ComboBox,Search> searches=new ConditionalWeakTable<ComboBox,Search>();
  static ToolTip tip;
  sealed class ClickOpen{internal int Index;}
  static readonly ConditionalWeakTable<ComboBox,ClickOpen> clickOpened=new ConditionalWeakTable<ComboBox,ClickOpen>();
  /* the grid opened this list because the cell was clicked */
  internal static void ClickOpened(ComboBox combo){if(combo==null)return;clickOpened.Remove(combo);clickOpened.Add(combo,new ClickOpen{Index=combo.SelectedIndex});}
- static void Reset(ComboBox combo){Search st;if(searches.TryGetValue(combo,out st))st.Text="";try{if(tip!=null)tip.Hide(combo);}catch(Exception){}}
+ static void Reset(ComboBox combo){Search st;if(searches.TryGetValue(combo,out st)){st.Text="";st.Keyed=false;}try{if(tip!=null)tip.Hide(combo);}catch(Exception){}}
  static void OnLeave(object sender,EventArgs e){var combo=sender as ComboBox;if(combo!=null)Reset(combo);}
  /* Typing (owner, 19 December 2026: "paki ayos talaga yung drop down tapos doon sa pagtytype"): a click opens the list, and typing into an
     open list was lost - clicking another cell cancels an open list, which puts back the item it had when it opened, and in typed dropdowns
@@ -80,7 +80,7 @@ static class ComboKeyGuard {
   string typed=combo.Text.Substring(0,start)+ch;string full=Complete(Items(combo),typed);if(full==null)return;
   e.Handled=true;combo.Text=full;try{combo.Select(typed.Length,full.Length-typed.Length);}catch(Exception){}var grid=GridOf(combo);if(grid!=null){try{grid.NotifyCurrentCellDirty(true);}catch(Exception){}}}
  static void OnKeyPress(object sender,KeyPressEventArgs e){var combo=sender as ComboBox;if(combo==null)return;
-  char ch=e.KeyChar;if(ch!='\b'&&char.IsControl(ch))return;CloseKeeping(combo);
+  char ch=e.KeyChar;if(ch!='\b'&&char.IsControl(ch))return;CloseKeeping(combo);searches.GetValue(combo,c=>new Search()).Keyed=true;
   if(combo.DropDownStyle==ComboBoxStyle.DropDown){TypeInto(combo,e);return;}
   if(combo.DropDownStyle!=ComboBoxStyle.DropDownList||combo.Items.Count==0)return;
   e.Handled=true;clickOpened.Remove(combo);var st=searches.GetValue(combo,c=>new Search());var now=DateTime.UtcNow;
@@ -89,6 +89,10 @@ static class ComboKeyGuard {
   int found=Find(combo,st.Text);
   if(found>=0&&found!=combo.SelectedIndex){combo.SelectedIndex=found;var grid=GridOf(combo);if(grid!=null){try{grid.NotifyCurrentCellDirty(true);}catch(Exception){}}}
   try{if(tip==null)tip=new ToolTip{UseAnimation=false,UseFading=false};tip.Show("Search: "+st.Text+(found<0?"   (no match)":"   \u2192 "+combo.GetItemText(combo.Items[found])),combo,0,-combo.Height-4,4000);}catch(Exception){}}
+ /* the user is typing in this grid's dropdown cell (owner, 19 December 2026: "ayaw mag search ng slab mark"): grids that commit a dropdown
+    cell as soon as it changes (slab / column / footing / beam marks) wait for Enter or leaving the cell, so a recalculation after the
+    first key no longer ends the edit and drops the search */
+ internal static bool Searching(DataGridView grid){var combo=grid==null?null:grid.EditingControl as ComboBox;Search st;return combo!=null&&searches.TryGetValue(combo,out st)&&st.Keyed;}
  internal static int Find(ComboBox combo,string text){return Find(Items(combo),text);}
  static string[] Items(ComboBox combo){var items=new string[combo.Items.Count];for(int i=0;i<items.Length;i++)items[i]=combo.GetItemText(combo.Items[i])??"";return items;}
  /* the start of the item first, then the start of a word, then anywhere; case does not matter */

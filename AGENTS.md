@@ -2076,3 +2076,6 @@ choice; typed dropdowns complete the first matching item as in Excel (ComboKeyGu
 v16.10.45 (owner's Edit beam schedule screenshot, 19 December 2026: "Mixed/unknown stirrup legs or diameters"): the beam schedule editor shows and
 saves only the tie bar number ("%%C10" from a DXF -> 10; ManualBeamSchedule.DiaDigits / LegDigits) and RevisedSchedule.AddTies accepts 2 / 2L and %%C10 / O10.
 Not uploaded.
+v16.10.46 (owner, 19 December 2026: "ayaw mag search ng slab mark"; "diba lahat yun sa rc works"): grids that commit a dropdown cell on every change
+(slab / beam / column / footing marks, wall footing type, extra works, openings, finishes, pipe size, steel paint) wait while the user types a search
+(ComboKeyGuard.Searching) and commit on Enter or leaving the cell - the recalculation after the first key had ended the edit. Not uploaded.
