@@ -2100,3 +2100,6 @@ Owner ("paki push yung last"): v16.10.52 to main for the GitHub release after it
 v16.10.53 (owner, 19 December 2026: "paki check nga yung rebar sa rc works, di maselect if grade 60 or grade 40"): the Slab Estimate concrete / steel
 grade lists are never disabled after a saved profile is read (BOQ project or slab file); they show the saved values (ShowStoredProfile) and a new
 choice replaces the profile. Goes with v16.10.52 in PR #110 (GitHub release; no Store upload).
+New owner request (19 December 2026, "AT PUSH AND UPLAOD SA STOERW"): release v16.10.53 (User and Admin; v16.10.39-v16.10.53) after its Windows CI passes (PR #110
+to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule - the pending v16.10.38
+submissions are replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
