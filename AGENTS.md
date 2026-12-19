@@ -2146,3 +2146,8 @@ New owner request (19 December 2026, "Push at upload sa lahat ng apps"): release
 GitHub release with the web generator zip, then one run with publish_microsoft_store=true, replace_pending_store_submission=true per the standing rule -
 the pending v16.10.56 submissions are replaced; User visibility stays Public - and publish_ios=true: DTCE Access Admin 1.1.6 to TestFlight only, not App
 Store review). Pages stays off. Later versions again need a new explicit request.
+Done 19 December 2026: v16.10.57 merged to main (PR #113, Windows and native-ios CI green; GitHub release from run 50532418664, build 764). Store: new User
+(1152921505702770536; visibility Public) and Admin (1152921505702770535; visibility Private) submissions were created and committed, "accepted for
+processing". Certification is not guaranteed. TestFlight: DTCE Access Admin 1.1.6 build 764.1 uploaded ("Upload succeeded"), but the job failed because
+Apple processing was not confirmed within its 7.5 min wait; check TestFlight before uploading again. ios/ci/app_store.py check now waits up to 30 min.
+v16.10.58 and later need a new explicit request.
