@@ -2142,3 +2142,7 @@ v16.10.57 (owner, 19 December 2026: "Isang check box na lang sa formatter, struc
 Schedule Formatters, Bill of Quantities (Estimators + Bar Bending Schedule together), Design Loads and STAAD and Structural Report are one check box
 each; Design Sheets keeps its sub check boxes for the other sheets. iPhone app 1.1.6 (owner: "Bat sa ios di sila iisang chelcbox" -
 TestFlight 1.1.5 build 761.1 still has the v16.10.56 list). Not uploaded.
+New owner request (19 December 2026, "Push at upload sa lahat ng apps"): release v16.10.57 after its Windows and native-ios CI pass (PR to main for the
+GitHub release with the web generator zip, then one run with publish_microsoft_store=true, replace_pending_store_submission=true per the standing rule -
+the pending v16.10.56 submissions are replaced; User visibility stays Public - and publish_ios=true: DTCE Access Admin 1.1.6 to TestFlight only, not App
+Store review). Pages stays off. Later versions again need a new explicit request.
