@@ -1,0 +1,9 @@
+DTCE Tool Kit v16.10.41 (19 December 2026)
+
+Owner: "tapos if mag input ako tapos mag type automatic na magdelete or override yung laman niya"
+
+In every table (GridAppearance): a click on a cell starts typing mode with the whole text selected (BeginEdit(true)), so the typed text
+replaces what was there, as in Excel; a typed key on a selected cell already replaced it. F2 (caret at the end) or a click inside the text
+still lets you change only part of it. Formula cells (GridFormulas) show the formula selected too - typing replaces it; F2 keeps the caret.
+
+Compiled with mono (only the known DeviceDpi errors); not run by hand on Windows.

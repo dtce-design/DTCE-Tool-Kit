@@ -2060,3 +2060,6 @@ no ID = text kept); the inputs of each ID are in Appendix A. Not uploaded.
 v16.10.40 (owner, 19 December 2026, again: "bakit yung drop down may ibang drop down din sa loob niya"): the edit-mode combo of a table
 cell (opened by a click) is painted like the cell - no native frame / ▾ button (DropdownChrome.DrawEditing, attached on
 EditingControlShowing). Not uploaded.
+v16.10.41 (owner, 19 December 2026: "if mag input ako tapos mag type automatic na magdelete or override yung laman niya"): a clicked table
+cell starts editing with its text selected (GridAppearance BeginEdit(true); formula text selected too), so typing replaces it as in Excel;
+F2 / a click in the text edits part of it. Not uploaded.
