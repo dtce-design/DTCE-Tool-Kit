@@ -2087,3 +2087,6 @@ slab top distribution bars are cut panel width + 1/2 class B lap per CONT end + 
 v16.10.49 (owner, 19 December 2026: "oo sundan mo yung rcdc"; RCDC top layout / BBS checked; supersedes the v16.10.48 laps / hooks): slab top
 distribution bars as the RCDC BBS - own side of each support strip, strip = short span / 4, count over the strip less 2 cover, length = panel width
 - (strip - cover) at each end with top bars - cover at an end without; straight. Main top bars unchanged pending the span basis. Not uploaded.
+v16.10.50 (owner, 19 December 2026: "oo clear span, sundan mo na rin rcdc"): Slab Estimate spans are clear spans; top bars as RCDC - short clear span / 4
+past the face both ways, CONT = ext + support width + next ext, END = (support width - cover) + ext + leg t - 50, no Ld; setting "Support (beam) width mm"
+(default 300). Bottom bars unchanged. Not uploaded.
