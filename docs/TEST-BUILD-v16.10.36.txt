@@ -1,0 +1,13 @@
+DTCE Tool Kit v16.10.36 (19 December 2026)
+
+Owner: "allow maginput ng beam/col/slab/ftg mark, kasi kapag naginput ako tapos lumipat ng cell di naman nagpapakita yung mark"
+
+Cause: since v16.10.33 typing in a dropdown cell opened its list on the match; clicking another cell while the list was open
+cancelled the list selection, so the typed mark was lost.
+- Typing in a dropdown cell (Schedule mark of Column / Footing / Canopy / Wall footing, SLAB MARK, others) selects the match without
+  opening the list; it stays when the user clicks or tabs to another cell. The note above shows "Search: f1 -> F-001".
+- An exact item wins over a longer one ("B1" before "B10").
+- Typed dropdowns (BEAM MARK): Enter keeps the typed text; an item differing only in case is used as listed; a typed mark not in the
+  list is added to that cell's list so the cell shows it (it was blank).
+- tests/RowHistoryUiTests.cs: exact match, typed mark in another case, new typed mark kept after moving cell.
+Not verified by hand on Windows here; the Windows CI runs RowHistoryUiTests.

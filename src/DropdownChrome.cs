@@ -52,6 +52,9 @@ static class DropdownChrome {
    string text=e.Index>=0&&e.Index<combo.Items.Count?combo.GetItemText(combo.Items[e.Index]):combo.Text;
    var r=new Rectangle(e.Bounds.Left+6,e.Bounds.Top,Math.Max(0,e.Bounds.Width-8),e.Bounds.Height);
    TextRenderer.DrawText(e.Graphics,text,combo.Font,r,fore,TextFormatFlags.Left|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);};}
+ /* owner, 19 December 2026: "bakit yung drop down may sariling drop down sa loob" - a selected dropdown cell was painted twice: the
+    selection painter drew the native cell (with its own button) and this painter added its chevron. These cells are painted here only. */
+ internal static bool Paints(DataGridView grid,int row,int col){object marker;if(!grids.TryGetValue(grid,out marker)||row<0||col<0)return false;var cell=grid.Rows[row].Cells[col] as DataGridViewComboBoxCell;return cell!=null&&!cell.ReadOnly&&!grid.ReadOnly&&!(grid.IsCurrentCellInEditMode&&grid.CurrentCell==cell);}
  internal static void Attach(DataGridView grid){object marker;if(grids.TryGetValue(grid,out marker))return;grids.Add(grid,new object());grid.CellPainting+=(s,e)=>{if(e.RowIndex<0||e.ColumnIndex<0)return;var cell=grid.Rows[e.RowIndex].Cells[e.ColumnIndex] as DataGridViewComboBoxCell;if(cell==null||cell.ReadOnly||grid.ReadOnly||grid.IsCurrentCellInEditMode&&grid.CurrentCell==cell)return;/* v16.8.5 (owner: "itsura ng buttons, scroll, tables"; CI screenshot: the native ▾ button and our chevron drawn together): the cell paints its
     background, border and selection only; the text and one chevron are ours */
    if(!e.Handled){bool sel=(e.State&DataGridViewElementStates.Selected)!=0;
@@ -63,6 +66,8 @@ static class DropdownChrome {
     using(var fill=new SolidBrush(back))e.Graphics.FillRectangle(fill,e.CellBounds);e.Paint(e.ClipBounds,DataGridViewPaintParts.Border);float sc=grid.DeviceDpi/96f;int arrow=Math.Max(16,(int)(18*sc));
     var tr=new Rectangle(e.CellBounds.Left+e.CellStyle.Padding.Left+4,e.CellBounds.Top,Math.Max(0,e.CellBounds.Width-arrow-10),e.CellBounds.Height-1);
     Color ink=sel?e.CellStyle.SelectionForeColor:e.CellStyle.ForeColor;if(ink.IsEmpty||Math.Abs(ink.GetBrightness()-back.GetBrightness())<0.35f)ink=back.GetBrightness()>0.5f?DesktopAppearance.Palette.Ink:Color.White;TextRenderer.DrawText(e.Graphics,Convert.ToString(e.FormattedValue),e.CellStyle.Font??grid.Font,tr,ink,TextFormatFlags.Left|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);}
-   var bounds=Rectangle.Inflate(e.CellBounds,-2,-3);bool focused=grid.ContainsFocus&&grid.CurrentCell==cell;Draw(e.Graphics,bounds,focused,grid.Enabled,grid.DeviceDpi/96f);e.Handled=true;};}
+   var bounds=Rectangle.Inflate(e.CellBounds,-2,-3);bool focused=grid.ContainsFocus&&grid.CurrentCell==cell;Draw(e.Graphics,bounds,focused,grid.Enabled,grid.DeviceDpi/96f);
+   if(focused){var r=e.CellBounds;r.Inflate(-2,-2);var sm=e.Graphics.SmoothingMode;e.Graphics.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;using(var pen=new Pen(DesktopAppearance.Palette.Accent,2))using(var path=ControlChrome.Round(new RectangleF(r.X+1,r.Y+1,r.Width-2,r.Height-2),6f))e.Graphics.DrawPath(pen,path);e.Graphics.SmoothingMode=sm;}
+   e.Handled=true;};}
 }
 }

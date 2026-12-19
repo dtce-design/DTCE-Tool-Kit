@@ -1,4 +1,4 @@
-using System;using System.Collections.Generic;using System.Drawing;using System.Linq;using System.Runtime.CompilerServices;using System.Windows.Forms;
+﻿using System;using System.Collections.Generic;using System.Drawing;using System.Linq;using System.Runtime.CompilerServices;using System.Windows.Forms;
 namespace BeamScheduleFormatter {
 // Status bar under every calculation sheet (owner, 18 November 2026: "sa mga calculation sheets maglagay na lang siguro
 // ng status bar yung errors at anong id"). The Status column is often too narrow to read; the bar lists each row whose
@@ -25,7 +25,12 @@ static class GridStatusBar {
   Action schedule=()=>{if(g.IsDisposed)return;if(timer==null){timer=new Timer{Interval=250};timer.Tick+=(s,e)=>{timer.Stop();refresh();};g.Disposed+=(s,e)=>timer.Dispose();}timer.Stop();timer.Start();};
   g.CellValueChanged+=(s,e)=>{if(e.ColumnIndex<0||e.ColumnIndex==StatusColumn(g))schedule();};
   g.RowsRemoved+=(s,e)=>schedule();g.RowsAdded+=(s,e)=>schedule();g.ParentChanged+=(s,e)=>schedule();g.VisibleChanged+=(s,e)=>{if(g.Visible)schedule();};
+  /* owner, 19 December 2026: "kapag nagiinput ako lalabas yung status bar sa baba, natatakpan yung input row ko. akala ko nawawala na" -
+     when the bar (or anything else) makes the table shorter, the table scrolls so the row being typed in stays in view */
+  g.SizeChanged+=(s,e)=>{if(g.IsHandleCreated)g.BeginInvoke((Action)(()=>KeepCurrentInView(g)));};
   schedule();}
+ internal static void KeepCurrentInView(DataGridView g){if(g.IsDisposed||g.CurrentCell==null||g.Rows.Count==0)return;try{int r=g.CurrentCell.RowIndex,first=g.FirstDisplayedScrollingRowIndex;if(first<0)return;int shown=Math.Max(1,g.DisplayedRowCount(false));
+   if(r>=first+shown)g.FirstDisplayedScrollingRowIndex=Math.Max(0,r-shown+1);else if(r<first)g.FirstDisplayedScrollingRowIndex=r;}catch(InvalidOperationException){}catch(ArgumentOutOfRangeException){}}
  sealed class RowIssue{internal DataGridViewRow Row;internal string Text;public override string ToString(){return Text;}}
 }
 }

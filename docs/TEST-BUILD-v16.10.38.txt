@@ -1,0 +1,9 @@
+DTCE Tool Kit v16.10.38 (19 December 2026)
+
+Owner: "at saka bakit yung drop down may sariling drop down sa loob"
+
+Cause: a selected dropdown cell was painted twice - the table's selection painter drew the native cell (with the Windows ▾ button)
+and the dropdown painter then added its own chevron, so a dropdown showed inside the dropdown.
+- Editable dropdown cells (not being edited) are painted only by DropdownChrome: fill, text, one chevron, and the accent ring of
+  the current cell (DropdownChrome.Paints; the selection painter skips them).
+Not verified by hand on Windows here.

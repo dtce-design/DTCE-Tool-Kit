@@ -69,8 +69,39 @@ sealed class GridEditHistory {
   int column=cell!=null&&cell.OwningColumn.Visible?cell.ColumnIndex:grid.Columns.Cast<DataGridViewColumn>().Where(c=>c.Visible).OrderBy(c=>c.DisplayIndex).Select(c=>c.Index).FirstOrDefault();
   var old=Snapshot();Apply(()=>{var works=grid as WorksDataGridView;if(works!=null)works.InsertRowWithDefaults(at);else grid.Rows.Insert(at,1);Record(new GridEditAction{Before=old,After=Snapshot(),Description="Insert row"});});
   if(at<grid.Rows.Count&&column>=0&&column<grid.Columns.Count){try{grid.CurrentCell=grid.Rows[at].Cells[column];}catch(InvalidOperationException){}}}
- internal void Undo(){if(commandTarget!=null){commandTarget.Undo();return;}if(!Commit()||!history.CanUndo)return;Apply(()=>history.Undo(action=>Restore(action.Before)));}
- internal void Redo(){if(commandTarget!=null){commandTarget.Redo();return;}if(!Commit()||!history.CanRedo)return;if(history.NextRedo.Deleted>0&&!ConfirmDelete(grid.FindForm(),history.NextRedo.Deleted))return;Apply(()=>history.Redo(action=>Restore(action.After)));}
+ internal void Undo(){if(commandTarget!=null){commandTarget.Undo();return;}if(!Commit()||!history.CanUndo)return;var action=history.NextUndo;var from=Snapshot();var view=KeepView();Apply(()=>history.Undo(a=>Restore(a.Before)));ShowChange(from,action.Before,view,"Undo",action.Description);}
+ internal void Redo(){if(commandTarget!=null){commandTarget.Redo();return;}if(!Commit()||!history.CanRedo)return;if(history.NextRedo.Deleted>0&&!ConfirmDelete(grid.FindForm(),history.NextRedo.Deleted))return;var action=history.NextRedo;var from=Snapshot();var view=KeepView();Apply(()=>history.Redo(a=>Restore(a.After)));ShowChange(from,action.After,view,"Redo",action.Description);}
+ /* Owner (19 December 2026, "kapag nag undo redo ako bat bumabalik sa start, di ko nakikita if ano ang naundo at redo"): Undo / Redo
+    keep the scroll position, select the cells that changed (the first one becomes the current cell, scrolled into view) and name
+    the change beside it - restoring the rows used to jump back to the top. */
+ sealed class GridView {internal int Row=-1,Offset,Column=-1;}
+ GridView KeepView(){var v=new GridView();try{v.Row=grid.FirstDisplayedScrollingRowIndex;v.Offset=grid.HorizontalScrollingOffset;if(grid.CurrentCell!=null)v.Column=grid.CurrentCell.ColumnIndex;}catch(InvalidOperationException){}return v;}
+ internal static List<Point> Changes(GridRowSnapshot from,GridRowSnapshot to){var cells=new List<Point>();int n=Math.Min(from.Rows.Count,to.Rows.Count);
+  for(int r=0;r<n;r++){int m=Math.Min(from.Rows[r].Cells.Count,to.Rows[r].Cells.Count);for(int c=0;c<m;c++)if(Convert.ToString(from.Rows[r].Cells[c].Value)!=Convert.ToString(to.Rows[r].Cells[c].Value))cells.Add(new Point(c,r));}
+  if(from.Rows.Count!=to.Rows.Count){int first=0;while(first<n&&RowEquals(from.Rows[first],to.Rows[first]))first++;cells.RemoveAll(p=>p.Y>=first);
+   if(to.Rows.Count>from.Rows.Count)for(int r=first;r<first+(to.Rows.Count-from.Rows.Count)&&r<to.Rows.Count;r++)cells.Add(new Point(-1,r));
+   else if(to.Rows.Count>0)cells.Add(new Point(-1,Math.Min(first,to.Rows.Count-1)));}
+  return cells;}
+ static bool RowEquals(DataGridViewRow a,DataGridViewRow b){if(a.Cells.Count!=b.Cells.Count)return false;for(int c=0;c<a.Cells.Count;c++)if(Convert.ToString(a.Cells[c].Value)!=Convert.ToString(b.Cells[c].Value))return false;return true;}
+ void ShowChange(GridRowSnapshot from,GridRowSnapshot to,GridView view,string verb,string what){if(grid.IsDisposed)return;bool was=restoring;restoring=true;try{
+  var changes=Changes(from,to);int rows=grid.Rows.Count-(grid.AllowUserToAddRows?1:0);
+  if(view.Row>=0&&grid.Rows.Count>0){try{grid.FirstDisplayedScrollingRowIndex=Math.Min(view.Row,grid.Rows.Count-1);}catch(Exception){} }try{grid.HorizontalScrollingOffset=view.Offset;}catch(Exception){}
+  var visible=grid.Columns.Cast<DataGridViewColumn>().Where(c=>c.Visible).OrderBy(c=>c.DisplayIndex).ToList();if(visible.Count==0)return;
+  Func<Point,DataGridViewCell> cellOf=p=>{if(p.Y<0||p.Y>=grid.Rows.Count||!grid.Rows[p.Y].Visible)return null;int col=p.X>=0&&p.X<grid.Columns.Count&&grid.Columns[p.X].Visible?p.X:(view.Column>=0&&view.Column<grid.Columns.Count&&grid.Columns[view.Column].Visible?view.Column:visible[0].Index);return grid.Rows[p.Y].Cells[col];};
+  var cells=changes.Select(cellOf).Where(c=>c!=null).Distinct().Take(500).ToList();
+  if(cells.Count==0&&changes.Count>0&&rows>0)cells.Add(cellOf(new Point(-1,Math.Min(changes[0].Y,rows-1))));cells.RemoveAll(c=>c==null);
+  if(cells.Count>0){try{grid.CurrentCell=cells[0];grid.ClearSelection();foreach(var c in cells)c.Selected=true;}catch(InvalidOperationException){}}
+  Tell(verb,what,changes,cells.Count>0?cells[0]:null);}
+  finally{restoring=was;Notify();}}
+ ToolTip tip;
+ void Tell(string verb,string what,List<Point> changes,DataGridViewCell at){if(!grid.IsHandleCreated)return;
+  string text=verb+": "+(string.IsNullOrEmpty(what)?"edit":what.ToLowerInvariant());
+  if(at!=null){var cols=changes.Where(p=>p.X>=0&&p.X<grid.Columns.Count).Select(p=>grid.Columns[p.X].HeaderText.Replace("\n"," ").Trim()).Distinct().ToList();int rowCount=changes.Select(p=>p.Y).Distinct().Count();
+   text+=" - row "+(at.RowIndex+1)+(rowCount>1?" (+"+(rowCount-1)+" more)":"");if(cols.Count>0)text+=", "+cols[0]+(cols.Count>1?" (+"+(cols.Count-1)+" more)":"");}
+  else if(changes.Count==0)text+=" (no visible change)";
+  if(tip==null){tip=new ToolTip{UseFading=true,UseAnimation=true};grid.Disposed+=(s,e)=>tip.Dispose();}
+  var rect=at!=null?grid.GetCellDisplayRectangle(at.ColumnIndex,at.RowIndex,false):Rectangle.Empty;var point=rect.IsEmpty?new Point(8,8):new Point(rect.Left,Math.Max(0,rect.Top-DisplayScale.Px(26)));
+  try{tip.Show(text,grid,point,2500);}catch(Exception){}}
  internal bool CanUndo{get{return commandTarget!=null?commandTarget.CanUndo:history.CanUndo;}}internal bool CanRedo{get{return commandTarget!=null?commandTarget.CanRedo:history.CanRedo;}}
  /* owner (19 November 2026, "huwag na yung undo redo", "pwede naman shortcut key"): no Undo / Redo buttons; Ctrl+Z / Ctrl+Y (and Ctrl+Shift+Z) stay */
  internal static void AddCommands(Form owner,FlowLayoutPanel panel){HookKeys(owner);}

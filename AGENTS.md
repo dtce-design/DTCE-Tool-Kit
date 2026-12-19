@@ -2027,3 +2027,26 @@ stay), saved as attribute id, EstimateInput.RowId shown in the reports and BOQ c
 New owner request (19 December 2026, "push at upload sa store"): release v16.10.34 (User and Admin; v16.10.33 dropdown search / Enter, v16.10.34 Beam / Slab
 Estimate entry IDs) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true
 per the standing rule - the pending v16.10.32 submissions are replaced; User visibility stays Public; no TestFlight). Later versions again need a new request.
+Done 19 December 2026: v16.10.34 merged to main (PR #108; the first Windows CI failed - the Entry ID column could not be moved before the frozen first
+column, fixed in EstimateRowIds.Add; CI green; GitHub release OK). Store run 50437071844 (replace_pending_store_submission=true): User 1152921505702764885
+(visibility Public) created and committed, "accepted for processing". Admin 1152921505702765024 (visibility Private) was created and committed, but the job
+failed on an HTTP 500 from the Store API while polling; the read-only store_status run 50437724105 then showed both User and Admin v16.10.34 in
+PreProcessing (v16.10.32 Published). Certification is not guaranteed. v16.10.35 and later need a new explicit request.
+v16.10.35 (owner, 19 December 2026: "kapag nag undo redo ako bat bumabalik sa start, di ko nakikita if ano ang naundo at redo"): table Undo / Redo
+(GridEditHistory) keep the scroll position, select the changed cells (first one current and in view) and show a short note naming the change and its
+row / column (GridEditHistory.ShowChange / Changes). Not uploaded.
+New owner request (19 December 2026, "push at upload sa store"): release v16.10.35 (User and Admin; Undo / Redo keep the table position and show the
+change) after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per
+the standing rule - the pending v16.10.34 submissions are replaced; User visibility stays Public; no TestFlight). Later versions again need a new request.
+v16.10.36 (owner, 19 December 2026: "allow maginput ng beam/col/slab/ftg mark, kasi kapag naginput ako tapos lumipat ng cell di naman nagpapakita
+yung mark"): dropdown search (ComboKeyGuard) no longer opens the list (an open list dropped the typed choice on a click elsewhere); exact item first;
+typed dropdowns keep the typed text, match the listed case or add the mark to that cell's list. Owner (same day): v16.10.36 goes in the v16.10.35
+release and Store upload (PR #109, replace_pending_store_submission=true per the standing rule).
+v16.10.37 (owner, 19 December 2026: arrow down "kagaya sa excel"; status bar "natatakpan yung input row ko"; "kapag nagselect ako ng no. sana makita ko
+yung sum"): in every GridAppearance table Up / Down leave the cell even in typing mode started by a click (GridEditKeys; F2 / F4 / click in the text = caret
+mode), Left / Right too until something is typed; a dropdown list opened by the click closes unchanged on the arrows (ComboKeyGuard.ClickOpened); the table
+scrolls to keep the current row in view when it gets shorter (GridStatusBar.KeepCurrentInView); selected numbers show Sum / Count / Average at the bottom
+right (src/SelectionSum.cs). Goes in the PR #109 release and Store upload.
+v16.10.38 (owner, 19 December 2026: "bakit yung drop down may sariling drop down sa loob"): selected dropdown cells were painted natively (Windows ▾ button)
+by the selection painter and then got our chevron too; DropdownChrome.Paints cells are skipped by the selection painter and DropdownChrome draws the
+current-cell ring. Goes in the PR #109 release and Store upload.

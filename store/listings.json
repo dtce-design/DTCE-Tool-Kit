@@ -56,7 +56,11 @@
   "16.10.16.0": "Slab Schedule Formatter: slab types whose mark list runs over several lines in the RCDC schedule are now read, so they appear in the formatted schedule and their marks are replaced in the slab layout.",
   "16.10.14.0": "Schedule formatters: the stirrup legs (2L, 4L) follow the schedule text style, and in the combined layout and schedule drawing the schedule keeps its normal size while the layout is scaled to match.",
   "16.10.12.0": "Toolbars are tidier: text boxes are as tall as the buttons, and wrapped toolbar rows no longer touch. Also includes the Save, Open and Print row of 16.10.11 and the formatter floors and information icon changes of 16.10.10.",
-  "16.10.34.0": "Dropdown cells in tables search as you type and Enter enters the chosen item. Beam and Slab estimates have automatic entry IDs (BM-001, SL-001) shown in the reports.",
+  "16.10.38.0": "Tables: arrow keys move like Excel, selected numbers show their Sum, Count and Average, the row you type in stays in view, Undo and Redo keep your place and show what changed, typed marks stay in dropdown cells, and selected dropdown cells show one arrow.",
+      "16.10.37.0": "Tables: arrow keys move like Excel, selected numbers show their Sum, Count and Average, the row you type in stays in view, Undo and Redo keep your place and show what changed, and typed marks stay in dropdown cells.",
+      "16.10.36.0": "Undo and Redo in tables keep your place, select the cells that changed and show what was undone or redone. Marks typed in dropdown cells (beam, column, slab, footing) stay when you move to another cell.",
+      "16.10.35.0": "Undo and Redo in tables keep your place, select the cells that changed and show what was undone or redone.",
+      "16.10.34.0": "Dropdown cells in tables search as you type and Enter enters the chosen item. Beam and Slab estimates have automatic entry IDs (BM-001, SL-001) shown in the reports.",
   "16.10.32.0": "Foundation schedule DXF quantities come from the footing labels of the layout. Loaded beam, column, slab and foundation schedules can be viewed and edited in the Bill of Quantities. Dropdown cells in tables no longer show black. Save, Open, Print and More sit in the header beside the info button."
  },
  "defaultReleaseNotes": "Improvements and fixes across the formatters, Bill of Quantities, design sheets and reports."
