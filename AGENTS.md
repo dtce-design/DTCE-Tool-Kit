@@ -2103,3 +2103,21 @@ choice replaces the profile. Goes with v16.10.52 in PR #110 (GitHub release; no 
 New owner request (19 December 2026, "AT PUSH AND UPLAOD SA STOERW"): release v16.10.53 (User and Admin; v16.10.39-v16.10.53) after its Windows CI passes (PR #110
 to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule - the pending v16.10.38
 submissions are replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+Done 19 December 2026: v16.10.53 merged to main (PR #110; Windows CI: MemberSchedulesTests and EarthworkFootingTests failed on the ID renumbering - fixed,
+one run cancelled when DesignLoadsFileTests hung, then green; GitHub release v16.10.53-build-755). Store run 50475045416 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702767204; visibility Public) and Admin (1152921505702766531; visibility Private) submissions
+were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.10.54 and later need a
+new explicit request.
+v16.10.54 (owner, 19 December 2026: "Wala bang mas easiest way para sa settings sa rc works? Or mas mabilis na pagselect?"; chose "Isang setting
+sa lahat"): Reinforced Concrete Start card "Materials for all members" (src/RcProjectMaterials.cs): f'c, <= 12 mm and >= 16 mm grades and commercial
+lengths chosen once, applied to every RC member and the existing footing / canopy / RC wall rows; the card shows the common value and names members
+that differ; Member settings still overrides one member. Nothing new is saved. Not uploaded.
+v16.10.55 (owner, 19 December 2026: "button mag open window na may sariling tabs ... check yung options kada tab yung mga needed lang"; chose
+the "RC settings" plan; supersedes the v16.10.54 card and the Member settings window): one "RC settings" window (src/RcProjectMaterials.cs
+RcSettingsWindow; RC Start button and "RC settings…" first in each RC estimate's Settings menu): tab "All members" (f'c, grades as option
+buttons, commercial lengths as check boxes), then one tab per member with "Same as All members" and only its needed options, bound to the
+existing controls; "More settings…" opens the older full panel. Nothing new is saved. Not uploaded.
+New owner request (19 December 2026, "Push and upload sa lahat ng apps"): release v16.10.55 (User and Admin; v16.10.54 / v16.10.55 RC settings window)
+after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the
+standing rule - the pending v16.10.53 submissions are replaced; User visibility stays Public). iPhone app and web generator unchanged (no new program;
+iPhone 1.1.4 already on TestFlight), so no TestFlight upload. Later versions again need a new explicit request.

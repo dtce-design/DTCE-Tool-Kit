@@ -55,6 +55,7 @@ partial class ProgramOfWorksForm {
    var setItems=settings.OrderBy(b=>b.Text=="Settings"?0:1).Select(b0=>{var it=new ToolStripMenuItem(b0.Text=="Settings"?"Materials & calculation":b0.Text);it.Click+=(s,e)=>click.Invoke(b0,new object[]{EventArgs.Empty});return (ToolStripItem)it;}).ToList();
    foreach(var c0 in checks){var cb=c0;var it=new ToolStripMenuItem(cb.Text){CheckOnClick=true,Checked=cb.Checked};it.CheckedChanged+=(s,e)=>cb.Checked=it.Checked;cb.CheckedChanged+=(s,e)=>it.Checked=cb.Checked;setItems.Add(it);}
    if(!settings.Any(b=>b.Text=="Settings")){var it=new ToolStripMenuItem("Materials & calculation");it.Click+=(s,e)=>ShowWorksSettings();setItems.Insert(0,it);}
+   {string member=RcMemberOf(name);if(member!=null){var rc=new ToolStripMenuItem("RC settings…");rc.Click+=(s,e)=>ShowRcSettings(member);setItems.Insert(0,rc);}}
    menu("Settings",setItems);
    page.Controls.Add(top);page.Controls.SetChildIndex(top,page.Controls.Count-1);}}
  IEnumerable<StockAllocation> RebarPlanFor(string name){switch(name){
