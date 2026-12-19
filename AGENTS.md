@@ -2050,3 +2050,7 @@ right (src/SelectionSum.cs). Goes in the PR #109 release and Store upload.
 v16.10.38 (owner, 19 December 2026: "bakit yung drop down may sariling drop down sa loob"): selected dropdown cells were painted natively (Windows ▾ button)
 by the selection painter and then got our chevron too; DropdownChrome.Paints cells are skipped by the selection painter and DropdownChrome draws the
 current-cell ring. Goes in the PR #109 release and Store upload.
+Done 19 December 2026: v16.10.38 (v16.10.35-v16.10.38) merged to main (PR #109, Windows CI green; GitHub release v16.10.38-build-748). Store run 50443017694
+(first attempt, replace_pending_store_submission=true): new User (1152921505702765120; visibility Public) and Admin (1152921505702765609; visibility Private)
+submissions were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.10.39 and
+later need a new explicit request.
