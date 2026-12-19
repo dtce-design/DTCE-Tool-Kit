@@ -1,0 +1,15 @@
+DTCE Tool Kit v16.10.56 (19 December 2026)
+
+Owner: "Push sa windows, yung acess generators lahat. Lagyan mo ng every workspaxe yung sa web and ios version i group mo sila tapos lagyan mo ng
+sub checkbox lalo na sa design sheets".
+
+- Access lists show every workspace in groups with a sub check box each (src/ProgramAccess.cs Workspaces, src/AccessAppList.cs):
+  Schedule Formatters (Beam, Slab, Column, Foundation), Bill of Quantities (Estimators, Bar Bending Schedule), Design Sheets
+  (Design Loads: Live, Dead, Wind, Earthquake, Load Combinations; Foundations: Strap Foundation, Pile Capacity, Pile Cap; Trusses:
+  Truss Connections, Truss Support; Beam Design, Purlin, Splice / Development / Hooks, Staircase), STAAD and Structural Report.
+  A heading checks / clears everything under it and shows partly checked. Workspaces that share one access check together.
+- Windows: the User access request window and the Admin code generator. Web generator (mobile/, v1.2.0) and iPhone app (ios/, 1.1.5)
+  carry the same list; tests/AccessRequestAppsTests.cs checks that all three match.
+- Access bits and codes unchanged; older codes keep working.
+
+Not verified on Windows or on an iPhone here (Linux / mono and headless Chromium only).

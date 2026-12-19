@@ -6,11 +6,11 @@ partial class MainForm {
 }
 #if ADMIN_APP
 partial class CodeGeneratorForm {
- void ConfigureResponsiveLayout(CheckedListBox apps,Button generate,Button import,Button copy,Button clear,CheckBox certification,TextBox certVersion,Button mobile){AutoScroll=true;FormBorderStyle=FormBorderStyle.Sizable;MaximizeBox=true;MinimumSize=new Size(850,560);bool arranging=false;
+ void ConfigureResponsiveLayout(AccessAppList apps,Button generate,Button import,Button copy,Button clear,CheckBox certification,TextBox certVersion,Button mobile){AutoScroll=true;FormBorderStyle=FormBorderStyle.Sizable;MaximizeBox=true;MinimumSize=new Size(850,560);bool arranging=false;
   /* compact, one screen without scrolling (owner, 20 November 2026: "gawin 1 screen kasya sa lahat") */
   Action fit=()=>{if(arranging)return;arranging=true;try{int width=Math.Min(1560,Math.Max(720,ClientSize.Width-48)),x=Math.Max(24,(ClientSize.Width-width)/2),left=Math.Min(380,Math.Max(300,width*27/100)),gap=28,rightX=x+left+gap,right=width-left-gap;
    var heading=Controls.OfType<Label>().First(l=>l.Text.StartsWith("DTCE TOOL KIT"));heading.Font=ReportPaperScope.MakeFont(15,FontStyle.Bold);heading.SetBounds(x,10,width,34);
-   var appsTitle=Controls.OfType<Label>().First(l=>l.Text=="APPS ALLOWED");appsTitle.SetBounds(x,52,left,24);apps.SetBounds(x,78,left,apps.Items.Count*Math.Max(18,apps.ItemHeight)+8);
+   var appsTitle=Controls.OfType<Label>().First(l=>l.Text=="APPS ALLOWED");appsTitle.SetBounds(x,52,left,24);apps.SetBounds(x,78,left,Math.Min(apps.ContentHeight,360));
    var included=Controls.OfType<Label>().First(l=>l.Text.StartsWith("Project Information is included"));included.SetBounds(x,apps.Bottom+4,left,36);
    generate.SetBounds(x,included.Bottom+4,left,40);import.SetBounds(x,generate.Bottom+6,left,32);
    /* the key file from another computer gets its own row (owner, 24 November 2026: it covered "Export key for iPhone") */var importFile=Controls.OfType<Button>().FirstOrDefault(b=>b.Text.StartsWith("Import key file"));
