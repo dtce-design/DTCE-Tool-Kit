@@ -10,3 +10,6 @@ Owner: "sa rc estimate, pwede mo lagyan ng id para malaman ko kung anong row yun
 - Includes v16.10.33 (search in dropdown cells, Enter commits).
 
 Checked: compiles (mono, only the known DeviceDpi errors). Windows CI runs the tests. Not checked by hand on Windows.
+
+CI fix: the first Windows CI of PR #108 failed ("Unfrozen column cannot be moved before a frozen column"): the estimate grids have a frozen
+first column. EstimateRowIds.Add unfreezes those columns, moves the ID to the front and freezes them again (the ID is frozen with them).

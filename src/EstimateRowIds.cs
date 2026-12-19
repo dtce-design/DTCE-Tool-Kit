@@ -9,7 +9,11 @@ static class EstimateRowIds {
  internal static void Add(DataGridView grid){if(grid==null||grid.Columns.Contains(Column))return;
   var c=new DataGridViewTextBoxColumn{Name=Column,HeaderText="Entry ID (auto)",Width=95,SortMode=DataGridViewColumnSortMode.NotSortable,
    ToolTipText="Left blank, an ID is assigned automatically once the row has input. An ID you typed or an existing ID is never changed."};
-  grid.Columns.Add(c);c.DisplayIndex=0;}
+  grid.Columns.Add(c);
+  /* a frozen first column (the description) may not have an unfrozen column moved before it: unfreeze, move the ID to the front, freeze again
+     (freezing a column freezes every column before it, so the ID stays in view with it) */
+  var frozen=new System.Collections.Generic.List<DataGridViewColumn>();foreach(DataGridViewColumn col in grid.Columns)if(col.Frozen&&col!=c)frozen.Add(col);
+  foreach(var col in frozen)col.Frozen=false;c.DisplayIndex=0;foreach(var col in frozen)col.Frozen=true;}
  internal static string Of(DataGridViewRow row){if(row==null||row.DataGridView==null||!row.DataGridView.Columns.Contains(Column))return "";
   return Convert.ToString(row.Cells[row.DataGridView.Columns[Column].Index].Value).Trim();}
  internal static void Set(DataGridViewRow row,string id){if(row==null||row.DataGridView==null||!row.DataGridView.Columns.Contains(Column))return;row.Cells[row.DataGridView.Columns[Column].Index].Value=id??"";}
