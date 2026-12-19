@@ -2121,3 +2121,7 @@ New owner request (19 December 2026, "Push and upload sa lahat ng apps"): releas
 after its Windows CI passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the
 standing rule - the pending v16.10.53 submissions are replaced; User visibility stays Public). iPhone app and web generator unchanged (no new program;
 iPhone 1.1.4 already on TestFlight), so no TestFlight upload. Later versions again need a new explicit request.
+Done 19 December 2026: v16.10.55 merged to main (PR #111, Windows CI green; GitHub release v16.10.55-build-758). Store run 50505304313 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702768243; visibility Public) and Admin (1152921505702768393; visibility Private) submissions
+were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. iPhone / web unchanged.
+v16.10.56 and later need a new explicit request.
