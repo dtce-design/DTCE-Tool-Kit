@@ -1,0 +1,11 @@
+DTCE Tool Kit v16.10.57 (19 December 2026)
+
+Owner: "Isang check box na lang sa formatter, structural report boq"; "Design loads din".
+
+- The access lists (Windows User request and Admin generator, web generator v1.2.1, iPhone app 1.1.5) have one check box each for
+  Schedule Formatters (Beam, Slab, Column, Foundation), Bill of Quantities (Estimators, Bar Bending Schedule), Design Loads (Live, Dead,
+  Wind, Earthquake, Load Combinations) and STAAD and Structural Report. Design Sheets keeps its group with sub check boxes (Foundations,
+  Trusses, Beam Design, Purlin, Splice / Development / Hooks, Staircase).
+- The Bill of Quantities check box grants the Estimators and the Bar Bending Schedule together. Access bits unchanged.
+
+Not verified on Windows or on an iPhone here (Linux / mono and headless Chromium only).

@@ -18,24 +18,20 @@ static class ProgramAccess {
  public static int ForSheet(string type){return type=="Wind-Design"?WindDesign:type=="RSA-Curve"?EarthquakeRsa:type=="Purlin-Design"?PurlinDesign:type=="Beam-Deflection"||type=="Beam-Design"?BeamDeflection:type=="Truss-Support"?TrussSupport:type=="Strap-Footing"||type=="Pile-Capacity"||type=="Pile-Cap"?StrapFoundation:type=="Staircase-Design"?StaircaseDesign:type=="Load-Combinations"||type=="Live-Loads"||type=="Dead-Loads"?LoadCombinations:TrussConnections;}
 
  /* every workspace, grouped, with a sub check box each (owner, 19 December 2026: "lagyan mo ng every workspace ... i group mo sila tapos lagyan mo ng
-    sub checkbox lalo na sa design sheets"); the same list in the web generator (mobile/app.mjs) and the iPhone app (ios/DTCEAccess/AccessView.swift).
+    sub checkbox lalo na sa design sheets"; "Isang check box na lang sa formatter, structural report boq"); the same list in the web generator (mobile/app.mjs) and the iPhone app (ios/DTCEAccess/AccessView.swift).
     Level 0 / 1 rows followed by deeper rows are group headings (mask 0 = the rows under them); rows with the same mask are one access and check together. */
  public struct Workspace {public int Level;public string Name;public int Mask;public Workspace(int level,string name,int mask){Level=level;Name=name;Mask=mask;}}
  public static readonly Workspace[] Workspaces={
-  new Workspace(0,"Schedule Formatters",0),
-  new Workspace(1,"Beam Schedule Formatter",Formatters),new Workspace(1,"Slab Schedule Formatter",Formatters),new Workspace(1,"Column Schedule Formatter",Formatters),new Workspace(1,"Foundation Formatter",Formatters),
-  new Workspace(0,"Bill of Quantities",0),
-  new Workspace(1,"Bill of Quantities / Estimators",ProgramOfWorks),new Workspace(1,"Bar Bending Schedule",BarBendingSchedule),
+  new Workspace(0,"Schedule Formatters (Beam, Slab, Column, Foundation)",Formatters),
+  new Workspace(0,"Bill of Quantities (Estimators, Bar Bending Schedule)",ProgramOfWorks|BarBendingSchedule),
   new Workspace(0,"Design Sheets",0),
-  new Workspace(1,"Design Loads",0),
-  new Workspace(2,"Live Loads",DesignLoads),new Workspace(2,"Dead Loads",DesignLoads),new Workspace(2,"Wind Load (NSCP 2015)",DesignLoads),new Workspace(2,"Earthquake Load & RSA Curve Builder",DesignLoads),new Workspace(2,"Load Combinations (NSCP 2015)",DesignLoads),
+  new Workspace(1,"Design Loads (Live, Dead, Wind, Earthquake, Load Combinations)",DesignLoads),
   new Workspace(1,"Foundations",0),
   new Workspace(2,"Strap Foundation",StrapFoundation),new Workspace(2,"Pile Capacity",StrapFoundation),new Workspace(2,"Pile Cap Design",StrapFoundation),
   new Workspace(1,"Trusses",0),
   new Workspace(2,"Truss Connections",TrussConnections),new Workspace(2,"Truss Support on RC",TrussSupport),
   new Workspace(1,"Beam Design (with deflection)",BeamDeflection),new Workspace(1,"Purlin Design",PurlinDesign),new Workspace(1,"Splice, Development & Hooks",SpliceDevelopmentHooks),new Workspace(1,"Staircase Design",StaircaseDesign),
-  new Workspace(0,"STAAD and Structural Report",0),
-  new Workspace(1,"STAAD (Beam Offsets, Floor Diaphragm)",BeamDeflection),new Workspace(1,"Structural Report (RCDC / SFA)",BeamDeflection)};
+  new Workspace(0,"STAAD and Structural Report",BeamDeflection)};
  /* the access of row i: its own mask, or for a heading every row under it */
  public static int WorkspaceMask(int i){if(Workspaces[i].Mask!=0)return Workspaces[i].Mask;int m=0;for(int j=i+1;j<Workspaces.Length&&Workspaces[j].Level>Workspaces[i].Level;j++)m|=Workspaces[j].Mask;return m;}
  public static bool ValidMask(int mask){return mask>0&&(mask&~All)==0;}

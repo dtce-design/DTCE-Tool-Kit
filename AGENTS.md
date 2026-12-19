@@ -2134,3 +2134,6 @@ New owner request (same message): release v16.10.56 after its Windows and native
 zip, then one run with publish_microsoft_store=true, replace_pending_store_submission=true per the standing rule - the pending v16.10.55 submissions are
 replaced; User visibility stays Public - and publish_ios=true: DTCE Access Admin 1.1.5 to TestFlight only, not App Store review). Pages stays off.
 Later versions again need a new explicit request.
+v16.10.57 (owner, 19 December 2026: "Isang check box na lang sa formatter, structural report boq"; "Design loads din"): in all three access lists
+Schedule Formatters, Bill of Quantities (Estimators + Bar Bending Schedule together), Design Loads and STAAD and Structural Report are one check box
+each; Design Sheets keeps its sub check boxes for the other sheets. Not uploaded.
