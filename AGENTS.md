@@ -2108,3 +2108,7 @@ one run cancelled when DesignLoadsFileTests hung, then green; GitHub release v16
 replace_pending_store_submission=true): new User (1152921505702767204; visibility Public) and Admin (1152921505702766531; visibility Private) submissions
 were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.10.54 and later need a
 new explicit request.
+v16.10.54 (owner, 19 December 2026: "Wala bang mas easiest way para sa settings sa rc works? Or mas mabilis na pagselect?"; chose "Isang setting
+sa lahat"): Reinforced Concrete Start card "Materials for all members" (src/RcProjectMaterials.cs): f'c, <= 12 mm and >= 16 mm grades and commercial
+lengths chosen once, applied to every RC member and the existing footing / canopy / RC wall rows; the card shows the common value and names members
+that differ; Member settings still overrides one member. Nothing new is saved. Not uploaded.

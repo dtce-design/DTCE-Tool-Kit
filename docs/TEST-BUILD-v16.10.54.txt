@@ -1,0 +1,14 @@
+DTCE Tool Kit v16.10.54 (19 December 2026)
+
+Owner: "Wala bang mas easiest way para sa settings sa rc works? Or mas mabilis na pagselect?"; chose "Isang setting sa lahat".
+Bill of Quantities > Reinforced Concrete Start has a new first card "Materials for all members": Concrete f'c (21 / 28 / 35 MPa),
+Rebar 12 mm and below (Grade 40 / 60), Rebar 16 mm and above (Grade 60 / 40) and "Choose for all…" commercial lengths.
+- Changing a value applies it at once to every RC member: Beam, Column, Slab, Footing, Wall Footing, Canopy / Ledge, RC Wall and the
+  Miscellaneous Structures, and to the existing Footing, Canopy / Ledge and RC Wall rows (their own material cells).
+- Choose for all… sets the same commercial lengths for every member.
+- The card shows the value most members use and names any member (or rows) that is different; Member settings still makes one member
+  different. Nothing new is saved in the project file: each member keeps its own values as before, so older projects open unchanged.
+- The Slab Estimate applies the three values with one recalculation (src/RcProjectMaterials.cs).
+
+Tests: tests/RcAllMaterialsTests.cs (9 checks, mono); MemberSchedulesTests, RowIdRenumberTests, SlabEstimatorTests, SlabEntryOptionsTests pass.
+Not verified on Windows here; the Windows CI runs the suite. Not uploaded to the Store.
