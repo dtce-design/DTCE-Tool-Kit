@@ -2103,3 +2103,8 @@ choice replaces the profile. Goes with v16.10.52 in PR #110 (GitHub release; no 
 New owner request (19 December 2026, "AT PUSH AND UPLAOD SA STOERW"): release v16.10.53 (User and Admin; v16.10.39-v16.10.53) after its Windows CI passes (PR #110
 to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule - the pending v16.10.38
 submissions are replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+Done 19 December 2026: v16.10.53 merged to main (PR #110; Windows CI: MemberSchedulesTests and EarthworkFootingTests failed on the ID renumbering - fixed,
+one run cancelled when DesignLoadsFileTests hung, then green; GitHub release v16.10.53-build-755). Store run 50475045416 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702767204; visibility Public) and Admin (1152921505702766531; visibility Private) submissions
+were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. v16.10.54 and later need a
+new explicit request.
