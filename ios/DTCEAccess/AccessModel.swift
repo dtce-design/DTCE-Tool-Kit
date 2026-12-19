@@ -7,8 +7,10 @@ import LocalAuthentication
     @Published var certification = false { didSet { clearOutput() } }
     @Published var userVersion = "1.4.35" { didSet { clearOutput() } }
     /// The apps the user asked for (DTCE-...-A<hex>) are switched on when the request is pasted; switch off the ones not allowed.
-    @Published var request = "" { didSet { clearOutput(); if let asked = AccessCrypto.splitRequest(request).apps, asked > 0 { allowedApps = Set((0..<15).map { 1 << $0 }.filter { asked & $0 != 0 }) } } }
+    @Published var request = "" { didSet { clearOutput(); if let asked = AccessCrypto.splitRequest(request).apps, asked > 0 { allowedApps = AccessModel.bits(asked) } } }
     @Published var allowedApps: Set<Int> = [] { didSet { clearOutput() } }
+    /// Access bits of a mask; a shared access (Schedule Formatters 65, Design Loads 18560) granted by any of its bits is whole (owner, 19 December 2026).
+    static func bits(_ mask: Int) -> Set<Int> { var v = mask & 32759; if v & 65 != 0 { v |= 65 }; if v & 18560 != 0 { v |= 18560 }; return Set((0..<15).map { 1 << $0 }.filter { v & $0 != 0 }) }
     @Published var password = ""
     @Published var fileName = "No file selected"
     @Published var code = ""

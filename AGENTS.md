@@ -2125,3 +2125,12 @@ Done 19 December 2026: v16.10.55 merged to main (PR #111, Windows CI green; GitH
 replace_pending_store_submission=true): new User (1152921505702768243; visibility Public) and Admin (1152921505702768393; visibility Private) submissions
 were created and committed; Partner Center reported "accepted for processing" (PreProcessing). Certification is not guaranteed. iPhone / web unchanged.
 v16.10.56 and later need a new explicit request.
+v16.10.56 (owner, 19 December 2026: "Push sa windows, yung acess generators lahat. Lagyan mo ng every workspaxe yung sa web and ios version i group mo
+sila tapos lagyan mo ng sub checkbox lalo na sa design sheets"): the access lists show every workspace in groups with sub check boxes
+(ProgramAccess.Workspaces, src/AccessAppList.cs; web mobile/app.mjs v1.2.0; iPhone AccessView.swift 1.1.5) - Windows User request and Admin generator,
+web and iPhone the same list (AccessRequestAppsTests checks it). Workspaces sharing one access check together; access bits unchanged. Keep the three
+lists in step when a workspace is added.
+New owner request (same message): release v16.10.56 after its Windows and native-ios CI pass (PR to main for the GitHub release with the web generator
+zip, then one run with publish_microsoft_store=true, replace_pending_store_submission=true per the standing rule - the pending v16.10.55 submissions are
+replaced; User visibility stays Public - and publish_ios=true: DTCE Access Admin 1.1.5 to TestFlight only, not App Store review). Pages stays off.
+Later versions again need a new explicit request.

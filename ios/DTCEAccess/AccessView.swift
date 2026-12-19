@@ -14,6 +14,38 @@ struct AccessView: View {
     private var primaryButton: Color { appearance == .dark ? Color(red:0.06,green:0.38,blue:0.43) : Color(red:0.03,green:0.28,blue:0.34) }
     private var outline: Color { Color.primary.opacity(contrast == .increased ? 0.45 : appearance == .dark ? 0.22 : 0.14) }
     private var inputSurface: Color { Color(uiColor:.tertiarySystemGroupedBackground) }
+    /// Every workspace, grouped, with a sub check box each (owner, 19 December 2026); same list as Windows (src/ProgramAccess.cs Workspaces) and the web
+    /// generator. (level, name, access); access 0 = a group heading (the rows under it). Rows with the same access check together.
+    private static let workspaces: [(Int,String,Int)] = [
+        (0,"Schedule Formatters",0),
+        (1,"Beam Schedule Formatter",65),(1,"Slab Schedule Formatter",65),(1,"Column Schedule Formatter",65),(1,"Foundation Formatter",65),
+        (0,"Bill of Quantities",0),
+        (1,"Bill of Quantities / Estimators",2),(1,"Bar Bending Schedule",4096),
+        (0,"Design Sheets",0),
+        (1,"Design Loads",0),
+        (2,"Live Loads",18560),(2,"Dead Loads",18560),(2,"Wind Load (NSCP 2015)",18560),(2,"Earthquake Load & RSA Curve Builder",18560),(2,"Load Combinations (NSCP 2015)",18560),
+        (1,"Foundations",0),
+        (2,"Strap Foundation",1024),(2,"Pile Capacity",1024),(2,"Pile Cap Design",1024),
+        (1,"Trusses",0),
+        (2,"Truss Connections",32),(2,"Truss Support on RC",512),
+        (1,"Beam Design (with deflection)",256),(1,"Purlin Design",16),(1,"Splice, Development & Hooks",4),(1,"Staircase Design",8192),
+        (0,"STAAD and Structural Report",0),
+        (1,"STAAD (Beam Offsets, Floor Diaphragm)",256),(1,"Structural Report (RCDC / SFA)",256)]
+    private func maskOf(_ i: Int) -> Int { let w = Self.workspaces[i]; if w.2 != 0 { return w.2 }; var m = 0, j = i + 1; while j < Self.workspaces.count && Self.workspaces[j].0 > w.0 { m |= Self.workspaces[j].2; j += 1 }; return m }
+    private var selectedMask: Int { model.allowedApps.reduce(0) { $0 | $1 } }
+    private func workspaceRow(_ i: Int) -> some View {
+        let w = Self.workspaces[i], m = maskOf(i), s = selectedMask
+        let all = (s & m) == m, some = (s & m) != 0
+        let font: Font = w.2 != 0 ? .subheadline : w.0 == 0 ? .subheadline.bold() : .subheadline.weight(.semibold)
+        return Button { toggle(i); model.touch() } label: {
+            HStack(spacing:10) {
+                Image(systemName:all ? "checkmark.circle.fill" : some ? "minus.circle.fill" : "circle").font(.title3).foregroundStyle(some ? accent : Color.secondary)
+                Text(w.1).font(font).foregroundStyle(.primary).multilineTextAlignment(.leading)
+                Spacer(minLength:0)
+            }.padding(.leading,CGFloat(w.0) * 24).padding(.top,w.0 == 0 && i > 0 ? 10 : 0).contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityAddTraits(all ? AccessibilityTraits.isSelected : AccessibilityTraits())
+    }
+    private func toggle(_ i: Int) { let m = maskOf(i), s = selectedMask; model.allowedApps = AccessModel.bits((s & m) == m ? s & ~m : s | m) }
     private let timer = Timer.publish(every:1,on:.main,in:.common).autoconnect()
     var body: some View {
         ZStack {
@@ -67,9 +99,9 @@ struct AccessView: View {
                                 if model.request.isEmpty { Text("Paste the DTCE request code here").font(.footnote.monospaced()).foregroundStyle(.secondary).padding(.horizontal,13).padding(.top,16).allowsHitTesting(false) }
                             }.background(inputSurface,in:RoundedRectangle(cornerRadius:10)).overlay(RoundedRectangle(cornerRadius:10).strokeBorder(outline,lineWidth:1))
                             Text("Paste the complete request (DTCE-...) from the User app.").font(.caption).foregroundStyle(.secondary)
-                            ForEach([(1,"Beam Schedule Formatter"),(64,"Slab Schedule Formatter"),(2,"Bill of Quantities / Estimators"),(4,"Splice, Development & Hooks"),(16,"Purlin Design"),(32,"Truss Connections"),(128,"Wind Load (NSCP 2015)"),(256,"Beam Deflection Check"),(4096,"Bar Bending Schedule"),(8192,"Staircase Design"),(16384,"Load Combinations (NSCP 2015)"),(512,"Truss Support on RC"),(1024,"Strap Foundation"),(2048,"Earthquake Load & RSA Curve Builder")],id:\.0) { app in
-                                Toggle(app.1,isOn:Binding(get:{model.allowedApps.contains(app.0)},set:{enabled in if enabled {model.allowedApps.insert(app.0)} else {model.allowedApps.remove(app.0)} })).tint(accent)
-                            }
+                            Text("Allow these workspaces").font(.subheadline.weight(.semibold))
+                            ForEach(0..<Self.workspaces.count,id:\.self) { i in workspaceRow(i) }
+                            Text("Workspaces with the same access are checked together.").font(.caption).foregroundStyle(.secondary)
                             Label("Project Information included",systemImage:"checkmark.circle.fill").foregroundStyle(accent).font(.caption)
                             }
                             Button(model.isDemo ? (model.certification ? "Generate demo certification":"Generate demo access") : model.certification ? "Generate certification code":"Generate 8-hour access") { model.generate() }.buttonStyle(.borderedProminent).tint(primaryButton).foregroundStyle(.white).frame(maxWidth:.infinity).disabled(!model.unlocked || model.busy || (!model.certification && model.allowedApps.isEmpty)).accessibilityIdentifier("generate-code")
