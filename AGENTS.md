@@ -2090,3 +2090,7 @@ distribution bars as the RCDC BBS - own side of each support strip, strip = shor
 v16.10.50 (owner, 19 December 2026: "oo clear span, sundan mo na rin rcdc"): Slab Estimate spans are clear spans; top bars as RCDC - short clear span / 4
 past the face both ways, CONT = ext + support width + next ext, END = (support width - cover) + ext + leg t - 50, no Ld; setting "Support (beam) width mm"
 (default 300). Bottom bars unchanged. Not uploaded.
+v16.10.51 (owner, 19 December 2026: "dapat if nag add row ako anywhere in between dapat nag aauto renumber yung id"; supersedes "an existing ID is never
+changed" of 17 November / 18 December): automatic IDs (prefix-nnn of the table) follow the row order in the BOQ tables, steel tables and Beam / Slab
+estimates (src/RowIdRenumber.cs); typed IDs of another form kept; excluded rows keep their place; renamed IDs follow in other tables' ID columns
+(never the Schedule mark). Masonry wall IDs (W001, DXF) are not renumbered. Not uploaded.
