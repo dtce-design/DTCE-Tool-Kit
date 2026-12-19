@@ -6,7 +6,7 @@ namespace BeamScheduleFormatter {
    A row left out of the totals keeps its place in the numbering. Every renamed ID is also renamed where other tables refer to it
    (Structure ID, Finish ID ...), all at once, so references never point at the wrong row. */
 static class RowIdRenumber {
- internal static Regex Auto(string prefix){return new Regex("^"+Regex.Escape(prefix)+"-(\\d+)$",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);}
+ internal static Regex Auto(string prefix){return new Regex("^"+Regex.Escape(prefix)+"-(\\d{3,})$",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);}
  /* rows in order; id(row) = the ID the row holds; needs(row) = a blank-ID row that should get one; prefixOf(row) = the prefix of its new ID
     (usually the table prefix; Cut & Fill keeps the row's own kind). Returns old -> new for the IDs that changed. */
  internal static Dictionary<string,string> Renumber(IEnumerable<DataGridViewRow> rows,Func<DataGridViewRow,string> id,Action<DataGridViewRow,string> set,Func<DataGridViewRow,bool> needs,Regex auto,Func<DataGridViewRow,string> prefixOf){
