@@ -1,0 +1,18 @@
+DTCE Tool Kit v16.10.55 (19 December 2026)
+
+Owner: "Or ano masmadali if button mag open window na may sariling tabs / Tapos check yung options kada tab yung mga needed lang";
+chose the "RC settings" plan. Supersedes the v16.10.54 "Materials for all members" card and the older Member settings window.
+- Reinforced Concrete Start has one "RC settings" button; every RC estimate's Settings menu (Beam, Column, Slab, Footing, Wall Footing,
+  RC Wall, Miscellaneous Structures) starts with "RC settings…", opening the window on that member's tab.
+- First tab "All members": Concrete f'c (21 / 28 / 35 MPa), Rebar 12 mm and below (Grade 40 / 60), Rebar 16 mm and above (Grade 60 / 40)
+  as one-click option buttons, commercial lengths as check boxes (at least one stays on).
+- One tab per member (Beam, Column, Slab, Footing, Wall footing, Canopy / ledge, RC wall, Miscellaneous structures): "Same as All members"
+  (checked when the member already matches), the same options greyed while it follows, and only the other options the member needs:
+  Beam cover / main bar end hooks / main piece allowance, Column cover / first-last tie offset / open-tie end hooks, Slab cover / support
+  (beam) width, Wall footing cover. "More settings…" opens the full older panel (Beam, Slab, Miscellaneous structures).
+- Options are bound to the existing controls, so calculation events and the project file are unchanged; nothing new is saved. Footing,
+  canopy / ledge and RC wall materials are also written to their existing rows. Column, Wall footing and Miscellaneous structures share
+  one commercial length list (noted on their tabs).
+
+Tests: tests/RcAllMaterialsTests.cs (19 checks, mono); MemberSchedulesTests, SlabEstimatorTests pass. Window checked in a Linux
+screenshot only; not verified on Windows. Not uploaded to the Store.

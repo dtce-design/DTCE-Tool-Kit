@@ -2112,3 +2112,8 @@ v16.10.54 (owner, 19 December 2026: "Wala bang mas easiest way para sa settings 
 sa lahat"): Reinforced Concrete Start card "Materials for all members" (src/RcProjectMaterials.cs): f'c, <= 12 mm and >= 16 mm grades and commercial
 lengths chosen once, applied to every RC member and the existing footing / canopy / RC wall rows; the card shows the common value and names members
 that differ; Member settings still overrides one member. Nothing new is saved. Not uploaded.
+v16.10.55 (owner, 19 December 2026: "button mag open window na may sariling tabs ... check yung options kada tab yung mga needed lang"; chose
+the "RC settings" plan; supersedes the v16.10.54 card and the Member settings window): one "RC settings" window (src/RcProjectMaterials.cs
+RcSettingsWindow; RC Start button and "RC settings…" first in each RC estimate's Settings menu): tab "All members" (f'c, grades as option
+buttons, commercial lengths as check boxes), then one tab per member with "Same as All members" and only its needed options, bound to the
+existing controls; "More settings…" opens the older full panel. Nothing new is saved. Not uploaded.
