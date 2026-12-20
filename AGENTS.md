@@ -2167,3 +2167,7 @@ replaced; User visibility stays Public; no TestFlight). Later versions again nee
 v16.10.62: the first Windows CI of PR #114 hung in RowHistoryUiTests; the table dropdown editing control no longer gets its DrawMode changed during the edit
 (that recreates its window; DropdownChrome.DrawEditItem removed). Never set DrawMode / other handle-recreating properties on a grid editing control.
 Test grids that hold dropdown values not on the list need a DataError handler (else Windows shows a modal dialog and the CI hangs).
+Done 20 December 2026: v16.10.62 merged to main (PR #114; the first two Windows CIs hung in RowHistoryUiTests - a test grid without a DataError handler showed the
+modal error dialog - fixed, CI green; GitHub release v16.10.62-build-769). Store run 50613420320 (first attempt, replace_pending_store_submission=true): new User
+(1152921505702774553; visibility Public) and Admin (1152921505702774168; visibility Private) submissions were created and committed; Partner Center reported
+"accepted for processing" (PreProcessing). Certification is not guaranteed. v16.10.63 and later need a new explicit request.
