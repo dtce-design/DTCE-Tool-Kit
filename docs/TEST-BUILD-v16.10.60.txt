@@ -1,0 +1,8 @@
+DTCE Tool Kit v16.10.60 (test build notes)
+
+- Edited dropdown cells (owner's video, 20 December 2026: "paki check din itong drop down"): a clicked slab mark showed a second blue rounded
+  box inside the cell's accent ring and its text came out bolder than the other cells. The edited dropdown no longer draws its own ring (the
+  cell's ring stays), its text is drawn with the cell's font at the cell's text position, and the chosen item is owner-drawn
+  (DrawMode OwnerDrawFixed, DropdownChrome.DrawEditItem), so Windows repainting it outside WM_PAINT no longer puts the native, bolder text
+  back. Applies to every table dropdown cell.
+- Checked (mono / Linux): typed-mark / edited-dropdown checks (7). The look on Windows is not checked here.

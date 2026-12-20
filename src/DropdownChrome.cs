@@ -35,12 +35,22 @@ static class DropdownChrome {
     text box, only its frame and button area are covered */
  internal static void DrawEditing(ComboBox c,Graphics g,float scale){var r=c.ClientRectangle;if(r.Width<26||r.Height<10)return;var p=DesktopAppearance.Palette;
   Color back=c.BackColor.IsEmpty||c.BackColor.A<255?ModernUi.Surface:c.BackColor;int arrow=Math.Max(16,(int)(18*scale));
-  using(var b=new SolidBrush(back)){if(c.DropDownStyle==ComboBoxStyle.DropDownList){g.FillRectangle(b,r);Color ink=c.ForeColor.IsEmpty||Math.Abs(c.ForeColor.GetBrightness()-back.GetBrightness())<0.35f?(back.GetBrightness()>0.5f?p.Ink:Color.White):c.ForeColor;
-    TextRenderer.DrawText(g,c.Text,c.Font,new Rectangle(r.X+6,r.Y,Math.Max(0,r.Width-arrow-10),r.Height),ink,back,TextFormatFlags.Left|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);}
+  using(var b=new SolidBrush(back)){if(c.DropDownStyle==ComboBoxStyle.DropDownList){g.FillRectangle(b,r);EditText(c,g,r,back,arrow);}
    else{int strip=Math.Max(arrow+4,SystemInformation.VerticalScrollBarWidth+4);g.FillRectangle(b,r.Right-strip,r.Y,strip,r.Height);int edge=Math.Max(2,(int)(2*scale));
     g.FillRectangle(b,r.X,r.Y,r.Width,edge);g.FillRectangle(b,r.X,r.Bottom-edge,r.Width,edge);g.FillRectangle(b,r.X,r.Y,edge,r.Height);}}
-  ControlChrome.Chevron(g,r.Right-arrow/2f-2,r.Top+r.Height/2f+0.5f,3.5f*Math.Max(1f,scale),false,p.Muted,1.5f*Math.Max(1f,scale));
-  var sm=g.SmoothingMode;g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;using(var pen=new Pen(p.Accent,2))using(var path=ControlChrome.Round(new RectangleF(1,1,r.Width-2,r.Height-2),6f))g.DrawPath(pen,path);g.SmoothingMode=sm;}
+  ControlChrome.Chevron(g,r.Right-arrow/2f-2,r.Top+r.Height/2f+0.5f,3.5f*Math.Max(1f,scale),false,p.Muted,1.5f*Math.Max(1f,scale));}
+ /* v16.10.60 (owner's video, 20 December 2026: "paki check din itong drop down" - a clicked slab mark showed a second blue box inside the cell's
+    ring and its text came out bolder): the cell already draws the accent ring, so the edited dropdown draws none; its text is drawn with the
+    cell's font where the cell draws it, also when Windows repaints the chosen item outside WM_PAINT (owner-drawn edit area) */
+ static Font CellFont(ComboBox c){var edit=c as IDataGridViewEditingControl;var grid=edit==null?null:edit.EditingControlDataGridView;
+  try{if(grid!=null&&grid.CurrentCell!=null){var f=grid.CurrentCell.InheritedStyle.Font;if(f!=null)return f;}}catch(Exception){}return grid!=null?grid.Font:c.Font;}
+ static void EditText(ComboBox c,Graphics g,Rectangle r,Color back,int arrow){var p=DesktopAppearance.Palette;Color ink=c.ForeColor.IsEmpty||Math.Abs(c.ForeColor.GetBrightness()-back.GetBrightness())<0.35f?(back.GetBrightness()>0.5f?p.Ink:Color.White):c.ForeColor;
+  TextRenderer.DrawText(g,c.Text,CellFont(c),new Rectangle(r.X+4,r.Y,Math.Max(0,r.Width-arrow-8),r.Height),ink,back,TextFormatFlags.Left|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);}
+ static void DrawEditItem(object sender,DrawItemEventArgs e){var c=sender as ComboBox;if(c==null)return;var p=DesktopAppearance.Palette;
+  if((e.State&DrawItemState.ComboBoxEdit)!=0){Color back=c.BackColor.IsEmpty||c.BackColor.A<255?ModernUi.Surface:c.BackColor;using(var b=new SolidBrush(back))e.Graphics.FillRectangle(b,e.Bounds);if(c.DropDownStyle==ComboBoxStyle.DropDownList)EditText(c,e.Graphics,e.Bounds,back,0);return;}
+  if(e.Index<0||e.Index>=c.Items.Count)return;bool selected=(e.State&DrawItemState.Selected)!=0;Color bk=selected?p.Accent:SystemColors.Window,fore=selected?Color.White:p.Ink;
+  using(var b=new SolidBrush(bk))e.Graphics.FillRectangle(b,e.Bounds);
+  TextRenderer.DrawText(e.Graphics,c.GetItemText(c.Items[e.Index]),c.Font,new Rectangle(e.Bounds.Left+4,e.Bounds.Top,Math.Max(0,e.Bounds.Width-6),e.Bounds.Height),fore,bk,TextFormatFlags.Left|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);}
  sealed class ChromeWindow:NativeWindow {
   readonly ComboBox owner;
   internal ChromeWindow(ComboBox combo){owner=combo;if(owner is DataGridViewComboBoxEditingControl){owner.FlatStyle=FlatStyle.Flat;owner.Margin=Padding.Empty;
@@ -48,7 +58,8 @@ static class DropdownChrome {
       edit mode and showed the native flat combo box - its own frame and ▾ button inside the cell; it is painted like the cell now (cell
       colour, the text, one chevron, the accent ring) */
    owner.HandleCreated+=(s,e)=>AssignHandle(owner.Handle);owner.HandleDestroyed+=(s,e)=>ReleaseHandle();if(owner.IsHandleCreated)AssignHandle(owner.Handle);
-   owner.SelectedIndexChanged+=(s,e)=>owner.Invalidate();owner.DropDownClosed+=(s,e)=>owner.Invalidate();owner.TextChanged+=(s,e)=>owner.Invalidate();return;}/* no themed hover fade: it paints the native text outside WM_PAINT over the field text (the doubled, blurry look) */if(owner.FlatStyle!=FlatStyle.Flat)owner.FlatStyle=FlatStyle.Flat;owner.HandleCreated+=(s,e)=>AssignHandle(owner.Handle);owner.HandleDestroyed+=(s,e)=>ReleaseHandle();if(owner.IsHandleCreated)AssignHandle(owner.Handle);owner.GotFocus+=(s,e)=>owner.Invalidate();owner.LostFocus+=(s,e)=>owner.Invalidate();owner.DropDownClosed+=(s,e)=>owner.Invalidate();owner.EnabledChanged+=(s,e)=>owner.Invalidate();owner.SelectedIndexChanged+=(s,e)=>owner.Invalidate();owner.TextChanged+=(s,e)=>owner.Invalidate();}
+   owner.SelectedIndexChanged+=(s,e)=>owner.Invalidate();owner.DropDownClosed+=(s,e)=>owner.Invalidate();owner.TextChanged+=(s,e)=>owner.Invalidate();
+   owner.DrawItem+=DrawEditItem;if(owner.DrawMode==DrawMode.Normal)owner.DrawMode=DrawMode.OwnerDrawFixed;return;}/* no themed hover fade: it paints the native text outside WM_PAINT over the field text (the doubled, blurry look) */if(owner.FlatStyle!=FlatStyle.Flat)owner.FlatStyle=FlatStyle.Flat;owner.HandleCreated+=(s,e)=>AssignHandle(owner.Handle);owner.HandleDestroyed+=(s,e)=>ReleaseHandle();if(owner.IsHandleCreated)AssignHandle(owner.Handle);owner.GotFocus+=(s,e)=>owner.Invalidate();owner.LostFocus+=(s,e)=>owner.Invalidate();owner.DropDownClosed+=(s,e)=>owner.Invalidate();owner.EnabledChanged+=(s,e)=>owner.Invalidate();owner.SelectedIndexChanged+=(s,e)=>owner.Invalidate();owner.TextChanged+=(s,e)=>owner.Invalidate();}
   void Paint(Graphics g){float sc=owner.DeviceDpi/96f;if(owner is DataGridViewComboBoxEditingControl)DrawEditing(owner,g,sc);else DrawField(owner,g,sc);}
   protected override void WndProc(ref Message message){base.WndProc(ref message);if(!owner.IsHandleCreated||owner.IsDisposed)return;if(message.Msg==0xF||message.Msg==0x85){using(var g=Graphics.FromHwnd(owner.Handle))Paint(g);}else if((message.Msg==0x317||message.Msg==0x318)&&message.WParam!=IntPtr.Zero){/* WM_PRINT / WM_PRINTCLIENT (DrawToBitmap, screenshots): the field and its text on the given DC too */try{using(var g=Graphics.FromHdc(message.WParam))Paint(g);}catch(Exception){}}}
  }

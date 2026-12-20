@@ -2156,3 +2156,6 @@ v16.10.58 (owner, 20 December 2026: "same column sana yung grade 60 nakakalito")
 v16.10.59 (owner, 20 December 2026: "bat di padin pwede mag type sa slab mark? paki check na din sa iba"): SLAB MARK, the Column / Footing / Wall
 Footing / canopy Schedule mark and the BBS BEAM MARK edit as typed dropdowns like BEAM MARK (ComboKeyGuard.AllowTyping; the v16.10.36 typed-mark
 handling had applied only to BEAM MARK); used marks stay on the slab list (KeepUsed). Register new mark columns with AllowTyping. Not uploaded.
+v16.10.60 (owner's video, 20 December 2026: "paki check din itong drop down" - a second blue box inside the clicked slab mark cell and bolder
+text): the edited dropdown cell draws no ring of its own (the cell's ring only), its text with the cell font at the cell position, owner-drawn
+edit area (DropdownChrome.DrawEditItem). Not uploaded.
