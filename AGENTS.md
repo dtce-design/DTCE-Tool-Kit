@@ -2161,6 +2161,8 @@ text): the edited dropdown cell draws no ring of its own (the cell's ring only),
 edit area (DropdownChrome.DrawEditItem). Not uploaded.
 v16.10.61 (owner, 20 December 2026: "kapag magdedelete ilagay if anong entry id ang dinedelete"): the row delete question names the entry IDs
 of the rows (GridEditHistory.DeleteText / IdColumn / RowIds; "row N (no ID)" without one; tables without an ID column keep the old question). Not uploaded.
-New owner request (20 December 2026, "push at upload sa store"): release v16.10.61 (User and Admin; v16.10.58-v16.10.61: RC settings grade columns, typed marks, dropdown editing field, entry IDs in the delete question) after its Windows CI passes (PR to main for the
+New owner request (20 December 2026, "push at upload sa store"): release v16.10.62 (User and Admin; v16.10.58-v16.10.62: RC settings grade columns, typed marks, dropdown editing field, entry IDs in the delete question; v16.10.62 fixes the CI hang of v16.10.61) after its Windows CI passes (PR to main for the
 GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule - the pending v16.10.57 submissions are
 replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+v16.10.62: the first Windows CI of PR #114 hung in RowHistoryUiTests; the table dropdown editing control no longer gets its DrawMode changed during the edit
+(that recreates its window; DropdownChrome.DrawEditItem removed). Never set DrawMode / other handle-recreating properties on a grid editing control.

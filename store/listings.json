@@ -40,7 +40,7 @@
   }
  },
  "releaseNotesByVersion": {
-    "16.10.61.0": "RC settings list Grade 40 and Grade 60 in the same columns. Slab, column, footing and BBS marks can be typed in their table cells. Table dropdowns show one clean field while editing. Deleting rows names the entry IDs being deleted.",
+    "16.10.62.0": "RC settings list Grade 40 and Grade 60 in the same columns. Slab, column, footing and BBS marks can be typed in their table cells. Table dropdowns show one clean field while editing. Deleting rows names the entry IDs being deleted.",
     "16.10.57.0": "Access request and code generator: one check box each for Schedule Formatters, Bill of Quantities, Design Loads and STAAD / Structural Report; the other design sheets are grouped with a check box each.",
     "16.10.56.0": "Access request and code generator list every workspace in groups (Schedule Formatters, Bill of Quantities, Design Sheets, STAAD and Structural Report) with a check box for each workspace and for each group.",
     "16.10.55.0": "New RC settings window: concrete strength, rebar grades and commercial lengths are chosen once for all reinforced concrete members, with a tab per member that can follow the common settings or keep its own. Opened from RC Start or from the Settings menu of each RC estimate.",
