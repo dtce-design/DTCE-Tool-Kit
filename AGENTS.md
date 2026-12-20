@@ -2159,3 +2159,5 @@ handling had applied only to BEAM MARK); used marks stay on the slab list (KeepU
 v16.10.60 (owner's video, 20 December 2026: "paki check din itong drop down" - a second blue box inside the clicked slab mark cell and bolder
 text): the edited dropdown cell draws no ring of its own (the cell's ring only), its text with the cell font at the cell position, owner-drawn
 edit area (DropdownChrome.DrawEditItem). Not uploaded.
+v16.10.61 (owner, 20 December 2026: "kapag magdedelete ilagay if anong entry id ang dinedelete"): the row delete question names the entry IDs
+of the rows (GridEditHistory.DeleteText / IdColumn / RowIds; "row N (no ID)" without one; tables without an ID column keep the old question). Not uploaded.

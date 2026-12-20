@@ -1,0 +1,11 @@
+DTCE Tool Kit v16.10.61 test build (20 December 2026)
+
+Owner: "kapag magdedelete ilagay if anong entry id ang dinedelete"
+
+- Deleting table rows (row header x, Delete key, Delete rows) asks with the entry IDs of the rows:
+  one row "Delete entry BM-003?", several "Delete 3 entries: BM-001, BM-002, BM-004?" (at most 12 named, then
+  "and N more"); rows without an ID are named "row N (no ID)". Tables without an ID column keep the old question.
+  (GridEditHistory.DeleteText / IdColumn / RowIds; excluded rows use their held ID.)
+- Test: tests/RowHistoryUiTests.cs.
+
+Not verified on Windows here. Not uploaded to the Microsoft Store.
