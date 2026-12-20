@@ -2153,3 +2153,6 @@ Apple processing was not confirmed within its 7.5 min wait; check TestFlight bef
 v16.10.58 and later need a new explicit request.
 v16.10.58 (owner, 20 December 2026: "same column sana yung grade 60 nakakalito"): RC settings rebar rows list Grade 40 then Grade 60 in both rows
 (12 mm and below, 16 mm and above), so each grade sits in the same column. Not uploaded.
+v16.10.59 (owner, 20 December 2026: "bat di padin pwede mag type sa slab mark? paki check na din sa iba"): SLAB MARK, the Column / Footing / Wall
+Footing / canopy Schedule mark and the BBS BEAM MARK edit as typed dropdowns like BEAM MARK (ComboKeyGuard.AllowTyping; the v16.10.36 typed-mark
+handling had applied only to BEAM MARK); used marks stay on the slab list (KeepUsed). Register new mark columns with AllowTyping. Not uploaded.

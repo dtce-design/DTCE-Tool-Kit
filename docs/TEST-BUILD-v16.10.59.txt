@@ -1,0 +1,11 @@
+DTCE Tool Kit v16.10.59 (test build notes)
+
+- Typed marks (owner, 20 December 2026: "bat di padin pwede mag type sa slab mark? paki check na din sa iba"): only BEAM MARK (Beam
+  Estimate) edited as a typed dropdown; SLAB MARK, the Schedule mark of the Column / Footing / Wall Footing / canopy estimates and the BBS
+  BEAM MARK were pick-only lists, so a typed mark was never kept (the typing only searched the list). These columns are now typed
+  (ComboKeyGuard.AllowTyping): the typed mark stays in the cell, a listed mark in another case is used as listed, the list still opens
+  and completes. Other dropdowns stay pick-only.
+- A slab mark not in the loaded schedules says so ("Slab mark X is not in the loaded slab schedules"); marks used by rows stay on the list
+  when the slab sources are removed / reopened (ComboKeyGuard.KeepUsed). Schedule marks not on the schedule keep their earlier note.
+- Checked (mono / Linux): the new typed-mark checks (6), SlabEstimatorTests, ManualSlabTests, SlabEntryOptionsTests. MemberSchedulesTests and
+  BeamCuttingListTests cannot run under Mono (icon), with or without this change; the Windows CI runs them. Typing on Windows not checked here.
