@@ -1,4 +1,4 @@
-﻿using System;using System.Runtime.CompilerServices;using System.Runtime.InteropServices;using System.Windows.Forms;
+﻿using System;using System.Linq;using System.Runtime.CompilerServices;using System.Runtime.InteropServices;using System.Windows.Forms;
 namespace BeamScheduleFormatter {
 /* Dropdown cells keep their value under the arrow keys and the mouse wheel (owner, 23 November 2026: "sa mga drop down box mejo mahirap
    or prone to error kasi kapag copy paste ko tapos down arrow bababa yung size"). While a dropdown cell is being edited and its list is
@@ -16,9 +16,24 @@ namespace BeamScheduleFormatter {
 static class ComboKeyGuard {
  static readonly ConditionalWeakTable<DataGridView,object> attached=new ConditionalWeakTable<DataGridView,object>();
  internal static void Attach(DataGridView grid){if(grid==null)return;object seen;if(attached.TryGetValue(grid,out seen))return;attached.Add(grid,new object());
-  grid.EditingControlShowing+=(s,e)=>{var combo=e.Control as ComboBox;if(combo==null)return;combo.KeyDown-=OnKeyDown;combo.KeyDown+=OnKeyDown;combo.KeyPress-=OnKeyPress;combo.KeyPress+=OnKeyPress;combo.Leave-=OnLeave;combo.Leave+=OnLeave;Reset(combo);combo.MouseWheel-=OnWheel;combo.MouseWheel+=OnWheel;};
-  grid.CellParsing+=(s,e)=>{var cell=ComboCell(grid,e.RowIndex,e.ColumnIndex);if(cell==null||!Typed(grid))return;var text=e.Value as string;if(string.IsNullOrWhiteSpace(text))return;e.Value=Keep(cell,text.Trim());};
+  grid.EditingControlShowing+=(s,e)=>{var combo=e.Control as ComboBox;if(combo==null)return;Style(grid,combo);combo.KeyDown-=OnKeyDown;combo.KeyDown+=OnKeyDown;combo.KeyPress-=OnKeyPress;combo.KeyPress+=OnKeyPress;combo.Leave-=OnLeave;combo.Leave+=OnLeave;Reset(combo);combo.MouseWheel-=OnWheel;combo.MouseWheel+=OnWheel;};
+  grid.CellParsing+=(s,e)=>{var cell=ComboCell(grid,e.RowIndex,e.ColumnIndex);if(cell==null||!Typed(grid))return;var text=e.Value as string;if(string.IsNullOrWhiteSpace(text))return;e.Value=Keep(cell,text.Trim());e.ParsingApplied=true;};
   grid.CellEndEdit+=(s,e)=>{var cell=ComboCell(grid,e.RowIndex,e.ColumnIndex);if(cell==null)return;var text=cell.Value as string;if(string.IsNullOrWhiteSpace(text))return;string kept=Keep(cell,text);if(kept!=text)cell.Value=kept;grid.InvalidateCell(cell);};}
+ /* Typed mark columns (owner, 20 December 2026: "bat di padin pwede mag type sa slab mark? paki check na din sa iba"): only BEAM MARK set
+    its dropdown to DropDown; SLAB MARK and the column / footing / wall footing Schedule mark stayed pick-only lists, so a typed mark was
+    never kept. A column marked here edits as DropDown (text box + list): the typed mark is kept (added to the cell's list), a listed mark
+    differing only in case is used as listed, and the list still completes and opens. Other columns sharing the editing control go back
+    to DropDownList. */
+ static readonly ConditionalWeakTable<DataGridViewColumn,object> typedColumns=new ConditionalWeakTable<DataGridViewColumn,object>();
+ static readonly ConditionalWeakTable<ComboBox,object> madeTyped=new ConditionalWeakTable<ComboBox,object>();
+ internal static void AllowTyping(DataGridViewComboBoxColumn column){if(column==null)return;object seen;if(!typedColumns.TryGetValue(column,out seen))typedColumns.Add(column,new object());}
+ internal static bool AllowsTyping(DataGridViewColumn column){object seen;return column!=null&&typedColumns.TryGetValue(column,out seen);}
+ static void Style(DataGridView grid,ComboBox combo){var column=grid.CurrentCell==null?null:grid.CurrentCell.OwningColumn;object seen;
+  try{if(AllowsTyping(column)){if(combo.DropDownStyle!=ComboBoxStyle.DropDown){string text=combo.Text;combo.DropDownStyle=ComboBoxStyle.DropDown;if(combo.Text!=text)combo.Text=text;}if(!madeTyped.TryGetValue(combo,out seen))madeTyped.Add(combo,new object());}
+   else if(madeTyped.TryGetValue(combo,out seen)){madeTyped.Remove(combo);if(combo.DropDownStyle==ComboBoxStyle.DropDown)combo.DropDownStyle=ComboBoxStyle.DropDownList;}}catch(Exception){}}
+ /* the marks still used by rows stay in the list when the list is rebuilt (a typed mark or one from an older file) */
+ internal static void KeepUsed(DataGridViewComboBoxColumn column){if(column==null||column.DataGridView==null)return;var items=column.Items.Cast<object>().Select(i=>Convert.ToString(i)).ToList();
+  foreach(DataGridViewRow row in column.DataGridView.Rows){if(row.IsNewRow)continue;var v=row.Cells[column.Index].Value as string;if(string.IsNullOrWhiteSpace(v)||items.Contains(v))continue;items.Add(v);column.Items.Add(v);}}
  static DataGridViewComboBoxCell ComboCell(DataGridView grid,int row,int col){if(row<0||col<0||row>=grid.Rows.Count||col>=grid.Columns.Count)return null;var cell=grid.Rows[row].Cells[col] as DataGridViewComboBoxCell;return cell!=null&&cell.DataSource==null?cell:null;}
  static bool Typed(DataGridView grid){var combo=grid.EditingControl as ComboBox;return combo!=null&&combo.DropDownStyle==ComboBoxStyle.DropDown;}
  /* the listed item when only the case differs; otherwise the text, added to this cell's list so the cell shows it */

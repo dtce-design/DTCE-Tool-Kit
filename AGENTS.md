@@ -2146,3 +2146,24 @@ New owner request (19 December 2026, "Push at upload sa lahat ng apps"): release
 GitHub release with the web generator zip, then one run with publish_microsoft_store=true, replace_pending_store_submission=true per the standing rule -
 the pending v16.10.56 submissions are replaced; User visibility stays Public - and publish_ios=true: DTCE Access Admin 1.1.6 to TestFlight only, not App
 Store review). Pages stays off. Later versions again need a new explicit request.
+Done 19 December 2026: v16.10.57 merged to main (PR #113, Windows and native-ios CI green; GitHub release from run 50532418664, build 764). Store: new User
+(1152921505702770536; visibility Public) and Admin (1152921505702770535; visibility Private) submissions were created and committed, "accepted for
+processing". Certification is not guaranteed. TestFlight: DTCE Access Admin 1.1.6 build 764.1 uploaded ("Upload succeeded"), but the job failed because
+Apple processing was not confirmed within its 7.5 min wait; check TestFlight before uploading again. ios/ci/app_store.py check now waits up to 30 min.
+v16.10.58 and later need a new explicit request.
+v16.10.58 (owner, 20 December 2026: "same column sana yung grade 60 nakakalito"): RC settings rebar rows list Grade 40 then Grade 60 in both rows
+(12 mm and below, 16 mm and above), so each grade sits in the same column. Not uploaded.
+v16.10.59 (owner, 20 December 2026: "bat di padin pwede mag type sa slab mark? paki check na din sa iba"): SLAB MARK, the Column / Footing / Wall
+Footing / canopy Schedule mark and the BBS BEAM MARK edit as typed dropdowns like BEAM MARK (ComboKeyGuard.AllowTyping; the v16.10.36 typed-mark
+handling had applied only to BEAM MARK); used marks stay on the slab list (KeepUsed). Register new mark columns with AllowTyping. Not uploaded.
+v16.10.60 (owner's video, 20 December 2026: "paki check din itong drop down" - a second blue box inside the clicked slab mark cell and bolder
+text): the edited dropdown cell draws no ring of its own (the cell's ring only), its text with the cell font at the cell position, owner-drawn
+edit area (DropdownChrome.DrawEditItem). Not uploaded.
+v16.10.61 (owner, 20 December 2026: "kapag magdedelete ilagay if anong entry id ang dinedelete"): the row delete question names the entry IDs
+of the rows (GridEditHistory.DeleteText / IdColumn / RowIds; "row N (no ID)" without one; tables without an ID column keep the old question). Not uploaded.
+New owner request (20 December 2026, "push at upload sa store"): release v16.10.62 (User and Admin; v16.10.58-v16.10.62: RC settings grade columns, typed marks, dropdown editing field, entry IDs in the delete question; v16.10.62 fixes the CI hang of v16.10.61) after its Windows CI passes (PR to main for the
+GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule - the pending v16.10.57 submissions are
+replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+v16.10.62: the first Windows CI of PR #114 hung in RowHistoryUiTests; the table dropdown editing control no longer gets its DrawMode changed during the edit
+(that recreates its window; DropdownChrome.DrawEditItem removed). Never set DrawMode / other handle-recreating properties on a grid editing control.
+Test grids that hold dropdown values not on the list need a DataError handler (else Windows shows a modal dialog and the CI hangs).
