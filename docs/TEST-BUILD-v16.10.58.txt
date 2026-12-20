@@ -1,0 +1,5 @@
+DTCE Tool Kit v16.10.58 (test build notes)
+
+- RC settings (owner, 20 December 2026: "same column sana yung grade 60 nakakalito"): the rebar rows "12 mm and below" and "16 mm and above"
+  both list Grade 40 then Grade 60, so each grade sits in the same column (the 16 mm row listed Grade 60 first).
+- Checked: RcAllMaterialsTests (38 checks, mono / Linux). Windows look not checked here.

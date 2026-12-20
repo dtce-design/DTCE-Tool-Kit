@@ -1,4 +1,4 @@
-using System;using System.Linq;using System.Reflection;using System.Windows.Forms;using BeamScheduleFormatter;
+using System;using System.Collections.Generic;using System.Linq;using System.Reflection;using System.Windows.Forms;using BeamScheduleFormatter;
 /* RC settings window (v16.10.54): "All members" reaches every member marked Same; a member made different keeps its own values. */
 class RcAllMaterialsTests {
  static int checks;static void Check(bool ok,string why){checks++;if(!ok)throw new Exception(why);}
@@ -30,6 +30,11 @@ class RcAllMaterialsTests {
   w.SameBox("RC wall").Checked=true;Check(Text(pow,"rcWallFc")=="35"&&Text(pow,"rcWallLarge")=="40","RC wall back to All members");
   /* reopened: every member matches, so all start Same */
   var again=new RcSettingsWindow(pow.RcMembers(),recalc,null);foreach(var n in names)Check(again.SameBox(n).Checked,n+" reopens Same");
+  /* both rebar rows list Grade 40 then Grade 60, so each grade sits in the same column */
+  Func<Control,IEnumerable<Control>> all=null;all=c=>c.Controls.Cast<Control>().SelectMany(x=>new[]{x}.Concat(all(x)));
+  var rows=all(again).OfType<FlowLayoutPanel>().Where(f=>f.Controls.Count>0&&(f.Controls[0].Text=="Rebar 12 mm and below"||f.Controls[0].Text=="Rebar 16 mm and above")).ToList();
+  Check(rows.Count>=2,"rebar rows found: "+rows.Count);
+  foreach(var row in rows){var g=all(row).OfType<RadioButton>().Select(b=>b.Text).ToArray();Check(g.SequenceEqual(new[]{"Grade 40","Grade 60"}),"grade order: "+string.Join(",",g));}
   Console.WriteLine("RcAllMaterialsTests passed ("+checks+" checks)");
  }
 }

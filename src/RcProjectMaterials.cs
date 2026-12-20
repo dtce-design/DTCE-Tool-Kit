@@ -120,9 +120,9 @@ class RcSettingsWindow:Form {
   var values=FcValues();
   var fcRow=Row(p,"Concrete f'c");var fc=values.Select(v=>Radio(fcRow,v.ToString("0",CultureInfo.InvariantCulture)+" MPa",()=>{if(!syncing){var m=get();m.Fc=v;set(m);}})).ToList();
   var sRow=Row(p,"Rebar 12 mm and below");var sm=new[]{40,60}.Select(g=>Radio(sRow,"Grade "+g,()=>{if(!syncing){var m=get();m.Small=g;set(m);}})).ToList();
-  var lRow=Row(p,"Rebar 16 mm and above");var lg=new[]{60,40}.Select(g=>Radio(lRow,"Grade "+g,()=>{if(!syncing){var m=get();m.Large=g;set(m);}})).ToList();
+  var lRow=Row(p,"Rebar 16 mm and above");/* Grade 40 then Grade 60 in both rows, so each grade sits in the same column */var lg=new[]{40,60}.Select(g=>Radio(lRow,"Grade "+g,()=>{if(!syncing){var m=get();m.Large=g;set(m);}})).ToList();
   group.AddRange(new Control[]{fcRow.Parent,sRow.Parent,lRow.Parent});
-  return ()=>{var m=get();for(int i=0;i<fc.Count;i++)fc[i].Checked=Math.Abs(values[i]-m.Fc)<1e-9;sm[0].Checked=m.Small==40;sm[1].Checked=m.Small==60;lg[0].Checked=m.Large==60;lg[1].Checked=m.Large==40;};
+  return ()=>{var m=get();for(int i=0;i<fc.Count;i++)fc[i].Checked=Math.Abs(values[i]-m.Fc)<1e-9;sm[0].Checked=m.Small==40;sm[1].Checked=m.Small==60;lg[0].Checked=m.Large==40;lg[1].Checked=m.Large==60;};
  }
  Action Lengths(FlowLayoutPanel p,Func<List<double>> get,Action<List<double>> set,List<Control> group){
   var row=Row(p,"Commercial lengths (m)");var boxes=CommercialBars.Lengths.Select(len=>{var c=new CheckBox{Text=len.ToString("0.##",CultureInfo.InvariantCulture),AutoSize=true,Margin=new Padding(0,4,14,4)};row.Controls.Add(c);return c;}).ToList();

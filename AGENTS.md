@@ -2151,3 +2151,5 @@ Done 19 December 2026: v16.10.57 merged to main (PR #113, Windows and native-ios
 processing". Certification is not guaranteed. TestFlight: DTCE Access Admin 1.1.6 build 764.1 uploaded ("Upload succeeded"), but the job failed because
 Apple processing was not confirmed within its 7.5 min wait; check TestFlight before uploading again. ios/ci/app_store.py check now waits up to 30 min.
 v16.10.58 and later need a new explicit request.
+v16.10.58 (owner, 20 December 2026: "same column sana yung grade 60 nakakalito"): RC settings rebar rows list Grade 40 then Grade 60 in both rows
+(12 mm and below, 16 mm and above), so each grade sits in the same column. Not uploaded.
