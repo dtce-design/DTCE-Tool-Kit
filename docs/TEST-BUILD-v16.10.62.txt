@@ -5,4 +5,7 @@ Most likely cause: v16.10.60 changed the DrawMode of the table dropdown editing 
 which makes Windows recreate the control window during the edit. v16.10.62 no longer changes DrawMode there
 (DropdownChrome.DrawEditItem removed); the edited cell keeps one ring and is still painted by DropdownChrome.DrawEditing.
 
+The second CI hung at the same place: the v16.10.59 test grid added a row with a mark not yet on the list before
+KeepUsed, so Windows showed the modal DataGridView error dialog. The test grid now handles DataError like the app grids do.
+
 Not verified on Windows here. Store upload follows only after the Windows CI passes.

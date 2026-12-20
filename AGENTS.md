@@ -2166,3 +2166,4 @@ GitHub release, then publish_microsoft_store=true with replace_pending_store_sub
 replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
 v16.10.62: the first Windows CI of PR #114 hung in RowHistoryUiTests; the table dropdown editing control no longer gets its DrawMode changed during the edit
 (that recreates its window; DropdownChrome.DrawEditItem removed). Never set DrawMode / other handle-recreating properties on a grid editing control.
+Test grids that hold dropdown values not on the list need a DataError handler (else Windows shows a modal dialog and the CI hangs).
