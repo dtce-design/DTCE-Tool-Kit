@@ -1,0 +1,14 @@
+DTCE Tool Kit v16.10.75 (21 December 2026)
+
+Owner's video of the Bill of Quantities table in dark mode: "pansinin mo yung scroll bar, pakicheck na din sa iba".
+
+- Clicking or dragging a scroll bar ran Windows' own tracking loop, which drew the old light scroll bar (a white full-height track, a white
+  box at the end) over the app's thin scroll indicator until the mouse button came up. ScrollChrome now does the tracking itself - the
+  arrow ends, paging with repeat (stopping at the pointer) and the thumb drag - and sends the same scroll notifications, so Windows never
+  draws the bar:
+  - table (grid) scroll bars: the ScrollBar's own scroll handling (OnScroll, then Value), as Windows' notification would;
+  - panels: AutoScrollPosition / WM_VSCROLL / WM_HSCROLL; text boxes: WM_VSCROLL / WM_HSCROLL;
+  - no Windows hover picture on panel / text box scroll bars.
+  List boxes, list views and tree views keep Windows' tracking.
+
+Checked: Mono build (Linux) only. Mono has no Windows scroll bars, so the click / drag behaviour is not verified; check on Windows.
