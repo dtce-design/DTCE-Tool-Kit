@@ -1,0 +1,13 @@
+DTCE Tool Kit v16.10.76 (21 December 2026)
+
+Owner: "sa column formatter sundan mo symbol ng bars"; "yung bilog sa cross section ng column".
+
+Column Formatter: the bar symbols in the column sections follow the owner's Drawing1 schedule by diameter, no longer by size rank:
+- Ø25: circle with an X
+- Ø20: circle with one vertical line
+- Ø16: circle with a filled dot (r 0.45) and its outline
+- other sizes take the remaining symbols largest first (horizontal line, inner ring, large dot)
+Bar circles stay on LW 0.09 with their BARS-<dia> role (the readers still read bar positions / sizes); marks on LW 0.15.
+
+Checked on Linux (Mono): ColumnScheduleTests 47 passed; the owner's RCDC column file formatted (Ø16 / Ø20 / Ø25 / Ø32 sections).
+Not verified on Windows.
