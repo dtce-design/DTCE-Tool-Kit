@@ -540,6 +540,29 @@ static partial class ColumnFormatter {
   /* levels from the lowest, marks in the drawn order */
   if(s.Cells.Count==0)throw new Exception("No column sections in the ACI column schedule.");return s;}
  public static ColumnFormatResult Build(string raw,string prefix,string title,bool merge,bool aci=false,bool openTies=false,bool elevations=true,bool lapAtMid=false){noElevations=!elevations;lapMid=lapAtMid;var s=ColumnScheduleReader.Read(raw);s.OpenExtra=openTies;var groups=Group(s,prefix,merge);if(groups.Count==0)throw new Exception("No columns to format.");var sheet=Layout(s,groups,title,aci);if(aci)AciDetailing.Apply(sheet);return new ColumnFormatResult{Schedule=s,Groups=groups,Sheet=sheet,Drawing=ToDxf(sheet,s,groups),SourceCount=s.Marks.Count};}
+ /* v16.10.74 (owner, 21 December 2026: "bat sa column formater andaming polylines na overlapping?"): a line is written only where no
+    rectangle edge or earlier line already runs - grid lines under the cell boxes, shared cell / tie table edges and repeated dimension
+    ticks are cut to the part not drawn yet (outlines first, dimensions last); rectangles and polylines stay whole (the reader uses them) */
+ internal static bool Boxed(SheetItem it){return it.Kind=="RECT"&&(it.Layer=="CELLBOX"||it.Layer=="W-CELLBOX");}
+ internal static List<SheetItem> Unique(List<SheetItem> items){const double tol=1e-3;var cover=new Dictionary<string,List<double[]>>();var seen=new HashSet<string>();
+  Func<double,string> r=v=>Math.Round(v,3).ToString("0.###",Inv);
+  Action<double,double,double,double> addSeg=(x0,y0,x1,y1)=>{string k;double a,b;if(Math.Abs(y0-y1)<tol){k="H"+r(y0);a=Math.Min(x0,x1);b=Math.Max(x0,x1);}else if(Math.Abs(x0-x1)<tol){k="V"+r(x0);a=Math.Min(y0,y1);b=Math.Max(y0,y1);}else return;
+   List<double[]> l;if(!cover.TryGetValue(k,out l))cover[k]=l=new List<double[]>();l.Add(new[]{a,b});};
+  /* cell boxes: the rectangle stays for the reader but is written invisible (Boxed), its edges drawn as lines that skip what is already drawn */
+  var work=new List<SheetItem>();foreach(var it in items){work.Add(it);if(it.Kind!="RECT")continue;var q=it.P;
+   if(Boxed(it))foreach(var e in new[]{new[]{q[0],q[1],q[2],q[1]},new[]{q[2],q[1],q[2],q[3]},new[]{q[2],q[3],q[0],q[3]},new[]{q[0],q[3],q[0],q[1]}})work.Add(new SheetItem{Kind="LINE",Layer=it.Layer,Color=it.Color,P=e});
+   else{addSeg(q[0],q[1],q[2],q[1]);addSeg(q[2],q[1],q[2],q[3]);addSeg(q[2],q[3],q[0],q[3]);addSeg(q[0],q[3],q[0],q[1]);}}
+  items=work;
+  Func<SheetItem,int> rank=it=>{string l=it.Layer??"";if(l.EndsWith("OUTLINE",StringComparison.OrdinalIgnoreCase)||l.EndsWith("CONCRETE",StringComparison.OrdinalIgnoreCase))return 0;if(l.EndsWith("DIM",StringComparison.OrdinalIgnoreCase))return 2;return 1;};
+  var pieces=new Dictionary<SheetItem,List<SheetItem>>();
+  foreach(var it in items.Where(i=>i.Kind=="LINE").OrderBy(rank)){var q=it.P;var list=new List<SheetItem>();pieces[it]=list;
+   bool h=Math.Abs(q[1]-q[3])<tol,v=Math.Abs(q[0]-q[2])<tol;
+   if(!h&&!v||h&&v){string key=string.Join(",",new[]{Math.Min(q[0],q[2]),Math.Max(q[0],q[2])}.Select(r))+(q[0]<=q[2]?r(q[1])+r(q[3]):r(q[3])+r(q[1]));if(seen.Add(key))list.Add(it);continue;}
+   string k=h?"H"+r(q[1]):"V"+r(q[0]);double a=h?Math.Min(q[0],q[2]):Math.Min(q[1],q[3]),b=h?Math.Max(q[0],q[2]):Math.Max(q[1],q[3]);
+   List<double[]> have;if(!cover.TryGetValue(k,out have))cover[k]=have=new List<double[]>();
+   var free=new List<double[]>{new[]{a,b}};foreach(var c in have){var next=new List<double[]>();foreach(var f in free){if(c[1]<=f[0]+tol||c[0]>=f[1]-tol){next.Add(f);continue;}if(c[0]>f[0]+tol)next.Add(new[]{f[0],c[0]});if(c[1]<f[1]-tol)next.Add(new[]{c[1],f[1]});}free=next;}
+   foreach(var f in free.Where(f=>f[1]-f[0]>tol)){list.Add(new SheetItem{Kind="LINE",Layer=it.Layer,Color=it.Color,P=h?new[]{f[0],q[1],f[1],q[1]}:new[]{q[0],f[0],q[0],f[1]}});have.Add(new[]{f[0],f[1]});}}
+  var output=new List<SheetItem>();foreach(var it in items){List<SheetItem> p;if(it.Kind=="LINE"&&pieces.TryGetValue(it,out p))output.AddRange(p);else output.Add(it);}return output;}
  /* the DXF: header, tables and styles of the slab template; entities drawn new */
  internal static Dxf ToDxf(ColumnSheet sh,ColumnSchedule s,List<ColumnGroup> groups){Dxf drawing;using(var stream=typeof(ColumnFormatter).Assembly.GetManifestResourceStream("SlabTemplate.dxf")){if(stream==null)throw new Exception("Template resource missing.");using(var reader=new StreamReader(stream,Encoding.UTF8,true))drawing=Dxf.Parse(reader.ReadToEnd());}
   var original=drawing.ModelEntities();var linePrototype=original.First(e=>e.Type=="LINE");var textPrototype=original.First(e=>e.Type=="MTEXT");string owner=linePrototype.Get(330);
@@ -547,8 +570,8 @@ static partial class ColumnFormatter {
   Action<Entity> add=e=>{e.P.RemoveAll(p=>p.Code==5||p.Code==102);e.P.Insert(1,new Pair(5,(next++).ToString("X")));output.Add(e);};
   Func<string,string,int,Entity> head=(type,layer,color)=>{var e=new Entity();e.P.Add(new Pair(0,type));if(owner!="")e.P.Add(new Pair(330,owner));e.P.Add(new Pair(100,"AcDbEntity"));e.P.Add(new Pair(8,layer));if(color!=256)e.P.Add(new Pair(62,color.ToString(Inv)));return e;};
   Func<double,string> f=v=>v.ToString("0.####",Inv);
-  foreach(var it in sh.Items){if(it.Kind=="LINE"){var e=linePrototype.Copy(true);e.Set(8,it.Layer);e.Set(10,it.P[0]);e.Set(20,it.P[1]);e.Set(11,it.P[2]);e.Set(21,it.P[3]);if(it.Color!=256)e.Set(62,it.Color.ToString(Inv));add(e);}
-   else if(it.Kind=="RECT"){var e=head("LWPOLYLINE",it.Layer,it.Color);e.P.Add(new Pair(100,"AcDbPolyline"));e.P.Add(new Pair(90,"4"));e.P.Add(new Pair(70,"1"));foreach(var v in new[]{new[]{it.P[0],it.P[1]},new[]{it.P[2],it.P[1]},new[]{it.P[2],it.P[3]},new[]{it.P[0],it.P[3]}}){e.P.Add(new Pair(10,f(v[0])));e.P.Add(new Pair(20,f(v[1])));}add(e);}
+  foreach(var it in Unique(sh.Items)){if(it.Kind=="LINE"){var e=linePrototype.Copy(true);e.Set(8,it.Layer);e.Set(10,it.P[0]);e.Set(20,it.P[1]);e.Set(11,it.P[2]);e.Set(21,it.P[3]);if(it.Color!=256)e.Set(62,it.Color.ToString(Inv));add(e);}
+   else if(it.Kind=="RECT"){var e=head("LWPOLYLINE",it.Layer,it.Color);if(Boxed(it))e.P.Add(new Pair(60,"1"));e.P.Add(new Pair(100,"AcDbPolyline"));e.P.Add(new Pair(90,"4"));e.P.Add(new Pair(70,"1"));foreach(var v in new[]{new[]{it.P[0],it.P[1]},new[]{it.P[2],it.P[1]},new[]{it.P[2],it.P[3]},new[]{it.P[0],it.P[3]}}){e.P.Add(new Pair(10,f(v[0])));e.P.Add(new Pair(20,f(v[1])));}add(e);}
    else if(it.Kind=="PLINE"){var e=head("LWPOLYLINE",it.Layer,it.Color);e.P.Add(new Pair(100,"AcDbPolyline"));e.P.Add(new Pair(90,it.V.Count.ToString(Inv)));e.P.Add(new Pair(70,it.Closed?"1":"0"));e.P.Add(new Pair(43,f(it.W>0?it.W:0)));foreach(var v in it.V){e.P.Add(new Pair(10,f(v[0])));e.P.Add(new Pair(20,f(v[1])));if(v[2]!=0)e.P.Add(new Pair(42,f(v[2])));}add(e);}
    else if(it.Kind=="POINT"){var e=head("POINT",it.Layer,it.Color);e.P.Add(new Pair(100,"AcDbPoint"));e.P.Add(new Pair(10,f(it.P[0])));e.P.Add(new Pair(20,f(it.P[1])));e.P.Add(new Pair(30,f(it.P[2])));add(e);}
    else if(it.Kind=="CIRCLE"){var e=head("CIRCLE",it.Layer,it.Color);e.P.Add(new Pair(100,"AcDbCircle"));e.P.Add(new Pair(10,f(it.P[0])));e.P.Add(new Pair(20,f(it.P[1])));e.P.Add(new Pair(30,"0"));e.P.Add(new Pair(40,f(it.P[2])));add(e);}

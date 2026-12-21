@@ -1,0 +1,13 @@
+DTCE Tool Kit v16.10.74 (21 December 2026)
+
+Owner: "bat sa column formater andaming polylines na overlapping?"; "tapos bat nasa layer 0"; "ilagay sa annotate".
+
+- Column Formatter DXF: a line is written only where no rectangle edge or earlier line already runs (ColumnFormatter.Unique): grid
+  lines under the cell boxes, shared cell / tie table edges and repeated dimension ticks are cut to the part not drawn yet. The cell box
+  rectangles the reader needs stay in the file but invisible; their edges are drawn as lines. Owner's RCDC column file: 659 overlapping
+  line pairs before, 12 after (crossties lying on the hoop, part of the tie drawing).
+- Layers (TemplateLayers.Of): the table, cell boxes and tie table lines go on Annotate (as in Drawing1); only the owner's own layers
+  (Annotate, LW 0.30 / 0.15 / 0.09) pass through - never layer 0 or another layer of the template file (the TEXT layer before).
+
+Checked: Mono build (Linux), ColumnScheduleTests 47 passed, the owner's RCDC column file formatted and combined with a layout. Not verified
+in AutoCAD on Windows.
