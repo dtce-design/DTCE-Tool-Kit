@@ -1,0 +1,14 @@
+DTCE Tool Kit v16.10.72 (21 December 2026)
+
+Owner: "pero huwag naman sana ganon na style na monospaced yung sa reports"; "yung walang Lo full height ata yon".
+
+- BOQ Detailed / Extensive report, "Reinforced concrete - calculation per member": the same parts as the RC estimate Report
+  preview, set in the report font (no fixed-width text): REBAR PURCHASE SUMMARY and SELECTED COMMERCIAL BARS TO ORDER as tables;
+  QUANTITIES PER MEMBER - each Entry ID / Qty as a sub title, its works as calculation lines, REINFORCEMENT TAKEOFF table (grouped
+  by position), Total to buy, and in Extensive the CALCULATION TRACE as calculation lines; TOTAL REBAR TO PURCHASE at the end.
+  The fixed-width block of v16.10.71 (RichReport.Pre) is removed.
+- Column Formatter: a column without lo in the RCDC drawing shows "Full height" in the Lo column of Schedule values (was 0) and
+  CONFINING ZONE = FULL HEIGHT (Z1 main link / others only) in the DXF, not an
+  assumed lo with Z2 links.
+
+Checked: Mono build, report records dump and ColumnScheduleTests (Linux). Not verified on Windows.

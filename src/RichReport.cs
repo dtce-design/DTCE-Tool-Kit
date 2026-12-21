@@ -154,14 +154,6 @@ sealed class RichReport {
  sealed class SpaceBlock:Block {internal float H;internal override float Height(Graphics g){return H;}internal override void Draw(Graphics g,float y){}}
  sealed class PageBreakBlock:Block {internal override float Height(Graphics g){return 0;}internal override void Draw(Graphics g,float y){}}
  /* ---- authoring ---- */
- /* fixed-width text kept line for line, one block per line so pages break between lines (the RC estimate report format, v16.10.71);
-    a line wider than the page is shrunk to fit, never wrapped */
- public RichReport Pre(string text){foreach(var line in (text??"").Replace("\r","").TrimEnd('\n').Split('\n'))blocks.Add(new PreBlock{Text=line});return this;}
- sealed class PreBlock:Block {internal string Text;
-  internal override float Height(Graphics g){using(var m=Mono)return m.GetHeight(g)*1.2f;}
-  internal override void Draw(Graphics g,float y){if(string.IsNullOrEmpty(Text))return;using(var m=Mono)using(var ink=new SolidBrush(PowTheme.Ink)){var size=g.MeasureString(Text,m,int.MaxValue,StringFormat.GenericTypographic);
-    if(size.Width<=Width)g.DrawString(Text,m,ink,Left,y,StringFormat.GenericTypographic);
-    else using(var f=new Font(m.FontFamily,m.Size*Width/size.Width,m.Style,m.Unit))g.DrawString(Text,f,ink,Left,y,StringFormat.GenericTypographic);}}}
  public RichReport Heading(string text){blocks.Add(new HeadingBlock{Text=text});return this;}
  public RichReport Part(string text){blocks.Add(new PartBlock{Text=text});return this;}
  public RichReport Paragraph(string text,bool muted=false,bool strong=false){blocks.Add(new ParagraphBlock{Text=text,Muted=muted,Strong=strong});return this;}

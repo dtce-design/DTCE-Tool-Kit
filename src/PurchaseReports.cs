@@ -13,8 +13,8 @@ static class PurchaseReports {
   b.AppendLine("Gross concrete excludes opening/overlap deductions. Forms exclude top/end faces.");
   b.AppendLine("Splice positions follow the structural drawings. Totals use unrounded values.");
  }
- static string Part(StockAllocation a){return a.Line.Part=="Side-face"?"Side-face / each face":a.Line.Part=="Stirrups"?(a.Line.TieOverride?"Manual stirrup set":Math.Abs(a.Demand.Cut-a.Line.MainHoopCut)<1e-9?"Main stirrup / hoop":"Additional leg (90+130)"):EstimatorEngine.DisplayPart(a.Line.Part);}
- static string Group(StockAllocation a){string p=a.Line.Part;if(p=="Stirrups")return "STIRRUPS";if(p=="Side-face")return "SIDE-FACE BARS";if(p.StartsWith("Top distribution",StringComparison.OrdinalIgnoreCase))return "TOP DISTRIBUTION";if(p.StartsWith("Top",StringComparison.OrdinalIgnoreCase))return "TOP BARS";if(p.StartsWith("Bottom",StringComparison.OrdinalIgnoreCase))return "BOTTOM BARS";return "MAIN BARS";}
+ internal static string Part(StockAllocation a){return a.Line.Part=="Side-face"?"Side-face / each face":a.Line.Part=="Stirrups"?(a.Line.TieOverride?"Manual stirrup set":Math.Abs(a.Demand.Cut-a.Line.MainHoopCut)<1e-9?"Main stirrup / hoop":"Additional leg (90+130)"):EstimatorEngine.DisplayPart(a.Line.Part);}
+ internal static string Group(StockAllocation a){string p=a.Line.Part;if(p=="Stirrups")return "STIRRUPS";if(p=="Side-face")return "SIDE-FACE BARS";if(p.StartsWith("Top distribution",StringComparison.OrdinalIgnoreCase))return "TOP DISTRIBUTION";if(p.StartsWith("Top",StringComparison.OrdinalIgnoreCase))return "TOP BARS";if(p.StartsWith("Bottom",StringComparison.OrdinalIgnoreCase))return "BOTTOM BARS";return "MAIN BARS";}
  public static void Entry(StringBuilder b,List<StockAllocation> items,int quantity,bool extensive){
   b.AppendLine();b.AppendLine("REINFORCEMENT TAKEOFF");
   b.AppendLine(string.Format("{0,-33}{1,8}{2,10}{3,10}{4,13}{5,13}","BAR / POSITION","GR/DIA","PCS/UNIT","TOTAL PCS","CUT mm/pc","BUY kg"));b.AppendLine(new string('-',90));

@@ -299,7 +299,8 @@ static partial class ColumnFormatter {
       double clear=lvls.Max(q=>s.Levels[q].Height)*1000;bool assumed;double loz=c.LoFor(clear,out assumed);
       sh.Text("TIES|"+c.TieDia+"|"+c.S1Main.ToString("0.###",Inv)+"|"+c.S1Other.ToString("0.###",Inv)+"|"+c.S2.ToString("0.###",Inv)+"|"+c.Lo.ToString("0.###",Inv)+"|"+string.Join(";",lvls.Select(l=>Math.Min(s.Levels[l].FromM,s.Levels[l].ToM).ToString("0.00#",Inv)+" TO "+Math.Max(s.Levels[l].FromM,s.Levels[l].ToM).ToString("0.00#",Inv))),mx,(rt+rb)/2,1,5,false,Data);
       if(c.TieDia<=0){sh.Text("LATERAL TIES NOT GIVEN\nIN THE RCDC DRAWING",mx,(rt+rb)/2,2,5,false,"CELLTEXT",cw-2);continue;}
-      bool full=Math.Abs(c.S1Main-c.S2)<.5;string bar="%%C"+c.TieDia+" @ ";
+      /* no lo in the RCDC drawing = the whole height is the confining zone (owner, 21 December 2026: "yung walang Lo full height ata yon") */
+      bool full=Math.Abs(c.S1Main-c.S2)<.5||!(c.Lo>0);string bar="%%C"+c.TieDia+" @ ";
       sh.Line(cx0,rt-sub,cx1,rt-sub,"CELLBOX");sh.Line(cx0,rt-2*sub,cx1,rt-2*sub,"CELLBOX");
       sh.Text("CONFINING ZONE = "+(full?"FULL HEIGHT":loz.ToString("0",Inv)+"mm"+(assumed?" (ASSUMED)":"")),mx,rt-sub/2,2,5,false,"CELLTEXT",cw-2);
       string[] heads=full?new[]{"Z1 MAIN LINK","OTHERS"}:new[]{"Z1 MAIN LINK","Z1 OTHERS","Z2 LINKS"};
@@ -340,7 +341,7 @@ static partial class ColumnFormatter {
      sh.Text(c.MainText,mx,cb+22,2.5,5,true,"CELLTEXT",cellW-2);sh.Line(cx0,cb+18,cx1,cb+18,"TIETABLE");
      sh.Text("TIES|"+c.TieDia+"|"+c.S1Main.ToString("0.###",Inv)+"|"+c.S1Other.ToString("0.###",Inv)+"|"+c.S2.ToString("0.###",Inv)+"|"+c.Lo.ToString("0.###",Inv),mx,cb+textH/2+2,1,5,false,Data);
      if(c.TieDia<=0)sh.Text("LATERAL TIES NOT GIVEN\nIN THE RCDC DRAWING",mx,cb+9,2,5,false,"LO",cellW-2);
-     else{bool full=Math.Abs(c.S1Main-c.S2)<.5;bool assumed;double loz=c.LoFor(cellClear,out assumed);string bar="%%C"+c.TieDia+" @ ";
+     else{bool full=Math.Abs(c.S1Main-c.S2)<.5||!(c.Lo>0);bool assumed;double loz=c.LoFor(cellClear,out assumed);string bar="%%C"+c.TieDia+" @ ";
       sh.Text("CONFINING ZONE = "+(full?"FULL HEIGHT":loz.ToString("0",Inv)+"mm"+(assumed?" (ASSUMED)":"")),mx,cb+15,2,5,false,"LO",cellW-2);sh.Line(cx0,cb+12,cx1,cb+12,"TIETABLE");sh.Line(cx0,cb+6,cx1,cb+6,"TIETABLE");
       string[] heads=full?new[]{"Z1 MAIN LINK","OTHERS"}:new[]{"Z1 MAIN LINK","Z1 OTHERS","Z2 LINKS"};string[] lays=full?new[]{"Z1MAIN","Z1OTHERS"}:new[]{"Z1MAIN","Z1OTHERS","Z2"};
       double[] vals=full?new[]{c.S1Main,c.S1Other>0?c.S1Other:c.S1Main}:new[]{c.S1Main,c.S1Other>0?c.S1Other:c.S1Main,c.S2};double sw=cellW/heads.Length;
