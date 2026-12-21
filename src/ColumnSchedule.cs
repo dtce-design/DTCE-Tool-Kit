@@ -166,10 +166,13 @@ static partial class ColumnFormatter {
  static List<double[]> V(params double[] v){var l=new List<double[]>();for(int i=0;i+2<v.Length;i+=3)l.Add(new[]{v[i],v[i+1],v[i+2]});return l;}
  static void Legend(ColumnSheet sh,double x,double y,int dia){BarSymbol(sh,x,y,Ring*1.2,Symbol(dia),"LEGEND","LEGEND");sh.Text("%%C"+dia+"mm",x+5.08,y,2,4,false,"LEGEND");}
  static int Symbol(int dia){int k;if(symbolOf!=null&&symbolOf.TryGetValue(dia,out k))return k;return 0;}
- static void SetSymbols(IEnumerable<int> sizes){symbolOf=new Dictionary<int,int>();int i=0;foreach(var d in sizes.Distinct().OrderByDescending(x=>x))symbolOf[d]=i++;}
+ /* bar symbols as the owner's Drawing1 schedule: Ø25 an X, Ø20 one vertical line, Ø16 a filled dot; other sizes take the remaining
+    symbols (horizontal line, inner ring, large dot), largest first */
+ static readonly Dictionary<int,int> FixedSymbol=new Dictionary<int,int>{{25,0},{20,1},{16,2}};
+ static void SetSymbols(IEnumerable<int> sizes){symbolOf=new Dictionary<int,int>(FixedSymbol);int i=3;foreach(var d in sizes.Distinct().Where(x=>!FixedSymbol.ContainsKey(x)).OrderByDescending(x=>x))symbolOf[d]=i++;}
  static void BarSymbol(ColumnSheet sh,double x,double y,double r,int style,string layer,string markLayer){sh.Circle(x,y,r,layer);double k=r*.71;switch(style%6){
    case 0:sh.PLine(V(x+k,y-k,0,x-k,y+k,0),false,0,markLayer);sh.PLine(V(x-k,y-k,0,x+k,y+k,0),false,0,markLayer);break;
-   case 1:sh.PLine(V(x,y-r,0,x,y+r,0),false,0,markLayer);break;case 2:sh.Disk(x,y,r*.44,markLayer,256);break;
+   case 1:sh.PLine(V(x,y-r,0,x,y+r,0),false,0,markLayer);break;case 2:sh.Disk(x,y,r*.5,markLayer,256);sh.Circle(x,y,r*.5,markLayer);break;
    case 3:sh.PLine(V(x-r,y,0,x+r,y,0),false,0,markLayer);break;case 4:sh.Circle(x,y,r*.5,markLayer);break;default:sh.Disk(x,y,r*.75,markLayer,256);break;}}
  /* the 135° hook at a corner bar (x, y): a half circle on the outside and two parallel tails into the core */
  static void HookAt(ColumnSheet sh,double x,double y,double r,string layer,double corner=135){double c=corner*Math.PI/180,a0=c-Math.PI/2,a1=c+Math.PI/2,dx=-Math.Cos(c)*HookLen,dy=-Math.Sin(c)*HookLen;
