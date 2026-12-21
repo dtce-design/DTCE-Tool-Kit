@@ -1,0 +1,14 @@
+DTCE Tool Kit v16.10.65 (21 December 2026)
+
+Owner (with Drawing1.dxf): "kagaya na lang ng nauna na may bawat row may schedule pero kagaya sa dxf file yung nasa loob";
+"alisin yung parang triangle na nasa border".
+
+- Column Formatter schedule keeps the v16.10.64 layout (levels as rows on the left, marks at the bottom, merged level bands).
+- Each cell is laid out as the owner's Drawing1: the section, the main bars (12-Ø25 + 14-Ø20), CONFINING ZONE = lo (FULL HEIGHT when
+  the ties are the same all along), then Z1 MAIN LINK / Z1 OTHERS / Z2 LINKS with their spacing (FULL HEIGHT: Z1 MAIN LINK / OTHERS).
+  An lo not given by RCDC is the NSCP 418.7.5.1 value marked (ASSUMED). Ties not given by RCDC are said so.
+- The continuation triangle on the cell border is gone.
+- The ties are kept in hidden data (TIES|) and read back.
+
+Checked: tests/ColumnScheduleTests.cs (45 checks) under Mono; the owner's RCDC column DXF built, exported and read back
+(20 marks, 9 levels, 118 cells). The owner's DXF files are not committed. Windows CI to run.
