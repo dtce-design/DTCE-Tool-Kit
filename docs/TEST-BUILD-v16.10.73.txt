@@ -1,0 +1,8 @@
+DTCE Tool Kit v16.10.73 (21 December 2026)
+
+Owner's dark-mode Column Formatter screenshot: "di mo ba napansin yung white part na di mabasa".
+
+- Schedule Formatters (Beam, Slab, Column, Foundation): the "SELECTED ROW DETAILS" caption band under the table follows the colours of its
+  details box (FormatterChrome.DetailPane), so it is dark with light text in dark mode; it kept the light colours of build time before.
+
+Checked: Mono build (Linux). Not verified on Windows.

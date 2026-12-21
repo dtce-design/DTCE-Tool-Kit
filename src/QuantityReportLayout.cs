@@ -107,6 +107,18 @@ static class QuantityReportLayout {
     if(parts==null){rep.Calc((++n).ToString(Ci),row[1],Short(calc,num?q:(double?)null),row[3]);continue;}
     rep.Calc((++n).ToString(Ci),row[1],null,null);foreach(var pt in parts)rep.CalcPart(pt[0],pt[1]);rep.CalcPart("Total",row[3]);}
    if(steel>0)rep.Calc("","",count>1?"Reinforcing steel of each member":"Reinforcing steel of the member",steel.ToString("0.000",Ci)+" kg"+(count>1?"  (× "+count.ToString(Ci)+" = "+(steel*count).ToString("0.000",Ci)+" kg)":""),true);}}
+ /* the RC part in the estimator's order, set in report type (v16.10.71): RC | Item | Calculation | Result, the first cell tags the line */
+ static bool IsRcRecord(EngineeringReportBlock r){return r.Kind=="table"&&r.Headers!=null&&r.Headers.Length==4&&r.Headers[0]=="RC"&&r.Headers[1]=="Item";}
+ static void RcRecord(RichReport rep,EngineeringReportBlock r){
+  foreach(var row in r.Rows){string tag=row[0];
+   if(tag=="head")rep.SubTitle(row[1]);
+   else if(tag=="label")rep.Paragraph(row[1],false,true);
+   else if(tag=="total")rep.Calc("","",row[1],row[3],true);
+   else if(tag=="part")rep.CalcPart(row[2],row[3]);
+   else if(tag=="trace")rep.Calc("",row[1],string.IsNullOrWhiteSpace(row[2])?null:row[2],null);
+   else{string calc=row[2];var parts=string.IsNullOrWhiteSpace(calc)?null:Parts(calc);
+    if(parts==null)rep.Calc("",row[1],string.IsNullOrWhiteSpace(calc)?"entered value":calc,row[3]);
+    else{rep.Calc("",row[1],null,null);foreach(var pt in parts)rep.CalcPart(pt[0],pt[1]);rep.CalcPart("Total",row[3]);}}}}
  /* "Width m = 4; Height m = 3" per row -> one column per input when the rows share up to 11 inputs, else one input per line */
  static void Inputs(RichReport rep,EngineeringReportBlock r){if(r.Rows.Count==0)return;
   var parsed=r.Rows.Select(row=>(row[2]??"").Split(new[]{"; "},StringSplitOptions.RemoveEmptyEntries).Select(p=>{int i=p.IndexOf(" = ");return i<0?new[]{"Input",p}:new[]{p.Substring(0,i),p.Substring(i+3)};}).ToList()).ToList();
@@ -136,6 +148,7 @@ static class QuantityReportLayout {
     else if(IsRebarRecord(r))RebarRecord(rep,r);
     else if(IsMemberRecord(r))MemberRecord(rep,r);
     else if(r.Kind=="table"&&r.Headers!=null&&r.Rows!=null)Plain(rep,r);
+    else if(IsRcRecord(r))RcRecord(rep,r);
     else if(r.Kind=="note")rep.Paragraph(r.Text,true);
     else if(r.Kind=="equation")rep.Paragraph(r.Text,false,true);
     else if(!string.IsNullOrWhiteSpace(r.Text)){bool title=r.Text.Length<70&&r.Text==r.Text.ToUpperInvariant();rep.Paragraph(r.Text,!title,title);}}}

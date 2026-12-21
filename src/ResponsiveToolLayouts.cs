@@ -39,6 +39,10 @@ static class FormatterChrome {
   var split=new System.Windows.Forms.SplitContainer{Dock=System.Windows.Forms.DockStyle.Fill,Orientation=System.Windows.Forms.Orientation.Horizontal,FixedPanel=System.Windows.Forms.FixedPanel.Panel2,SplitterWidth=6,BackColor=System.Drawing.Color.FromArgb(210,220,230)};
   split.Panel1.BackColor=System.Drawing.Color.White;split.Panel2.BackColor=box.BackColor;
   var caption=new System.Windows.Forms.Label{Text="SELECTED ROW DETAILS",Dock=System.Windows.Forms.DockStyle.Top,Height=26,Padding=new System.Windows.Forms.Padding(10,6,0,0),Font=ModernUi.Strong,ForeColor=PowTheme.Ink,BackColor=box.BackColor};
+  /* the caption follows the box colours (owner's dark-mode screenshot, 21 December 2026: "yung white part na di mabasa" - the band kept the light
+     colours of build time while the theme made the box dark) */
+  System.EventHandler follow=(s,e)=>{caption.BackColor=box.BackColor;caption.ForeColor=box.ForeColor;split.Panel2.BackColor=box.BackColor;};
+  box.BackColorChanged+=follow;box.ForeColorChanged+=follow;caption.Paint+=(s,e)=>{if(caption.BackColor!=box.BackColor||caption.ForeColor!=box.ForeColor)follow(null,null);};
   box.Dock=System.Windows.Forms.DockStyle.Fill;box.ScrollBars=System.Windows.Forms.ScrollBars.Both;box.WordWrap=false;box.Padding=new System.Windows.Forms.Padding(8);
   grid.Dock=System.Windows.Forms.DockStyle.Fill;split.Panel1.Controls.Add(grid);split.Panel2.Controls.Add(box);split.Panel2.Controls.Add(caption);page.Controls.Add(split);
   bool placed=false;System.EventHandler place=(s,e)=>{if(placed||split.Height<300)return;placed=true;try{split.Panel1MinSize=120;split.Panel2MinSize=90;split.SplitterDistance=split.Height-190-split.SplitterWidth;}catch(System.InvalidOperationException){}catch(System.ArgumentException){}};

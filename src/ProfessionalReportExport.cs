@@ -45,13 +45,43 @@ partial class ProgramOfWorksForm {
   if(detailed){
   var reinforcement=(overall?projectRebarPlan.Concat(slopePlan).Distinct():scope=="Slope Protection Works"?slopePlan:projectRebarPlan.AsEnumerable()).Where(a=>a.Choice!=null).ToList();
   var recordBars=reinforcement;
-  if(perMember){Func<double,string> k3=v=>v.ToString("0.000",ciM);var placed=new System.Collections.Generic.HashSet<StockAllocation>();
-   foreach(var a in reinforcement.Where(a=>!slopePlan.Contains(a))){var id=memberId(RebarSource(a));if(id==null||!rcIds.Contains(id))continue;addMember(id,QuantityReportLayout.Clean(RebarSource(a)).Replace(" | "," / "));placed.Add(a);
-    string bar="G"+a.Demand.Grade+" "+RebarDiameterText.Format(a.Demand.Diameter)+(a.Line==null||string.IsNullOrWhiteSpace(a.Line.Part)?"":", "+a.Line.Part.Trim());
-    memberRows[id].Add(new[]{"bar",bar+":  "+(a.Line==null||string.IsNullOrWhiteSpace(a.Line.Formula)?"cut "+k3(a.Demand.Cut)+" m":a.Line.Formula.Replace(" x "," × ")),a.Demand.Pieces.ToString(ciM)+" pcs × "+k3(a.Demand.Cut)+" m × "+k3(a.UnitMass)+" kg/m = "+k3(a.Net)+" kg + laps "+k3(a.Splice)+" + offcut "+k3(a.Waste)+" kg",k3(a.Purchase)+" kg"});}
-   if(memberOrder.Count>0){var per=report.Section("Reinforced concrete — calculation per member");per.Note("Each member by its Entry ID: concrete, forms and the other works of the member, then each bar (purchase weight = net + laps + offcut). Members with the same calculation are written once. These lines explain the totals of the Reinforced Concrete Works section; they are not added again.");
-    var rows=new System.Collections.Generic.List<string[]>();foreach(var id in memberOrder.OrderBy(x=>System.Text.RegularExpressions.Regex.Replace(x,@"\d+",d=>d.Value.PadLeft(9,'0')))){rows.Add(new[]{"▸ "+id,memberTitle[id],"",""});rows.AddRange(memberRows[id]);}
-    per.Table(new[]{"Member","Item","Calculation","Result"},rows);}
+  if(perMember){Func<double,string> k3=v=>v.ToString("0.000",ciM);var placed=new System.Collections.Generic.HashSet<StockAllocation>();var memberBars=new System.Collections.Generic.Dictionary<string,System.Collections.Generic.List<StockAllocation>>();
+   foreach(var a in reinforcement.Where(a=>!slopePlan.Contains(a))){var id=memberId(RebarSource(a));if(id==null||!rcIds.Contains(id))continue;addMember(id,QuantityReportLayout.Clean(RebarSource(a)));placed.Add(a);System.Collections.Generic.List<StockAllocation> own;if(!memberBars.TryGetValue(id,out own))memberBars[id]=own=new System.Collections.Generic.List<StockAllocation>();own.Add(a);}
+   /* the RC estimate's own report format (owner, 21 December 2026: "mas gusto ko itong format sa reports lalo na sa reinforced concrete works na
+      part" - the Beam Estimate Report preview): purchase summary and commercial bars, then each member numbered with its works, REINFORCEMENT
+      TAKEOFF by position and, in the Extensive report, the CALCULATION TRACE of every bar - set in fixed-width text as in the preview */
+   if(memberOrder.Count>0){var per=report.Section("Reinforced concrete — calculation per member");per.Note("Each member by its Entry ID, as in the Report preview of its RC estimate. These lines explain the totals of the Reinforced Concrete Works section; they are not added again.");
+    /* report type, not fixed-width text (owner, 21 December 2026: "huwag naman sana ganon na style na monospaced"): the same parts as the
+       preview - purchase summary, commercial bars, each member with its works, takeoff table, total and trace - as tables and calc lines */
+    var ci=System.Globalization.CultureInfo.InvariantCulture;Func<double,string> k2=v=>v.ToString("0.00",ci);
+    var rcPlan=memberBars.Values.SelectMany(x=>x).ToList();var bought=rcPlan.Where(a=>a.Choice!=null).ToList();
+    if(bought.Count>0){per.Paragraph("REBAR PURCHASE SUMMARY");var sum=new System.Collections.Generic.List<string[]>();
+     foreach(int grade in new[]{40,60}){var steel=bought.Where(a=>a.Demand.Grade==grade).ToList();if(steel.Count==0)continue;
+      foreach(var g in steel.GroupBy(a=>a.Demand.Diameter).OrderBy(g=>g.Key))sum.Add(new[]{"G"+grade,"Ø"+g.Key,k2(g.Sum(a=>a.Net)),k2(g.Sum(a=>a.Splice)),k2(g.Sum(a=>a.Waste)),k2(g.Sum(a=>a.Purchase))});
+      sum.Add(new[]{"Grade "+grade+" total","","","","",k2(steel.Sum(a=>a.Purchase))});}
+     sum.Add(new[]{"TOTAL","","","","",k2(bought.Sum(a=>a.Purchase))});per.Table(new[]{"Grade","Diameter","Cut steel kg","Added lap kg","Offcut kg","Buy kg"},sum);
+     var orders=bought.SelectMany(a=>a.Stocks).Distinct().GroupBy(x=>new{x.Grade,x.Diameter,x.Length}).OrderBy(g=>g.Key.Grade).ThenBy(g=>g.Key.Diameter).ThenBy(g=>g.Key.Length)
+      .Select(g=>new[]{"G"+g.Key.Grade,"Ø"+g.Key.Diameter,k2(g.Key.Length),g.Sum(x=>x.Count).ToString(ci),k2(g.Sum(x=>x.Length*x.Count*EstimatorEngine.UnitMass(x.Diameter)))}).ToList();
+     if(orders.Count>0){per.Paragraph("SELECTED COMMERCIAL BARS TO ORDER");per.Table(new[]{"Grade","Diameter","Length m","Whole bars","Buy kg"},orders);}}
+    per.Paragraph("QUANTITIES PER MEMBER");int no=0;string[] rc={"RC","Item","Calculation","Result"};
+    foreach(var id in memberOrder.OrderBy(x=>System.Text.RegularExpressions.Regex.Replace(x,@"\d+",d=>d.Value.PadLeft(9,'0')))){no++;System.Collections.Generic.List<StockAllocation> own;memberBars.TryGetValue(id,out own);
+     string qty=own!=null&&own.Count>0&&own[0].Entry!=null?own[0].Entry.Quantity:null;
+     var head=new System.Collections.Generic.List<string[]>{new[]{"head",no.ToString("00")+"  "+memberTitle[id]+(string.IsNullOrWhiteSpace(qty)?"":"   |   Qty "+qty),"",""}};
+     foreach(var r in memberRows[id])head.Add(new[]{"work",r[1],r[2],r[3]});per.Table(rc,head);
+     if(own==null||own.Count==0)continue;int q=1,parsed;if(int.TryParse(qty??"1",System.Globalization.NumberStyles.Integer,ci,out parsed)&&parsed>0)q=parsed;
+     var take=new System.Collections.Generic.List<string[]>();
+     foreach(var grp in own.GroupBy(a=>a.Line!=null?PurchaseReports.Group(a):"BARS")){take.Add(new[]{"▸ "+grp.Key,"","","","",""});
+      foreach(var a in grp){string part=a.Line!=null?PurchaseReports.Part(a):"Bar";string note=a.Choice==null?" (review: commercial cut unresolved, not bought)":a.Choice.Segments>1?" (split: "+a.Choice.Segments+" × "+k2(a.Choice.SegmentCut)+" m, "+(a.Choice.Segments-1)+" lap(s) × "+k2(a.Choice.Lap)+" m)":"";
+       take.Add(new[]{part+note,"G"+a.Demand.Grade+" / Ø"+a.Demand.Diameter,(a.Demand.Pieces/q).ToString(ci),a.Demand.Pieces.ToString(ci),k2(a.Demand.Cut*1000),k2(a.Purchase)});}}
+     per.Paragraph("REINFORCEMENT TAKEOFF");per.Table(new[]{"Bar / position","Gr / dia","Pcs / unit","Total pcs","Cut mm / pc","Buy kg"},take);
+     var tail=new System.Collections.Generic.List<string[]>{new[]{"total","Total to buy","",k2(own.Where(a=>a.Choice!=null).Sum(a=>a.Purchase))+" kg"}};
+     if(extensive){tail.Add(new[]{"label","Calculation trace","",""});
+      foreach(var a in own){string name=(a.Line!=null?PurchaseReports.Part(a):"Bar")+"  (G"+a.Demand.Grade+" / Ø"+a.Demand.Diameter+")";
+       tail.Add(new[]{"trace",name,a.Line!=null&&!string.IsNullOrWhiteSpace(a.Line.Formula)?a.Line.Formula.Replace(" x "," × "):"",""});
+       tail.Add(new[]{"part","",a.Demand.Pieces.ToString(ci)+" pcs × "+k2(a.Demand.Cut*1000)+" mm / 1000 × "+EstimatorEngine.UnitMass(a.Demand.Diameter).ToString("0.000",ci)+" kg/m",k2(a.Net)+" kg cut steel"});
+       if(a.Splice>0||a.Waste>0)tail.Add(new[]{"part","","Added lap "+k2(a.Splice)+" kg + offcut "+k2(a.Waste)+" kg",k2(a.Purchase)+" kg to buy"});}}
+     per.Table(rc,tail);}
+    per.Table(rc,new[]{new[]{"total","TOTAL REBAR TO PURCHASE","",k2(bought.Sum(a=>a.Purchase))+" kg"}});}
    recordBars=reinforcement.Where(a=>!placed.Contains(a)).ToList();}
   if((overall||scope=="Reinforced Concrete Works"||scope=="Slope Protection Works")&&recordBars.Count>0){var steel=report.Section("Reinforcing steel — calculation record");steel.Note("Quantities are purchased stock weights. Compatible offcuts are shared internally; source allocations explain the purchase total and must not be added a second time.");var ci=System.Globalization.CultureInfo.InvariantCulture;Func<double,string> k=v=>v.ToString("0.000",ci);var rows=new System.Collections.Generic.List<string[]>();
    /* one shaded title row per member, then each bar with its cut length and weight written out (owner, 24 November 2026: "palitan yung presentation ng calculation ng BOQ REPORT") */

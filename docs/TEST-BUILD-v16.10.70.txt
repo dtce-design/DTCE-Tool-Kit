@@ -1,0 +1,9 @@
+DTCE Tool Kit v16.10.70 (21 December 2026)
+
+Owner (dark mode): "bat yung drop down white yung bg?"
+
+- Table dropdown cells took grid.DefaultCellStyle as the reference colour; it stays white in dark mode, so the
+  white was used instead of the dark input colour. The reference is now the palette cell colour
+  (WorksheetColors.Input / Output, Palette.Selected when selected) - dropdown cells match the other input cells.
+
+Not checked on Windows yet. Not uploaded.
