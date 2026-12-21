@@ -16,7 +16,7 @@ namespace BeamScheduleFormatter {
 static class ComboKeyGuard {
  static readonly ConditionalWeakTable<DataGridView,object> attached=new ConditionalWeakTable<DataGridView,object>();
  internal static void Attach(DataGridView grid){if(grid==null)return;object seen;if(attached.TryGetValue(grid,out seen))return;attached.Add(grid,new object());
-  grid.EditingControlShowing+=(s,e)=>{var combo=e.Control as ComboBox;if(combo==null)return;Style(grid,combo);combo.KeyDown-=OnKeyDown;combo.KeyDown+=OnKeyDown;combo.KeyPress-=OnKeyPress;combo.KeyPress+=OnKeyPress;combo.Leave-=OnLeave;combo.Leave+=OnLeave;Reset(combo);combo.MouseWheel-=OnWheel;combo.MouseWheel+=OnWheel;};
+  grid.EditingControlShowing+=(s,e)=>{var combo=e.Control as ComboBox;if(combo==null)return;Style(grid,combo);combo.KeyDown-=OnKeyDown;combo.KeyDown+=OnKeyDown;combo.KeyPress-=OnKeyPress;combo.KeyPress+=OnKeyPress;combo.Leave-=OnLeave;combo.Leave+=OnLeave;Reset(combo);combo.MouseWheel-=OnWheel;combo.MouseWheel+=OnWheel;combo.TextChanged-=OnText;combo.TextChanged+=OnText;};
   grid.CellParsing+=(s,e)=>{var cell=ComboCell(grid,e.RowIndex,e.ColumnIndex);if(cell==null||!Typed(grid))return;var text=e.Value as string;if(string.IsNullOrWhiteSpace(text))return;e.Value=Keep(cell,text.Trim());e.ParsingApplied=true;};
   grid.CellEndEdit+=(s,e)=>{var cell=ComboCell(grid,e.RowIndex,e.ColumnIndex);if(cell==null)return;var text=cell.Value as string;if(string.IsNullOrWhiteSpace(text))return;string kept=Keep(cell,text);if(kept!=text)cell.Value=kept;grid.InvalidateCell(cell);};}
  /* Typed mark columns (owner, 20 December 2026: "bat di padin pwede mag type sa slab mark? paki check na din sa iba"): only BEAM MARK set
@@ -89,7 +89,10 @@ static class ComboKeyGuard {
  /* the typed text plus the rest of the first item that starts with it; null when nothing completes it */
  internal static string Complete(string[] items,string typed){if(string.IsNullOrEmpty(typed)||items==null)return null;
   foreach(var item in items)if(item!=null&&string.Equals(item,typed,StringComparison.OrdinalIgnoreCase))return null;
-  foreach(var item in items)if(item!=null&&item.Length>typed.Length&&item.StartsWith(typed,StringComparison.OrdinalIgnoreCase))return typed+item.Substring(typed.Length);return null;}
+  /* only one item may start with the text (owner, 21 December 2026: "magtytype pumupunta agad sa una"): marks share their prefix
+     (2S-001, 2S-002 ...), so the first key filled the first mark; as in Excel, nothing is completed while several items match */
+  string only=null;foreach(var item in items){if(item==null||item.Length<=typed.Length||!item.StartsWith(typed,StringComparison.OrdinalIgnoreCase))continue;if(only!=null&&!string.Equals(only,item,StringComparison.OrdinalIgnoreCase))return null;only=item;}
+  return only==null?null:typed+only.Substring(typed.Length);}
  static void TypeInto(ComboBox combo,KeyPressEventArgs e){char ch=e.KeyChar;if(char.IsControl(ch)||combo.Items.Count==0)return;
   int start=Math.Min(combo.SelectionStart,combo.Text.Length),length=Math.Min(combo.SelectionLength,combo.Text.Length-start);if(start+length<combo.Text.Length)return;
   string typed=combo.Text.Substring(0,start)+ch;string full=Complete(Items(combo),typed);if(full==null)return;
@@ -116,6 +119,8 @@ static class ComboKeyGuard {
   for(int i=0;i<items.Length;i++)if(items[i].TrimStart().StartsWith(text,cmp))return i;
   for(int i=0;i<items.Length;i++){var t=items[i];for(int k=t.IndexOf(text,cmp);k>=0;k=k+1<t.Length?t.IndexOf(text,k+1,cmp):-1)if(k==0||!char.IsLetterOrDigit(t[k-1]))return i;}
   for(int i=0;i<items.Length;i++)if(items[i].IndexOf(text,cmp)>=0)return i;return -1;}
+ /* a typed mark that completes nothing still marks the cell changed (the editing control reports only list choices), so it is kept when the cell is left */
+ static void OnText(object sender,EventArgs e){var combo=sender as ComboBox;if(combo==null||combo.DropDownStyle!=ComboBoxStyle.DropDown||!combo.Focused)return;Search st;if(!searches.TryGetValue(combo,out st)||!st.Keyed)return;var grid=GridOf(combo);if(grid==null||grid.EditingControl!=combo||grid.IsCurrentCellDirty)return;try{grid.NotifyCurrentCellDirty(true);}catch(Exception){}}
  static void OnWheel(object sender,MouseEventArgs e){var combo=sender as ComboBox;var h=e as HandledMouseEventArgs;if(combo!=null&&h!=null&&!combo.DroppedDown)h.Handled=true;}
 }
 }

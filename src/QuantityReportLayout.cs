@@ -94,6 +94,19 @@ static class QuantityReportLayout {
     rep.Calc((++n).ToString(Ci),row[0]+":  "+row[1],row[2]+extra,row[4]+" kg");}
    if(n>1||count>1)rep.Calc("","",count>1?"Member total × "+count.ToString(Ci):"Member total",(count>1?count.ToString(Ci)+" × "+each.ToString("0.000",Ci)+" = ":"")+(each*count).ToString("0.000",Ci)+" kg",true);}
   if(total!=null)rep.Calc("","","TOTAL reinforcing steel to buy",total[4]+" kg",true);}
+ /* the RC members one by one (v16.10.67): Member | Item | Calculation | Result, member rows "▸ ID"; members with the same lines are written once */
+ static bool IsMemberRecord(EngineeringReportBlock r){return r.Kind=="table"&&r.Headers!=null&&r.Headers.Length==4&&r.Headers[0]=="Member"&&r.Headers[1]=="Item";}
+ static void MemberRecord(RichReport rep,EngineeringReportBlock r){var members=new List<KeyValuePair<string,List<string[]>>>();var titles=new Dictionary<string,string>();
+  foreach(var row in r.Rows){if(row[0]!=null&&row[0].StartsWith("▸ ")){string id=row[0].Substring(2);members.Add(new KeyValuePair<string,List<string[]>>(id,new List<string[]>()));titles[id]=row[1];}else if(members.Count>0)members[members.Count-1].Value.Add(row);}
+  foreach(var g in members.GroupBy(m=>string.Join("\u0002",m.Value.Select(x=>string.Join("\u0001",x))))){var list=g.ToList();int count=list.Count;var lines=list[0].Value;
+   Func<string,string> what=id=>{string t=titles[id]??"";var bits=t.Split(new[]{" / "},StringSplitOptions.RemoveEmptyEntries).Select(x=>Regex.Replace(x,@"(^|\s)"+Regex.Escape(id)+@"(\s|$)"," ").Trim()).Where(x=>x!=""&&x!=id).Distinct().ToList();return string.Join(" / ",bits);};
+   string desc=what(list[0].Key);string head=(count>1?Members(list.Select(m=>m.Key).ToList())+"  ("+count.ToString(Ci)+" members, each)":list[0].Key)+(desc==""?"":"  -  "+desc);
+   rep.Paragraph(head,false,true);int n=0;double steel=0;
+   foreach(var row in lines){if(row[0]=="bar"){double kg;if(double.TryParse(Regex.Match(row[3]??"",@"^[-\d.]+").Value,NumberStyles.Float,Ci,out kg))steel+=kg;rep.Calc((++n).ToString(Ci),row[1],row[2],row[3]);continue;}
+    string calc=string.IsNullOrWhiteSpace(row[2])?"entered value":row[2];var parts=Parts(calc);double q;bool num=double.TryParse(Regex.Match(row[3]??"",@"^[-\d.]+").Value,NumberStyles.Float,Ci,out q);
+    if(parts==null){rep.Calc((++n).ToString(Ci),row[1],Short(calc,num?q:(double?)null),row[3]);continue;}
+    rep.Calc((++n).ToString(Ci),row[1],null,null);foreach(var pt in parts)rep.CalcPart(pt[0],pt[1]);rep.CalcPart("Total",row[3]);}
+   if(steel>0)rep.Calc("","",count>1?"Reinforcing steel of each member":"Reinforcing steel of the member",steel.ToString("0.000",Ci)+" kg"+(count>1?"  (× "+count.ToString(Ci)+" = "+(steel*count).ToString("0.000",Ci)+" kg)":""),true);}}
  /* "Width m = 4; Height m = 3" per row -> one column per input when the rows share up to 11 inputs, else one input per line */
  static void Inputs(RichReport rep,EngineeringReportBlock r){if(r.Rows.Count==0)return;
   var parsed=r.Rows.Select(row=>(row[2]??"").Split(new[]{"; "},StringSplitOptions.RemoveEmptyEntries).Select(p=>{int i=p.IndexOf(" = ");return i<0?new[]{"Input",p}:new[]{p.Substring(0,i),p.Substring(i+3)};}).ToList()).ToList();
@@ -121,6 +134,7 @@ static class QuantityReportLayout {
     else if(IsSources(r))Sources(rep,r);
     else if(IsInputs(r))Inputs(rep,r);
     else if(IsRebarRecord(r))RebarRecord(rep,r);
+    else if(IsMemberRecord(r))MemberRecord(rep,r);
     else if(r.Kind=="table"&&r.Headers!=null&&r.Rows!=null)Plain(rep,r);
     else if(r.Kind=="note")rep.Paragraph(r.Text,true);
     else if(r.Kind=="equation")rep.Paragraph(r.Text,false,true);

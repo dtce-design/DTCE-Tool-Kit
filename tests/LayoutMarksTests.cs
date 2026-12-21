@@ -47,11 +47,11 @@ class LayoutMarksTests {
    var sched=back.ModelEntities().Where(e=>e.Get(8)=="Annotate"&&e.P.Any(p=>p.Code==10)).Min(e=>e.Num(10));Check(lab.Max(e=>e.Num(10))<sched,"the layout sits left of the schedule");
    double w0=lab0.Max(e=>e.Num(10))-lab0.Min(e=>e.Num(10)),w1=lab.Max(e=>e.Num(10))-lab.Min(e=>e.Num(10));Check(Math.Abs(w1-w0/res.Scale)<1e-6,"spacing scaled 1/k: "+w1+" vs "+w0);}
   finally{try{Directory.Delete(dir,true);}catch(Exception){}}
-  /* 4. the original template: one header per level (no joined bands), every level reads back */
+  /* 4. levels as rows: the same levels joined (v16.10.64), every level reads back */
   {var t=new ColumnSchedule();foreach(var l in new[]{new[]{0,4.0},new[]{4.0,8.0},new[]{8.0,11.0}})t.Levels.Add(new ColumnLevel{FromM=l[0],ToM=l[1]});t.Marks.Add("C1");t.Marks.Add("C2");
    var same=Cell(20);for(int l=0;l<3;l++)t.Cells[ColumnSchedule.Key("C1",l)]=same;t.Cells[ColumnSchedule.Key("C2",0)]=Cell(25);t.Cells[ColumnSchedule.Key("C2",1)]=Cell(20);t.Cells[ColumnSchedule.Key("C2",2)]=Cell(20);
    var tg=ColumnFormatter.Group(t,"C",true);var ts=ColumnFormatter.Layout(t,tg,"");var heads=ts.Items.Where(i=>i.Kind=="TEXT"&&i.Layer=="LEVEL").Select(i=>i.Text).ToList();
-   Check(heads.Contains("0.00 TO 4.00")&&heads.Contains("4.00 TO 8.00")&&heads.Contains("8.00 TO 11.00")&&heads.Count==3,"one header per level (owner's original template): "+string.Join(" | ",heads));
+   Check(heads.Contains("0.00 TO 4.00")&&heads.Contains("4.00 TO 11.00")&&heads.Count==2,"levels with the same section for every column join into one row (v16.10.64): "+string.Join(" | ",heads));
    string tp=Path.Combine(Path.GetTempPath(),"LayoutBands-"+Guid.NewGuid().ToString("N")+".dxf");try{ColumnFormatter.ToDxf(ts,t,tg).Write(tp);var tb=ColumnScheduleReader.Read(File.ReadAllText(tp));
     Check(tb.Levels.Count==3&&Enumerable.Range(0,3).All(l=>tb.Cell("C1",l)!=null&&tb.Cell("C2",l)!=null),"every level reads back: "+tb.Levels.Count);}finally{File.Delete(tp);}}
   Console.WriteLine("LayoutMarksTests: "+checks+" checks passed");}}

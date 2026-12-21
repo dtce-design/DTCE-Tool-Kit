@@ -33,7 +33,9 @@ static class ScrollChrome {
      scrolling, while the pointer is on the bar or dragging, and for 1.2 s after; otherwise only the background */
   const int Linger=1200;
   void Show(){shown=DateTime.Now;if(fade==null){fade=new Timer{Interval=Linger+50};fade.Tick+=(s,e)=>{fade.Stop();if(!owner.IsDisposed&&owner.IsHandleCreated)Repaint();};}fade.Stop();fade.Start();}
-  bool Showing{get{return hot||drag||(DateTime.Now-shown).TotalMilliseconds<Linger;}}
+  /* v16.10.67 (owner, 21 December 2026: "bat walang scroll doon sa report ng RC Works"): a text box (reports, calculation previews) keeps
+     its scroll indicator visible, so a long report shows that it scrolls; other controls keep the iOS fade */
+  bool Showing{get{return owner is TextBoxBase||hot||drag||(DateTime.Now-shown).TotalMilliseconds<Linger;}}
   internal Painter(Control c,bool bar){owner=c;control=bar;c.HandleCreated+=(s,e)=>Hook();if(c.IsHandleCreated)Hook();c.Disposed+=(s,e)=>{if(leave!=null)leave.Dispose();if(fade!=null)fade.Dispose();};Show();}
   void Hook(){if(off||owner.IsDisposed)return;try{if(Handle!=owner.Handle){if(Handle!=IntPtr.Zero)ReleaseHandle();AssignHandle(owner.Handle);}
     /* the classic scroll bar control has no hover animations drawn outside WM_PAINT */if(control)SetWindowTheme(owner.Handle,"","");}

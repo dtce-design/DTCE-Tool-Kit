@@ -1,0 +1,17 @@
+DTCE Tool Kit v16.10.66 (21 December 2026)
+
+Owner: "sige gawin mong automatic" (the column schedule presentation chosen by itself).
+
+- Column Formatter picks the layout by itself:
+  - every column keeps one section (size, main bars, tie arrangement) on all its floors: the owner's Drawing1 layout -
+    COLUMN MARKED and COLUMN MAIN BAR LAYOUT on top (one section per mark with its main bars), one row per floor (FOUNDATION,
+    GF, 2F ... with the elevation) holding CONFINING ZONE = lo / FULL HEIGHT and Z1 MAIN LINK / Z1 OTHERS / Z2 LINKS; floors with the
+    same ties for every column of the block join into one row; four columns per block, blocks one under the other; the title
+    along the left edge;
+  - the main bars or size change between floors: the section per level (v16.10.65).
+- Both read back (hidden LAYOUT|TIE ROWS with TIES| per floor, or LAYOUT|LEVEL ROWS).
+- tests/LayoutMarksTests.cs expects the joined level rows of v16.10.64 (4.00 TO 11.00).
+
+Checked under Mono: tests/ColumnScheduleTests.cs (47 checks), tests/LayoutMarksTests.cs (23 checks); the owner's RCDC column DXF
+(bars change between floors, so the section per level) built, exported and read back; a made-up schedule with one section per
+column rendered in the Drawing1 layout. Windows CI to run. The owner's DXF files are not committed.

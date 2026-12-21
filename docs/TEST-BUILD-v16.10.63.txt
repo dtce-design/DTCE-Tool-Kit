@@ -1,0 +1,10 @@
+DTCE Tool Kit v16.10.63 (21 December 2026)
+
+Owner: "mahirap mag type sa slab mark"; "magtytype pumupunta agad sa una".
+
+- Typed dropdown cells (SLAB MARK, BEAM MARK, Schedule mark, BBS beam mark) complete the typed text only when one item
+  starts with it, as in Excel. Marks share their prefix (2S-001, 2S-002 ...), so the first key had filled the first mark.
+- A typed mark that completes nothing marks the cell changed, so it is kept when the cell is left.
+
+Checked: Mono build of the changed files; ComboKeyGuard.Complete cases in tests/RowHistoryUiTests.cs. Windows typing to be
+checked on the Windows CI and by the owner.

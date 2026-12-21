@@ -1,0 +1,15 @@
+DTCE Tool Kit v16.10.64 (21 December 2026)
+
+Owner (column schedule screenshot): "if ganito dapat i merge mo na yung level, kunin mo yung max and min .. tapos yung elevation dapat
+nasa left tapos sa baba yung column mark"; "lahat ng blangko magkakaparehas sila hanggang doon sa wala, iisang level lang yun";
+"ayusin mo yung elevation, icombine mo na din".
+
+- Column Formatter schedule: levels are rows on the left (highest at the top), the column marks and their old RCDC marks in the
+  bottom row (COLUMN MARKED). Neighbouring levels with the same section for every column of a block are one band "lowest TO highest".
+- Blank levels take the section above them down to the lowest level (as v16.10.28), and a column that ends below the top of a band
+  no longer splits it: its cell stops at its own top, noted "TOP EL. x.xx" in the cell.
+- Levels whose sections really differ (bars, ties, size) stay separate bands.
+- The new layout is read back (hidden LAYOUT|LEVEL ROWS, SPAN| per cell); older schedule DXFs still open.
+
+Checked: tests/ColumnScheduleTests.cs (45 checks) under Mono; the owner's RCDC column DXF built, exported and read back
+(20 marks, 9 levels, 118 cells). The owner's DXF is not committed. Windows CI to run.

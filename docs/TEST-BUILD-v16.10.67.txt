@@ -1,0 +1,17 @@
+DTCE Tool Kit v16.10.67 (21 December 2026)
+
+Owner: "paki ayos yung reports din na as a whole, parang mas okay yung calculations doon sa RC Works na individual";
+"saka bat walang scroll doon sa report ng RC Works".
+
+- Bill of Quantities report (Detailed / Extensive, whole BOQ or Reinforced Concrete Works): new section "Reinforced concrete -
+  calculation per member". Each RC member by its Entry ID is one block, as in the RC estimate's own report: concrete, forms,
+  excavation and gravel of the member with their formulas, then each bar (pieces x cut x kg/m = net + laps + offcut = purchase) and
+  the steel of the member. Members with the same lines are written once ("F-001 to F-040 (40 members, each)").
+  The work sections keep their quantity tables; their member source lines point to this section. Project totals and the earthwork
+  balance (embankment, surplus, borrow, allowance) stay in their sections. Bars of other members (slope protection) stay in the
+  reinforcing steel record.
+- Report and calculation text boxes (RC Works Report preview, Selected details) keep their scroll indicator visible; other
+  controls keep the iOS fade.
+
+Checked under Mono: a Bill of Quantities with three footings gives one block per footing with concrete, forms, excavation, gravel
+and two bars (F-001 and F-002 merged as identical). Rendered PDF / text fonts and the scroll indicator to be checked on Windows.
