@@ -15,12 +15,16 @@ static class TemplateLayers {
  /* the owner's Drawing1 layers: name, colour, line weight (1/100 mm) */
  static readonly object[][] Owner={new object[]{"LW 0.30",3,30},new object[]{"LW 0.15",253,15},new object[]{"LW 0.09",252,9},new object[]{"Annotate",115,9},new object[]{"Annotate - 2",144,20}};
  static readonly HashSet<string> Outline=new HashSet<string>(StringComparer.OrdinalIgnoreCase){"CONCRETE","E-CONCRETE","W-OUTLINE","E-OUTLINE","MARKER"};
- static readonly HashSet<string> Table=new HashSet<string>(StringComparer.OrdinalIgnoreCase){"SCHEDULE","CELLBOX","W-CELLBOX"};
+ static readonly HashSet<string> Table=new HashSet<string>(StringComparer.OrdinalIgnoreCase){"SCHEDULE","CELLBOX","W-CELLBOX","TIETABLE"};
  /* the template layer of an entity; a layer the template already has stays */
  public static string Of(Entity e,ICollection<string> existing){string role=e.Get(8,"0");
-  if(role==Data)return Hidden;if(existing!=null&&existing.Contains(role))return role;
+  if(role==Data)return Hidden;
+  /* v16.10.74 (owner, 21 December 2026: "bat nasa layer 0"; "ilagay sa annotate"): only the owner's own layers pass through - never layer 0
+     or another layer of the template file (TEXT ...); the table, cell boxes and tie table lines go on Annotate, as in Drawing1 */
+  if(string.IsNullOrWhiteSpace(role)||role=="0")return "Annotate";
+  if(existing!=null&&existing.Contains(role)&&Owner.Any(o=>string.Equals((string)o[0],role,StringComparison.OrdinalIgnoreCase)))return role;
   if(e.Type=="TEXT"||e.Type=="MTEXT"||e.Type=="DIMENSION"||role.EndsWith("DIM",StringComparison.OrdinalIgnoreCase))return "Annotate";
-  if(Table.Contains(role))return "Annotate - 2";if(Outline.Contains(role))return "LW 0.30";if(role.EndsWith("BARMARK",StringComparison.OrdinalIgnoreCase))return "LW 0.15";
+  if(Table.Contains(role))return "Annotate";if(Outline.Contains(role))return "LW 0.30";if(role.EndsWith("BARMARK",StringComparison.OrdinalIgnoreCase))return "LW 0.15";
   return "LW 0.09";}
  public static HashSet<string> Names(Dxf d){return new HashSet<string>(d.Records.Where(r=>r.Type=="LAYER").Select(r=>r.Get(2)),StringComparer.OrdinalIgnoreCase);}
  static long NextHandle(Dxf d){long next=1;foreach(var r in d.Records)foreach(var p in r.P)if(p.Code==5||p.Code==105){long h;if(long.TryParse(p.Value.Trim(),NumberStyles.HexNumber,Inv,out h))next=Math.Max(next,h+1);}return next;}
