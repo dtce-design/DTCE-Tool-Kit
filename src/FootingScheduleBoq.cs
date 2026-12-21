@@ -91,13 +91,17 @@ partial class ProgramOfWorksForm {
   for(int n=0;n<4;n++){if(footingInputMethods[n]==null)continue;var used=list.Select(f=>f.Bars[n]).Where(b=>b.Used).ToList();if(used.Count==0)continue;int b0=8+3*n;
    bool count=used.All(b=>b.Count>0)&&!others.Any(r=>PositiveFootingInput(Cell(r,b0+1))),spacing=used.All(b=>b.Count==0)&&!others.Any(r=>PositiveFootingInput(Cell(r,b0+2)));
    int mode=count?1:spacing?0:2;if(mode==2&&footingInputMethods[n].Items.Count==2)footingInputMethods[n].Items.Add("Use mixed saved row methods");if(footingInputMethods[n].SelectedIndex!=mode){footingInputMethods[n].SelectedIndex=mode;notes.Add(new[]{"Bottom bars parallel to L","Bottom bars parallel to B","Top bars parallel to L","Top bars parallel to B"}[n]+": input method set to "+footingInputMethods[n].Text+" (Foundation / Footing Settings).");}}
+   var made=new Dictionary<FootingImport,DataGridViewRow>();
    foreach(var f in list){foreach(var r in fs.Rows.Cast<DataGridViewRow>().Where(r=>!r.IsNewRow&&string.Equals(Convert.ToString(r.Cells[0].Value).Trim(),f.Mark,StringComparison.OrdinalIgnoreCase)).ToList())fs.Rows.Remove(r);
     var v=new object[fs.Columns.Count];for(int i=0;i<v.Length;i++)v[i]="";v[0]=f.Mark;v[1]=f.Description;v[2]=f.L.ToString("0.###",Ci);v[3]=f.B.ToString("0.###",Ci);v[4]=f.D.ToString("0.###",Ci);v[5]="";
     for(int n=0;n<4;n++){var b=f.Bars[n];int at=6+3*n;if(!b.Used)continue;v[at]=b.Diameter.ToString(Ci);if(b.Count>0)v[at+2]=b.Count.ToString(Ci);else v[at+1]=b.Spacing.ToString("0.##",Ci);}v[18]="0";fs.Rows.Add(v);
     var row=est.Rows.Cast<DataGridViewRow>().FirstOrDefault(r=>!r.IsNewRow&&string.Equals(Convert.ToString(r.Cells[markAt].Value).Trim(),f.Mark,StringComparison.OrdinalIgnoreCase));
     if(row==null){int i=est.Rows.Add();row=est.Rows[i];foreach(var kv in new Dictionary<int,string>{{20,"0"},{21,"Formed sides"},{22,"100"},{23,"20"},{24,"10"},{25,"21"},{26,"40"},{27,"60"}})if(Convert.ToString(row.Cells[kv.Key].Value)=="")row.Cells[kv.Key].Value=kv.Value;row.Cells[6].Value=depth.ToString("0.###",Ci);}
-    row.Cells[0].Value=f.Mark;row.Cells[1].Value=f.Description;row.Cells[5].Value=f.Quantity.ToString(Ci);if(Convert.ToString(row.Cells[6].Value).Trim()=="")row.Cells[6].Value=depth.ToString("0.###",Ci);}
-   RefreshScheduleMarks(m);foreach(var f in list){var row=est.Rows.Cast<DataGridViewRow>().FirstOrDefault(r=>!r.IsNewRow&&string.Equals(Convert.ToString(r.Cells[0].Value),f.Mark,StringComparison.OrdinalIgnoreCase)&&Convert.ToString(r.Cells[markAt].Value)=="");if(row!=null)row.Cells[markAt].Value=f.Mark;}}
+    /* owner (21 December 2026, "yung footing ID gawin F-XXX huwag IF MF"): the Entry ID stays automatic (F-001 ...); the schedule
+       mark goes only in the Schedule mark column. An ID copied from the mark by an earlier import is cleared so it is renumbered. */
+    if(string.Equals(Convert.ToString(row.Cells[0].Value).Trim(),f.Mark,StringComparison.OrdinalIgnoreCase))row.Cells[0].Value="";made[f]=row;
+    row.Cells[1].Value=f.Description;row.Cells[5].Value=f.Quantity.ToString(Ci);if(Convert.ToString(row.Cells[6].Value).Trim()=="")row.Cells[6].Value=depth.ToString("0.###",Ci);}
+   RefreshScheduleMarks(m);foreach(var kv in made)if(kv.Value.Index>=0&&Convert.ToString(kv.Value.Cells[markAt].Value).Trim()=="")kv.Value.Cells[markAt].Value=kv.Key.Mark;}
   finally{filling=before;}SyncFootingReinforcement();RefreshScheduleMarks(m);Recalculate();return notes;}
 }
 }

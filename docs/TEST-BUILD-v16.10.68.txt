@@ -1,0 +1,11 @@
+DTCE Tool Kit v16.10.68 (21 December 2026)
+
+Owner: "yung footing ID gawin F-XXX huwag IF MF".
+
+- Footing Estimate rows made from a loaded foundation schedule DXF keep the automatic Entry ID (F-001, F-002 ...);
+  the schedule mark (IF-001, MF-001 ...) goes only in the Schedule mark column (FootingScheduleBoq.LoadFootingSchedule).
+- An Entry ID that an earlier import copied from the schedule mark is cleared when that schedule is loaded again,
+  so the row is renumbered F-nnn.
+
+Tests: tests/FootingScheduleImportTests.cs checks IF / MF marks give F-nnn IDs (26 checks, Mono / Linux).
+Not checked on Windows yet (Windows CI). Not uploaded.
