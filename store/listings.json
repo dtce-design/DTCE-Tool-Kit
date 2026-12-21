@@ -40,6 +40,7 @@
   }
  },
  "releaseNotesByVersion": {
+    "16.10.68.0": "Footing Estimate entry IDs from a loaded foundation schedule are F-001, F-002 ...; IF / MF marks stay in the Schedule mark column. Also: column schedule layouts, Bill of Quantities RC calculation per member, typed dropdown marks.",
     "16.10.67.0": "Column schedules: levels as rows with the same levels joined, column marks at the bottom, and each cell showing the main bars, the confining zone and the Z1 / Z2 ties; columns with one section on every floor use one section per mark with a ties row per floor. The Bill of Quantities report gives the reinforced concrete calculation member by member. Report boxes show their scroll bar. Typing a mark in a dropdown cell no longer jumps to the first item.",
     "16.10.66.0": "Column schedules: levels as rows with the same levels joined, column marks at the bottom, and each cell showing the main bars, the confining zone and the Z1 / Z2 ties. Columns with one section on every floor use one section per mark with a ties row per floor. Typing a mark in a dropdown cell no longer jumps to the first item.",
     "16.10.62.0": "RC settings list Grade 40 and Grade 60 in the same columns. Slab, column, footing and BBS marks can be typed in their table cells. Table dropdowns show one clean field while editing. Deleting rows names the entry IDs being deleted.",
