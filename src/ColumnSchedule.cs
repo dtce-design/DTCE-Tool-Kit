@@ -247,6 +247,69 @@ static partial class ColumnFormatter {
      blocks side by side, one row per level band from the highest at the top; neighbouring levels with the same section for every mark of the
      block are one band named from its lowest to its highest level (the levels kept in the hidden data LEVELS|); a mark with the same section
      over neighbouring bands is one tall cell; COLUMN MARKED and the marks in the bottom row */
+  /* automatic (owner, 21 December 2026: "sige gawin mong automatic"): every column keeps one section (size and main bars) on all its
+     floors - one section per mark on top and the ties per floor (Drawing1); otherwise the section per level (v16.10.65) */
+  double maxRight=0;
+  bool oneSection=groups.All(g=>s.Levels.Select((lv,l)=>s.Cell(g.Source[0],l)).Where(c=>c!=null).Select(c=>{var p=c.Signature(false).Split('|');return p[0]+"|"+p[1]+"|"+p[2];}).Distinct().Count()<=1);
+  if(oneSection){
+  /* the owner's layout (Drawing1.dxf, 21 December 2026: "ganitong layout na lang gamitin"; "yung ties schedule ayusin na lang ng ganiyan";
+     supersedes the level rows of v16.10.64): COLUMN MARKED and COLUMN MAIN BAR LAYOUT on top - one section per column with its main bars
+     under it - and one row per floor (floor name, elevation) with the ties of that floor: CONFINING ZONE = lo, then Z1 MAIN LINK /
+     Z1 OTHERS / Z2 LINKS with their spacing (FULL HEIGHT: Z1 MAIN LINK / OTHERS). A column whose main bars or size change between floors
+     takes one column per section (same mark), the floors it does not cover left blank. Neighbouring floors with the same ties for every
+     column of the block are one row "lowest TO highest". Four columns per block, the blocks one under the other. */
+  sh.Text("LAYOUT|TIE ROWS",0,top+2,1,1,false,Data);
+  {double nameW=25,elevW=20,lw=nameW+elevW,cw=Math.Max(90,maxB+50),hh=15,lh=Math.Max(72,maxH+22),bh=8,rh=18,sub=6;
+   sh.Text("CELLW|"+cw.ToString("0.###",Inv),0,top+.5,1,1,false,Data);
+   var order=Enumerable.Range(0,s.Levels.Count).OrderBy(l=>Math.Min(s.Levels[l].FromM,s.Levels[l].ToM)).ToList();
+   /* floor names: FOUNDATION below 0, then GF, 2F ... (a level under 0.5 m high keeps the name of the floor under it) */
+   var floorName=new Dictionary<int,string>();int fn=0;string lastName="FOUNDATION";foreach(var l in order){var lv=s.Levels[l];double hi=Math.Max(lv.FromM,lv.ToM);string nm;
+    if(hi<=1e-6)nm="FOUNDATION";else if(lv.Height<0.5&&fn>0)nm=lastName;else{fn++;nm=fn==1?"GF":fn+"F";}floorName[l]=nm;lastName=nm;}
+   Func<ColumnCell,string> mainKey=c=>{var p=c.Signature(false).Split('|');return p[0]+"|"+p[1]+"|"+p[2]+"|"+(p.Length>7?p[5]+"|"+p[6]+"|"+p[7]:"");};
+   Func<ColumnCell,string> tieKey=c=>c.TieDia+"@"+c.S1Main+"/"+c.S1Other+"/"+c.S2+"|"+c.Lo;
+   /* the columns of the sheet: each group, one column per main-bar section, lowest floor first */
+   var entries=new List<Tuple<ColumnGroup,string,List<int>>>();
+   foreach(var g in groups){var keys=new List<string>();var lv=new Dictionary<string,List<int>>();foreach(var l in order){var c=s.Cell(g.Source[0],l);if(c==null)continue;string k=mainKey(c);if(!lv.ContainsKey(k)){lv[k]=new List<int>();keys.Add(k);}lv[k].Add(l);}
+    foreach(var k in keys)entries.Add(Tuple.Create(g,k,lv[k]));}
+   Func<Tuple<ColumnGroup,string,List<int>>,int,ColumnCell> cellOf=(en,l)=>en.Item3.Contains(l)?s.Cell(en.Item1.Source[0],l):null;
+   double y=top;
+   for(int b0=0;b0<entries.Count;b0+=PerBlock){var block=entries.Skip(b0).Take(PerBlock).ToList();
+    var used=order.Where(l=>block.Any(en=>en.Item3.Contains(l))).ToList();var runs=new List<List<int>>();
+    foreach(var l in used){bool same=runs.Count>0&&block.All(en=>{var run=runs[runs.Count-1];var c=run.Select(q=>cellOf(en,q)).LastOrDefault(q=>q!=null);var n=cellOf(en,l);
+       if(n==null)return c==null||s.Cell(en.Item1.Source[0],l)==null;/* the column ends here: no other section of it above */
+       return c!=null&&tieKey(c)==tieKey(n)&&run.All(q=>cellOf(en,q)!=null||c==null);});
+     if(same)runs[runs.Count-1].Add(l);else runs.Add(new List<int>{l});}
+    /* the lowest floor at the top as the sample */
+    double width=lw+cw*block.Count,yh=y-hh,yl=yh-lh,yb=yl-bh,yEnd=yb-rh*runs.Count;
+    sh.Rect(x0,yEnd,x0+width,y,"SCHEDULE");sh.Line(x0,yh,x0+width,yh,"SCHEDULE");sh.Line(x0+lw,yl,x0+width,yl,"SCHEDULE");sh.Line(x0,yb,x0+width,yb,"SCHEDULE");
+    sh.Line(x0+lw,y,x0+lw,yEnd,"SCHEDULE");sh.Line(x0+nameW,yb,x0+nameW,yEnd,"SCHEDULE");
+    sh.Text("COLUMN MARKED",x0+lw/2,y-hh/2,2.5,5,true,"HEAD",lw-3);sh.Text("COLUMN MAIN BAR LAYOUT",x0+lw/2,(yh+yb)/2,2.5,5,true,"HEAD",lw-3);
+    for(int r=0;r<runs.Count;r++){double rt=yb-r*rh,rb=rt-rh;if(r>0)sh.Line(x0,rt,x0+width,rt,"SCHEDULE");var run=runs[r];
+     var names=run.Select(l=>floorName[l]).Distinct().ToList();string name=names.Count==1?names[0]:names[0]+"\nTO\n"+names[names.Count-1];
+     double lo=run.Min(l=>Math.Min(s.Levels[l].FromM,s.Levels[l].ToM)),hi=run.Max(l=>Math.Max(s.Levels[l].FromM,s.Levels[l].ToM));
+     sh.Text(name,x0+nameW/2,(rt+rb)/2,2,5,true,"LEVEL",nameW-2);sh.Text(lo.ToString("0.00",Inv)+"m\nTO\n"+hi.ToString("0.00",Inv)+"m",x0+nameW+elevW/2,(rt+rb)/2,2,5,false,"LEVEL",elevW-2);
+     sh.Text("LEVELS|"+string.Join(";",run.Select(l=>Math.Min(s.Levels[l].FromM,s.Levels[l].ToM).ToString("0.00#",Inv)+" TO "+Math.Max(s.Levels[l].FromM,s.Levels[l].ToM).ToString("0.00#",Inv))),x0+lw/2,(rt+rb)/2,1,5,false,Data);}
+    for(int gi=0;gi<block.Count;gi++){var en=block[gi];var g=en.Item1;double cx0=x0+lw+gi*cw,cx1=cx0+cw,mx=(cx0+cx1)/2;if(gi>0)sh.Line(cx0,y,cx0,yEnd,"SCHEDULE");
+     sh.Text(g.Mark,mx,y-hh/2+(g.Originals!=""&&g.Originals!=g.Mark?1.2:0),2.5,5,true,"MARK");sh.Text("ORIGINALS: "+g.Originals,mx,y-hh+1,1,5,false,Data,cw-4);
+     if(g.Originals!=""&&g.Originals!=g.Mark)sh.Text("("+g.Originals+")",mx,y-hh/2-2.2,1.8,5,false,"ORIGINALS",cw-4);
+     var sec=s.Cell(g.Source[0],en.Item3[0]);double w=sec.B/Scale,h=sec.H/Scale,sx=mx-w/2,sy=(yh+yl)/2-h/2-3.5;Sketch(sh,sec,sx,sy,"",false);Dims(sh,sec,sx,sy,w,h);
+     sh.Text(sec.MainText,mx,(yl+yb)/2,2.5,5,true,"CELLTEXT",cw-2);
+     if(!sameMat)sh.Text((sec.Concrete==""?"-":sec.Concrete)+"  fy "+sec.Fy.ToString("0",Inv)+"  cover "+sec.Cover.ToString("0",Inv),mx,yl+1.8,1.8,5,false,"MATERIAL");
+     for(int r=0;r<runs.Count;r++){var run=runs[r];var lvls=run.Where(l=>cellOf(en,l)!=null).ToList();if(lvls.Count==0)continue;var c=cellOf(en,lvls[0]);double rt=yb-r*rh,rb=rt-rh;
+      double clear=lvls.Max(q=>s.Levels[q].Height)*1000;bool assumed;double loz=c.LoFor(clear,out assumed);
+      sh.Text("TIES|"+c.TieDia+"|"+c.S1Main.ToString("0.###",Inv)+"|"+c.S1Other.ToString("0.###",Inv)+"|"+c.S2.ToString("0.###",Inv)+"|"+c.Lo.ToString("0.###",Inv)+"|"+string.Join(";",lvls.Select(l=>Math.Min(s.Levels[l].FromM,s.Levels[l].ToM).ToString("0.00#",Inv)+" TO "+Math.Max(s.Levels[l].FromM,s.Levels[l].ToM).ToString("0.00#",Inv))),mx,(rt+rb)/2,1,5,false,Data);
+      if(c.TieDia<=0){sh.Text("LATERAL TIES NOT GIVEN\nIN THE RCDC DRAWING",mx,(rt+rb)/2,2,5,false,"CELLTEXT",cw-2);continue;}
+      bool full=Math.Abs(c.S1Main-c.S2)<.5;string bar="%%C"+c.TieDia+" @ ";
+      sh.Line(cx0,rt-sub,cx1,rt-sub,"CELLBOX");sh.Line(cx0,rt-2*sub,cx1,rt-2*sub,"CELLBOX");
+      sh.Text("CONFINING ZONE = "+(full?"FULL HEIGHT":loz.ToString("0",Inv)+"mm"+(assumed?" (ASSUMED)":"")),mx,rt-sub/2,2,5,false,"CELLTEXT",cw-2);
+      string[] heads=full?new[]{"Z1 MAIN LINK","OTHERS"}:new[]{"Z1 MAIN LINK","Z1 OTHERS","Z2 LINKS"};
+      double[] vals=full?new[]{c.S1Main,c.S1Other>0?c.S1Other:c.S1Main}:new[]{c.S1Main,c.S1Other>0?c.S1Other:c.S1Main,c.S2};double sw=cw/heads.Length;
+      for(int k=0;k<heads.Length;k++){double sx0=cx0+k*sw;if(k>0)sh.Line(sx0,rt-sub,sx0,rb,"CELLBOX");
+       sh.Text(heads[k],sx0+sw/2,rt-sub*1.5,2,5,true,"CELLTEXT",sw-1);sh.Text(bar+vals[k].ToString("0",Inv)+"mm",sx0+sw/2,rt-sub*2.5,2,5,false,"CELLTEXT",sw-1);}}}
+    bottom=Math.Min(bottom,yEnd);maxRight=Math.Max(maxRight,x0+width);y=yEnd;}
+   /* the title along the left edge, from the bottom (the sample) */
+   sh.Items.RemoveAll(i=>i.Kind=="TEXT"&&i.Text=="SCHEDULE OF COLUMNS"&&i.Rot==0);sh.Text("SCHEDULE OF COLUMNS",-3,bottom,7,7,true,"TITLE",0,90);}
+  }else{
   sh.Text("LAYOUT|LEVEL ROWS",0,top+2,1,1,false,Data);
   var blocks=new List<List<ColumnGroup>>();for(int b0=0;b0<groups.Count;b0+=PerBlock)blocks.Add(groups.Skip(b0).Take(PerBlock).ToList());
   Func<int,string> one=l=>Math.Min(s.Levels[l].FromM,s.Levels[l].ToM).ToString("0.00#",Inv)+" TO "+Math.Max(s.Levels[l].FromM,s.Levels[l].ToM).ToString("0.00#",Inv);
@@ -255,7 +318,7 @@ static partial class ColumnFormatter {
       that ends below the top of a band does not split it - its cell stops at its own top (TOP EL. noted in the cell) */
    foreach(var l in used){bool same=runs.Count>0&&block.All(g=>{var run=runs[runs.Count-1];var c=run.Select(q=>s.Cell(g.Source[0],q)).LastOrDefault(q=>q!=null);var n=s.Cell(g.Source[0],l);
      return n==null||c!=null&&(ReferenceEquals(c,n)||c.Signature()==n.Signature());});if(same)runs[runs.Count-1].Add(l);else runs.Add(new List<int>{l});}return runs;};
-  double rowTop=top,maxRight=0,markH=headH;
+  double rowTop=top,markH=headH;
   foreach(var block in blocks){var bands=bandsOf(block);bands.Reverse();/* the highest band at the top */
    double width=labelW+cellW*block.Count,y=rowTop,yMarks=y-bands.Count*rowH;
    sh.Rect(x0,yMarks-markH,x0+width,y,"SCHEDULE");sh.Line(x0+labelW,y,x0+labelW,yMarks-markH,"SCHEDULE");sh.Line(x0,yMarks,x0+width,yMarks,"SCHEDULE");
@@ -288,6 +351,7 @@ static partial class ColumnFormatter {
      if(!sameMat)sh.Text((c.Concrete==""?"-":c.Concrete)+"  fy "+c.Fy.ToString("0",Inv)+"  cover "+c.Cover.ToString("0",Inv),mx,cb+textH+1.5,1.8,5,false,"MATERIAL");
      k+=span;}}
    bottom=Math.Min(bottom,yMarks-markH);maxRight=Math.Max(maxRight,x0+width);x0+=width+gap;}
+  }
   double right=maxRight,sheetTop=top+18.8;
   /* REMARKS: the bar legend, top right (when it fits above the header) and bottom left as in the sample */
   if(sizes.Count<=4){double rx=right-29,ry=top+19.52;sh.Text("REMARKS:",rx,ry,2.5,4,true,"REMARKS");for(int k=0;k<sizes.Count;k++)Legend(sh,rx+4.54,ry-4.93-4*k,sizes[k]);sheetTop=ry+3;}
@@ -295,7 +359,7 @@ static partial class ColumnFormatter {
   bottom=DrawWalls(sh,s,0,bottom-12,false,Math.Max(right,250));if(!noElevations)bottom=Elevations(sh,s,groups,bottom-6,false,Math.Max(right,250))-4;
   sh.Left=0;sh.Right=Math.Max(right,60);sh.Top=sheetTop;sh.Bottom=bottom;return sh;}
  /* reading the owner's template back */
- internal static ColumnSchedule ReadRows(List<Entity> all){if(all.Any(e=>(e.Type=="MTEXT"||e.Type=="TEXT")&&e.Get(8)==Data&&SlabFormatter.Plain(e)=="LAYOUT|LEVEL ROWS"))return ReadLevelRows(all);var s=new ColumnSchedule();var texts=all.Where(e=>e.Type=="MTEXT"||e.Type=="TEXT").Select(e=>new{T=SlabFormatter.Plain(e),X=e.Num(10),Y=e.Num(20),L=e.Get(8)}).ToList();
+ internal static ColumnSchedule ReadRows(List<Entity> all){if(all.Any(e=>(e.Type=="MTEXT"||e.Type=="TEXT")&&e.Get(8)==Data&&SlabFormatter.Plain(e)=="LAYOUT|TIE ROWS"))return ReadTieRows(all);if(all.Any(e=>(e.Type=="MTEXT"||e.Type=="TEXT")&&e.Get(8)==Data&&SlabFormatter.Plain(e)=="LAYOUT|LEVEL ROWS"))return ReadLevelRows(all);var s=new ColumnSchedule();var texts=all.Where(e=>e.Type=="MTEXT"||e.Type=="TEXT").Select(e=>new{T=SlabFormatter.Plain(e),X=e.Num(10),Y=e.Num(20),L=e.Get(8)}).ToList();
   var polys=all.Where(e=>e.Type=="LWPOLYLINE").Select(e=>new{L=e.Get(8),P=ColumnScheduleReader.Points(e)}).ToList();
   var note=string.Join(" ",texts.Where(t=>t.L=="NOTES").Select(t=>t.T));s.OpenExtra=note.Contains("EXTRA TIES: OPEN")||texts.Any(t=>t.L==Data&&t.T.Contains("EXTRA TIES: OPEN"));var fy=Regex.Match(note,@"fy\s*=\s*(\d+)");var conc=Regex.Match(note,@"CONCRETE\s+(\S+),\s*CLEAR COVER\s+(\d+)");
   var levelIndex=new Dictionary<string,int>();Func<string,int> level=t=>{int i;if(levelIndex.TryGetValue(t,out i))return i;var m=Regex.Match(t,@"^(-?\d+(?:\.\d+)?)\s+TO\s+(-?\d+(?:\.\d+)?)$");double a=double.Parse(m.Groups[1].Value,Inv),b=double.Parse(m.Groups[2].Value,Inv);s.Levels.Add(new ColumnLevel{From=a.ToString("0.00",Inv)+" M",To=b.ToString("0.00",Inv)+" M",FromM=a,ToM=b});i=s.Levels.Count-1;levelIndex[t]=i;return i;};
@@ -341,6 +405,28 @@ static partial class ColumnFormatter {
     var mat=texts.FirstOrDefault(t=>t.L=="MATERIAL"&&t.X>box.X0&&t.X<box.X1&&t.Y>box.Y1&&t.Y<cr.Y0);var mm=mat==null?null:Regex.Match(mat.T,@"^(\S*)\s*fy\s+(\d+)\s*cover\s+(\d+)");
     if(mm!=null&&mm.Success){c.Concrete=mm.Groups[1].Value=="-"?"":mm.Groups[1].Value;c.Fy=double.Parse(mm.Groups[2].Value,Inv);c.Cover=double.Parse(mm.Groups[3].Value,Inv);}else{if(fy.Success)c.Fy=double.Parse(fy.Groups[1].Value,Inv);if(conc.Success){c.Concrete=conc.Groups[1].Value=="AS"?"":conc.Groups[1].Value;c.Cover=double.Parse(conc.Groups[2].Value,Inv);}}
     foreach(var one in sp.T.Substring(5).Split(';').Select(q=>q.Trim()).Where(q=>q!="")){int li=level(one);if(li>=0)s.Cells[ColumnSchedule.Key(mark,li)]=c;}}}
+  if(s.Cells.Count==0)throw new Exception("No column sections in the schedule.");return s;}
+ /* the one-section-per-mark layout (Drawing1, v16.10.66) read back: the section under each mark, the ties of each floor from TIES| */
+ static ColumnSchedule ReadTieRows(List<Entity> all){var s=new ColumnSchedule();var texts=all.Where(e=>e.Type=="MTEXT"||e.Type=="TEXT").Select(e=>new{T=SlabFormatter.Plain(e),X=e.Num(10),Y=e.Num(20),L=e.Get(8)}).ToList();
+  var polys=all.Where(e=>e.Type=="LWPOLYLINE").Select(e=>new{L=e.Get(8),P=ColumnScheduleReader.Points(e)}).ToList();var plist=polys.Select(p=>new KeyValuePair<string,List<double[]>>(p.L,p.P)).ToList();
+  var note=string.Join(" ",texts.Where(t=>t.L=="NOTES").Select(t=>t.T));s.OpenExtra=note.Contains("EXTRA TIES: OPEN")||texts.Any(t=>t.L==Data&&t.T.Contains("EXTRA TIES: OPEN"));var fy=Regex.Match(note,@"fy\s*=\s*(\d+)");var conc=Regex.Match(note,@"CONCRETE\s+(\S+),\s*CLEAR COVER\s+(\d+)");
+  double cw=90;var cwt=texts.FirstOrDefault(t=>t.L==Data&&t.T.StartsWith("CELLW|"));double cwv;if(cwt!=null&&double.TryParse(cwt.T.Substring(6),NumberStyles.Float,Inv,out cwv))cw=cwv;
+  var levelIndex=new Dictionary<string,int>();Func<string,int> level=t=>{int i;if(levelIndex.TryGetValue(t,out i))return i;var m=Regex.Match(t,@"^(-?\d+(?:\.\d+)?)\s+TO\s+(-?\d+(?:\.\d+)?)$");if(!m.Success)return -1;double a=double.Parse(m.Groups[1].Value,Inv),b=double.Parse(m.Groups[2].Value,Inv);s.Levels.Add(new ColumnLevel{From=a.ToString("0.00",Inv)+" M",To=b.ToString("0.00",Inv)+" M",FromM=a,ToM=b});i=s.Levels.Count-1;levelIndex[t]=i;return i;};
+  var ties=texts.Where(t=>t.L==Data&&t.T.StartsWith("TIES|")).ToList();
+  foreach(var one in ties.Select(t=>t.T.Split('|')).Where(q=>q.Length>=7).SelectMany(q=>q[6].Split(';')).Select(q=>q.Trim()).Where(q=>q!="").Distinct().OrderBy(t=>double.Parse(Regex.Match(t,@"^-?\d+(?:\.\d+)?").Value,Inv)))level(one);
+  var concs=polys.Where(p=>p.L=="CONCRETE"&&p.P.Count==4).Select(p=>new{X0=p.P.Min(v=>v[0]),X1=p.P.Max(v=>v[0]),Y0=p.P.Min(v=>v[1]),Y1=p.P.Max(v=>v[1])}).ToList();
+  var marks=texts.Where(t=>t.L=="MARK").ToList();
+  foreach(var mk in marks.OrderByDescending(t=>t.Y).ThenBy(t=>t.X)){string mark=mk.T;if(!s.Marks.Contains(mark))s.Marks.Add(mark);
+   var orig=texts.FirstOrDefault(t=>(t.L=="ORIGINALS"||t.L==Data&&t.T.StartsWith("ORIGINALS:"))&&Math.Abs(t.X-mk.X)<.01&&t.Y<mk.Y&&t.Y>mk.Y-15);if(orig!=null)s.Originals[mark]=Regex.Replace(orig.T,@"^ORIGINALS:\s*","").Trim().TrimStart('(').TrimEnd(')');
+   double low=marks.Where(t=>Math.Abs(t.X-mk.X)<cw/2&&t.Y<mk.Y-1).Select(t=>t.Y).DefaultIfEmpty(double.MinValue).Max();
+   var cr=concs.Where(q=>Math.Abs((q.X0+q.X1)/2-mk.X)<cw/2&&q.Y1<mk.Y&&q.Y0>low).OrderByDescending(q=>q.Y1).FirstOrDefault();if(cr==null)continue;
+   var sec=SketchBack(all,plist,cr.X0,cr.Y0,cr.X1,cr.Y1);
+   var mat=texts.FirstOrDefault(t=>t.L=="MATERIAL"&&Math.Abs(t.X-mk.X)<cw/2&&t.Y<cr.Y0&&t.Y>low);var mm=mat==null?null:Regex.Match(mat.T,@"^(\S*)\s*fy\s+(\d+)\s*cover\s+(\d+)");
+   if(mm!=null&&mm.Success){sec.Concrete=mm.Groups[1].Value=="-"?"":mm.Groups[1].Value;sec.Fy=double.Parse(mm.Groups[2].Value,Inv);sec.Cover=double.Parse(mm.Groups[3].Value,Inv);}else{if(fy.Success)sec.Fy=double.Parse(fy.Groups[1].Value,Inv);if(conc.Success){sec.Concrete=conc.Groups[1].Value=="AS"?"":conc.Groups[1].Value;sec.Cover=double.Parse(conc.Groups[2].Value,Inv);}}
+   foreach(var tt in ties.Where(t=>Math.Abs(t.X-mk.X)<cw/2&&t.Y<mk.Y&&t.Y>low)){var q=tt.T.Split('|');if(q.Length<7)continue;
+    var c=new ColumnCell{B=sec.B,H=sec.H,Bars=sec.Bars,Links=sec.Links,Cover=sec.Cover,Concrete=sec.Concrete,Fy=sec.Fy};int d;double v;
+    if(int.TryParse(q[1],NumberStyles.Integer,Inv,out d))c.TieDia=d;if(double.TryParse(q[2],NumberStyles.Float,Inv,out v))c.S1Main=v;if(double.TryParse(q[3],NumberStyles.Float,Inv,out v))c.S1Other=v;if(double.TryParse(q[4],NumberStyles.Float,Inv,out v))c.S2=v;if(double.TryParse(q[5],NumberStyles.Float,Inv,out v))c.Lo=v;
+    foreach(var one in q[6].Split(';').Select(z=>z.Trim()).Where(z=>z!="")){int li=level(one);if(li>=0)s.Cells[ColumnSchedule.Key(mark,li)]=c;}}}
   if(s.Cells.Count==0)throw new Exception("No column sections in the schedule.");return s;}
  /* a section drawn by Sketch, read back from its box */
  static ColumnCell SketchBack(List<Entity> all,List<KeyValuePair<string,List<double[]>>> polys,double x0,double y0,double x1,double y1){var c=new ColumnCell{B=Math.Round((x1-x0)*Scale),H=Math.Round((y1-y0)*Scale)};Func<double[],bool> inBox=v=>v[0]>=x0-.01&&v[0]<=x1+.01&&v[1]>=y0-.01&&v[1]<=y1+.01;
