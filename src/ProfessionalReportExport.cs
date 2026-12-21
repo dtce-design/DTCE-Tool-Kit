@@ -45,13 +45,23 @@ partial class ProgramOfWorksForm {
   if(detailed){
   var reinforcement=(overall?projectRebarPlan.Concat(slopePlan).Distinct():scope=="Slope Protection Works"?slopePlan:projectRebarPlan.AsEnumerable()).Where(a=>a.Choice!=null).ToList();
   var recordBars=reinforcement;
-  if(perMember){Func<double,string> k3=v=>v.ToString("0.000",ciM);var placed=new System.Collections.Generic.HashSet<StockAllocation>();
-   foreach(var a in reinforcement.Where(a=>!slopePlan.Contains(a))){var id=memberId(RebarSource(a));if(id==null||!rcIds.Contains(id))continue;addMember(id,QuantityReportLayout.Clean(RebarSource(a)).Replace(" | "," / "));placed.Add(a);
-    string bar="G"+a.Demand.Grade+" "+RebarDiameterText.Format(a.Demand.Diameter)+(a.Line==null||string.IsNullOrWhiteSpace(a.Line.Part)?"":", "+a.Line.Part.Trim());
-    memberRows[id].Add(new[]{"bar",bar+":  "+(a.Line==null||string.IsNullOrWhiteSpace(a.Line.Formula)?"cut "+k3(a.Demand.Cut)+" m":a.Line.Formula.Replace(" x "," × ")),a.Demand.Pieces.ToString(ciM)+" pcs × "+k3(a.Demand.Cut)+" m × "+k3(a.UnitMass)+" kg/m = "+k3(a.Net)+" kg + laps "+k3(a.Splice)+" + offcut "+k3(a.Waste)+" kg",k3(a.Purchase)+" kg"});}
-   if(memberOrder.Count>0){var per=report.Section("Reinforced concrete — calculation per member");per.Note("Each member by its Entry ID: concrete, forms and the other works of the member, then each bar (purchase weight = net + laps + offcut). Members with the same calculation are written once. These lines explain the totals of the Reinforced Concrete Works section; they are not added again.");
-    var rows=new System.Collections.Generic.List<string[]>();foreach(var id in memberOrder.OrderBy(x=>System.Text.RegularExpressions.Regex.Replace(x,@"\d+",d=>d.Value.PadLeft(9,'0')))){rows.Add(new[]{"▸ "+id,memberTitle[id],"",""});rows.AddRange(memberRows[id]);}
-    per.Table(new[]{"Member","Item","Calculation","Result"},rows);}
+  if(perMember){Func<double,string> k3=v=>v.ToString("0.000",ciM);var placed=new System.Collections.Generic.HashSet<StockAllocation>();var memberBars=new System.Collections.Generic.Dictionary<string,System.Collections.Generic.List<StockAllocation>>();
+   foreach(var a in reinforcement.Where(a=>!slopePlan.Contains(a))){var id=memberId(RebarSource(a));if(id==null||!rcIds.Contains(id))continue;addMember(id,QuantityReportLayout.Clean(RebarSource(a)));placed.Add(a);System.Collections.Generic.List<StockAllocation> own;if(!memberBars.TryGetValue(id,out own))memberBars[id]=own=new System.Collections.Generic.List<StockAllocation>();own.Add(a);}
+   /* the RC estimate's own report format (owner, 21 December 2026: "mas gusto ko itong format sa reports lalo na sa reinforced concrete works na
+      part" - the Beam Estimate Report preview): purchase summary and commercial bars, then each member numbered with its works, REINFORCEMENT
+      TAKEOFF by position and, in the Extensive report, the CALCULATION TRACE of every bar - set in fixed-width text as in the preview */
+   if(memberOrder.Count>0){var per=report.Section("Reinforced concrete — calculation per member");per.Note("Each member by its Entry ID, as in the Report preview of its RC estimate. These lines explain the totals of the Reinforced Concrete Works section; they are not added again.");
+    var text=new System.Text.StringBuilder();var rcPlan=memberBars.Values.SelectMany(x=>x).ToList();if(rcPlan.Count>0){PurchaseReports.Summary(text,rcPlan);text.AppendLine();}
+    text.AppendLine("02  QUANTITIES PER MEMBER");text.AppendLine(new string('-',92));int no=0;
+    foreach(var id in memberOrder.OrderBy(x=>System.Text.RegularExpressions.Regex.Replace(x,@"\d+",d=>d.Value.PadLeft(9,'0')))){no++;System.Collections.Generic.List<StockAllocation> own;memberBars.TryGetValue(id,out own);
+     string qty=own!=null&&own.Count>0&&own[0].Entry!=null?own[0].Entry.Quantity:null;string title=memberTitle[id];
+     text.AppendLine(no.ToString("00")+"  "+title+(string.IsNullOrWhiteSpace(qty)?"":" | Qty="+qty));
+     foreach(var r in memberRows[id]){text.AppendLine("  "+r[1]+": "+r[3]);if(!string.IsNullOrWhiteSpace(r[2]))text.AppendLine("    "+r[2].Replace(" × "," x "));}
+     int q;if(own!=null&&own.Count>0&&own.All(a=>a.Line!=null)&&int.TryParse(qty??"1",System.Globalization.NumberStyles.Integer,ciM,out q)&&q>0)PurchaseReports.Entry(text,own,q,extensive);
+     else if(own!=null)foreach(var a in own)text.AppendLine("  G"+a.Demand.Grade+"/Ø"+a.Demand.Diameter+"  "+a.Demand.Pieces.ToString(ciM)+" pcs x "+(a.Demand.Cut*1000).ToString("0.00",ciM)+" mm = "+a.Purchase.ToString("0.00",ciM)+" kg");
+     text.AppendLine();text.AppendLine();}
+    text.AppendLine(new string('-',92));text.AppendLine("TOTAL REBAR TO PURCHASE: "+rcPlan.Sum(a=>a.Purchase).ToString("0.00",ciM)+" kg");
+    per.Pre(text.ToString());}
    recordBars=reinforcement.Where(a=>!placed.Contains(a)).ToList();}
   if((overall||scope=="Reinforced Concrete Works"||scope=="Slope Protection Works")&&recordBars.Count>0){var steel=report.Section("Reinforcing steel — calculation record");steel.Note("Quantities are purchased stock weights. Compatible offcuts are shared internally; source allocations explain the purchase total and must not be added a second time.");var ci=System.Globalization.CultureInfo.InvariantCulture;Func<double,string> k=v=>v.ToString("0.000",ci);var rows=new System.Collections.Generic.List<string[]>();
    /* one shaded title row per member, then each bar with its cut length and weight written out (owner, 24 November 2026: "palitan yung presentation ng calculation ng BOQ REPORT") */

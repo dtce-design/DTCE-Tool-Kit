@@ -136,6 +136,7 @@ static class QuantityReportLayout {
     else if(IsRebarRecord(r))RebarRecord(rep,r);
     else if(IsMemberRecord(r))MemberRecord(rep,r);
     else if(r.Kind=="table"&&r.Headers!=null&&r.Rows!=null)Plain(rep,r);
+    else if(r.Kind=="pre")rep.Pre(r.Text);
     else if(r.Kind=="note")rep.Paragraph(r.Text,true);
     else if(r.Kind=="equation")rep.Paragraph(r.Text,false,true);
     else if(!string.IsNullOrWhiteSpace(r.Text)){bool title=r.Text.Length<70&&r.Text==r.Text.ToUpperInvariant();rep.Paragraph(r.Text,!title,title);}}}

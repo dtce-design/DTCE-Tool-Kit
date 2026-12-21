@@ -1,0 +1,14 @@
+DTCE Tool Kit v16.10.71 (21 December 2026)
+
+Owner: "mas gusto ko itong format sa reports lalo na sa reinforced concrete works na part" (the Beam Estimate report preview text);
+"wala pa din scroll bar sa reports ng RC WORKS".
+
+- BOQ Detailed / Extensive report, "Reinforced concrete - calculation per member": written in the RC estimate report format
+  (01 REBAR PURCHASE SUMMARY, selected commercial bars; 02 QUANTITIES PER MEMBER - each Entry ID with Qty, its concrete / forms /
+  earthwork lines with the computation, REINFORCEMENT TAKEOFF and, in Extensive, CALCULATION TRACE; total rebar to purchase),
+  set in a fixed-width block (RichReport.Pre, EngineeringSection.Pre, kind "pre").
+- Multiline text boxes with scroll bars (RC estimate Report preview / Selected details, other report boxes) are no longer taken
+  over by the rounded field frame (ControlChrome.KeepsScrollBars): its WM_NCCALCSIZE gave the whole window to the client and the
+  scroll bars disappeared. They keep a thin native border and their scroll bars.
+
+Checked: Mono build and the report text dump (Linux). Not verified on Windows (scroll bars, PDF page look).

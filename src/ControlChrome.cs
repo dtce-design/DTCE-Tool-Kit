@@ -100,7 +100,10 @@ static class ControlChrome {
  static bool noNative;
  internal static void Rounded(Control c,int radius){if(c.Width<2*radius+2||c.Height<2*radius+2){c.Region=null;return;}
   using(var path=Round(new RectangleF(0,0,c.Width,c.Height),radius)){var old=c.Region;c.Region=new Region(path);if(old!=null)old.Dispose();}}
- internal static void Border(Control field){if(!Mark(field))return;EventHandler shape=(s,e)=>Rounded(field,DisplayScale.Px(Radius));field.SizeChanged+=shape;field.HandleCreated+=shape;shape(null,null);
+ /* owner, 21 December 2026 ("wala pa din scroll bar sa reports ng RC WORKS"): our WM_NCCALCSIZE gave the whole window to the client,
+    so a multiline box with scroll bars lost them - such boxes (report previews) keep the native frame and scroll bars */
+ static bool KeepsScrollBars(Control c){var tb=c as TextBox;return tb!=null&&tb.Multiline&&tb.ScrollBars!=ScrollBars.None;}
+ internal static void Border(Control field){if(KeepsScrollBars(field)||!Mark(field))return;EventHandler shape=(s,e)=>Rounded(field,DisplayScale.Px(Radius));field.SizeChanged+=shape;field.HandleCreated+=shape;shape(null,null);
   if(!noNative&&Environment.OSVersion.Platform==PlatformID.Win32NT){Borderless(field);drawn.Add(field,new object());new BorderWindow(field);}}
  /* owner's Formatters screenshot (9 December 2026, v16.4.5): an inner rectangle still showed inside the rounded border - the text box
     keeps no Windows border style at all; its height stays as it was with the border, and our frame pads and draws it */
