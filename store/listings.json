@@ -40,6 +40,7 @@
   }
  },
  "releaseNotesByVersion": {
+    "16.10.76.0": "Column Schedule Formatter: bar symbols in the column sections follow the standard schedule by diameter (25 mm with an X, 20 mm with a line, 16 mm with a dot). Scroll bars: clicking or dragging a scroll bar no longer shows the old light Windows scroll bar.",
     "16.10.74.0": "Column Schedule Formatter: the DXF has no doubled lines (table, cell and tie table edges and dimension ticks are drawn once), and the table lines are on the template's Annotate layer - nothing on layer 0.",
     "16.10.73.0": "Bill of Quantities reports: the reinforced concrete part follows the RC estimate report - rebar purchase summary, commercial bars to order, and each member with its works, reinforcement takeoff and calculation trace - in the report font. Report boxes in the RC estimates show their scroll bars again. Column schedules: columns without a confining length from RCDC are full height. Dark mode: dropdown backgrounds and the formatter selected-row details title are readable.",
     "16.10.72.0": "Bill of Quantities reports: the reinforced concrete part follows the RC estimate report - rebar purchase summary, commercial bars to order, and each member with its works, reinforcement takeoff and calculation trace - in the report font. Report boxes in the RC estimates show their scroll bars again. Column schedules: columns without a confining length from RCDC are full height. Dropdowns keep the dark mode background.",
