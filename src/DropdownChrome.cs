@@ -83,8 +83,9 @@ static class DropdownChrome {
     /* v16.10.31 (owner's Beam Estimate screenshot, BEAM SUPPORT cells black; "yung black na cell"): the native combo cell background is not
        painted any more (it came out black on Windows); the cell is filled with its own colour - a colour that is empty, see-through or far
        darker than the grid (fixed when the column was made) falls back to the grid's cell colour */
-    Color back=sel?e.CellStyle.SelectionBackColor:e.CellStyle.BackColor,gridBack=sel?grid.DefaultCellStyle.SelectionBackColor:grid.DefaultCellStyle.BackColor;
-    if(gridBack.IsEmpty||gridBack.A<255)gridBack=sel?DesktopAppearance.Palette.Selected:ModernUi.Surface;if(back.IsEmpty||back.A<255||Math.Abs(back.GetBrightness()-gridBack.GetBrightness())>0.5f)back=gridBack;
+    Color back=sel?e.CellStyle.SelectionBackColor:e.CellStyle.BackColor,gridBack=sel?DesktopAppearance.Palette.Selected:(cell.ReadOnly?WorksheetColors.Output:WorksheetColors.Input);
+    /* v16.10.70 (owner, dark mode: "bat yung drop down white yung bg?"): the reference is the palette cell colour, not grid.DefaultCellStyle (left white
+       in dark mode, so the light fallback won over the dark input colour) */if(back.IsEmpty||back.A<255||Math.Abs(back.GetBrightness()-gridBack.GetBrightness())>0.5f)back=gridBack;
     using(var fill=new SolidBrush(back))e.Graphics.FillRectangle(fill,e.CellBounds);e.Paint(e.ClipBounds,DataGridViewPaintParts.Border);float sc=grid.DeviceDpi/96f;int arrow=Math.Max(16,(int)(18*sc));
     var tr=new Rectangle(e.CellBounds.Left+e.CellStyle.Padding.Left+4,e.CellBounds.Top,Math.Max(0,e.CellBounds.Width-arrow-10),e.CellBounds.Height-1);
     Color ink=sel?e.CellStyle.SelectionForeColor:e.CellStyle.ForeColor;if(ink.IsEmpty||Math.Abs(ink.GetBrightness()-back.GetBrightness())<0.35f)/* v16.10.69 (owner's dark-mode Beam Estimate screenshot: BEAM MARK blank): on a light cell the ink is dark, never the palette ink (white in dark mode) */ink=back.GetBrightness()>0.5f?Color.FromArgb(29,29,31):Color.White;TextRenderer.DrawText(e.Graphics,Convert.ToString(e.FormattedValue),e.CellStyle.Font??grid.Font,tr,ink,TextFormatFlags.Left|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);}
