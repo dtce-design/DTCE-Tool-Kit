@@ -1,0 +1,9 @@
+DTCE Tool Kit v16.10.69 (21 December 2026)
+
+Owner's dark-mode Beam Estimate screenshot (v16.10.62): BEAM MARK cells blank although the rows were estimated.
+
+- Table dropdown cells on a light (white input) background drew their text in the palette ink, which is white in
+  dark mode - white on white. The ink on a light cell is now dark (29,29,31), on a dark cell white
+  (DropdownChrome grid cell painter and the editing text). Same for BEAM SUPPORT, SLAB MARK and every table dropdown.
+
+Not checked on Windows yet. Not uploaded.

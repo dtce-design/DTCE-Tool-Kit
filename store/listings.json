@@ -40,6 +40,7 @@
   }
  },
  "releaseNotesByVersion": {
+    "16.10.69.0": "Dropdown cells in tables (beam, slab, column and footing marks) show their text again in dark mode. Footing Estimate entry IDs from a loaded foundation schedule are F-001, F-002 ...; also column schedule layouts and the Bill of Quantities RC calculation per member.",
     "16.10.68.0": "Footing Estimate entry IDs from a loaded foundation schedule are F-001, F-002 ...; IF / MF marks stay in the Schedule mark column. Also: column schedule layouts, Bill of Quantities RC calculation per member, typed dropdown marks.",
     "16.10.67.0": "Column schedules: levels as rows with the same levels joined, column marks at the bottom, and each cell showing the main bars, the confining zone and the Z1 / Z2 ties; columns with one section on every floor use one section per mark with a ties row per floor. The Bill of Quantities report gives the reinforced concrete calculation member by member. Report boxes show their scroll bar. Typing a mark in a dropdown cell no longer jumps to the first item.",
     "16.10.66.0": "Column schedules: levels as rows with the same levels joined, column marks at the bottom, and each cell showing the main bars, the confining zone and the Z1 / Z2 ties. Columns with one section on every floor use one section per mark with a ties row per floor. Typing a mark in a dropdown cell no longer jumps to the first item.",

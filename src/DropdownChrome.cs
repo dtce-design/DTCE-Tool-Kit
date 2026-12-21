@@ -44,7 +44,7 @@ static class DropdownChrome {
     cell's font where the cell draws it, also when Windows repaints the chosen item outside WM_PAINT (owner-drawn edit area) */
  static Font CellFont(ComboBox c){var edit=c as IDataGridViewEditingControl;var grid=edit==null?null:edit.EditingControlDataGridView;
   try{if(grid!=null&&grid.CurrentCell!=null){var f=grid.CurrentCell.InheritedStyle.Font;if(f!=null)return f;}}catch(Exception){}return grid!=null?grid.Font:c.Font;}
- static void EditText(ComboBox c,Graphics g,Rectangle r,Color back,int arrow){var p=DesktopAppearance.Palette;Color ink=c.ForeColor.IsEmpty||Math.Abs(c.ForeColor.GetBrightness()-back.GetBrightness())<0.35f?(back.GetBrightness()>0.5f?p.Ink:Color.White):c.ForeColor;
+ static void EditText(ComboBox c,Graphics g,Rectangle r,Color back,int arrow){var p=DesktopAppearance.Palette;Color ink=c.ForeColor.IsEmpty||Math.Abs(c.ForeColor.GetBrightness()-back.GetBrightness())<0.35f?(back.GetBrightness()>0.5f?Color.FromArgb(29,29,31):Color.White):c.ForeColor;
   TextRenderer.DrawText(g,c.Text,CellFont(c),new Rectangle(r.X+4,r.Y,Math.Max(0,r.Width-arrow-8),r.Height),ink,back,TextFormatFlags.Left|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);}
  sealed class ChromeWindow:NativeWindow {
   readonly ComboBox owner;
@@ -87,7 +87,7 @@ static class DropdownChrome {
     if(gridBack.IsEmpty||gridBack.A<255)gridBack=sel?DesktopAppearance.Palette.Selected:ModernUi.Surface;if(back.IsEmpty||back.A<255||Math.Abs(back.GetBrightness()-gridBack.GetBrightness())>0.5f)back=gridBack;
     using(var fill=new SolidBrush(back))e.Graphics.FillRectangle(fill,e.CellBounds);e.Paint(e.ClipBounds,DataGridViewPaintParts.Border);float sc=grid.DeviceDpi/96f;int arrow=Math.Max(16,(int)(18*sc));
     var tr=new Rectangle(e.CellBounds.Left+e.CellStyle.Padding.Left+4,e.CellBounds.Top,Math.Max(0,e.CellBounds.Width-arrow-10),e.CellBounds.Height-1);
-    Color ink=sel?e.CellStyle.SelectionForeColor:e.CellStyle.ForeColor;if(ink.IsEmpty||Math.Abs(ink.GetBrightness()-back.GetBrightness())<0.35f)ink=back.GetBrightness()>0.5f?DesktopAppearance.Palette.Ink:Color.White;TextRenderer.DrawText(e.Graphics,Convert.ToString(e.FormattedValue),e.CellStyle.Font??grid.Font,tr,ink,TextFormatFlags.Left|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);}
+    Color ink=sel?e.CellStyle.SelectionForeColor:e.CellStyle.ForeColor;if(ink.IsEmpty||Math.Abs(ink.GetBrightness()-back.GetBrightness())<0.35f)/* v16.10.69 (owner's dark-mode Beam Estimate screenshot: BEAM MARK blank): on a light cell the ink is dark, never the palette ink (white in dark mode) */ink=back.GetBrightness()>0.5f?Color.FromArgb(29,29,31):Color.White;TextRenderer.DrawText(e.Graphics,Convert.ToString(e.FormattedValue),e.CellStyle.Font??grid.Font,tr,ink,TextFormatFlags.Left|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);}
    var bounds=Rectangle.Inflate(e.CellBounds,-2,-3);bool focused=grid.ContainsFocus&&grid.CurrentCell==cell;Draw(e.Graphics,bounds,focused,grid.Enabled,grid.DeviceDpi/96f);
    if(focused){var r=e.CellBounds;r.Inflate(-2,-2);var sm=e.Graphics.SmoothingMode;e.Graphics.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;using(var pen=new Pen(DesktopAppearance.Palette.Accent,2))using(var path=ControlChrome.Round(new RectangleF(r.X+1,r.Y+1,r.Width-2,r.Height-2),6f))e.Graphics.DrawPath(pen,path);e.Graphics.SmoothingMode=sm;}
    e.Handled=true;};}
