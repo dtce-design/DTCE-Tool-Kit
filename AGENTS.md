@@ -2211,3 +2211,6 @@ v16.10.78 (owner, 23 December 2026: "WHAT IF MERON AKONG SECTION NA NAGRERQUIRE 
 settings default; G40 / G60 all, or mixed by size); the row's lines carry the grade, lengths from the member configuration regraded (RowGrade.Regrade), the
 commercial bar lap follows each line's grade (CommercialBars.LapOf); saved as attribute "grade". Column Estimate and the Miscellaneous Structures
 have the same column (owner: "PATI SA COLUMN AT RC WALL"); RC Wall rows show their Grade <=12 / >=16 mm cells (were hidden); footing / canopy rows already had theirs. RC settings Miscellaneous structures lists each structure's grades (Lintel Beam ...; defaults unchanged). Wall Footing stays per member. Not uploaded.
+Done 23 December 2026: v16.10.77 merged to main (PR #120, Windows CI green; GitHub release v16.10.77-build-791). Store run 51273991252 (first attempt,
+replace_pending_store_submission=true): new User (1152921505702808449; visibility Public) and Admin (1152921505702807876; visibility Private) submissions
+were created and committed; Partner Center reported "accepted for processing". Certification is not guaranteed. v16.10.78 and later need a new request.
