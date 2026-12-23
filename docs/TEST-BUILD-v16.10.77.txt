@@ -1,0 +1,13 @@
+DTCE Tool Kit v16.10.77 (23 December 2026)
+
+Owner: "bakit sa bbs nasa footing na tab na pero load beam schedule pa din?"; "same sa column slab".
+
+Bar Bending Schedule: the schedule button in the command row follows the open tab.
+- Beam tab: "Load beam schedule DXF" (as before).
+- Column tab: "Load column schedule DXF" (moved from the Column tab bar to the command row).
+- Slab, Footing and Wall Footing tabs: no schedule button. Their bars need the spans / footing data of the Bill of Quantities, so the
+  slab / foundation schedule DXF is loaded in the Bill of Quantities (Slab Estimate / Footing Estimate) and the tab takes the bars with
+  "Load from Bill of Quantities". The empty-tab note says so.
+
+Checked on Linux (Mono): the app compiles. The BBS window test needs Windows (the app icon does not load under Mono).
+Not verified on Windows.
