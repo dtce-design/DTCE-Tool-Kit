@@ -2203,3 +2203,6 @@ Done 21 December 2026: v16.10.76 merged to main (PR #119, Windows CI green; GitH
 v16.10.77 (owner, 23 December 2026: "bakit sa bbs nasa footing na tab na pero load beam schedule pa din?"; "same sa column slab"): the BBS command-row schedule
 button follows the tab - Beam "Load beam schedule DXF", Column "Load column schedule DXF" (moved there), hidden on Slab / Footing / Wall Footing, whose
 schedule DXF is loaded in the Bill of Quantities and taken with Load from Bill of Quantities (the empty-tab note says so). Not uploaded.
+New owner request (23 December 2026, "push at upload sa store"): release v16.10.77 (User and Admin; BBS schedule button follows the tab) after its Windows CI
+passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule - the pending
+v16.10.76 submissions are replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
