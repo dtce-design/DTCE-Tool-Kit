@@ -69,6 +69,8 @@ partial class ProgramOfWorksForm {
   var kinds=MiscStructureTakeoff.Names.Select(x).Where(m=>m!=null).ToList();
   if(kinds.Count>0)list.Add(new RcMember{Name="Miscellaneous structures",Get=()=>kinds.Select(m=>Read(m.Fc,m.Small,m.Large)).GroupBy(m=>m.ToString()).OrderByDescending(g=>g.Count()).First().First(),
    Set=m=>Quiet(()=>{foreach(var k in kinds)Write(k.Fc,k.Small,k.Large,m);}),Lengths=()=>miscStock,SetLengths=misc,LengthsNote=shared,
+   /* each structure keeps its own grades (owner, 23 December 2026: "LIKE LINTEL BEAM GRADE 40 NA ATA TALAGA YON") */
+   Extra=p=>{foreach(var n in MiscStructureTakeoff.Names){var k=x(n);if(k==null)continue;RcSettingsWindow.Grades(p,n+" - 12 mm and below",k.Small);RcSettingsWindow.Grades(p,n+" - 16 mm and above",k.Large);}},
    More=()=>{var names=MiscStructureTakeoff.Names;SettingsWorkspace.Show(this,"Miscellaneous Structures",names,names.Select(n=>(Control)extraMaterials[n].Panel).ToArray());}});
   return list;
  }
@@ -109,6 +111,13 @@ class RcSettingsWindow:Form {
   for(int i=0;i<box.Items.Count;i++){int n=i;radios.Add(Radio(row,box.GetItemText(box.Items[i]),()=>{if(!sync&&box.SelectedIndex!=n)box.SelectedIndex=n;}));}
   EventHandler follow=(s,e)=>{sync=true;try{for(int i=0;i<radios.Count;i++)radios[i].Checked=i==box.SelectedIndex;}finally{sync=false;}};
   follow(null,EventArgs.Empty);box.SelectedIndexChanged+=follow;row.Disposed+=(s,e)=>box.SelectedIndexChanged-=follow;
+ }
+ /* Grade 40 / Grade 60 buttons bound to an existing grade list ("40", "60") */
+ public static void Grades(FlowLayoutPanel p,string label,ComboBox box){
+  if(box==null)return;var row=Row(p,label);var radios=new List<RadioButton>();bool sync=true;
+  foreach(var g in new[]{"40","60"}){var v=g;radios.Add(Radio(row,"Grade "+g,()=>{if(!sync&&box.Text!=v){int i=box.FindStringExact(v);if(i>=0)box.SelectedIndex=i;else box.Text=v;}}));}
+  EventHandler follow=(s,e)=>{sync=true;try{radios[0].Checked=box.Text=="40";radios[1].Checked=box.Text=="60";}finally{sync=false;}};
+  follow(null,EventArgs.Empty);box.SelectedIndexChanged+=follow;box.TextChanged+=follow;row.Disposed+=(s,e)=>{box.SelectedIndexChanged-=follow;box.TextChanged-=follow;};
  }
  /* a number box bound to an existing one */
  public static void Number(FlowLayoutPanel p,string label,NumericUpDown source){

@@ -1,0 +1,21 @@
+DTCE Tool Kit v16.10.78 (23 December 2026)
+
+Owner: "WHAT IF MERON AKONG SECTION NA NAGRERQUIRE NA MAY GRADE 40 OR GRADE 60?"; "SYEMPRE MAAFFECT NA LAHAT IF GINAWA KO YON";
+"LIKE LINTEL BEAM GRADE 40 NA ATA TALAGA YON"; "ICHECK MO PANO ITO MAINCORPORATE"; "PUSH MO NA DIN AFTER".
+
+Rebar grade per row (src/RowGrade.cs):
+- Beam Estimate and Slab Estimate have a "Rebar grade" column: Same as settings (default), Grade 40 (all bars), Grade 60 (all bars),
+  Grade 40 <=12 mm / Grade 60 >=16 mm, Grade 60 <=12 mm / Grade 40 >=16 mm. Only that row changes.
+- The row's bars carry its grade (purchase summary by grade, reports, BBS); development and lap lengths come from the member
+  configuration with the row's grades and fy (RowGrade.Regrade: same f'c, cover and rounding).
+- Commercial bars: the lap of a spliced bar follows the line's own grade (CommercialBars.LapOf), for every estimate.
+- Saved as attribute "grade" on the Beam / Slab entries; older files open with every row "Same as settings".
+- Column Estimate and the Miscellaneous Structures (Stiffener Column, Coping Beam, Lintel Beam, Countertop, Parapet Wall) have the same
+  "Rebar grade" column (owner: "YUNG BEAM BAKA POSIBLENG GANON DIN PATI SA COLUMN AT RC WALL"); saved as attribute "grade" with the row.
+- RC Wall Estimate shows its per-row "Grade <=12 mm" / "Grade >=16 mm" columns (they were hidden). Footing and canopy rows already showed
+  theirs. RC settings still sets every row of a member when it is changed; a row may then be changed in its own cells.
+- RC settings, Miscellaneous structures tab: each structure (Stiffener Column, Coping Beam, Lintel Beam, Countertop, Parapet Wall) shows
+  its own grades for 12 mm and below / 16 mm and above (defaults unchanged: G40 / G60).
+
+Checked on Linux (Mono): RowGradeTests 17 passed; CommercialBarsTests 836, SlabEstimatorTests, SlabEntryOptionsTests, ManualSlabTests passed.
+RcAllMaterialsTests / EstimatorRowIncludeTests need Windows (app icon under Mono). Not verified on Windows.

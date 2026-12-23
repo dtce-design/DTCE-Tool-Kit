@@ -134,7 +134,7 @@ partial class ProgramOfWorksForm {
   if(AppMessage.Show(owner,text,"Delete schedule type",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
   bool before=filling;filling=true;try{foreach(var r in users)r.Cells[markColumn.Index].Value="";s.Schedule.Rows.Remove(row);}finally{filling=before;}}
  /* the status column of a sheet stays the last one before the appended Schedule mark */
- internal static int StatusIndex(DataGridView g){int i=g.Columns.Count-1;if(i>0&&g.Columns[i].Name==ScheduleMarkColumn)i--;return i;}
+ internal static int StatusIndex(DataGridView g){int i=g.Columns.Count-1;while(i>0&&(g.Columns[i].Name==ScheduleMarkColumn||g.Columns[i].Name==RowGrade.Column))i--;return i;}
  static string MarkKey(object v){return Convert.ToString(v).Trim();}
  internal sealed class LevelRange {public DataGridViewRow Row;public double From,To;}
  /* the level ranges of a column mark, lowest first; empty when its rows have no levels (then the mark works as one type) */

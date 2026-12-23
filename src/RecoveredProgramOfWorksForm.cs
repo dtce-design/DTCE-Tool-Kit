@@ -8868,10 +8868,11 @@ boqStatus.ForeColor = list.Count>0?Color.Firebrick:PowTheme.Teal;
 				Name = "WallBottomForm",
 				HeaderText = "Bottom soffit form?"
 			});
-			for (int i = 19; i <= 21; i++)
-			{
-				rcWalls.Columns[i].Visible = false;
-			}
+			/* f'c stays as RC settings; the rebar grades of each wall row are shown and may be changed (owner, 23 December 2026:
+			   "YUNG BEAM BAKA POSIBLENG GANON DIN PATI SA COLUMN AT RC WALL") */
+			rcWalls.Columns[19].Visible = false;
+			AddCombo(rcWalls, 20, "Grade <=12 mm", new string[2] { "40", "60" });
+			AddCombo(rcWalls, 21, "Grade >=16 mm", new string[2] { "40", "60" });
 			SetDefaults(rcWalls, new Dictionary<int, string>
 			{
 				{ 4, "200" },

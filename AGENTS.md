@@ -2206,3 +2206,8 @@ schedule DXF is loaded in the Bill of Quantities and taken with Load from Bill o
 New owner request (23 December 2026, "push at upload sa store"): release v16.10.77 (User and Admin; BBS schedule button follows the tab) after its Windows CI
 passes (PR to main for the GitHub release, then publish_microsoft_store=true with replace_pending_store_submission=true per the standing rule - the pending
 v16.10.76 submissions are replaced; User visibility stays Public; no TestFlight). Later versions again need a new explicit request.
+v16.10.78 (owner, 23 December 2026: "WHAT IF MERON AKONG SECTION NA NAGRERQUIRE NA MAY GRADE 40 OR GRADE 60?"; "LIKE LINTEL BEAM GRADE 40 NA ATA TALAGA YON";
+"ICHECK MO PANO ITO MAINCORPORATE"; "PUSH MO NA DIN AFTER"): rebar grade per row (src/RowGrade.cs) - Beam / Slab Estimate column "Rebar grade" (Same as
+settings default; G40 / G60 all, or mixed by size); the row's lines carry the grade, lengths from the member configuration regraded (RowGrade.Regrade), the
+commercial bar lap follows each line's grade (CommercialBars.LapOf); saved as attribute "grade". Column Estimate and the Miscellaneous Structures
+have the same column (owner: "PATI SA COLUMN AT RC WALL"); RC Wall rows show their Grade <=12 / >=16 mm cells (were hidden); footing / canopy rows already had theirs. RC settings Miscellaneous structures lists each structure's grades (Lintel Beam ...; defaults unchanged). Wall Footing stays per member. Not uploaded.
